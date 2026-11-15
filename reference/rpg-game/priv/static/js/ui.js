@@ -398,6 +398,7 @@
     if (npc && npc.map !== P.pos.map) { npc = null; market.data = null; }
     hud.hidden = false;
     hud.innerHTML = viewHud();
+    hud.__h = null; // render dựng lại: lần refresh sau luôn gán lại (setHtml so với nội dung lần trước)
     tweenGold();
     trackBag();
     quickTrack();
@@ -1788,16 +1789,25 @@
   }
 
   // ---------- Tổ đội ----------
+  // Tổ đội trên bản đồ (anh yêu cầu: gọn một hàng như dải Pháp Trường, không làm bản đồ nhỏ đi): 👥 n/max, mỗi thành
+  // viên một ô (tên + vạch máu mảnh, ★ đội trưởng), 👁 xem thành viên (bảng nổi đè lên bản đồ, không đẩy bố cục), 🚪 rời
+  let partyOpen = false;
   function viewParty() {
-    if (!party) return '<div id="party-card" hidden></div>';
+    if (!party) { partyOpen = false; return '<div id="party-card" hidden></div>'; }
     const lead = party.leader === Net.userId;
-    return `<div class="card party" id="party-card">
-      <div class="row"><b class="grow">Tổ đội (${party.members.length}/${party.max})</b><button class="btn small-btn" data-act="party-leave">Rời tổ đội</button></div>
+    const pct = (m) => Math.max(0, Math.min(100, Math.round((m.hp / Math.max(m.maxHp, 1)) * 100)));
+    const pills = party.members.map((m) => `<span class="pt-pill${m.id === Net.userId ? ' me' : ''}" title="${esc(m.name)} · Cấp ${m.level} · ${fmt(m.hp)} / ${fmt(m.maxHp)}"><span class="pt-nm">${m.id === party.leader ? '★' : ''}${esc(m.name)}</span><span class="pt-hp"><i style="width:${pct(m)}%"></i></span></span>`).join('');
+    const list = !partyOpen ? '' : `<div class="pt-pop" role="dialog" aria-label="Thành viên tổ đội">
       ${party.members.map((m) => `<div class="party-member"><span class="grow">${m.id === party.leader ? '★ ' : ''}${esc(m.name)} <span class="small muted">Cấp ${m.level} · ${esc(mapName(m.map))}</span></span>
         ${lead && m.id !== Net.userId ? `<button class="btn small-btn" data-act="party-kick" data-uid="${m.id}">Mời ra</button>` : ''}
         ${bar('hp', m.hp, m.maxHp, `${fmt(m.hp)} / ${fmt(m.maxHp)}`)}</div>`).join('')}
-      <p class="small muted">Chạm vào con quái đồng đội đang đánh để vào đánh cùng.</p>
-    </div>`;
+      <p class="small muted">Chạm vào con quái đồng đội đang đánh để vào đánh cùng.</p></div>`;
+    return `<div class="party-bar" id="party-card">
+      <span class="pt-n" aria-label="Tổ đội ${party.members.length} trên ${party.max}">👥 <b class="num">${party.members.length}/${party.max}</b></span>
+      <span class="pt-pills">${pills}</span>
+      <button class="btn small-btn${partyOpen ? ' primary' : ''}" data-act="party-view" aria-pressed="${partyOpen}" title="Xem thành viên" aria-label="Xem thành viên tổ đội">👁</button>
+      <button class="btn small-btn" data-act="party-leave" title="Rời tổ đội" aria-label="Rời tổ đội">🚪</button>
+      ${list}</div>`;
   }
 
   async function partyOp(op, payload) {
@@ -2143,15 +2153,23 @@
     </div>`;
   }
 
+  // gán HTML chỉ khi khác lần trước (DECISIONS "Bản đồ mượt khi đông người")
+  function setHtml(el, html) {
+    if (!el || el.__h === html) return;
+    el.innerHTML = html;
+    el.__h = html;
+  }
+
   // Cập nhật nhẹ khi đang xem bản đồ (không dựng lại cả trang, tránh nháy).
   function refresh() {
     Sound.music(musicMood());
     if (P && (!P.battle || mapFight()) && tab === 'map' && !npc && Map_.mountedMap() === P.pos.map && $('#map-canvas')) {
-      $('#hud').innerHTML = viewHud();
+      setHtml($('#hud'), viewHud());
       tweenGold(); trackBag();
       quickTrack();
-      const head = $('.map-top');
-      if (head) head.outerHTML = Map_.top(P);
+      // chỉ thay khi đổi (mỗi bước đi đều tới đây; dựng lại DOM giống hệt làm khung hình bản đồ bị trễ)
+      const head = $('.map-top'), top = Map_.top(P);
+      if (head && head.__h !== top) { head.outerHTML = top; const h2 = $('.map-top'); if (h2) h2.__h = top; }
       const tut = $('#tut');
       if (tut) tut.outerHTML = viewTutorial();
       const fish = $('#fish-ui');
@@ -2547,7 +2565,10 @@
 
   // lựa chọn hiển thị lưu ở trình duyệt (chỉ giao diện)
   function pref(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
-  function setPref(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* bị chặn: chỉ đổi lần này */ } }
+  function setPref(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) { /* bị chặn: chỉ đổi lần này */ }
+    if (window.MapView && window.MapView.prefsChanged) window.MapView.prefsChanged();
+  }
 
   // MP ở cấp thông thạo hiện tại do server tính (`view.mastery`); kỹ năng chưa mở thì theo công thức (cấp thông thạo 1)
   const mastery = (id) => (P.view.mastery || {})[id];
@@ -5071,7 +5092,8 @@
     if (act === 'party-invite') { partyOp('invite', { uid: +t.dataset.uid }); return; }
     if (act === 'party-accept') { partyOp('accept'); return; }
     if (act === 'party-decline') { partyOp('decline'); return; }
-    if (act === 'party-leave') { partyOp('leave'); return; }
+    if (act === 'party-leave') { partyOpen = false; partyOp('leave'); return; }
+    if (act === 'party-view') { partyOpen = !partyOpen; const el = $('#party-card'); if (el) el.outerHTML = viewParty(); return; }
     if (act === 'party-kick') { partyOp('kick', { uid: +t.dataset.uid }); return; }
     if (act === 'npc-close') { npc = null; market.data = null; render(); return; }
     if (act === 'tl-open') { window.TL.open(); return; }

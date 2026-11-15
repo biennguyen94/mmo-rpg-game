@@ -2496,3 +2496,23 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
 - Nay (`BloodMoon.altar_step/4`, thêm `busy` = người đang đồ sát mà vẫn đứng trên ô Bàn thờ): người giữ vào trận đồ sát
   trên Bàn thờ thì đồng hồ tạm dừng, đánh xong còn đứng đó thì đếm tiếp. Người khác lên trong lúc đó tính như hai người
   (tạm dừng, không cướp lượt). Rời khỏi ô Bàn thờ thì vẫn đếm lại. Người khác đang đánh trên Bàn thờ không giữ chỗ cho ai.
+
+## Bản đồ mượt khi đông người (2026-11-15, anh báo "giật giật kể cả khi tắt hiện người khác")
+- Đo (Playwright, 40 người giả đi lại ở Làng, nhân vật đi qua lại, CPU chậm ×4 như điện thoại):
+  trước ~7 fps (cả "tắt" lẫn "tất cả"); bản đồ vẽ ~132 lần / giây ở màn 60 Hz = ~2,2 lần / khung — mỗi ảnh bản đồ từ server
+  (tới 20 lần / giây, mỗi khi ai bước một ô) vẽ ngay, hoạt ảnh đi vẽ mỗi khung, vòng hiệu ứng vẽ ~30 lần / giây, chồng nhau.
+  Tắt hiện người khác không đỡ vì ảnh bản đồ vẫn tới và mỗi lần vẫn vẽ lại.
+- Sửa (`map.js`, chỉ phía trình duyệt): mọi nơi gọi `draw()` chỉ đánh dấu cần vẽ, vẽ một lần ở khung kế tiếp
+  (requestAnimationFrame), tối đa ~60 lần / giây kể cả màn 90–120 Hz; canvas tối đa 2× điểm ảnh (màn 3× tô bớt ~2,25 lần);
+  cài đặt (hiệu ứng, người khác, tên quái, thu nhỏ…) đọc qua bộ nhớ đệm 0,5 giây thay vì localStorage + matchMedia mỗi
+  khung (`setPref` báo bản đồ đọc lại ngay); `ui.js` chỉ thay HTML HUD / thanh tên bản đồ khi khác lần trước.
+- Sau: 60 lần vẽ / giây; CPU ×4: ~40 fps có 40 người (không người: ~44 fps). `MapView.stats()` (số lần vẽ, ms). e2e
+  `mapperf`: đi lại ở cả "tắt" và "tất cả" thì số lần vẽ ≤ số khung và vẫn vẽ đều.
+
+## Tổ đội trên bản đồ gọn một hàng (2026-11-15, anh yêu cầu "gom lại 1 hàng như Pháp Trường, nút nhỏ để rời / xem thành viên")
+- Trước: thẻ "Tổ đội (n/3)" dưới thanh 🤖 ⚡, mỗi thành viên một dòng + thanh máu + dòng hướng dẫn → chiếm ~1/4 màn điện
+  thoại, bản đồ (vừa khít phần còn lại) nhỏ đi.
+- Nay: một hàng `👥 n/max`, mỗi thành viên một ô (★ đội trưởng, tên cắt gọn, vạch máu 3px; ô của mình viền vàng), nút
+  👁 (xem thành viên) và 🚪 (rời). 👁 mở bảng nổi ngay trên hàng, đè lên bản đồ (không đẩy bố cục): tên, cấp, bản đồ, thanh
+  máu, "Mời ra" (đội trưởng), dòng hướng dẫn; bấm lại thì đóng.
+- e2e `partybar` (điện thoại 412×915): hàng ≤ 48px, bản đồ không nhỏ đi quá 48px, bảng nổi không đổi chiều cao bản đồ, 🚪 rời.

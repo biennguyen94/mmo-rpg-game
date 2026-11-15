@@ -50,11 +50,11 @@ await A.page.click('.pick-pop [data-act="pick-close"]');
 
 // công tắc: Tắt → không vẽ B; Tất cả → vẽ lại
 await A.page.evaluate(() => localStorage.setItem('hl-players', 'off'));
-await A.page.evaluate(() => window.MapView.draw());
+await A.page.evaluate(() => window.MapView.redrawNow());
 bp = await posB();
 R.check('Cài đặt Tắt: không vẽ B', !(await A.page.evaluate(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [bp.x, bp.y, B.name])));
 await A.page.evaluate(() => localStorage.setItem('hl-players', 'all'));
-await A.page.evaluate(() => window.MapView.draw());
+await A.page.evaluate(() => window.MapView.redrawNow());
 
 // 📍 ở Quanh đây: về bản đồ
 await A.page.click('#tabs [data-tab="people"]');

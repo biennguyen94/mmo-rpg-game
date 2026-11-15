@@ -46,7 +46,27 @@
   // Server gửi vị trí theo ô; khi vẽ thì trượt từ ô cũ sang ô mới trong `dur` ms.
   // Nhảy xa hơn một ô (dịch chuyển, qua cổng) thì hiện ngay ở chỗ mới.
   const anim = new Map();
-  let frame = null, lastCam = [0, 0];
+  let lastCam = [0, 0];
+  // Cài đặt trong localStorage đọc qua bộ nhớ đệm 0,5 giây (trước đây đọc lại mỗi khung vẽ, kèm matchMedia):
+  // đổi ở Cài đặt có hiệu lực trong ≤ 0,5 giây (Cài đặt vẽ lại ngay)
+  const prefCache = new Map();
+  function pref(key, fallback) {
+    const now = performance.now(), c = prefCache.get(key);
+    if (c && now - c.t < 500) return c.v;
+    let v = fallback;
+    try { const x = localStorage.getItem(key); if (x != null) v = x; } catch (e) { /* bị chặn: mặc định */ }
+    prefCache.set(key, { v, t: now });
+    return v;
+  }
+  let reducedMotion = null;
+  const prefersReduced = () => {
+    if (reducedMotion == null) {
+      const mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      reducedMotion = !!(mq && mq.matches);
+      if (mq && mq.addEventListener) mq.addEventListener('change', (e) => { reducedMotion = e.matches; });
+    }
+    return reducedMotion;
+  };
   const DUR = { me: 130, player: 160, monster: 380 };
 
   // Bong bóng lời nói trên đầu nhân vật (chat), hiện vài giây.
@@ -90,7 +110,7 @@
 
   function at(a, now) {
     const k = Math.min(1, (now - a.t0) / a.dur);
-    if (k < 1 && !frame) frame = requestAnimationFrame(() => { frame = null; draw(); });
+    if (k < 1) draw();
     return [a.fx + (a.tx - a.fx) * k, a.fy + (a.ty - a.fy) * k];
   }
 
@@ -164,7 +184,7 @@
   const PSTACK = 3;
   let drawnP = []; // người đang vẽ (để bấm): { o, x, y }
   let pinned = null; // 📍 { id, until }
-  const playersMode = () => { try { return localStorage.getItem('hl-players') || 'all'; } catch (e) { return 'all'; } };
+  const playersMode = () => pref('hl-players', 'all') || 'all';
   function visiblePlayers(P) {
     const all = world.map === P.pos.map ? world.players.filter((o) => o.id !== userId) : [];
     const rel = relations() || {};
@@ -399,7 +419,7 @@
   const PHASES = { dawn: ['🌅', 0.25], day: ['☀️', 0], dusk: ['🌇', 0.3], night: ['🌙', 0.62] };
   const outdoors = (P) => P.pos.map !== 'tower';
   // Cài đặt hiển thị (V1): 'auto' theo giờ, 'day' luôn sáng, 'night' luôn tối; chỉ đổi độ tối, không đổi luật
-  const theme = () => { try { return localStorage.getItem('hl-theme') || 'auto'; } catch (e) { return 'auto'; } };
+  const theme = () => pref('hl-theme', 'auto') || 'auto';
   const shade = () => ({ day: 'day', night: 'night' }[theme()] || world.phase);
   // ---------- Hiệu ứng kỹ năng trên mặt đất (DECISIONS "Hiệu ứng kỹ năng trên mặt đất") ----------
   // dấu theo tọa độ thế giới (px); Pháp Trường / Hỗn Chiến Thành: dấu để lâu (`GROUND_LONG`) cho mặt đất loang lổ dấu chiến
@@ -510,16 +530,11 @@
   // (requestAnimationFrame, bỏ bớt khung cho đều nhịp) khi đang xem bản đồ. Tắt ở Menu → Cài đặt (`hl-fx`); máy đặt
   // "giảm chuyển động" thì mặc định tắt.
   const fxOn = () => {
-    try {
-      const v = localStorage.getItem('hl-fx');
-      if (v) return v === '1';
-    } catch (e) { /* bị chặn: theo mặc định */ }
-    return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const v = pref('hl-fx', '');
+    return v ? v === '1' : !prefersReduced();
   };
   // tên quái trên đầu (bản đồ, tháp, sự kiện, trùm thế giới): tắt ở Menu → Cài đặt (`hl-mobname`), mặc định bật
-  const mobNames = () => {
-    try { return localStorage.getItem('hl-mobname') !== '0'; } catch (e) { return true; }
-  };
+  const mobNames = () => pref('hl-mobname', '1') !== '0';
   const FX_MS = 33;
   let fxRaf = null, fxLast = 0;
   function fxTick() {
@@ -837,7 +852,7 @@
 
   // V7: "Vừa màn hình" — thu cả bản đồ cho vừa khung (không phóng to quá 1); lưu ở trình duyệt
   let zoom = 1;
-  const zoomOn = () => { try { return localStorage.getItem('hl-zoom') === '1'; } catch (e) { return false; } };
+  const zoomOn = () => pref('hl-zoom', '0') === '1';
   const VW = () => canvas.clientWidth / zoom, VH = () => canvas.clientHeight / zoom;
 
   function resize() {
@@ -846,7 +861,7 @@
     // màn bản đồ vừa khít (U5): cao theo khung còn lại giữa HUD và dock
     const fit = canvas.closest('.fit');
     const h = fit ? Math.max(160, canvas.parentElement.clientHeight) : Math.min(Math.round(window.innerHeight * 0.52), 13 * TILE);
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = DPR();
     canvas.style.height = h + 'px';
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -883,7 +898,30 @@
     return '#ef6a5a';
   }
 
+  // Độ phân giải canvas tối đa 2× (điện thoại 3×: tô gấp ~2,25 lần số điểm ảnh mà hình pixel không đẹp hơn)
+  const DPR = () => Math.min(2, window.devicePixelRatio || 1);
+
+  // Vẽ lại (DECISIONS "Bản đồ mượt khi đông người"): mọi nơi gọi `draw()` (ảnh bản đồ từ server tới 20 lần/giây, hoạt ảnh
+  // đi, vòng hiệu ứng ~30 khung/giây, ảnh tải xong…) chỉ đánh dấu cần vẽ; vẽ thật một lần ở khung kế tiếp
+  // (requestAnimationFrame), tối đa ~60 lần/giây kể cả màn 90–120 Hz. Trước đây mỗi nguồn tự vẽ: ~2,2 lần vẽ / khung.
+  const DRAW_MIN_MS = 15;
+  let drawReq = null, lastDraw = 0;
+  const stats = { draws: 0, ms: 0 };
   function draw() {
+    if (drawReq) return;
+    drawReq = requestAnimationFrame(drawTick);
+  }
+  function drawTick(t) {
+    drawReq = null;
+    if (t - lastDraw < DRAW_MIN_MS) { drawReq = requestAnimationFrame(drawTick); return; }
+    lastDraw = t;
+    const t0 = performance.now();
+    drawNow();
+    stats.draws++;
+    stats.ms += performance.now() - t0;
+  }
+
+  function drawNow() {
     const P = getPlayer();
     if (!canvas || !ctx || !P || !P.pos || mounted !== P.pos.map) return;
     const m = cur(P);
@@ -891,7 +929,7 @@
     const [mx, my] = smooth('me', P.pos.x, P.pos.y, DUR.me, now);
     zoom = zoomOn() ? Math.min(1, canvas.clientWidth / (m.tiles[0].length * TILE), canvas.clientHeight / (m.tiles.length * TILE)) : 1;
     zoom *= kiteZoom(now, my);
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = DPR();
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     const [cx, cy] = camera(m, mx, my - kiteLift(now, my));
     lastCam = [cx, cy];
@@ -1569,7 +1607,7 @@
     }
     if (floats.length && !floatTimer) floatTimer = setTimeout(() => { floatTimer = null; draw(); }, 33);
   }
-  const miniOn = () => { try { return localStorage.getItem('hl-minimap') !== '0'; } catch (e) { return true; } };
+  const miniOn = () => pref('hl-minimap', '1') !== '0';
   const MINI_COL = { floor: '#3a3328', grass: '#3f5a2a', dirt: '#6a5030', flowers: '#4a6a30', tree: '#1f3a1a', tree_autumn: '#4a3a14', tree_dead: '#3a2e22',
     rock: '#5a4a3e', water: '#1e4a7a', deep_water: '#163a66', brick: '#7a3e2a', stone: '#6a6a70', column: '#9a9aa0', fountain: '#4a8ac0', waystone: '#c0a040',
     door: '#a07040', arch: '#a07040', portal: '#9a5aff', stairs_up: '#d0b060', stairs_down: '#80a0d0', mangrove: '#2a4a2a', lotus: '#3a6a5a', boat: '#5a3a20',
@@ -1641,7 +1679,7 @@
     const el = document.getElementById('mini-map');
     if (!el) return;
     const w = m.tiles[0].length, h = m.tiles.length, s = Math.max(2, Math.min(4, Math.floor(96 / Math.max(w, h * 1.4))));
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = DPR();
     if (el.width !== w * s * dpr) { el.width = w * s * dpr; el.height = h * s * dpr; el.style.width = w * s + 'px'; el.style.height = h * s + 'px'; }
     if (!miniDrag) miniPlace(el);
     const g = el.getContext('2d');
@@ -2499,7 +2537,7 @@
   let lift = 0, liftAt = 0, kz = 1, kzAt = 0;
   const KITE_PANEL = 64; // khung 🪁 Giữ dây nổi ở đáy bản đồ: người không bị che
   const ease = (v, want, dt, ms) => (Math.abs(want - v) < 0.002 ? want : v + (want - v) * Math.min(1, dt / ms));
-  const again = () => { if (!frame) frame = requestAnimationFrame(() => { frame = null; draw(); }); };
+  const again = () => draw();
   function kiteZoom(now, my) {
     let want = 1;
     if (kiting) want = Math.max(0.7, Math.min(1, (canvas.clientHeight - hudPx - KITE_PANEL) / zoom / TILE / (my - kiting.ty + 3)));
@@ -2605,7 +2643,7 @@
         }
       }
     }
-    if (!anim && !frame) frame = requestAnimationFrame(() => { frame = null; draw(); });
+    if (!anim) draw();
   }
 
   // ---------- Câu cá: cần, dây, phao, cá bay (ui.js gọi MapView.fish) ----------
@@ -2737,7 +2775,7 @@
         for (let i = 0; i < 3; i++) ctx.fillText('🐦‍⬛', -30 + q * (vw + 60) - i * 26, 30 + i * 12 + Math.sin(e / 120 + i) * 4);
       }
     }
-    if (!anim && !frame) frame = requestAnimationFrame(() => { frame = null; draw(); });
+    if (!anim) draw();
   }
 
   window.MapView = {
@@ -2837,6 +2875,12 @@
       draw();
     },
     world: () => world,
+    // số lần vẽ và tổng thời gian vẽ (ms) từ lúc tải trang (đo độ mượt, e2e `mapperf`)
+    stats: () => ({ ...stats }),
+    // Cài đặt vừa đổi (ui.js `setPref`): đọc lại ngay, không đợi bộ nhớ đệm 0,5 giây
+    prefsChanged() { prefCache.clear(); draw(); },
+    // vẽ ngay (đồng bộ), đọc lại cài đặt: cho e2e kiểm kết quả vẽ liền sau khi đổi cài đặt / trạng thái
+    redrawNow() { prefCache.clear(); drawNow(); },
     miniOn,
     floatText,
     setFight,
