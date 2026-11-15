@@ -7,6 +7,7 @@
 #   OFF=1 MIX_ENV=test mix run --no-start scripts/balance/cs_scale.exs      # không co giãn (so sánh)
 #   FULL=1 …                                                                 # mặc đồ đúng cấp mình ở mọi ô
 #   UP=7 EXC=2 WING=1 …                                                      # đồ ép +7, 2 dòng Excellent, cánh 1
+#   NAKED=1 …                                                                # không mặc đồ, không cánh, không thú
 Code.require_file(Path.join(__DIR__, "../pvp/build.exs"))
 
 defmodule CsSim do
@@ -79,8 +80,10 @@ defmodule CsSim do
     dual = cls in Data.rules().dual_wield.classes
     cap = %{"weapon" => r["weapon_level"], "ring" => r["jewel_level"], "pendant" => r["jewel_level"]}
 
+    naked = System.get_env("NAKED") == "1"
+
     p =
-      Enum.reduce(@wear, p, fn slot, p ->
+      Enum.reduce(if(naked, do: [], else: @wear), p, fn slot, p ->
         # FULL=1: đồ đúng cấp mình ở mọi ô (không giới hạn theo hồ sơ chơi thật)
         l = if System.get_env("FULL") == "1", do: lv, else: min(lv, cap[slot] || r["armor_level"])
         exc = if slot in ~w(weapon pendant), do: exc_w, else: exc_a
@@ -98,7 +101,7 @@ defmodule CsSim do
 
     # cánh: mặc được thì mặc (cấp cánh theo hồ sơ; cánh có cấp tối thiểu)
     p =
-      if r["wing"] > 0 do
+      if r["wing"] > 0 and not naked do
         wp = Map.merge(base, %{"up" => r["wing_up"], "base" => "wing_#{cls}_#{r["wing"]}"})
         p2 = op(p, "give_gear", wp)
         g = Enum.find(Gear.bag(p2), &(&1.base == wp["base"]))
@@ -108,7 +111,7 @@ defmodule CsSim do
         p
       end
 
-    p = if r["pet"], do: op(p, "give_pet", %{"id" => r["pet"], "level" => 20}), else: p
+    p = if r["pet"] && !naked, do: op(p, "give_pet", %{"id" => r["pet"], "level" => 20}), else: p
     p = op(p, "set_mastery", %{"lv" => min(Mastery.max(), r["mastery"])})
     %{p | hp: Engine.derived(p).maxHp}
   end
