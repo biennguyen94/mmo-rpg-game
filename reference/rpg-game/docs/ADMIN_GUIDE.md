@@ -92,7 +92,9 @@ Thứ tự các khối trong tab:
    máu, công, kinh nghiệm và vàng của quái), nút **💾 Lưu**, **↺ Về mặc định** (`RULES.adaptive`: 5 / ×2 / ×1,3), **⏻ Tắt**.
    Áp ngay cho trận mới; cài đặt lưu ở Nhật ký quản trị (dòng `adaptive_set` mới nhất, khởi động lại server vẫn giữ). Lệnh:
    `adaptive` (đọc), `adaptive_set` (`target`, `hp_cap`, `atk_cap`; `reset`: true). Giới hạn: mục tiêu 0–20, trần máu 1–5,
-   trần công 1–3.
+   trần công 1–3. Hai ô thêm **Mục tiêu lượt trùm vùng** (mặc định 9) và **Mục tiêu lượt chúa tể** (mặc định 6): Thức Tỉnh
+   của trùm vùng (đánh lại, người đã chuyển sinh hoặc cao hơn trùm từ 10 cấp) và chúa tể (DECISIONS "Trùm vùng, chúa tể Thức
+   Tỉnh"); 0 = tắt, giới hạn 0–30; lệnh `adaptive_set` thêm `boss_target`, `lord_target`.
 7. **Kiểm tra vàng** (admin): xem mục 4.
 8. **Nhật ký quản trị** (admin): 50 thao tác mới nhất.
 

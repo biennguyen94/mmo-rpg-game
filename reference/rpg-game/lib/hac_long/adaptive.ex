@@ -7,7 +7,8 @@ defmodule HacLong.Adaptive do
   này cần để hạ quái (`HacLong.Game.Awaken.turns/2`: công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng) là t. t
   ≥ `target` (mục tiêu số lượt) thì quái giữ nguyên; t < `target` thì máu × f = min(target / t, `hp_cap`), công ×
   min(√f, `atk_cap`), kinh nghiệm và vàng × f. `target` = 0: tắt. Chỉ người đã chuyển sinh ít nhất `min_rebirths` lần. Trùm, chúa tể, quái vàng, quái đột kích, trùm đêm,
-  tháp, sự kiện, Động Bí Ẩn không áp.
+  tháp, sự kiện, Động Bí Ẩn không áp. Cùng chỗ quản trị còn mục tiêu lượt Thức Tỉnh của trùm vùng (`boss_target`) và
+  chúa tể (`lord_target`), `HacLong.Game.Awaken`.
   """
   use GenServer
 
@@ -18,14 +19,30 @@ defmodule HacLong.Adaptive do
   @doc "Số mặc định (`RULES.adaptive`)."
   def defaults do
     r = Data.rules().adaptive
-    %{target: r.target * 1.0, hp_cap: r.hp_cap * 1.0, atk_cap: r.atk_cap * 1.0}
+    b = Data.rules().awaken.bosses
+
+    %{
+      target: r.target * 1.0,
+      hp_cap: r.hp_cap * 1.0,
+      atk_cap: r.atk_cap * 1.0,
+      # Thức Tỉnh trùm vùng / chúa tể (`RULES.awaken.bosses.zone|lord.min_turns`, DECISIONS "Trùm vùng, chúa tể Thức Tỉnh")
+      boss_target: b.zone.min_turns * 1.0,
+      lord_target: b.lord.min_turns * 1.0
+    }
   end
 
-  @doc "Cài đặt đang dùng: `%{target, hp_cap, atk_cap}`."
+  @doc "Cài đặt đang dùng: `%{target, hp_cap, atk_cap, boss_target, lord_target}`."
   def settings, do: :persistent_term.get(@key, defaults())
 
   @doc "Giới hạn ô nhập của quản trị."
-  def limits, do: %{target: {0.0, 20.0}, hp_cap: {1.0, 5.0}, atk_cap: {1.0, 3.0}}
+  def limits,
+    do: %{
+      target: {0.0, 20.0},
+      hp_cap: {1.0, 5.0},
+      atk_cap: {1.0, 3.0},
+      boss_target: {0.0, 30.0},
+      lord_target: {0.0, 30.0}
+    }
 
   @doc """
   Đặt cài đặt từ quản trị (`%{"target" => …, "hp_cap" => …, "atk_cap" => …}`, thiếu ô nào giữ ô đó; `"reset"` = true về
@@ -40,7 +57,7 @@ defmodule HacLong.Adaptive do
     cur = settings()
 
     parsed =
-      Enum.reduce_while([:target, :hp_cap, :atk_cap], {:ok, cur}, fn k, {:ok, acc} ->
+      Enum.reduce_while(Map.keys(limits()), {:ok, Map.merge(defaults(), cur)}, fn k, {:ok, acc} ->
         case num(params[to_string(k)]) do
           nil ->
             {:cont, {:ok, acc}}
@@ -63,6 +80,19 @@ defmodule HacLong.Adaptive do
   defp label(:target), do: "Mục tiêu số lượt"
   defp label(:hp_cap), do: "Trần máu"
   defp label(:atk_cap), do: "Trần công"
+  defp label(:boss_target), do: "Mục tiêu lượt trùm vùng"
+  defp label(:lord_target), do: "Mục tiêu lượt chúa tể"
+
+  @doc """
+  Trùm vùng `boss` (dữ liệu) có Thức Tỉnh với người `p` không: chỉ khi đánh lại trùm đã từng hạ (lần đầu là cửa mở vùng,
+  hạ Hắc Long là thắng game: giữ nguyên) và người đó đã chuyển sinh hoặc cao hơn trùm đủ cấp.
+  """
+  def zone_boss_awaken?(p, boss) do
+    c = Data.rules().awaken.bosses.zone
+
+    settings().boss_target > 0 and boss.id in (Map.get(p, :bosses) || []) and
+      ((Map.get(p, :rebirths) || 0) >= c.min_rebirths or p.level >= boss.level + c.level_gap)
+  end
 
   defp num(v) when is_number(v), do: v * 1.0
 

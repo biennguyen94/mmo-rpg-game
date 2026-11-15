@@ -2727,3 +2727,18 @@ với 5 / ×2 / ×1,3: chặng chưa chuyển sinh như cũ; sau chuyển sinh s
 máu mất mỗi trận thắng: Kiếm Sĩ ~45–60%, Phù Thủy ~60–80% (trước 21–27%), chết cả hành trình 0 / 30 / 18 / 16. Thử khác: trần công
 ×1,0 → Phù Thủy ~55–60%, chết 19; ×1,15 → ~60%, chết 25; mục tiêu 4 lượt (×1,3) → ~40–50%, chết 20. Giữ 5 / ×2 / ×1,3 như anh
 duyệt, chỉnh được ngay ở thẻ ⚡ Quái thích ứng.
+
+## Trùm vùng, chúa tể Thức Tỉnh; quái lính đột kích theo chuyển sinh (2026-11-15, anh: "ok làm hết")
+Mô phỏng (Kiếm Sĩ cấp 50): trùm 6 vùng chính cấp cố định 6–36 nên người CS 10 hạ trong 0,6–3,2 lượt (điển hình 1,1–6,4);
+chúa tể đúng mốc người đầu tư mạnh hạ trong 2–4 lượt; quái lính đột kích ở vùng chính giữ số gốc. Nay:
+- **Trùm vùng Thức Tỉnh** (`RULES.awaken.bosses.zone`, cơ chế như trùm đêm Động Bí Ẩn): chỉ khi **đánh lại** trùm đã từng hạ
+  (lần đầu là cửa mở vùng / thắng game: giữ nguyên; test "hạ Hắc Long lần đầu" bắt được) và người đã chuyển sinh ≥ 1 hoặc cao
+  hơn trùm ≥ 10 cấp. Mục tiêu 9 lượt, máu tới ×20, thủ tới ×1,5, thưởng tới ×2, công để chịu ~3 đòn, đòn lớn nhất ≤ 50% máu.
+- **Chúa tể Thức Tỉnh** (`RULES.awaken.bosses.lord`): mục tiêu 6 lượt, máu tới ×3, thủ tới ×1,3, thưởng tới ×1,5.
+- `Awaken` nhận mục tiêu lượt riêng mỗi trùm (`min_turns`) và đè từ quản trị; thẻ ⚡ Quái thích ứng thêm ô "Mục tiêu lượt trùm
+  vùng" (9), "Mục tiêu lượt chúa tể" (6), 0 = tắt (`HacLong.Adaptive` `boss_target`, `lord_target`).
+- **Quái lính đột kích ở vùng chính** (Lính Orc của Phù Thủy Trắng) mạnh theo chuyển sinh người đánh (`CsScale.adjust`); đầu đàn
+  vẫn theo chuyển sinh như trùm; luật ngọc "giữ cho người mới" giữ nguyên.
+- Giữ: sự kiện theo phòng (đã có Thức Tỉnh), Hỗn Chiến Thành, Công Thành, trùm thế giới, quái vàng, tháp.
+Sau đổi (ước tính): CS 10 điển hình / mạnh đánh lại trùm vùng ~9 lượt, chịu 4–7 đòn; chúa tể 10: điển hình 8,4 lượt (không đổi),
+mạnh 6,0 (trước 3,9). Hành trình 4 lớp tới CS 3: chết 0 / 36 / 14 / 16, số trận như trước; có trận "chúa tể … Thức Tỉnh".

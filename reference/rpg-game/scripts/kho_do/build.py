@@ -481,7 +481,7 @@ def _adk(t):
     return f, min(f ** 0.5, AD["atk_cap"])
 _ad_rows = "".join(f"<tr><td class=n>{t}</td><td class=n>×{_adk(t)[0]:.2f}</td><td class=n>×{_adk(t)[1]:.2f}</td><td class=n>×{_adk(t)[0]:.2f}</td></tr>".replace(".", ",") for t in (1, 2, 3, 4, 6))
 LADDER_HTML = f"""<h3>Quái thích ứng theo sức người đánh</h3>
-  <p>Lúc vào trận với quái thường trên bản đồ thường, server ước tính số lượt t bạn cần để hạ nó (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ {n(AD['target'])}: quái giữ nguyên. t nhỏ hơn: máu × {n(AD['target'])} / t (tối đa ×{n(AD['hp_cap'])}), công × √(hệ số máu) (tối đa ×{n(AD['atk_cap'])}), <b>kinh nghiệm và vàng × hệ số máu</b>; thẻ quái ghi ⚡ ×hệ số. Chỉ người đã chuyển sinh. Trùm, chúa tể, quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn không áp. Quản trị chỉnh mục tiêu và các trần (mặc định ở đây).</p>
+  <p>Lúc vào trận với quái thường trên bản đồ thường, server ước tính số lượt t bạn cần để hạ nó (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ {n(AD['target'])}: quái giữ nguyên. t nhỏ hơn: máu × {n(AD['target'])} / t (tối đa ×{n(AD['hp_cap'])}), công × √(hệ số máu) (tối đa ×{n(AD['atk_cap'])}), <b>kinh nghiệm và vàng × hệ số máu</b>; thẻ quái ghi ⚡ ×hệ số. Chỉ người đã chuyển sinh. Trùm, chúa tể (có Thức Tỉnh riêng, mục Bản đồ, quái), quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn không áp. Quái lính đột kích ở vùng chính mạnh theo chuyển sinh người đánh như quái thường. Quản trị chỉnh mục tiêu và các trần (mặc định ở đây).</p>
   <div class="scroll"><table><thead><tr><th>Bạn cần (lượt)</th><th>Máu quái</th><th>Công quái</th><th>Kinh nghiệm, vàng</th></tr></thead><tbody>{_ad_rows}</tbody></table></div>
   <p class="note">Mô phỏng 30 trận mỗi lớp, quái cấp 50, CS 10 (scripts/balance/cs_fight.exs): người chơi điển hình (tháp 58, cánh 1) cần 6–8 lượt, không đổi; người đầu tư mạnh (tháp 100, cánh 2, đồ +9) từ 3–4 lượt thành 6–7 lượt, mất khoảng một nửa máu mỗi con.</p>"""
 
@@ -510,7 +510,11 @@ bosses = sorted([m for m in LIB["monsters"] if m["boss"]], key=lambda m: m["leve
 boss_rows = "".join(f"<tr><td><b>{E(m['name'])}</b></td><td class=n>{m['level']}</td><td>{', '.join(E(w) for w in m['where'])}</td><td class=n>{n(m['hp'])}</td><td class=n>{n(m['atk'])} / {n(m['def'])}</td>"
                     f"<td>{E(m['special']['name']) + ' mỗi ' + str(m['special']['every']) + ' lượt' if m.get('special') else '—'}</td></tr>" for m in bosses)
 br = R["boss_rewards"]; fkw = sum(w for _, w in br["first_kill_weights"])
-boss_note = ("Hạ trùm vùng lần đầu: 1 món đồ hiếm đúng lớp (" + ", ".join(f"{a} dòng cộng thêm {pct(w / fkw)}" for a, w in br["first_kill_weights"]) +
+AZ, AL = R["awaken"]["bosses"]["zone"], R["awaken"]["bosses"]["lord"]
+boss_awaken = (f"<b>Trùm vùng Thức Tỉnh</b> (đánh lại trùm đã từng hạ, người đã chuyển sinh hoặc cao hơn trùm từ {AZ['level_gap']} cấp; lần đầu mở vùng / thắng game giữ nguyên): "
+               f"người hạ trùm dưới {AZ['min_turns']} lượt gặp bản trâu hơn tương ứng (máu tới ×{n(AZ['hp_cap'])}), công tăng để chịu khoảng {R['awaken']['die_turns']} đòn nhưng đòn lớn nhất không quá {pct(R['awaken']['burst'])} máu, thủ tới ×{n(AZ['def'])}, thưởng tới ×{n(AZ['reward'])}; tên thêm \"Thức Tỉnh\". "
+               f"<b>Chúa tể Thức Tỉnh</b>: người hạ chúa tể dưới {AL['min_turns']} lượt gặp bản máu tới ×{n(AL['hp_cap'])}, thủ tới ×{n(AL['def'])}, thưởng tới ×{n(AL['reward'])}. Quản trị chỉnh mục tiêu lượt (0 = tắt). ")
+boss_note = (boss_awaken + "Hạ trùm vùng lần đầu: 1 món đồ hiếm đúng lớp (" + ", ".join(f"{a} dòng cộng thêm {pct(w / fkw)}" for a, w in br["first_kill_weights"]) +
             "); mỗi ngày lần đầu hạ trùm vùng: " + "; ".join(
                  f"vùng {d['from_zone'] + 1}" + (f"–{br['daily'][i + 1]['from_zone']}" if i + 1 < len(br['daily']) else " trở đi") + f" được {d['n']} {E(IT[d['item']]['name'])}"
                  for i, d in enumerate(br["daily"])) + ".")

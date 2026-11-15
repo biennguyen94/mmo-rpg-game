@@ -153,6 +153,11 @@ tăng nhẹ (tối đa ×1,3), **kinh nghiệm và vàng tăng theo đúng hệ 
 bạn". Người cần từ 5 lượt trở lên gặp quái như thường. Trùm, chúa tể, quái vàng, đột kích, tháp, sự kiện không áp. Quản trị có
 thể chỉnh số lượt mục tiêu và các trần.
 
+**Trùm Thức Tỉnh:** đánh lại trùm vùng đã từng hạ khi đã chuyển sinh (hoặc cao hơn trùm từ 10 cấp), nếu bạn hạ được dưới 9
+lượt thì trùm "Thức Tỉnh": trâu hơn (máu tới ×20), đánh đau hơn (nhưng không hạ bạn một đòn), thủ, thưởng tới ×2. Lần đầu hạ
+trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng Thức Tỉnh khi bạn hạ được dưới 6 lượt (máu tới ×3). Quái lính
+đột kích (Phù Thủy Trắng) ở vùng chính mạnh theo chuyển sinh của bạn như quái thường.
+
 ## 5. Đánh nhau
 
 - Trận theo lượt: **Đánh**, **Kỹ năng**, **Uống máu**, **Chạy**. Số bay lên cho biết sát thương; "Trượt" là đòn hụt.

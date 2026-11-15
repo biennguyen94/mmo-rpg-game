@@ -60,24 +60,30 @@ defmodule HacLong.Game.Awaken do
   end
 
   @doc "Hệ số máu cho người cần `t` lượt (ước tính): `min_turns / t`, trong [1, hp_cap]."
-  def hp(t, cfg), do: min(max(rules().min_turns / max(t, 0.01), 1.0), (cfg[:hp_cap] || 10) * 1.0)
+  def hp(t, cfg), do: min(max(min_turns(cfg) / max(t, 0.01), 1.0), (cfg[:hp_cap] || 10) * 1.0)
+
+  # mục tiêu lượt của trùm (`min_turns` riêng, không có thì chung)
+  defp min_turns(cfg), do: cfg[:min_turns] || rules().min_turns
 
   @doc "Mức thức tỉnh 0..1 cho người cần `t` lượt."
-  def weight(t), do: min(max(1 - t / rules().min_turns, 0.0), 1.0)
+  def weight(t, cfg \\ %{}), do: min(max(1 - t / min_turns(cfg), 0.0), 1.0)
 
   @doc """
   Trận đang đánh trùm `key` (`p.battle.monster`, đã nhân theo chuyển sinh): áp Thức Tỉnh theo mức chênh của `p`; luôn
   ghi `base_max` (máu gốc) và `group_extra` (phần máu chung mỗi người vào sau) cho trận chung. Gọi một lần mỗi trận.
+  `over`: đè cấu hình (vd `%{min_turns: 6}` từ quản trị, `HacLong.Adaptive`); `min_turns` 0 là tắt.
   """
-  def maybe(%{battle: %{monster: m}} = p, key) do
-    cfg = config(key)
+  def maybe(p, key, over \\ %{})
 
-    if cfg == nil or Map.has_key?(m, :base_max) do
+  def maybe(%{battle: %{monster: m}} = p, key, over) do
+    cfg = config(key) && Map.merge(config(key), over)
+
+    if cfg == nil or Map.has_key?(m, :base_max) or cfg[:min_turns] == 0 do
       p
     else
       t = turns(p, m)
       hm = hp(t, cfg)
-      w = weight(t)
+      w = weight(t, cfg)
       base = m.maxHp
       up = fn v, f -> if is_number(v), do: round(v * f), else: v end
 
@@ -121,7 +127,7 @@ defmodule HacLong.Game.Awaken do
     end
   end
 
-  def maybe(p, _key), do: p
+  def maybe(p, _key, _over), do: p
 
   # công thức tỉnh: nhích về mức hạ người này trong `die_turns` lượt (ước tính), theo mức thức tỉnh `w`; không giảm.
   # Trần `burst` (của trùm, không có thì chung): đòn lớn nhất (chiêu đặc biệt hoặc chí mạng) không quá `burst` × máu tối đa của người này (không bị

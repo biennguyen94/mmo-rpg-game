@@ -759,7 +759,7 @@ defmodule HacLong.World do
     |> do_encounter(map, m)
     |> scale_encounter(map, boss?)
     |> adapt(map, m)
-    |> awaken(m)
+    |> awaken(m, map)
     |> starter_guard(map, m)
   end
 
@@ -795,10 +795,29 @@ defmodule HacLong.World do
     do: x |> Float.round(2) |> :erlang.float_to_binary(decimals: 2) |> String.replace(".", ",")
 
   # trùm đêm Động Bí Ẩn: nhân vật quá mạnh gặp bản Thức Tỉnh (DECISIONS "Trùm Thức Tỉnh theo sức người đánh")
-  defp awaken({%{ok: true} = r, p}, %{night_boss: true}),
+  defp awaken({%{ok: true} = r, p}, %{night_boss: true}, _map),
     do: {r, HacLong.Game.Awaken.maybe(p, "secret")}
 
-  defp awaken(res, _m), do: res
+  # trùm vùng chính, chúa tể vùng tự do: Thức Tỉnh theo sức người đánh (DECISIONS "Trùm vùng, chúa tể Thức Tỉnh"); trùm
+  # vùng chỉ với người đã chuyển sinh hoặc cao hơn trùm đủ cấp; mục tiêu lượt quản trị chỉnh (`HacLong.Adaptive`)
+  defp awaken({%{ok: true} = r, p}, m, map) do
+    mon = p.battle.monster
+    s = HacLong.Adaptive.settings()
+
+    cond do
+      mon[:lord] == true ->
+        {r, HacLong.Game.Awaken.maybe(p, "lord", %{min_turns: s.lord_target})}
+
+      m.boss == true and is_integer(map.zone) and m[:raid] == nil and m[:gold] != true and
+          HacLong.Adaptive.zone_boss_awaken?(p, Data.zone(map.zone).boss) ->
+        {r, HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target})}
+
+      true ->
+        {r, p}
+    end
+  end
+
+  defp awaken(res, _m, _map), do: res
 
   defp scale_encounter(res, map, boss?) do
     case res do
@@ -900,8 +919,11 @@ defmodule HacLong.World do
           |> free_level(map, free_top(), lv)
           |> HacLong.Game.CsScale.adjust(cs || 0)
 
+        # quái lính đột kích ở vùng chính mạnh theo chuyển sinh người đánh như quái thường (DECISIONS "Trùm vùng, chúa tể
+        # Thức Tỉnh"); đầu đàn mạnh theo chuyển sinh ở `scale_encounter` như trùm
         m[:raid] ->
-          HacLong.Raids.spec(m.raid, m.kind, map)
+          s = HacLong.Raids.spec(m.raid, m.kind, map)
+          if m.boss == true, do: s, else: HacLong.Game.CsScale.adjust(s, cs || 0)
 
         map.event == "castle_siege" ->
           HacLong.CastleSiege.crown_spec()

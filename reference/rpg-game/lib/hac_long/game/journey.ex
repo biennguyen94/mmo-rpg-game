@@ -384,10 +384,28 @@ defmodule HacLong.Game.Journey do
       end
 
     # quái thường thích ứng theo sức người đánh như trên bản đồ thật (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng")
+    # trùm vùng mạnh theo chuyển sinh rồi Thức Tỉnh, chúa tể Thức Tỉnh như trên bản đồ (DECISIONS "Trùm vùng, chúa tể
+    # Thức Tỉnh")
+    s = HacLong.Adaptive.settings()
+
     p =
-      if r.ok and kind != :boss and !spec[:lord],
-        do: put_in(p.battle.monster, HacLong.Adaptive.apply(p, p.battle.monster)),
-        else: p
+      cond do
+        not r.ok ->
+          p
+
+        kind == :boss ->
+          p = Engine.scale_event(p, rb(p))
+
+          if HacLong.Adaptive.zone_boss_awaken?(p, Data.zone(map.zone).boss),
+            do: HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target}),
+            else: p
+
+        spec[:lord] ->
+          HacLong.Game.Awaken.maybe(p, "lord", %{min_turns: s.lord_target})
+
+        true ->
+          put_in(p.battle.monster, HacLong.Adaptive.apply(p, p.battle.monster))
+      end
 
     if r.ok do
       {p, taken} = fight(p, 0)
