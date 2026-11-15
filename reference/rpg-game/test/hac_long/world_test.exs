@@ -157,11 +157,13 @@ defmodule HacLong.WorldTest do
     assert [%{busy: false}] = MapServer.snapshot("forest_1").monsters
   end
 
-  test "trùm đứng trong phòng riêng; quái sinh ra theo cấu hình" do
-    # bản đồ mới dựng có đủ quái theo `spawns`, đứng ở ô đi được
+  test "trùm đứng cuối bản đồ 2; quái sinh ra theo cấu hình × spawn_mult" do
+    # bản đồ mới dựng có đủ quái theo `spawns` × `RULES.world.spawn_mult` (DECISIONS "Tăng số quái bản đồ thường"), đứng ở
+    # ô đi được
     map = Maps.get("forest_1")
+    mult = Data.rules().world.spawn_mult
     {:ok, s} = MapServer.init("forest_1")
-    assert map_size(s.monsters) == Enum.sum(Enum.map(map.spawns, & &1.max))
+    assert map_size(s.monsters) == Enum.sum(Enum.map(map.spawns, &round(&1.max * mult)))
     refute Enum.any?(Map.values(s.monsters), & &1.boss)
 
     for {_, m} <- s.monsters do

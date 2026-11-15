@@ -449,10 +449,19 @@ defmodule HacLong.World.MapServer do
   defp respawn_ms(s, {:spawn, i}), do: Enum.at(s.map.spawns, i).respawn * 1000
   defp respawn_ms(_s, _), do: 30_000
 
+  # bản đồ thường đông quái hơn số trong dữ liệu bản đồ (DECISIONS "Tăng số quái bản đồ thường", `RULES.world.spawn_mult`);
+  # sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số
+  @spawn_mult Data.rules().world.spawn_mult
+  defp spawn_max(s, sp) do
+    if s.map.event == nil and s.map.secret == nil and not s.map.private,
+      do: round(sp.max * @spawn_mult),
+      else: sp.max
+  end
+
   defp fill_spawn(s, sp, i) do
     have = Enum.count(s.monsters, fn {_, m} -> m.origin == {:spawn, i} end)
 
-    Enum.reduce(1..(sp.max - have)//1, s, fn _, s ->
+    Enum.reduce(1..(spawn_max(s, sp) - have)//1, s, fn _, s ->
       case free_tile(s) do
         nil -> s
         pos -> s |> new_monster(sp.monster, pos, false, {:spawn, i}) |> elem(1) |> changed()

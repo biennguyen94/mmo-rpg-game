@@ -1094,7 +1094,9 @@
     "world": {
       "night_rare_chance": 0.12,
       "_night_rare_mult_doc": "Quái Bóng Đêm: máu / công / thủ × night_rare_mult (trước viết cứng 1,5 trong world.ex).",
-      "night_rare_mult": 1.5
+      "night_rare_mult": 1.5,
+      "_spawn_mult_doc": "DECISIONS \"Tăng số quái bản đồ thường\": số quái mỗi loài trên bản đồ thường = max trong dữ liệu bản đồ × spawn_mult (làm tròn); sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số.",
+      "spawn_mult": 1.6
     },
     "names": {
       "banned_words": [

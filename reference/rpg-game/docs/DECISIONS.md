@@ -2661,3 +2661,9 @@ ngày, nhiệm vụ hạ trùm, thành tựu, Hắc Long) và chúa tể chuyể
 - `RULES.cs_scale.lord_rooms` đổi khóa sang `<vùng>_2`. Bot: tới bản đồ có trùm, đánh trùm trước (`hunt_boss`), trùm chưa hồi
   sinh thì đánh quái thường chờ. Hướng dẫn tân thủ bỏ `forest_boss`. Chọn bản đồ: nhãn "Vùng chính · 👑 trùm".
 - Tổng bản đồ đánh quái: 54 → 48.
+
+## Tăng số quái bản đồ thường (2026-11-15, anh: "tăng số quái, thấy hơi ít")
+Trước: vùng chính 9–10 con / bản đồ 26×18, bản đồ phụ và vùng tự do 12 con, chất Việt 12–35 (≈1 con / 25–30 ô đi được). Nay
+số quái mỗi loài × `RULES.world.spawn_mult` = 1,6 (làm tròn) trên bản đồ thường (`MapServer.spawn_max/2`): vùng chính
+14–16, bản đồ phụ / vùng tự do ~19–20, Đồng Bằng / Ruộng Bậc Thang ~56. Sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số. Thời
+gian hồi quái giữ 25 s. Vẽ Rừng Mê 1 (16 con) với CPU chậm ×4: ~6 ms / lần.
