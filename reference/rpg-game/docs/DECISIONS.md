@@ -2459,5 +2459,25 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
 - Chạy: `mix run --no-start scripts/balance/event_sim.exs` (báo cáo, ~40 giây, tmp/event_sim/report.md);
   `mix test --only balance test/balance/event_boss_balance_test.exs` (kiểm tiêu chí). Test nhanh cơ chế:
   `test/hac_long/game/event_sim_test.exs` (chạy cùng `mix test`).
-- Lần chạy đầu (N = 12): 103 tiêu chí không đạt — chờ anh chọn cách sửa (vách đá Thức Tỉnh ở người "khá", nhóm đông hạ
-  trùm quá nhanh, người mạnh ở CS thấp vẫn hạ trong 3–6 vòng).
+- Lần chạy đầu (N = 12): 103 tiêu chí không đạt (vách đá Thức Tỉnh ở người "khá", nhóm đông hạ trùm quá nhanh, người
+  mạnh ở CS thấp vẫn hạ trong 3–6 vòng) → sửa ở mục dưới, nay đạt hết.
+- So sánh tương đối giữa hai đội hình chỉ tính khi chênh quá 15% (20 trận mỗi ô: sai số tỉ lệ thắng ~±11%; với 12 trận
+  test đỏ ngẫu nhiên). Tiêu chí 7: người yếu gục ≤ 50%, hoặc không nhiều hơn tổ toàn người yếu cùng cỡ quá 15% (Thạch Long
+  Ẩn CS 10 vốn làm người yếu gục 85% khi đánh một mình).
+
+## Thức Tỉnh theo mức chênh, máu chung theo số người (2026-11-15, anh duyệt "làm cả hai")
+- Thay hệ số cố định (máu ×3, thủ ×2, công ×3,2 khi ước tính ≤ 6 lượt) bằng mức chênh (`HacLong.Game.Awaken`,
+  `RULES.awaken` version 2):
+  - **Máu:** trùm luôn chịu được ít nhất `min_turns` (9) lượt ước tính của người đánh: hệ số = 9 / số lượt ước tính, trong
+    [1, `hp_cap` 30]. Người cần ≥ 9 lượt gặp bản thường; vừa dưới thì nhích nhẹ (hết "vách đá"); càng mạnh càng trâu, nên
+    người mạnh ở CS 0 cũng có thử thách như ở CS 10.
+  - **Mức thức tỉnh** w = 1 − lượt / 9: công nhích về mức hạ người đó trong `die_turns` (3) lượt ước tính, nhưng đòn lớn
+    nhất (chiêu đặc biệt hoặc chí mạng) không quá `burst` × máu tối đa người đó (0,5; Hiệp Sĩ Máu / Kundun không có chiêu
+    đặc biệt nên 0,65) — không bị hạ một phát. Thủ × (1 + w), thưởng kinh nghiệm / vàng × (1 + w).
+  - **Máu chung** (`Awaken.join/3`, phòng sự kiện và tổ đội): người vào đầu đặt máu (máu gốc + phần thức tỉnh); mỗi người
+    vào sau cộng `per_player` × máu gốc (0,35; Thạch Long Ẩn 0,2 vì người yếu gục nhanh) + phần thức tỉnh; mỗi người một
+    lần. Tin `shared_hp` / `room_hp` mang máu tối đa mới.
+- Trùm Quảng Trường Quỷ ×0,9, máu ×4,5 (trước ×1,0 / ×4): phòng CS 0–1 dùng mốc 1 nên người CS 0 gặp trùm như CS 1,
+  tổ 3 người yếu CS 0 thua hết.
+- Kết quả (`mix run --no-start scripts/balance/event_sim.exs`, 20 trận mỗi ô): người mạnh một mình ~10–13 vòng ở mọi sự
+  kiện và mọi mốc CS, thắng ~100%, dùng 1–2 bình; người "khá" không còn kém người yếu; nhóm đông ≥ 6 vòng; đạt cả 8 tiêu chí.

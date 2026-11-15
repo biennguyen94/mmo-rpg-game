@@ -3,7 +3,7 @@ defmodule HacLong.EventBossBalanceTest do
   Trùm sự kiện nhiều người (DECISIONS "Mô phỏng trùm sự kiện nhiều người"): mọi sự kiện (Thạch Long Ẩn, trùm Quảng
   Trường Quỷ, Hiệp Sĩ Máu, Kundun) × mốc CS 0–10 × đội hình (yếu / khá / mạnh xen kẽ, 1–6 người, vào trễ, đổi thứ tự),
   đánh bằng engine thật (`HacLong.Game.EventSim`), phải đạt mọi tiêu chí "hấp dẫn" ở `EventCases.violations/1`
-  (scripts/balance/event_cases.exs). Chạy riêng (~1 phút):
+  (scripts/balance/event_cases.exs). Chạy riêng (~2–3 phút):
 
       mix test --only balance test/balance/event_boss_balance_test.exs
       EVENT_N=20 mix test --only balance test/balance/event_boss_balance_test.exs   (nhiều trận hơn mỗi ô)
@@ -18,7 +18,7 @@ defmodule HacLong.EventBossBalanceTest do
   Code.require_file("scripts/balance/event_cases.exs")
 
   test "mọi sự kiện × mốc × đội hình đạt tiêu chí hấp dẫn" do
-    n = String.to_integer(System.get_env("EVENT_N") || "12")
+    n = String.to_integer(System.get_env("EVENT_N") || "20")
     cache = EventCases.cache()
 
     jobs =

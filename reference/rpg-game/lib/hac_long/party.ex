@@ -60,11 +60,11 @@ defmodule HacLong.Party do
   def open_fight(key, uid, m), do: GenServer.call(__MODULE__, {:open_fight, key, uid, m})
 
   @doc """
-  Vào trận `key` của đồng đội: `{:ok, %{hp, max, n}}` hoặc `{:error, lý_do}`. `extra`: người vào gặp bản Thức Tỉnh thì máu
-  chung cộng thêm phần này (mỗi người mạnh một lần, `HacLong.Game.Awaken.shared_max/4`).
+  Vào trận `key` của đồng đội: `{:ok, %{hp, max, n}}` hoặc `{:error, lý_do}`. `m`: con quái trong trận của người vào —
+  trùm sự kiện thì máu chung cộng phần thức tỉnh và phần mỗi người vào sau (`HacLong.Game.Awaken.join/3`, mỗi người một lần).
   """
-  def join_fight(key, uid, extra \\ 0),
-    do: GenServer.call(__MODULE__, {:join_fight, key, uid, extra})
+  def join_fight(key, uid, m \\ %{}),
+    do: GenServer.call(__MODULE__, {:join_fight, key, uid, m})
 
   @doc "Trạng thái trận chung trước một đòn: `%{hp, n, xp, gold}` hoặc nil nếu trận đã hết."
   def fight(key), do: GenServer.call(__MODULE__, {:fight, key})
@@ -166,7 +166,7 @@ defmodule HacLong.Party do
           gold: m.gold,
           members: [uid],
           # người mạnh đã cộng máu chung (trùm Thức Tỉnh): người mở trận đã gồm trong máu tối đa của mình
-          boosted: if((m[:awaken_extra] || 0) > 0, do: MapSet.new([uid]), else: MapSet.new()),
+          joined: MapSet.new([uid]),
           owner: uid,
           party: pid
         }
@@ -175,7 +175,7 @@ defmodule HacLong.Party do
     end
   end
 
-  def handle_call({:join_fight, key, uid, extra}, _from, s) do
+  def handle_call({:join_fight, key, uid, m}, _from, s) do
     f = s.fights[key]
 
     cond do
@@ -189,15 +189,21 @@ defmodule HacLong.Party do
         {:reply, {:ok, %{hp: f.hp, max: f.max, n: length(f.members)}}, s}
 
       true ->
-        {max, hp, boosted} =
-          HacLong.Game.Awaken.shared_max(
-            {f.max, f.hp},
-            Map.get(f, :boosted, MapSet.new()),
+        pool =
+          HacLong.Game.Awaken.join(
+            %{max: f.max, hp: f.hp, joined: Map.get(f, :joined, MapSet.new(f.members))},
             uid,
-            extra
+            m
           )
 
-        f = Map.merge(f, %{members: f.members ++ [uid], max: max, hp: hp, boosted: boosted})
+        f =
+          Map.merge(f, %{
+            members: f.members ++ [uid],
+            max: pool.max,
+            hp: pool.hp,
+            joined: pool.joined
+          })
+
         s = put_in(s.fights[key], f)
         broadcast_hp(key, f)
         {:reply, {:ok, %{hp: f.hp, max: f.max, n: length(f.members)}}, s}

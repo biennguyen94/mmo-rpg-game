@@ -101,14 +101,12 @@ defmodule HacLong.EventRoom do
   # ---------- Trong phòng ----------
 
   @doc """
-  Chạm quái `mid` (máu tối đa `max` theo mốc phòng): `{:ok, máu_hiện_tại, số_người_đang_đánh, máu_tối_đa}` hoặc
-  `{:error, lý_do}`. `extra`: người chạm gặp bản Thức Tỉnh (`HacLong.Game.Awaken`) thì máu chung cộng thêm phần này, mỗi
-  người mạnh một lần (DECISIONS "Trùm Thức Tỉnh theo sức người đánh").
-  Từ lúc đó tới `disengage/3`, mỗi đòn của bất kỳ ai lên con này đẩy máu mới xuống màn trận (`{:shared_hp, key/2, ...}`,
-  như đánh chung tổ đội).
+  Chạm quái `mid` (máu gốc `max` theo mốc phòng): `{:ok, máu_hiện_tại, số_người_đang_đánh, máu_tối_đa}` hoặc
+  `{:error, lý_do}`. Máu chung theo `HacLong.Game.Awaken.join/3` (DECISIONS "Thức Tỉnh theo mức chênh, máu chung theo số
+  người"): `extra` phần thức tỉnh của người chạm, `group` phần cộng thêm khi vào sau người khác; mỗi người một lần.
   """
-  def engage(id, uid, mid, max, extra \\ 0),
-    do: call(id, {:engage, uid, mid, max, extra}) || {:error, "Sự kiện đã kết thúc."}
+  def engage(id, uid, mid, max, extra \\ 0, group \\ 0),
+    do: call(id, {:engage, uid, mid, max, extra, group}) || {:error, "Sự kiện đã kết thúc."}
 
   @doc "Trận của `uid` với quái `mid` đã xong (thua, bỏ chạy, thắng): thôi nhận máu, bớt số người đang đánh."
   def disengage(id, uid, mid), do: GenServer.cast(via(id), {:disengage, uid, mid})
@@ -268,7 +266,7 @@ defmodule HacLong.EventRoom do
     {:reply, {:ok, view(s)}, dirty(s, :sync)}
   end
 
-  def handle_call({:engage, uid, mid, max, extra}, _from, s) do
+  def handle_call({:engage, uid, mid, max, extra, group}, _from, s) do
     cond do
       not Map.has_key?(s.members, uid) ->
         {:reply, {:error, "Bạn không còn ở trong sự kiện."}, s}
@@ -277,12 +275,19 @@ defmodule HacLong.EventRoom do
         {:reply, {:error, "Quái đã bị hạ."}, s}
 
       true ->
-        f =
-          s.fights[mid] ||
-            %{hp: max, max: max, hitters: %{}, in: MapSet.new(), boosted: MapSet.new()}
+        me = %{base_max: max, awaken_extra: extra, group_extra: group}
 
-        {fmax, fhp, boosted} = Awaken.shared_max({f.max, f.hp}, f.boosted, uid, extra)
-        f = %{f | in: MapSet.put(f.in, uid), max: fmax, hp: fhp, boosted: boosted}
+        f =
+          case s.fights[mid] do
+            nil ->
+              Map.merge(Awaken.join(nil, uid, me), %{hitters: %{}, in: MapSet.new([uid])})
+
+            f ->
+              f
+              |> Map.merge(Awaken.join(Map.take(f, [:max, :hp, :joined]), uid, me))
+              |> Map.update!(:in, &MapSet.put(&1, uid))
+          end
+
         tell_hp(s, mid, f, uid)
         {:reply, {:ok, f.hp, MapSet.size(f.in), f.max}, put_in(s.fights[mid], f)}
     end

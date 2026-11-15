@@ -378,7 +378,14 @@ defmodule HacLong.World do
         mon = p2.battle.monster
         base = mon[:base_max] || mon.maxHp
 
-        case EventRoom.engage(id, uid, m.id, base, mon[:awaken_extra] || 0) do
+        case EventRoom.engage(
+               id,
+               uid,
+               m.id,
+               base,
+               mon[:awaken_extra] || 0,
+               mon[:group_extra] || 0
+             ) do
           {:ok, hp, n, max} ->
             # room_key / room_n: màn trận nhận máu chung, số người đang đánh (sự kiện "shared" như tổ đội)
             enc = %{
@@ -880,7 +887,7 @@ defmodule HacLong.World do
 
     # dựng trận trước (biết mình có gặp bản Thức Tỉnh không) rồi mới vào trận chung: máu chung cộng phần của người mạnh
     with {%{ok: true} = r, p2} <- encounter(p, map, m),
-         {:ok, f} <- Party.join_fight(key, uid, p2.battle.monster[:awaken_extra] || 0) do
+         {:ok, f} <- Party.join_fight(key, uid, p2.battle.monster) do
       p2 =
         p2 |> put_in([:battle, :monster, :hp], f.hp) |> put_in([:battle, :monster, :maxHp], f.max)
 

@@ -6,7 +6,7 @@ defmodule HacLong.Game.EventSimTest do
 
   Code.require_file("scripts/pvp/build.exs")
 
-  @hp Data.rules().awaken.bosses.bc.hp
+  @pp Data.rules().awaken.bosses.bc[:per_player] || Data.rules().awaken.per_player
 
   setup_all do
     %{weak: Max.tier("dk", 10, max: false) |> elem(0), strong: Max.build("dw", rebirths: 10)}
@@ -22,17 +22,21 @@ defmodule HacLong.Game.EventSimTest do
     assert r.result != "win" or share == 1.0
   end
 
-  test "người mạnh + người thường: chỉ người mạnh Thức Tỉnh, máu chung cộng phần của người mạnh một lần",
+  test "máu chung: người vào sau cộng phần mỗi người; người mạnh thêm phần Thức Tỉnh của mình; chỉ người mạnh Thức Tỉnh",
        %{weak: w, strong: s} do
     :rand.seed(:exsss, {1, 2, 3})
+    # hai người thường: máu gốc + phần người thứ hai
+    r0 = EventSim.run([w, w], :bc)
+    assert r0.max == r0.base + round(r0.base * @pp)
+
     r = EventSim.run([w, s], :bc)
-    assert r.max == round(r.base * @hp)
+    assert r.base == r0.base and r.max > r0.max
     assert [%{awakened: false}, %{awakened: true}] = r.fighters
     assert_in_delta Enum.sum(Enum.map(r.fighters, & &1.share)), 1.0, 0.001
 
-    # hai người mạnh: cộng hai lần
+    # hai người mạnh: mỗi người một phần Thức Tỉnh
     r2 = EventSim.run([s, s], :bc)
-    assert r2.max == r2.base + 2 * round(r2.base * (@hp - 1))
+    assert r2.max > r.max
   end
 
   test "vào trễ: người vào vòng sau chưa đánh ở các vòng đầu", %{weak: w, strong: s} do

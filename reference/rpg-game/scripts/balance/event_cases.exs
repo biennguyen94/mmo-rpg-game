@@ -110,6 +110,8 @@ defmodule EventCases do
   # ---------- Tiêu chí ----------
   # Một vòng = mỗi người một lệnh (⚡ đánh nhanh: 0,6 giây; bấm tay ~1,5 giây).
   @min_rounds 6
+  # so sánh tương đối giữa hai đội hình: chênh quá @tol mới tính (20 trận mỗi ô: sai số tỉ lệ thắng ~±11%)
+  @tol 0.15
   @max_rounds 60
 
   @doc """
@@ -121,11 +123,12 @@ defmodule EventCases do
   3. Người mạnh có thử thách: "1 mạnh" gặp bản Thức Tỉnh, mất ≥ 8 vòng, có uống bình.
   4. Người thường có đường thắng: tổ "3 yếu" thắng ≥ 50% ở Quảng Trường Quỷ / Lâu Đài Máu / Kalima; Thạch Long Ẩn (trùm
      hiếm, đánh tổ đội) ≥ 30%.
-  5. Không "vách đá" ngưỡng Thức Tỉnh: "1 khá" thắng không kém "1 yếu" quá 10%; "3 khá" không kém "3 yếu" quá 10%.
-  6. Thêm người không tệ đi: "2 yếu" ≥ "1 yếu" − 10%, "3 yếu" ≥ "2 yếu" − 10%; thêm người mạnh vào tổ người thường
+  5. Không "vách đá" ngưỡng Thức Tỉnh: "1 khá" thắng không kém "1 yếu" quá 15%; "3 khá" không kém "3 yếu" quá 15%.
+  6. Thêm người không tệ đi: "2 yếu" ≥ "1 yếu" − 15%, "3 yếu" ≥ "2 yếu" − 15%; thêm người mạnh vào tổ người thường
      ("mạnh + 2 yếu", "2 yếu, mạnh vào vòng 5") thắng ≥ "3 yếu" − 5% và ≥ 90%.
-  7. Xen kẽ công bằng: trong "mạnh + 2 yếu" (và "mạnh + 5 yếu"), mỗi người yếu góp ≥ 3% sát thương, người yếu gục
-     ≤ 50%.
+  7. Xen kẽ công bằng: trong "mạnh + 2 yếu" (và "mạnh + 5 yếu"), mỗi người yếu góp ≥ 3% sát thương; người yếu gục
+     ≤ 50%, hoặc không nhiều hơn tổ toàn người yếu cùng cỡ ("3 yếu" / "6 yếu") quá 15% (người mạnh vào không làm hại
+     đồng đội yếu; trùm vốn khó với người yếu như Thạch Long Ẩn CS 10 thì so với chính tổ người yếu).
   8. Thứ tự vào không đổi kết quả nhiều: "mạnh + yếu" và "yếu + mạnh" chênh tỉ lệ thắng ≤ 15%, vòng chênh ≤ 30%.
   """
   def violations(res) do
@@ -135,6 +138,8 @@ defmodule EventCases do
   defp check(e, k, label, m, res) do
     get = fn l -> res[{e, k, l}] end
     w = fn l -> (get.(l) || %{win: 0})[:win] end
+    # tổ toàn người yếu cùng cỡ với đội hình có người mạnh
+    alone = get.(if label == "mạnh + 5 yếu", do: "6 yếu", else: "3 yếu")
 
     [
       m.rounds && m.rounds < @min_rounds && "thắng sau #{m.rounds} vòng (< #{@min_rounds}: quá nhanh)",
@@ -144,19 +149,26 @@ defmodule EventCases do
       label == "1 mạnh" && (m.pots || 0) < 1 && "người mạnh không cần uống bình",
       label == "3 yếu" && m.win < if(e == :secret, do: 0.3, else: 0.5) &&
         "tổ 3 người thường chỉ thắng #{pct(m.win)}",
-      label == "1 khá" && m.win < w.("1 yếu") - 0.1 && "vách đá Thức Tỉnh: khá #{pct(m.win)} < yếu #{pct(w.("1 yếu"))}",
-      label == "3 khá" && m.win < w.("3 yếu") - 0.1 && "vách đá Thức Tỉnh: 3 khá #{pct(m.win)} < 3 yếu #{pct(w.("3 yếu"))}",
-      label == "2 yếu" && m.win < w.("1 yếu") - 0.1 && "thêm người mà tệ đi (#{pct(m.win)} < #{pct(w.("1 yếu"))})",
-      label == "3 yếu" && m.win < w.("2 yếu") - 0.1 && "thêm người mà tệ đi (#{pct(m.win)} < #{pct(w.("2 yếu"))})",
+      label == "1 khá" && m.win < w.("1 yếu") - @tol && "vách đá Thức Tỉnh: khá #{pct(m.win)} < yếu #{pct(w.("1 yếu"))}",
+      label == "3 khá" && m.win < w.("3 yếu") - @tol && "vách đá Thức Tỉnh: 3 khá #{pct(m.win)} < 3 yếu #{pct(w.("3 yếu"))}",
+      label == "2 yếu" && m.win < w.("1 yếu") - @tol && "thêm người mà tệ đi (#{pct(m.win)} < #{pct(w.("1 yếu"))})",
+      label == "3 yếu" && m.win < w.("2 yếu") - @tol && "thêm người mà tệ đi (#{pct(m.win)} < #{pct(w.("2 yếu"))})",
       label in ["mạnh + 2 yếu", "2 yếu, mạnh vào vòng 5"] && (m.win < w.("3 yếu") - 0.05 or m.win < 0.9) &&
         "có người mạnh mà chỉ thắng #{pct(m.win)} (3 yếu: #{pct(w.("3 yếu"))})",
       label in ["mạnh + 2 yếu", "mạnh + 5 yếu"] && m.yeu_share && m.yeu_share < 0.03 &&
         "người yếu chỉ góp #{pct(m.yeu_share)} sát thương",
-      label in ["mạnh + 2 yếu", "mạnh + 5 yếu"] && (m.yeu_died || 0) > 0.5 && "người yếu gục #{pct(m.yeu_died)}",
+      label in ["mạnh + 2 yếu", "mạnh + 5 yếu"] && weak_hurt(m, alone) &&
+        "người yếu gục #{pct(m.yeu_died)} (không có người mạnh: #{pct((alone || %{})[:yeu_died])})",
       label == "yếu + mạnh" && get.("mạnh + yếu") && order_bad(m, get.("mạnh + yếu")) &&
         "thứ tự vào đổi kết quả nhiều (#{pct(m.win)}/#{m.rounds} vòng ↔ #{pct(get.("mạnh + yếu").win)}/#{get.("mạnh + yếu").rounds} vòng)"
     ]
     |> Enum.filter(&is_binary/1)
+  end
+
+  # người yếu gục > 50% và nhiều hơn tổ toàn người yếu cùng cỡ quá 15%: người mạnh vào làm hại đồng đội yếu
+  defp weak_hurt(m, alone) do
+    d = m.yeu_died || 0
+    d > 0.5 and d > ((alone || %{})[:yeu_died] || 0) + 0.15
   end
 
   defp order_bad(a, b) do

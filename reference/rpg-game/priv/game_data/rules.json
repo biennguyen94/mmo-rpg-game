@@ -257,8 +257,8 @@
         { "count": 2, "add_level": 4, "boss": true }
       ],
       "monster_mult": 1.0,
-      "boss_mult": 1.0,
-      "boss_hp": 4,
+      "boss_mult": 0.9,
+      "boss_hp": 4.5,
       "_boss_doc": "2026-11-14 (DECISIONS \"Cân bằng trùm sự kiện theo trận thật\"): trước ×1,4 máu ×3 — người chơi thường (Journey, uống bình dưới 50% máu) thắng 0–22% ở mọi mốc chuyển sinh, gục sau 6–12 lượt (chiêu trùm vùng + kỹ năng hệ). Nay ×1,0 máu ×4: thắng 78–97%, 21–33 lượt (đo bằng scripts/balance/event_bosses.exs).",
       "score": { "monster": 1, "boss": 10 },
       "reward": { "gold_per_point": 5, "xp_per_point": 0.15, "jewel_every": 8, "clear_exc_chance": 0.3, "clear_anc_chance": 0.15 },
@@ -1241,17 +1241,20 @@
       "verified": false
     },
     "awaken": {
-      "_doc": "DECISIONS \"Trùm Thức Tỉnh theo sức người đánh\" (anh duyệt 2026-11-14): nhân vật ước tính hạ bản thường của trùm trong <= trigger_turns lượt (HacLong.Game.Awaken.turns/2) gặp bản Thức Tỉnh: máu × hp, công × atk, thủ × def, kinh nghiệm / vàng × reward, hạ được thêm items. Người chơi thường gặp bản thường. bosses: trùm nào bật (secret = trùm đêm Động Bí Ẩn). Số chọn bằng scripts/balance/event_bosses.exs.",
-      "trigger_turns": 6,
+      "_doc": "DECISIONS \"Trùm Thức Tỉnh theo sức người đánh\", \"Thức Tỉnh theo mức chênh, máu chung theo số người\" (anh duyệt 2026-11-15). Máu: trùm luôn chịu được ít nhất min_turns lượt ước tính của người đánh (HacLong.Game.Awaken.turns/2): hệ số máu = min_turns / số lượt ước tính, trong [1, hp_cap]; người cần >= min_turns lượt gặp bản thường. Mức thức tỉnh w = 1 - lượt / min_turns: công nhích về mức hạ người đó trong die_turns lượt ước tính (chưa tính bình) nhưng đòn lớn nhất (chiêu đặc biệt / chí mạng) không quá burst × máu tối đa người đó (burst của trùm nếu có: trùm không có chiêu đặc biệt chỉ có chí mạng nên trần cao hơn), thủ × (1 + w × (def - 1)), kinh nghiệm / vàng × (1 + w × (reward - 1)); có thức tỉnh thì thêm items khi hạ. Máu chung (phòng sự kiện, tổ đội): người vào sau cộng per_player (của trùm nếu có) × máu gốc + phần thức tỉnh của mình, mỗi người một lần. Chỉnh bằng scripts/balance/event_sim.exs (tiêu chí ở scripts/balance/event_cases.exs).",
+      "min_turns": 9,
+      "die_turns": 3,
+      "per_player": 0.35,
+      "burst": 0.5,
       "suffix": " Thức Tỉnh",
       "bosses": {
-        "secret": {"hp": 3, "atk": 3.2, "def": 2, "reward": 2, "items": {"jewel_bless": 2, "jewel_soul": 1}},
-        "ds": {"hp": 3, "atk": 3.2, "def": 2, "reward": 2, "items": {}},
-        "bc": {"hp": 3, "atk": 3.2, "def": 2, "reward": 2, "items": {}},
-        "kal": {"hp": 3, "atk": 3.2, "def": 2, "reward": 2, "items": {}}
+        "secret": {"hp_cap": 30, "per_player": 0.2, "def": 2, "reward": 2, "items": {"jewel_bless": 2, "jewel_soul": 1}},
+        "ds": {"hp_cap": 30, "def": 2, "reward": 2, "items": {}},
+        "bc": {"hp_cap": 30, "burst": 0.65, "def": 2, "reward": 2, "items": {}},
+        "kal": {"hp_cap": 30, "burst": 0.65, "def": 2, "reward": 2, "items": {}}
       },
       "sourceType": "DESIGN",
-      "version": 1,
+      "version": 2,
       "verified": false
     },
     "secret": {

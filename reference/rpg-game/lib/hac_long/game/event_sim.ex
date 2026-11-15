@@ -2,7 +2,7 @@ defmodule HacLong.Game.EventSim do
   @moduledoc """
   Mô phỏng nhiều người cùng đánh một trùm sự kiện (DECISIONS "Mô phỏng trùm sự kiện nhiều người"): đúng như server —
   mỗi người một trận riêng với bản trùm của mình (`boss/3`: dựng, nhân theo chuyển sinh, Thức Tỉnh nếu đủ mạnh), máu
-  chung một thanh (máu gốc do người vào đầu đặt, mỗi người mạnh cộng phần Thức Tỉnh một lần, `Awaken.shared_max/4`).
+  chung một thanh (máu gốc do người vào đầu đặt, người vào sau cộng thêm, người mạnh cộng phần Thức Tỉnh; mỗi người một lần, `Awaken.join/3`).
 
   Mỗi vòng, mọi người còn đứng ra một lệnh do bot chọn (`Brain.fight/2`: kỹ năng mạnh nhất, uống bình dưới ngưỡng máu);
   trùm đánh lại trong trận của từng người (công / thủ theo bản của người đó). Sát thương mỗi người trừ vào máu chung.
@@ -117,7 +117,7 @@ defmodule HacLong.Game.EventSim do
         %{i: i, p: p, join: j, in: false, out: false, dmg: 0, pots0: pots, died: false, turns: 0}
       end)
 
-    pool = %{hp: nil, max: nil, base: nil, boosted: MapSet.new()}
+    pool = %{hp: nil, max: nil, base: nil, joined: nil}
     loop(fs, pool, e, k, hp_at, 0, max_rounds)
   end
 
@@ -147,17 +147,10 @@ defmodule HacLong.Game.EventSim do
   defp enter(f, pool, e, k) do
     p = boss(f.p, e, k)
     m = p.battle.monster
-    base = m[:base_max] || m.maxHp
-
-    pool =
-      if pool.max == nil,
-        do: %{pool | hp: base, max: base, base: base},
-        else: pool
-
-    {max, hp, boosted} =
-      Awaken.shared_max({pool.max, pool.hp}, pool.boosted, f.i, m[:awaken_extra] || 0)
-
-    {%{f | p: p, in: true}, %{pool | max: max, hp: hp, boosted: boosted}}
+    base = pool.base || m[:base_max] || m.maxHp
+    cur = if pool.max, do: %{max: pool.max, hp: pool.hp, joined: pool.joined}
+    j = Awaken.join(cur, f.i, m)
+    {%{f | p: p, in: true}, %{pool | max: j.max, hp: j.hp, joined: j.joined, base: base}}
   end
 
   # một lệnh của người `f` (đang trong trận, còn đứng, trùm còn máu)

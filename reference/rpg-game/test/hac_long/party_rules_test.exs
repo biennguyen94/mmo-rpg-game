@@ -58,19 +58,30 @@ defmodule HacLong.PartyRulesTest do
     leave_all([a, b])
   end
 
-  test "trận chung với trùm Thức Tỉnh: mỗi người mạnh cộng máu chung một lần, mọi người thấy cùng máu tối đa" do
+  test "trận chung với trùm sự kiện: người vào sau cộng phần mỗi người + phần Thức Tỉnh, mỗi người một lần" do
     [a, b, c] = [uid(), uid(), uid()]
     form(a, [b, c])
     key = "test_map:#{a}"
 
     # người mạnh mở trận: máu của mình đã gồm phần Thức Tỉnh (900 = 300 gốc + 600)
-    :ok = Party.open_fight(key, a, %{hp: 900, maxHp: 900, xp: 10, gold: 10, awaken_extra: 600})
-    # người thường vào: không cộng
-    assert {:ok, %{hp: 900, max: 900}} = Party.join_fight(key, b, 0)
-    # người mạnh thứ hai: cộng 600
-    assert {:ok, %{hp: 1500, max: 1500, n: 3}} = Party.join_fight(key, c, 600)
-    assert {:ok, %{max: 1500}} = Party.join_fight(key, c, 600)
-    assert %{hp: 1500, max: 1500} = Party.fight(key)
+    :ok =
+      Party.open_fight(key, a, %{
+        hp: 900,
+        maxHp: 900,
+        xp: 10,
+        gold: 10,
+        base_max: 300,
+        awaken_extra: 600
+      })
+
+    # người thường vào: cộng phần mỗi người (60)
+    weak = %{awaken_extra: 0, group_extra: 60}
+    assert {:ok, %{hp: 960, max: 960}} = Party.join_fight(key, b, weak)
+    # người mạnh thứ hai: phần mỗi người + phần Thức Tỉnh của mình
+    strong = %{awaken_extra: 600, group_extra: 60}
+    assert {:ok, %{hp: 1620, max: 1620, n: 3}} = Party.join_fight(key, c, strong)
+    assert {:ok, %{max: 1620}} = Party.join_fight(key, c, strong)
+    assert %{hp: 1620, max: 1620} = Party.fight(key)
     leave_all([a, b, c])
   end
 end
