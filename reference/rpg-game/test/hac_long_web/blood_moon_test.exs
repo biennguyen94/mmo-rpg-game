@@ -256,6 +256,19 @@ defmodule HacLongWeb.BloodMoonTest do
     # A rời, B lên một mình: đếm lại từ 1
     assert %{holder: 2, hold: 1} = BloodMoon.altar_step(al, [{2, "B"}], need)
     assert %{holder: nil, hold: 0} = BloodMoon.altar_step(al, [], need)
+
+    # người giữ vào trận đồ sát mà vẫn đứng trên bàn thờ: tạm dừng, không đếm lại; đánh xong đếm tiếp
+    al = BloodMoon.altar_step(%{holder: nil, name: nil, hold: 0}, [{1, "A"}], need)
+    paused = BloodMoon.altar_step(al, [], need, [1])
+    assert paused.holder == 1 and paused.hold == 1
+
+    # người khác lên trong lúc A đang đánh: như hai người, tạm dừng (không cướp lượt)
+    assert %{holder: 1, hold: 1} = BloodMoon.altar_step(paused, [{2, "B"}], need, [1])
+    assert %{holder: 1, hold: 2} = BloodMoon.altar_step(paused, [{1, "A"}], need, [])
+    # A rời bàn thờ (không còn trên ô): đếm lại
+    assert %{holder: nil, hold: 0} = BloodMoon.altar_step(paused, [], need, [])
+    # người khác đang đánh trên bàn thờ không giữ chỗ cho ai
+    assert %{holder: nil, hold: 0} = BloodMoon.altar_step(paused, [], need, [3])
     # ô bàn thờ: đi được, quanh tâm
     [cx, cy] = @r.altar.center
     tiles = BloodMoon.altar_tiles()

@@ -383,7 +383,9 @@ defmodule HacLong.BloodMoon do
   def handle_info(:altar_tick, %{open: true, altar: %{} = al} = s) do
     a = rules().altar
 
-    case altar_step(al, altar_stand(), a.hold_s) do
+    {stand, busy} = altar_stand()
+
+    case altar_step(al, stand, a.hold_s, busy) do
       {:claimed, uid, name} ->
         bot? = Bots.bot?(uid)
         jewel = if not bot?, do: Enum.random(rules().jewels)
@@ -539,43 +541,54 @@ defmodule HacLong.BloodMoon do
 
   @doc """
   Một giây của Bàn thờ (hàm thuần): `al` trạng thái `%{holder, name, hold}`, `stand` danh sách `{uid, tên}` đang đứng
-  trên bàn thờ và rảnh tay. Một người: người đó +1 giây (người khác thì đếm lại từ 1); đủ `need` giây → `{:claimed, uid,
-  tên}`. Không ai hoặc từ hai người: người đang giữ còn trên đó thì tạm dừng, không thì về 0.
+  trên bàn thờ và rảnh tay, `busy` uid đang đứng trên bàn thờ nhưng đang đồ sát. Một người: người đó +1 giây (người khác
+  thì đếm lại từ 1); đủ `need` giây → `{:claimed, uid, tên}`. Không ai hoặc từ hai người: người đang giữ còn trên đó thì
+  tạm dừng, không thì về 0. Người đang giữ vào trận đồ sát mà vẫn đứng trên bàn thờ: tạm dừng, không đếm lại (anh báo).
   """
-  def altar_step(al, stand, need) do
+  def altar_step(al, stand, need, busy \\ []) do
     ids = Enum.map(stand, &elem(&1, 0))
 
-    case stand do
-      [{uid, name}] ->
+    cond do
+      # người giữ đang đồ sát, vẫn đứng trên bàn thờ: tạm dừng (kể cả có người khác lên — như hai người)
+      al.holder != nil and al.holder not in ids and al.holder in busy ->
+        al
+
+      match?([_], stand) ->
+        [{uid, name}] = stand
         hold = if al.holder == uid, do: al.hold + 1, else: 1
 
         if hold >= need,
           do: {:claimed, uid, name},
           else: %{al | holder: uid, name: name, hold: hold}
 
-      _ ->
-        if al.holder in ids, do: al, else: %{al | holder: nil, name: nil, hold: 0}
+      al.holder in ids ->
+        al
+
+      true ->
+        %{al | holder: nil, name: nil, hold: 0}
     end
   end
 
-  # người đang đứng trên bàn thờ, không đang đồ sát / đánh
+  # người đang đứng trên bàn thờ: `{rảnh tay [{uid, tên}], đang đồ sát [uid]}`
   defp altar_stand do
     tiles = MapSet.new(altar_tiles())
 
     case Registry.lookup(HacLong.World.Registry, map_id()) do
       [{_pid, _}] ->
-        HacLong.World.MapServer.snapshot(map_id()).players
-        |> Enum.filter(&MapSet.member?(tiles, {&1.x, &1.y}))
-        |> Enum.reject(&(HacLong.Slay.peek(&1.id) != nil))
-        |> Enum.map(&{&1.id, &1.name})
+        {busy, free} =
+          HacLong.World.MapServer.snapshot(map_id()).players
+          |> Enum.filter(&MapSet.member?(tiles, {&1.x, &1.y}))
+          |> Enum.split_with(&(HacLong.Slay.peek(&1.id) != nil))
+
+        {Enum.map(free, &{&1.id, &1.name}), Enum.map(busy, & &1.id)}
 
       _ ->
-        []
+        {[], []}
     end
   rescue
-    _ -> []
+    _ -> {[], []}
   catch
-    :exit, _ -> []
+    :exit, _ -> {[], []}
   end
 
   # ngọc vào túi người giữ bàn thờ (Session lưu); không chờ: Session có thể đang gọi sang đây

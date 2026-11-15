@@ -2490,3 +2490,9 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
   có `name` / không tên (khóa = phần tử cha gần nhất có id + name + thứ tự). Màn khác giữ như cũ (chỉ ô có id).
 - e2e `adminkeep`: chỉnh dở ô chọn / ô số / ô tick không id và ô chữ, người mới vào game (danh sách online đổi) + một lần vẽ
   lại cả trang → giữ nguyên (mã cũ: 3 ô bị trả về mặc định).
+
+## Pháp Trường: Bàn thờ không đếm lại khi người giữ vào trận đồ sát (2026-11-15, anh báo)
+- Trước: người đang đồ sát bị loại khỏi danh sách đứng trên Bàn thờ → người giữ vừa vào trận là coi như rời, đếm lại từ 0.
+- Nay (`BloodMoon.altar_step/4`, thêm `busy` = người đang đồ sát mà vẫn đứng trên ô Bàn thờ): người giữ vào trận đồ sát
+  trên Bàn thờ thì đồng hồ tạm dừng, đánh xong còn đứng đó thì đếm tiếp. Người khác lên trong lúc đó tính như hai người
+  (tạm dừng, không cướp lượt). Rời khỏi ô Bàn thờ thì vẫn đếm lại. Người khác đang đánh trên Bàn thờ không giữ chỗ cho ai.
