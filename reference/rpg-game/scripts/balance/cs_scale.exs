@@ -8,6 +8,7 @@
 #   FULL=1 …                                                                 # mặc đồ đúng cấp mình ở mọi ô
 #   UP=7 EXC=2 WING=1 …                                                      # đồ ép +7, 2 dòng Excellent, cánh 1
 #   NAKED=1 …                                                                # không mặc đồ, không cánh, không thú
+#   TOWER=100 …                                                              # kỷ lục tháp 100 (mặc định: theo hồ sơ mốc k)
 Code.require_file(Path.join(__DIR__, "../pvp/build.exs"))
 
 defmodule CsSim do
@@ -113,6 +114,9 @@ defmodule CsSim do
 
     p = if r["pet"] && !naked, do: op(p, "give_pet", %{"id" => r["pet"], "level" => 20}), else: p
     p = op(p, "set_mastery", %{"lv" => min(Mastery.max(), r["mastery"])})
+    # kỷ lục tháp theo hồ sơ mốc k (mở kỹ năng tháp, mang bộ mạnh nhất như mặc định); TOWER=N: tầng N
+    tower = if t = System.get_env("TOWER"), do: String.to_integer(t), else: r["tower"] || 0
+    p = Map.put(p, :tower_best, tower)
     %{p | hp: Engine.derived(p).maxHp}
   end
 
