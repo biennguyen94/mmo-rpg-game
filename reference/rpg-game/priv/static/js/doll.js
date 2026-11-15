@@ -31,7 +31,9 @@
   const partsOf = (l) => (l ? [...(l.base || []), l.cloak, l.boots, l.pants, ...(l.armor || []), l.gloves, l.hair, l.beard, l.helm, l.weapon, l.shield] : []).filter(Boolean);
   // các lớp của look, theo z
   const layerCache = {};
+  let byLook = new WeakMap(); // look (cùng đối tượng giữa các khung) → lớp: khỏi ghép khóa mỗi khung
   function layers(look) {
+    if (look && typeof look === 'object') { const c = byLook.get(look); if (c) return c; }
     const l = eff(look);
     const ps = partsOf(l), k = ps.join('|');
     if (layerCache[k]) return layerCache[k];
@@ -39,7 +41,9 @@
     const out = [];
     for (const p of ps) for (const lay of data.parts[p] || []) out.push({ ...lay, p });
     out.sort((a, b) => a.z - b.z);
+    out.key = k;
     layerCache[k] = out;
+    if (look && typeof look === 'object') byLook.set(look, out);
     return out;
   }
   // Cánh (DECISIONS "Cánh: bay lơ lửng, cánh ánh sáng"): không còn hình cánh ghép vào nhân vật. Cấp 1: bay lơ lửng + vòng
@@ -152,7 +156,7 @@
         const n = tries[file] || 0;
         tries[file] = n + 1;
         if (n < RETRY.length) setTimeout(() => { delete images[file]; image(file); }, RETRY[n]);
-        else { failed[file] = true; notify(); }
+        else { failed[file] = true; frames.clear(); notify(); }
       };
       im.src = 'assets/lpc/' + file + (tries[file] ? '?r=' + tries[file] : '');
       images[file] = im;
@@ -171,11 +175,12 @@
     return ok;
   }
 
-  /** Vẽ một khung: ô 64 của LPC vào (x, y, size, size). Lớp không có hoạt ảnh đó (vd khiên khi bắn) thì dùng khung đi. */
-  function draw(g, look, x, y, size, anim, dir, frame) {
-    const ls = layers(look);
-    if (!ready(ls)) return false;
-    const row = DIRS[dir] != null ? DIRS[dir] : 2, k = size / 64;
+  // Khung đã ghép (mọi lớp → một tấm, theo độ nét của canvas đích): mỗi nhân vật / NPC một lần drawImage mỗi khung hình
+  // thay vì 8–12 lớp (Làng đông NPC: vẽ lớp chiếm ~3/4 thời gian vẽ bản đồ). Giữ tối đa FRAMES_MAX tấm, bỏ tấm cũ nhất.
+  const frames = new Map();
+  const FRAMES_MAX = 400;
+  function paint(g, ls, x, y, size, anim, row, frame) {
+    const k = size / 64;
     // mảnh có hoạt ảnh này (vd vũ khí khi chém): bỏ các lớp khác của mảnh đó (lớp đi), không vẽ hai thanh kiếm
     const has = ls.has || (ls.has = {});
     const own = has[anim] || (has[anim] = new Set(ls.filter((l) => l.a[anim]).map((l) => l.p)));
@@ -190,6 +195,34 @@
       const [y0, fs, n] = a, col = Math.min(fr, n - 1), off = (64 - fs) / 2 * k;
       g.drawImage(image(lay.f), col * fs, y0 + row * fs, fs, fs, x + off, y + off, fs * k, fs * k);
     }
+  }
+  // khung lớn nhất của các lớp vẽ ở hoạt ảnh này (vũ khí 128 / 192 tràn ra ngoài ô 64)
+  function reach(ls, anim) {
+    const r = ls.reach || (ls.reach = {});
+    if (r[anim] == null) r[anim] = Math.max(64, ...ls.map((l) => (l.a[anim] || l.a.walk || [0, 64])[1]));
+    return r[anim];
+  }
+
+  /** Vẽ một khung: ô 64 của LPC vào (x, y, size, size). Lớp không có hoạt ảnh đó (vd khiên khi bắn) thì dùng khung đi. */
+  function draw(g, look, x, y, size, anim, dir, frame) {
+    const ls = layers(look);
+    if (!ready(ls)) return false;
+    const row = DIRS[dir] != null ? DIRS[dir] : 2;
+    const t = g.getTransform ? g.getTransform() : null, sc = t ? Math.hypot(t.a, t.b) || 1 : 1;
+    const pad = ((reach(ls, anim) - 64) / 2) * (size / 64), W = size + 2 * pad;
+    const ck = `${ls.key}#${anim}#${row}#${frame}#${size}#${sc}`;
+    let c = frames.get(ck);
+    if (c) { frames.delete(ck); frames.set(ck, c); } else {
+      c = document.createElement('canvas');
+      c.width = c.height = Math.ceil(W * sc);
+      const cg = c.getContext('2d');
+      cg.imageSmoothingEnabled = false;
+      cg.setTransform(sc, 0, 0, sc, 0, 0);
+      paint(cg, ls, pad, pad, size, anim, row, frame);
+      frames.set(ck, c);
+      if (frames.size > FRAMES_MAX) frames.delete(frames.keys().next().value);
+    }
+    g.drawImage(c, 0, 0, c.width, c.height, x - pad, y - pad, c.width / sc, c.height / sc);
     return true;
   }
 
@@ -240,9 +273,12 @@
   // Cài đặt vừa đổi: bỏ ảnh đã ghép (hình tĩnh, lớp) để vẽ lại theo cài đặt mới
   function prefsChanged() {
     for (const o of [done, urls, layerCache]) for (const k of Object.keys(o)) delete o[k];
+    frames.clear();
+    byLook = new WeakMap();
     notify();
   }
-  const npc = (id) => (data && data.npcs[id] ? { ...data.npcs[id], base: data.npcs[id].parts } : null);
+  const npcs = {};
+  const npc = (id) => (data && data.npcs[id] ? npcs[id] || (npcs[id] = { ...data.npcs[id], base: data.npcs[id].parts }) : null);
 
   window.Doll = { canvas, url, src, fix, fly, draw, npc, gearOn, animOn, prefsChanged, loaded: () => !!data, onReady: (f) => listeners.push(f) };
 })();

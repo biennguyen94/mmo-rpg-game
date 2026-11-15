@@ -2542,6 +2542,9 @@ chân ở đáy ô).
   của lớp: Vinh Quang, Đại Linh Hồn, Thần Thánh, Cuồng Phong, cầm vũ khí đặc trưng) và "Nhân vật chuyển động"
   (`hl-doll-anim`; tắt: đứng yên nhìn xuống). Cánh, thú, hào quang giữ nguyên.
 - Ảnh lớp tải hỏng: tải lại 1 / 3 / 8 s, hỏng hẳn thì bỏ lớp đó; các lớp tải song song.
+- Hiệu năng (anh báo đi ở Làng bị giật): vẽ 8–12 lớp mỗi nhân vật / NPC mỗi khung chiếm ~3/4 thời gian vẽ bản đồ ở Làng
+  (CPU chậm ×4: 20 ms / lần vẽ). `doll.js` ghép sẵn mỗi khung (khóa: mảnh, hoạt ảnh, hướng, khung, cỡ, độ nét canvas)
+  thành một tấm, giữ 400 tấm gần nhất; look cùng đối tượng thì khỏi ghép khóa lại. Còn ~7–9 ms / lần vẽ (e2e `mapperf`).
 - Giấy phép: ảnh LPC theo OGA-BY / CC-BY-SA / GPL (tùy file), ghi công từng nhóm file ở `priv/static/assets/lpc/CREDITS.txt`
   (sinh từ `CREDITS.csv` của kho LPC); ảnh đã đổi màu / cắt vẫn theo giấy phép gốc (CC-BY-SA: chia sẻ tương tự).
 - Test `doll_test.exs` (mọi mảnh trong bảng có ảnh, mọi món có hình, mặc đủ bộ, mũ kín / hở, đồ lót); e2e `lpc.mjs`.
