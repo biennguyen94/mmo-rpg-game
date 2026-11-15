@@ -2780,13 +2780,28 @@
     </div>`;
   }
 
+  // Sổ tay: dải 5 cấp theo cấp loài, rồi 👑 trùm vùng, 👑 chúa tể
+  function beastGroups(all, bosses) {
+    const lords = all.filter((m) => m.lord), plain = all.filter((m) => !m.lord && !bosses.includes(m));
+    const bands = new Map();
+    for (const m of plain.slice().sort((a, b) => a.level - b.level)) {
+      const b = Math.floor((Math.max(m.level, 1) - 1) / 5);
+      if (!bands.has(b)) bands.set(b, []);
+      bands.get(b).push(m);
+    }
+    return [...bands].map(([b, l]) => [`Cấp ${b * 5 + 1}–${b * 5 + 5}`, l])
+      .concat([['👑 Trùm vùng', bosses], ['👑 Chúa tể', lords.sort((a, b) => a.level - b.level)]].filter(([, l]) => l.length));
+  }
+
   // ---------- Sổ tay quái vật ----------
   let bestiaryOpen = false;
   function viewBestiary() {
-    // quái 6 vùng chính (cả trùm) rồi quái bản đồ phụ, như HacLong.Game.Bestiary.species
-    const main = ZONES.flatMap((z) => z.monsters.concat([z.boss]));
-    const side = (window.GAME_DATA.SIDE_MONSTERS || []).filter((m) => !main.some((x) => x.id === m.id));
-    const all = main.concat(side);
+    // mọi loài như HacLong.Game.Bestiary.species (bỏ quái bản đồ sâu vùng chuyển sinh cũ, không còn xuất hiện); chia
+    // nhóm theo dải 5 cấp, trùm vùng và chúa tể riêng (DECISIONS "Bỏ nhãn chính / phụ / tự do")
+    const bosses = ZONES.map((z) => z.boss);
+    const main = ZONES.flatMap((z) => z.monsters);
+    const side = (window.GAME_DATA.SIDE_MONSTERS || []).filter((m) => !m.depth && !main.some((x) => x.id === m.id) && !bosses.some((x) => x.id === m.id));
+    const all = main.concat(bosses, side);
     const count = (id) => (P.bestiary && P.bestiary[id]) || 0;
     const seen = all.filter((m) => count(m.id) > 0).length;
     const cell = (m) => {
@@ -2802,7 +2817,7 @@
       <div class="row">${icon('open-book', 'lg')}<div class="grow"><h3>Sổ tay quái vật</h3>
         <p class="small muted">Hạ 25 con một loài: +5% sát thương lên loài đó (★), 100 con: +10% (★★), mỗi mốc kèm thưởng vàng.</p></div>
         <span class="tag gold num">${seen}/${all.length}</span></div>
-      ${bestiaryOpen ? group('Vùng chính', main) + (side.length ? group('Bản đồ phụ', side) : '') : ''}
+      ${bestiaryOpen ? beastGroups(all, bosses).map(([t, l]) => group(t, l)).join('') : ''}
       <button class="btn block" data-act="bestiary-toggle">${bestiaryOpen ? 'Thu gọn' : 'Xem sổ tay'}</button>
     </div>`;
   }
@@ -3142,7 +3157,7 @@
       const lk = m.cs && window.__ladder ? window.__ladder[m.cs - 1] : null;
       const lt = lk && lk !== m.cs ? ` · <b style="color:var(--gold)">≈ CS ${lk}</b>` : '';
       const kind = mapKind(m);
-      return `${head}<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}${kind ? ` <span class="map-kind">${kind}</span>` : ''}</div><div class="small muted">${lv}${m.zone && !['Bản đồ phụ', 'Vùng tự do'].includes(m.zone) ? ` · ${esc(m.zone)}` : ''}${lt}</div></div>${btn}</div>`;
+      return `${head}<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}${kind ? ` <span class="map-kind">${kind}</span>` : ''}</div><div class="small muted">${lv}${m.zone && m.zone !== 'Vùng tự do' ? ` · ${esc(m.zone)}` : ''}${lt}</div></div>${btn}</div>`;
     }).join('')}</div>`;
   }
 
@@ -3173,8 +3188,8 @@
   function libMapRow(m) {
     const key = 'map:' + m.id;
     const lv = m.free ? 'Vùng tự do · quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
-    const zn = m.zone && !['Bản đồ phụ', 'Vùng tự do'].includes(m.zone) ? m.zone : null;
-    const head = libHead(key, icon(m.zone ? 'forest' : 'village', 'lg'), esc(m.name), `${zn ? esc(zn) + ' · ' : ''}${lv}`);
+    const zn = m.zone && m.zone !== 'Vùng tự do' ? m.zone : null;
+    const head = libHead(key, icon(m.min || m.free ? 'forest' : 'village', 'lg'), esc(m.name), `${zn ? esc(zn) + ' · ' : ''}${lv}`);
     if (libUi.open !== key) return head;
     const mons = m.monsters.map((id) => libMon(id)).filter(Boolean);
     const boss = m.boss && libMon(m.boss);
@@ -3189,7 +3204,7 @@
   }
   function libMonRow(m) {
     const key = 'mon:' + m.id;
-    const head = libHead(key, sprite(m.id, 'sm', m.name), `${m.boss ? '👑 ' : ''}${esc(m.name)}`, `Cấp ${m.level} · ${esc(m.zone)}`);
+    const head = libHead(key, sprite(m.id, 'sm', m.name), `${m.boss ? '👑 ' : ''}${esc(m.name)}`, `Cấp ${m.level}${m.zone ? ` · ${esc(m.zone)}` : ''}`);
     if (libUi.open !== key) return head;
     return head + `<div class="lib-detail">
       <div class="lib-stats"><span>❤ ${fmt(m.hp)}</span><span>⚔ ${fmt(m.atk)}</span><span>🛡 ${fmt(m.def)}</span><span>⭐ ${fmt(m.xp)}</span><span>${icon('two-coins')} ~${fmt(m.gold)}</span></div>
@@ -4304,7 +4319,7 @@
               : `<button class="btn ${poor ? '' : 'primary'}" data-act="pet_buy" data-id="${pt.id}" ${poor ? 'disabled' : ''}>${icon('two-coins')}${fmt(pt.price)}</button>`}</div>`;
         }).join('')}</div></div>`);
       const ready = P.view.tameable || [], near = P.view.taming || [];
-      sections.push(`<div class="card"><h3>Thuần phục</h3><p class="small muted">Hạ đủ ${RULES.tameKills} con một loài quái thường (vùng chính, bản đồ phụ, vùng chuyển sinh, trừ chúa tể) thì mang về thuần được. Quái vùng chuyển sinh cho thú thuần mạnh hơn.</p>
+      sections.push(`<div class="card"><h3>Thuần phục</h3><p class="small muted">Hạ đủ ${RULES.tameKills} con một loài quái thường (trừ trùm, chúa tể) thì mang về thuần được. Quái vùng tự do cho thú thuần mạnh hơn.</p>
         <div class="list">${ready.map((m) => {
           const poor = P.gold < m.price;
           return `<div class="item">${sprite(m.id, '', m.name)}<div class="grow"><div class="name">${esc(m.name)}</div><div class="small muted">${petGroup('war')} ${esc(m.desc)} Đã hạ ${fmt(m.kills)} con.</div></div>

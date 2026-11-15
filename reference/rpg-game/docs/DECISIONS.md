@@ -2681,3 +2681,7 @@ Bản đồ thường nào cũng là chỗ luyện theo dải cấp, nhãn "Vùn
 không cần. Chọn bản đồ chỉ ghi 👑 trùm (vùng tự do: 👑 chúa tể) và Chất Việt; dải cuối vẫn là "Vùng tự do · quái theo cấp
 bạn" (khác thật: quái theo cấp người đánh). Dòng dưới tên bản đồ đang đứng: "Quái cấp a–b" cho mọi bản đồ thường (bỏ "Bản đồ
 phụ ·"); vùng tự do giữ "Vùng tự do · quái theo cấp bạn". Thư viện không ghi "Bản đồ phụ" / "Vùng tự do" ở dòng phụ (đã có cấp).
+Làm tiếp (anh: "sửa hết"): Sổ tay quái vật chia theo dải 5 cấp (cấp loài), rồi 👑 Trùm vùng, 👑 Chúa tể (thay "Vùng chính" /
+"Bản đồ phụ"); bỏ khỏi sổ (và thành tựu "đủ mọi loài", `Bestiary.species`) 90 loài bản đồ sâu vùng chuyển sinh cũ (`depth`)
+vì không còn xuất hiện ở đâu, nếu không thành tựu này không thể đạt. Thư viện: quái không ghi "Bản đồ phụ". Bảng Thuần phục:
+"quái thường (trừ trùm, chúa tể); quái vùng tự do cho thú thuần mạnh hơn". Câu chat bot "Bản đồ phụ vui phết" đổi.

@@ -35,7 +35,7 @@ defmodule HacLong.Bots.Bot do
     "Đợi quái vàng xâm lăng thôi.",
     "Chào mọi người!",
     "Vừa hạ được một con khó nhằn.",
-    "Bản đồ phụ vui phết."
+    "Bản đồ Chất Việt đẹp phết."
   ]
   # trung bình khoảng 4 phút một câu (mỗi nhịp ~0,6 giây)
   @chat_chance 1 / 400

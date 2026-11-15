@@ -55,7 +55,6 @@ defmodule HacLong.Library do
             m.realm -> "Vùng đất chuyển sinh #{m.realm}"
             # DECISIONS "Bỏ bản đồ chuyển sinh": 10 bản đồ cuối game (cấp 46–50, mạnh theo chuyển sinh người đánh)
             m[:endgame] -> "Vùng tự do"
-            m.side -> "Bản đồ phụ"
             m.fish -> "Hồ câu, không có quái"
             true -> zone_name(m.zone, zones)
           end,
@@ -99,7 +98,7 @@ defmodule HacLong.Library do
         name: spec.name,
         level: spec.level,
         boss: false,
-        zone: "Bản đồ phụ",
+        zone: nil,
         hp: m.maxHp,
         atk: m.atk,
         def: m.def,
