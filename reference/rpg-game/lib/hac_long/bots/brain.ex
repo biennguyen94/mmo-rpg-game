@@ -46,6 +46,7 @@ defmodule HacLong.Bots.Brain do
   """
   alias HacLong.Game.{
     BloodCastle,
+    CsScale,
     Data,
     DevilSquare,
     Engine,
@@ -1447,7 +1448,9 @@ defmodule HacLong.Bots.Brain do
   @doc """
   Bản đồ luyện cho `p`: có quái, cấp quái thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 2 (bản đồ phụ gộp có 4 mức cấp,
   DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"); trong 3 bản đồ
-  cấp cao nhất thì mỗi bot (`seed`) chọn một cái để các bot không dồn về một chỗ.
+  cấp cao nhất thì mỗi bot (`seed`) chọn một cái để các bot không dồn về một chỗ. Vùng tự do (quái theo cấp người đánh:
+  cấp mình −2 / 0 / +2, DECISIONS "Vùng tự do: quái theo cấp người đánh") hợp mọi cấp: thêm một vùng (theo `seed`) vào
+  danh sách như bản đồ quái cấp mình − 2 … cấp mình.
   """
   def target_map(p, seed \\ 0) do
     candidates =
@@ -1460,6 +1463,17 @@ defmodule HacLong.Bots.Brain do
           hi = max_level(m),
           hi <= p.level + 2,
           do: {hi, lo, id}
+
+    free = for id <- Maps.ids(), m = Maps.get(id), is_integer(m[:endgame]), do: id
+
+    candidates =
+      if free == [],
+        do: candidates,
+        else: [
+          {p.level, p.level - CsScale.rules().free_spread,
+           Enum.at(free, rem(div(seed, 3), length(free)))}
+          | candidates
+        ]
 
     case Enum.sort(candidates, :desc) do
       [] -> "forest_1"
@@ -1599,7 +1613,7 @@ defmodule HacLong.Bots.Brain do
   def hunt(p, snap, keep, wander?) do
     me = {p.pos.x, p.pos.y}
     map = Maps.get(p.pos.map)
-    keep = keep || fn m, map -> monster_level(map, m.kind) <= p.level + 1 end
+    keep = keep || fn m, map -> monster_level(map, m.kind, p.level) <= p.level + 1 end
 
     targets =
       snap.monsters
@@ -1614,7 +1628,9 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
-  @doc "Cấp loại quái `kind` trên bản đồ `map` (99 nếu không biết)."
+  @doc "Cấp loại quái `kind` trên bản đồ `map` (99 nếu không biết); vùng tự do: cấp gặp khi người cấp `lv` đánh."
+  def monster_level(map, kind, lv), do: CsScale.free_level(monster_level(map, kind), map, lv)
+
   def monster_level(%{side: true}, kind), do: (Data.side_monster(kind) || %{level: 99}).level
 
   def monster_level(%{zone: zi}, kind) when is_integer(zi) do

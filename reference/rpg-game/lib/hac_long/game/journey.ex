@@ -372,7 +372,9 @@ defmodule HacLong.Game.Journey do
 
     # quái thường mạnh theo chuyển sinh người đánh như trên bản đồ thật (DECISIONS "Quái co giãn theo chuyển sinh người
     # đánh"); chúa tể đã có hệ số riêng
-    spec = if spec[:lord], do: spec, else: CsScale.adjust(spec, rb(p))
+    # quái thường cấp thấp đánh đau hơn như trên bản đồ (DECISIONS "Quái thường: công cao hơn ở cấp thấp")
+    spec =
+      if spec[:lord], do: spec, else: spec |> CsScale.low_atk() |> CsScale.adjust(rb(p))
 
     {r, p} =
       case kind do
@@ -478,15 +480,19 @@ defmodule HacLong.Game.Journey do
           not m.private and m.event == nil and m.id != "tower" and m.spawns != [],
           World.can_travel?(p, m),
           Map.get(st.ban, m.id, 0) <= st.fights,
-          specs = map_specs(m),
+          specs = map_specs(m, p.level),
           specs != [],
           Enum.max(Enum.map(specs, & &1.level)) <= p.level + 2,
           do: {xp_score(p, normal_specs(m, specs)), m, specs}
 
-    case Enum.max_by(maps, &elem(&1, 0), fn -> nil end) do
+    # bản đồ bằng điểm (10 vùng tự do như nhau) thì chọn ngẫu nhiên trong số đó
+    best = Enum.max_by(maps, &elem(&1, 0), fn -> nil end)
+    top = best && Enum.filter(maps, &(elem(&1, 0) >= elem(best, 0) * 0.999))
+
+    case top && Enum.random(top) do
       nil ->
         m = Maps.get("forest_1")
-        {:zone, m, hd(map_specs(m))}
+        {:zone, m, hd(map_specs(m, p.level))}
 
       {_, m, specs} ->
         {kind, spec} = pick_spec(p, st, m, specs)
@@ -494,16 +500,21 @@ defmodule HacLong.Game.Journey do
     end
   end
 
-  defp map_specs(%{side: true} = m),
-    do: m.spawns |> Enum.map(&Data.side_monster(&1.monster)) |> Enum.reject(&is_nil/1)
+  # vùng tự do: cấp quái theo cấp người đánh (`CsScale.free_level/3`)
+  defp map_specs(%{side: true} = m, lv),
+    do:
+      m.spawns
+      |> Enum.map(&Data.side_monster(&1.monster))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.map(&%{&1 | level: CsScale.free_level(&1.level, m, lv)})
 
-  defp map_specs(%{zone: zi} = m) when is_integer(zi) do
+  defp map_specs(%{zone: zi} = m, _lv) when is_integer(zi) do
     z = Data.zone(zi)
     ids = Enum.map(m.spawns, & &1.monster)
     Enum.filter(z.monsters, &(&1.id in ids))
   end
 
-  defp map_specs(_), do: []
+  defp map_specs(_, _lv), do: []
 
   # chúa tể vùng chuyển sinh (`lord: true`, ở bản đồ cuối của vùng, scripts/gen_realms.py)
   defp lord(%{realm: k}, specs) when is_integer(k), do: Enum.find(specs, & &1[:lord])
@@ -582,10 +593,8 @@ defmodule HacLong.Game.Journey do
   defp boss_result(st, _p, _kind, _m, _res), do: st
 
   defp lord_result(st, p, map, m, res) do
-    specs = map_specs(map)
-    l = lord(map, specs)
-
-    if l && l.id == m.id do
+    # chúa tể vùng tự do (DECISIONS "Chúa tể ở vùng tự do")
+    if map[:boss] && map.boss[:monster] == m.id do
       st = %{st | lord_at: Map.put(st.lord_at, map.id, st.fights)}
       word = if res == "win", do: "🏆 Hạ", else: "💀 Thua"
       event(st, p, "#{word} chúa tể #{m.name} (#{map.name}).")

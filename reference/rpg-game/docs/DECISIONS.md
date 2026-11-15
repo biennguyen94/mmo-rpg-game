@@ -2685,3 +2685,11 @@ Làm tiếp (anh: "sửa hết"): Sổ tay quái vật chia theo dải 5 cấp (
 "Bản đồ phụ"); bỏ khỏi sổ (và thành tựu "đủ mọi loài", `Bestiary.species`) 90 loài bản đồ sâu vùng chuyển sinh cũ (`depth`)
 vì không còn xuất hiện ở đâu, nếu không thành tựu này không thể đạt. Thư viện: quái không ghi "Bản đồ phụ". Bảng Thuần phục:
 "quái thường (trừ trùm, chúa tể); quái vùng tự do cho thú thuần mạnh hơn". Câu chat bot "Bản đồ phụ vui phết" đổi.
+
+## Bot và mô phỏng hành trình dùng vùng tự do (2026-11-15, anh: "bot chưa chọn vùng tự do, chỉnh lại")
+Trước: `Brain.target_map` bỏ qua vùng tự do (không có cấp tối thiểu); bot lạc vào vùng tự do bỏ qua mọi quái vì so cấp dữ
+liệu 46–50; Tự đánh "quái hợp cấp" cũng vậy; mô phỏng hành trình coi quái vùng tự do là cấp 46–50 (chỉ dùng từ cấp 48) và
+quên công cao ở cấp thấp (`low_atk`). Nay: cấp gặp ở vùng tự do tính một chỗ (`CsScale.free_level/3`, World dùng lại); bot
+thêm một vùng tự do (theo `seed`, rải đều 10 vùng) vào danh sách chọn như bản đồ quái cấp mình − 2 … cấp mình (khoảng 1/3
+bot ở vùng tự do, mọi cấp); săn quái và Tự đánh "hợp cấp" so theo cấp gặp; hành trình dùng cấp gặp, `low_atk` như bản đồ
+thật, ghi trận chúa tể theo `boss.monster` của vùng tự do.

@@ -67,6 +67,15 @@ defmodule HacLong.Game.CsScale do
         )
   end
 
+  @doc """
+  Vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): loài cấp dữ liệu `d` trên bản đồ `endgame` gặp ở cấp
+  người đánh `lv` + (d − `free_mid`), trong 1..cấp tối đa; bản đồ khác (hoặc không biết cấp người đánh) giữ `d`.
+  """
+  def free_level(d, %{endgame: k}, lv) when is_integer(k) and is_integer(lv),
+    do: min(max(lv + d - rules().free_mid, 1), HacLong.Game.Engine.max_level())
+
+  def free_level(d, _map, _lv), do: d
+
   # ---------- Chúa tể vùng chuyển sinh ở vùng tự do (DECISIONS "Chúa tể ở vùng tự do") ----------
 
   @doc "Bản đồ có chúa tể vùng chuyển sinh `k` (vùng tự do `realm_KK`, DECISIONS \"Chúa tể ở vùng tự do\"), nil nếu không có."

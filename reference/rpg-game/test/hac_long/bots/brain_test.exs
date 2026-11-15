@@ -118,9 +118,21 @@ defmodule HacLong.Bots.BrainTest do
     # đã hạ mọi trùm vùng: cấp 30 luyện ở bản đồ quái cấp thấp nhất 26–30 (cao nhất ≤ 32)
     all = HacLong.Game.Data.zones() |> Enum.map(& &1.boss.id)
     p = %{lv1 | level: 30, bosses: all}
-    picks = for s <- 0..2, do: Brain.target_map(p, s)
-    for id <- picks, do: assert(HacLong.World.min_level(Maps.get(id)) in 26..30)
+
+    # vùng tự do (quái theo cấp mình) cũng là một lựa chọn (DECISIONS "Vùng tự do: quái theo cấp người đánh")
+    picks = for s <- 0..8, do: Brain.target_map(p, s)
+
+    for id <- picks,
+        do: assert(Maps.get(id)[:endgame] || HacLong.World.min_level(Maps.get(id)) in 26..30)
+
     assert length(Enum.uniq(picks)) > 1
+    free = Enum.filter(picks, &Maps.get(&1)[:endgame])
+    assert free != [] and length(Enum.uniq(free)) > 1
+
+    # bot ở vùng tự do săn quái theo cấp gặp (cấp mình −2 / 0 / +2), không bỏ qua vì cấp dữ liệu 46–50
+    m = Maps.get("realm_01")
+    kind = hd(m.spawns).monster
+    assert Brain.monster_level(m, kind, 30) <= 32
   end
 
   test "tìm đường: cổng đầu tiên trên đường tới bản đồ phụ, bước đi tới quái" do
