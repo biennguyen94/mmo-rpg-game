@@ -2576,3 +2576,22 @@ chúa tể vào phòng trùm vùng chính — làm sau, mỗi bước anh duyệ
 - Bot chọn bản đồ luyện có quái cao nhất ≤ cấp mình + 2 (trước + 1; bản đồ gộp có 4 mức cấp).
 - Bản đồ phụ: 50 → 20; tổng bản đồ đánh quái ~125 → ~95 (chưa tính bước 3).
 - Test `world_test` (20 bản, cấp nối liền 1..52, cổng hai chiều, mã cũ chuyển đúng), e2e `sidemaps`.
+
+## Quái co giãn theo chuyển sinh người đánh (2026-11-15, anh duyệt; bước 2 gom bản đồ)
+Trước đây quái bản đồ thường cố định theo cấp: người chuyển sinh về cấp 1 (giữ điểm cộng chuyển sinh, quen đồ ép / dòng /
+cánh) đánh quá dễ (mô phỏng: CS 10 cấp 5 hạ quái trong 0,5 lượt, quái cần 118 lượt mới hạ được họ), còn bản đồ chuyển sinh
+cần cấp 40. Nay (`HacLong.Game.CsScale`, `RULES.cs_scale`):
+- Quái thường ở bản đồ thường (vùng chính, bản đồ phụ, bản đồ chất Việt, kể cả quái vàng / tinh anh) đánh với người chuyển
+  sinh k gặp "bản CS k": mức e = k_hl(k) (thang vùng co giãn theo server, quá 10 thì tiếp tục tăng); máu / thủ / công /
+  kinh nghiệm × đường cong thang vùng ở mức e, rơi đồ / ngọc như vùng chuyển sinh mức e. Cấp hiện không đổi. Trùm vùng,
+  trùm đêm (đã mạnh theo chuyển sinh), sự kiện, đột kích, bản đồ chuyển sinh: giữ cách cũ.
+- `full_level` = 1 (đủ mức ngay từ cấp 1): mô phỏng `scripts/balance/cs_scale.exs` (4 lớp, đồ đúng cấp theo hồ sơ chơi
+  thật của mốc CS): mọi mốc CS 0–10, mọi cấp 5–50 cần ~2–6 lượt hạ quái, bị hạ sau ~5–19 lượt, ngang người thường. Thử
+  `full_level` 40 (tăng dần theo cấp) thì cấp thấp người CS vẫn quá mạnh.
+- Cấp 50: quái bản đồ thường bản CS k khớp đúng quái vùng chuyển sinh k (lượt hạ, lượt bị hạ, kinh nghiệm), để bước 3 bỏ
+  bản đồ chuyển sinh không lệch.
+- Đánh chung tổ đội: mỗi người có bản quái của mình (công / thủ / thưởng theo CS mình), máu chung; người vào sau có bản máu
+  cao hơn thì máu chung nâng lên tới máu bản đó (`Awaken.join/3`, chỉ quái thường) — người CS cao không hạ nhanh con "bản
+  người thường" để lấy thưởng bản CS cao; người thường đi cùng không nhận thưởng bản CS cao.
+- Giao diện: đầu bản đồ "✦ CS k", số cấp quái có ✦, màn trận "Cấp L ✦ CS k".
+- Test `cs_scale_test.exs`, e2e `csscale`.

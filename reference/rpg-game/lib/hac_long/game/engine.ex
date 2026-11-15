@@ -599,6 +599,8 @@ defmodule HacLong.Game.Engine do
       def: round((@mon.def.base + sl * @mon.def.level) * m * bd),
       # Phase 6: vùng chuyển sinh rơi đồ quý hơn (`Gear.rich/2`)
       rich: Map.get(spec, :rich, 0),
+      # quái thường co giãn theo chuyển sinh người đánh: mức hiệu lực (DECISIONS "Quái co giãn theo chuyển sinh người đánh")
+      cs_level: Map.get(spec, :cs_level),
       crit: @mon.crit,
       # Phase 3 (B-29): nguyên tố riêng của quái, không có thì theo cấp
       element: element,

@@ -162,7 +162,8 @@ defmodule HacLong.Game.Awaken do
   @doc """
   Máu chung khi `uid` vào trận (phòng sự kiện, tổ đội). `pool` = nil (chưa ai đánh) hoặc `%{max, hp, joined}`;
   `m`: trùm trong trận của người vào (`base_max`, `awaken_extra`, `group_extra` từ `maybe/2`). Người vào đầu đặt máu
-  = máu gốc + phần thức tỉnh; người vào sau cộng `group_extra` + phần thức tỉnh của mình; mỗi người một lần.
+  = máu gốc + phần thức tỉnh; người vào sau cộng `group_extra` + phần thức tỉnh của mình, và nếu bản quái của người đó máu
+  cao hơn máu chung (quái co giãn theo chuyển sinh) thì cộng thêm phần chênh; mỗi người một lần.
   """
   def join(nil, uid, m) do
     max = (m[:base_max] || m.maxHp) + (m[:awaken_extra] || 0)
@@ -173,7 +174,11 @@ defmodule HacLong.Game.Awaken do
     if MapSet.member?(joined, uid) do
       pool
     else
-      add = (m[:awaken_extra] || 0) + (m[:group_extra] || 0)
+      # người vào sau mạnh hơn (bản quái co giãn theo chuyển sinh của họ máu cao hơn, DECISIONS "Quái co giãn theo chuyển
+      # sinh người đánh"): máu chung nâng lên ít nhất tới máu bản của người đó
+      # (chỉ quái thường; trùm Thức Tỉnh / quái sự kiện có `base_max` đã cộng phần riêng ở trên)
+      raise = if m[:base_max], do: 0, else: max(0, (m[:maxHp] || 0) - pool.max)
+      add = (m[:awaken_extra] || 0) + (m[:group_extra] || 0) + raise
       %{pool | max: pool.max + add, hp: pool.hp + add, joined: MapSet.put(joined, uid)}
     end
   end

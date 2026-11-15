@@ -806,7 +806,8 @@ defmodule HacLong.World do
     end
   end
 
-  defp do_encounter(p, map, m), do: Engine.start_encounter(p, map.zone, spec_of(map, m), m.boss)
+  defp do_encounter(p, map, m),
+    do: Engine.start_encounter(p, map.zone, spec_of(map, m, Map.get(p, :rebirths) || 0), m.boss)
 
   defp spec_of(map, m, cs \\ nil) do
     spec =
@@ -824,8 +825,13 @@ defmodule HacLong.World do
         map.side and map.realm != nil ->
           HacLong.RealmLadder.adjust(Data.side_monster(m.kind), map.realm, cs)
 
+        # DECISIONS "Quái co giãn theo chuyển sinh người đánh": quái thường bản đồ thường mạnh theo CS người đánh
         map.side ->
-          Data.side_monster(m.kind)
+          # trùm đêm (Thạch Long Ẩn) đã mạnh theo chuyển sinh ở `scale_encounter`
+          if(m[:night_boss],
+            do: Data.side_monster(m.kind),
+            else: HacLong.Game.CsScale.adjust(Data.side_monster(m.kind), cs || 0)
+          )
 
         map.event ->
           Data.side_monster(m.kind) || Data.monster(m.kind)
@@ -834,7 +840,10 @@ defmodule HacLong.World do
           Data.zone(map.zone).boss
 
         true ->
-          Enum.find(Data.zone(map.zone).monsters, &(&1.id == m.kind))
+          HacLong.Game.CsScale.adjust(
+            Enum.find(Data.zone(map.zone).monsters, &(&1.id == m.kind)),
+            cs || 0
+          )
       end
 
     cond do
