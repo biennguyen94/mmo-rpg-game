@@ -64,7 +64,7 @@ overview = f"""
     <div class="stat"><b>+{D['upgrade']['max']}</b><span>ép tối đa</span></div>
     <div class="stat"><b>{len(sets)}</b><span>bộ giáp</span></div>
     <div class="stat"><b>40</b><span>kỹ năng tháp (10 mỗi lớp)</span></div>
-    <div class="stat"><b>10</b><span>vùng đất chuyển sinh</span></div>
+    <div class="stat"><b>10</b><span>vùng tự do có chúa tể</span></div>
   </div>
   <div class="scroll" style="max-width:460px"><table>
     <thead><tr><th>Loại</th><th>Món chính</th><th>Món phụ</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -382,7 +382,7 @@ _room_cs = (f"phòng theo số lần chuyển sinh ({_bands}); quái của phòn
 _no_pk = "không (bản đồ riêng theo phòng / tổ đội)"
 _jn = ", ".join(E(IT[j]["name"]) for j in _bm["jewels"])
 _lake, _school, _bird, _flock, _met = R["fishing"]["dragon"], R["fishing"]["school"], R["sky"]["bird"], R["sky"]["flock"], R["sky"]["meteor"]
-_starter = (f"thêm {_st['realm_pick']} bản đồ đầu vùng chuyển sinh ngẫu nhiên mỗi đợt, quái mạnh như vùng đó; ở bản đồ đầu vùng thường, "
+_starter = (f"thêm {_st['realm_pick']} vùng tự do ngẫu nhiên mỗi đợt, quái theo cấp và chuyển sinh người đánh; ở bản đồ đầu vùng thường, "
             f"trùm chỉ rơi ngọc / đồ thêm cho người <b>dưới chuyển sinh {_st['jewel_max_rebirths']}</b> (người chuyển sinh cao hạ được vẫn nhận vàng, kinh nghiệm)")
 ev_rows = "".join([
     ev_row("😈 Quảng Trường Quỷ", f"{clock(ds['every_hours'], ds['offset_hours'] * 60)}; vào trong {ds['entry_minutes']} phút, đánh {ds['run_minutes']} phút",
@@ -424,13 +424,13 @@ ev_rows = "".join([
            pk="có, chỉ người bang khác, trong lúc đánh; không mất vàng, không tên đỏ", cs=f"Vương Miện cố định như chuyển sinh {_es['crown_rebirths']}: người chuyển sinh thấp bị đánh rất đau, cần cả bang"),
 ] + [ev_row(f"{v['icon']} {E(v['name'])}", f"{clock(v['every_hours'], v['offset_minutes'])}, {v['minutes']} phút", "mọi người",
             "không cần", f"{v['leader']['count']} {E(v['leader']['name'])} (cấp + {v['leader']['level_bonus']}, sức ×{n(v['leader']['mult'])})" +
-            (f" và {v['minion']['count']} {E(v['minion']['name'])}" if v.get("minion") else "") + f" ở {v['pick']} bản đồ ngẫu nhiên trong {len(v['maps'])} vùng chính + {_st['realm_pick']} bản đồ vùng chuyển sinh; hạ hết thì xong sớm",
+            (f" và {v['minion']['count']} {E(v['minion']['name'])}" if v.get("minion") else "") + f" ở {v['pick']} bản đồ ngẫu nhiên trong {len(v['maps'])} vùng chính + {_st['realm_pick']} vùng tự do; hạ hết thì xong sớm",
             f"thưởng ×{v['reward_mult']}; con đầu đàn chắc chắn rơi ngọc, thêm " + ", ".join(f"{E(IT[k]['name'])} {pct(c)}" for k, c in v["drops"].items()),
             pk="có (luật đồ sát thường: mất vàng, tên đỏ)", cs=_starter)
    for v in rd.values() if isinstance(v, dict) and v.get("leader")] + [
     ev_row("✨ Golden Invasion (quái vàng)", f"{clock(inv['every_hours'])}, {inv['minutes']} phút", "mọi người", "không cần",
            f"{sum(inv['maps'].values())} quái vàng ở {len(inv['maps'])} vùng chính (sức ×{n(inv['strength_mult'])}); hạ hết một bản đồ thì trùm vàng xuất hiện; "
-           f"+ {_st['invasion_count']} quái vàng ở {_st['realm_pick']} bản đồ vùng chuyển sinh (không trùm vàng)",
+           f"+ {_st['invasion_count']} quái vàng ở {_st['realm_pick']} vùng tự do (không trùm vàng)",
            f"thưởng ×{inv['reward_mult']}, quái vàng {pct(inv['jewel_chance'])} rơi ngọc, trùm vàng chắc chắn",
            pk="có (luật đồ sát thường); người đang đánh quái vàng vẫn bị đồ sát", cs=_starter),
     ev_row("🐉 Trùm thế giới Cổ Long", f"lần đầu {WB.get('first_after_minutes')} phút sau khi máy chủ chạy, rồi cứ {WB.get('every_minutes')} phút sau khi con trước gục / bay đi; ở {WB.get('duration_minutes')} phút",
@@ -440,7 +440,7 @@ ev_rows = "".join([
            "; 3 người gây nhiều nhất thêm Vảy Cổ Long + 1 ngọc; đòn cuối thêm vàng; hết giờ chưa hạ thì không ai được",
            pk="có (luật thường); bị đồ sát giữa trận với trùm thì trận với trùm bị cắt, sát thương đã gây vẫn tính", cs="không tăng theo chuyển sinh; máu tăng theo số người đánh để người chuyển sinh cao không hạ quá nhanh"),
     ev_row("🗼 Tháp Vô Tận", "lúc nào cũng vào (Người Gác Tháp)", "mọi người", "không cần",
-           f"leo từng tầng; từ tầng {R['tower']['harder_from']} mỗi tầng mạnh thêm {pct(R['tower']['harder_per_floor'])}; trùm mỗi {R['tower']['boss_every']} tầng; tầng 61–160 dùng quái vùng chuyển sinh, sau đó quay vòng",
+           f"leo từng tầng; từ tầng {R['tower']['harder_from']} mỗi tầng mạnh thêm {pct(R['tower']['harder_per_floor'])}; trùm mỗi {R['tower']['boss_every']} tầng; tầng 61–160 dùng quái 10 vùng tự do (trùm tầng là chúa tể), sau đó quay vòng",
            "vàng, kinh nghiệm, đồ theo tầng (bảng ở mục Tháp Vô Tận); kỷ lục tầng 10, 20 … 100 mở kỹ năng Tháp",
            pk=_no_pk, cs="sức quái theo tầng, không theo chuyển sinh"),
     ev_row("🌙 Động Bí Ẩn", f"ban đêm (20h–5h), {pct(R['secret']['open_chance'])} số đêm cửa mở (khe đá sau Đền Cổ); trùm {R['secret']['boss_from_h']}h–{R['secret']['boss_to_h']}h, báo trước {R['secret']['warn_min']} phút",
@@ -500,33 +500,35 @@ _new_day1, _ = ladder_compute(_ex, list(range(1, 11)))
 ladder_rows = "".join(f"<tr><td>Vùng {i + 1}</td><td class=n>{pct(LD['percentiles'][i])}</td><td class=n>{i + 1}</td><td class=n>{_new_day1[i]}</td><td class=n><b>{_ks[i]}</b></td>"
                       f"<td class=n>×{ladder_curve(_ks[i], rl['mult_per_realm'], LD['hp_after']):.2f} / ×{ladder_curve(_ks[i], rl['atk_mult_per_realm'], LD['atk_after']):.2f}</td></tr>" for i in range(10))
 LADDER_HTML = f"""<h3>Thang vùng co giãn theo người chơi</h3>
-  <p>Mức của mỗi vùng không cố định: server tự tính theo số lần chuyển sinh của người chơi đang hoạt động, để khi người chơi đã chuyển sinh nhiều (quá 10 lần), mọi vùng vẫn có người phù hợp thay vì cả server dồn vào bản đồ cuối.</p>
+  <p>Mức của mỗi vùng không cố định: server tự tính theo số lần chuyển sinh của người chơi đang hoạt động, để khi người chơi đã chuyển sinh nhiều (quá 10 lần), quái vẫn đủ sức với họ.</p>
   <ul><li><b>Mẫu:</b> nhân vật chơi trong {LD['sample_days']} ngày gần nhất, cấp {LD['min_level']}+, mỗi tài khoản một nhân vật (nhiều chuyển sinh nhất), không tính bot / quản trị; dưới {LD['min_sample']} người thì giữ nguyên thang.</li>
     <li><b>Mức vùng r</b> = lớn nhất của: r (thang gốc) · số lần chuyển sinh ở phân vị của vùng ({', '.join(pct(p) for p in LD['percentiles'])} cho vùng 1 → 10) · mức vùng trước + 1. Mỗi lần tính lại (mỗi ngày lúc {LD['recompute_at']} giờ Việt Nam) mỗi vùng đổi tối đa ±{LD['max_step']}; không bao giờ dưới mức gốc. Quản trị có thể tính lại ngay, đóng băng hoặc đặt tay từng vùng.</li>
-    <li><b>Quái:</b> bản đồ thứ n trong vùng đánh như mức vùng + {n(rl['depth_step'])} × (n − 1) như cũ, chỉ thay mức vùng gốc bằng mức hiện tại. Máu, thủ × (1 + {n(rl['mult_per_realm'])} × min(k, 10) + {n(LD['hp_after'])} × (k − 10)); công × (1 + {n(rl['atk_mult_per_realm'])} × min(k, 10) + {n(LD['atk_after'])} × (k − 10)); kinh nghiệm × (1 + {n(rl['xp_mult_per_realm'])} × min(k, 10) + {n(LD['xp_after'])} × (k − 10)); cấp hiện trên quái + 10 mỗi mức dời. Rơi đồ, ngọc theo mức mới (ngọc tối đa {pct(LD['jewel_max'])} / con).</li>
+    <li><b>Quái:</b> người chuyển sinh k gặp quái thường bản mức vùng k hiện tại (e ở bảng trên), chúa tể vùng k cũng mạnh theo mức hiện tại. Máu, thủ × (1 + {n(rl['mult_per_realm'])} × min(k, 10) + {n(LD['hp_after'])} × (k − 10)); công × (1 + {n(rl['atk_mult_per_realm'])} × min(k, 10) + {n(LD['atk_after'])} × (k − 10)); kinh nghiệm × (1 + {n(rl['xp_mult_per_realm'])} × min(k, 10) + {n(LD['xp_after'])} × (k − 10)); cấp hiện trên quái + 10 mỗi mức dời. Rơi đồ, ngọc theo mức mới (ngọc tối đa {pct(LD['jewel_max'])} / con).</li>
     <li><b>Sau mức 10 dốc nhỏ</b> vì người chơi sau chuyển sinh 10 mạnh lên rất chậm (+{R['character']['endless_points']} điểm, +{pct(R['character']['endless_hp_pct'])} máu mỗi lần): đồ tối đa, chuyển sinh 10 → 30 đánh vùng cùng mức đều khoảng 5 đòn thường / con, mất khoảng 5% máu mỗi đòn quái (scripts/realm_ladder/tune.exs).</li>
-    <li><b>Người tụt hậu:</b> điều kiện vào vùng vẫn theo mức gốc; người chuyển sinh thấp hơn mức bản đồ thì công quái chỉ tính tới chuyển sinh của mình + {LD['underdog_margin']} (máu quái giữ nguyên): đánh lâu hơn nhưng không chết liên tục.</li>
-    <li>Trên bản đồ và ở Chọn bản đồ, vùng đang dời ghi <b>≈ CS k</b>. Đổi thang thì báo kênh thế giới. Sự kiện theo phòng, đồ sát, đấu trường không theo thang này.</li></ul>
+    <li>Trên bản đồ, quái đang mạnh theo mức dời ghi <b>✦ CS k ≈ m</b>. Đổi thang thì báo kênh thế giới. Sự kiện theo phòng, đồ sát, đấu trường không theo thang này.</li></ul>
   <p class="note">Ví dụ: server 200 người, chuyển sinh rải đều 8–30. Ngày đầu mỗi vùng chỉ dời tối đa {LD['max_step']} mức; sau {_days} ngày thang ổn định:</p>
-  <div class="scroll"><table><thead><tr><th>Vùng</th><th>Phân vị</th><th>Gốc</th><th>Ngày đầu</th><th>Ổn định</th><th>Máu / công quái (bản đồ 1)</th></tr></thead><tbody>{ladder_rows}</tbody></table></div>"""
+  <div class="scroll"><table><thead><tr><th>Vùng</th><th>Phân vị</th><th>Gốc</th><th>Ngày đầu</th><th>Ổn định</th><th>Máu / công quái</th></tr></thead><tbody>{ladder_rows}</tbody></table></div>"""
 
 # ---------- Bản đồ và quái ----------
 def mrow(m):
-    lv = "—" if not m["min"] else (f"{m['min']}" if m["min"] == m["max"] else f"{m['min']}–{m['max']}")
+    lv = "theo cấp bạn" if m.get("free") else "—" if not m["min"] else (f"{m['min']}" if m["min"] == m["max"] else f"{m['min']}–{m['max']}")
     mons = ", ".join(E(MON[k]["name"]) for k in m["monsters"] if k in MON and not MON[k]["boss"])
     bk = [k for k in m["monsters"] if k in MON and MON[k]["boss"]] + ([m["boss"]] if m.get("boss") in MON and m["boss"] not in m["monsters"] else [])
     boss = ", ".join(f"<b>{E(MON[k]['name'])}</b>" for k in bk)
+    if m.get("free") and boss:
+        boss = boss.replace("<b>", "<b>chúa tể ", 1)
     # như client (travelCost): Làng miễn phí; nơi khác base + per_level × cấp quái thấp nhất (không quái: 0)
     cost = "miễn phí" if m["id"] in R["travel"]["free"] else n(R["travel"]["base"] + R["travel"]["per_level"] * (m["min"] or 0))
-    need = f"CS {m['cs']}, cấp {m['need']}+" if m.get("cs") else (f"cấp {m['min']}+" if m["min"] else "—")
-    return f"<tr><td><b>{E(m['name'])}</b></td><td class=n>{lv}</td><td>{need}</td><td>{mons or ''}{(' · ' if mons else '') + 'trùm ' + boss if boss else ''}{'—' if not mons and not boss else ''}</td><td class=n>{cost}</td></tr>"
+    need = "không cần cấp" if m.get("free") else f"CS {m['cs']}, cấp {m['need']}+" if m.get("cs") else (f"cấp {m['min']}+" if m["min"] else "—")
+    return f"<tr><td><b>{E(m['name'])}</b></td><td class=n>{lv}</td><td>{need}</td><td>{mons or ''}{(' · ' if mons else '') + ('' if m.get('free') else 'trùm ') + boss if boss else ''}{'—' if not mons and not boss else ''}</td><td class=n>{cost}</td></tr>"
+# nhóm như Chọn bản đồ (DECISIONS "Bỏ nhãn chính / phụ / tự do"): dải 5 cấp theo cấp quái thấp nhất, vùng tự do cuối
 grp_maps = defaultdict(list)
 for m in LIB["maps"]:
     if m["id"] == "tower":
         continue
-    key = "Vùng đất chuyển sinh" if m.get("cs") else (m.get("zone") or "Làng, Tế Đàn")
+    key = "Vùng tự do · quái theo cấp bạn" if m.get("free") else (f"Cấp {(m['min'] - 1) // 5 * 5 + 1}–{(m['min'] - 1) // 5 * 5 + 5}" if m["min"] else "Không có quái")
     grp_maps[key].append(m)
-order = sorted(grp_maps, key=lambda k: (k == "Vùng đất chuyển sinh", k == "Bản đồ phụ", min((x["min"] or 0) for x in grp_maps[k])))
+order = sorted(grp_maps, key=lambda k: (k.startswith("Vùng tự do"), min((x["min"] or 0) for x in grp_maps[k])))
 map_rows = "".join(f"<tr class=grp><td colspan=5>{E(k)} ({len(grp_maps[k])})</td></tr>" + "".join(mrow(m) for m in sorted(grp_maps[k], key=lambda x: (x["min"] or 0, x["name"]))) for k in order)
 bosses = sorted([m for m in LIB["monsters"] if m["boss"]], key=lambda m: m["level"])
 boss_rows = "".join(f"<tr><td><b>{E(m['name'])}</b></td><td class=n>{m['level']}</td><td>{', '.join(E(w) for w in m['where'])}</td><td class=n>{n(m['hp'])}</td><td class=n>{n(m['atk'])} / {n(m['def'])}</td>"
@@ -604,8 +606,8 @@ pet_rule += (f" <b>{E(D['lake']['name'])}</b> (cấp {D['lake']['min_level']}+, 
              + f"{pct(R['fishing']['school']['gold_chance'])} ra {E(IT[R['fishing']['school']['gold_fish']]['name'])}, mỗi con +{R['fishing']['school']['long_khi']} Long Khí. "
              + f"Việc của Ông Lão mỗi ngày: câu {R['fishing']['elder']['count']} con cá ở hồ → vàng, kinh nghiệm, +{R['fishing']['elder']['long_khi']} Long Khí. Mỗi nhân vật một con; "
              + "người câu được có tên trên Bia Long Vương và danh hiệu Long Vương Chủ.")
-pet_tame = (f"Thuần phục: hạ đủ {PR['tame_kills']} con một loài quái thường (vùng chính, bản đồ phụ, vùng chuyển sinh; không thuần được trùm, chúa tể) rồi trả "
-            f"({n(PR['tame_price'])} + {PR['tame_price_per_level']} × cấp quái) × (1 + {n(PR['tame_realm_price'])} × k) vàng (k: số vùng chuyển sinh, 0 nếu không phải). "
+pet_tame = (f"Thuần phục: hạ đủ {PR['tame_kills']} con một loài quái thường (không thuần được trùm, chúa tể) rồi trả "
+            f"({n(PR['tame_price'])} + {PR['tame_price_per_level']} × cấp quái) × (1 + {n(PR['tame_realm_price'])} × k) vàng (k: quái vùng tự do thứ k, 0 nếu không phải). "
             f"Thú thuần (nhóm Chiến): công +{pct(PR['tame_bonus'])} + {pct(PR['tame_realm_bonus'])} × k, chí mạng +{pct(PR['tame_crit'])}.")
 # DECISIONS "Người chơi trên bản đồ, Đồ sát nhanh": bấm người trên bản đồ, ⚡ Đồ sát nhanh
 QK = R["quick"]
@@ -711,8 +713,8 @@ _YES, _NO = '<b style="color:#c0392b">✅ Có</b>', '<b style="color:#2e7d32">�
 _normal = "Luật đồ sát thường (mất vàng, tên đỏ)."
 BMR = R["blood_moon"]
 pk_rows = [
-    ("Golden Invasion", f"Mỗi {INV['every_hours']} giờ ({_sched(INV['every_hours'])}), {INV['minutes']} phút, bản đồ đầu mỗi vùng + {R['starter_events']['realm_pick']} bản đồ vùng chuyển sinh ({R['starter_events']['invasion_count']} quái vàng, không trùm vàng)", _YES, _normal + " Người đang đánh quái vàng vẫn bị đồ sát.", f"Thêm {R['starter_events']['realm_pick']} bản đồ vùng chuyển sinh ngẫu nhiên mỗi đợt (quái mạnh như vùng đó); ở bản đồ đầu vùng, trùm chỉ rơi ngọc cho người dưới chuyển sinh {R['starter_events']['jewel_max_rebirths']}."),
-    *[(RAIDS[k]["name"], f"Mỗi {RAIDS[k]['every_hours']} giờ ({_sched(RAIDS[k]['every_hours'], RAIDS[k]['offset_minutes'])}), {RAIDS[k]['minutes']} phút, {RAIDS[k]['pick']} bản đồ vùng ngẫu nhiên + {R['starter_events']['realm_pick']} bản đồ vùng chuyển sinh", _YES, _normal, f"Thêm {R['starter_events']['realm_pick']} bản đồ vùng chuyển sinh ngẫu nhiên mỗi đợt (quái mạnh như vùng đó); ở bản đồ đầu vùng, trùm chỉ rơi ngọc cho người dưới chuyển sinh {R['starter_events']['jewel_max_rebirths']}.") for k in RAIDS if not k.startswith("_")],
+    ("Golden Invasion", f"Mỗi {INV['every_hours']} giờ ({_sched(INV['every_hours'])}), {INV['minutes']} phút, bản đồ đầu mỗi vùng + {R['starter_events']['realm_pick']} vùng tự do ({R['starter_events']['invasion_count']} quái vàng, không trùm vàng)", _YES, _normal + " Người đang đánh quái vàng vẫn bị đồ sát.", f"Thêm {R['starter_events']['realm_pick']} vùng tự do ngẫu nhiên mỗi đợt (quái theo cấp và chuyển sinh người đánh); ở bản đồ đầu vùng, trùm chỉ rơi ngọc cho người dưới chuyển sinh {R['starter_events']['jewel_max_rebirths']}."),
+    *[(RAIDS[k]["name"], f"Mỗi {RAIDS[k]['every_hours']} giờ ({_sched(RAIDS[k]['every_hours'], RAIDS[k]['offset_minutes'])}), {RAIDS[k]['minutes']} phút, {RAIDS[k]['pick']} bản đồ vùng ngẫu nhiên + {R['starter_events']['realm_pick']} vùng tự do", _YES, _normal, f"Thêm {R['starter_events']['realm_pick']} vùng tự do ngẫu nhiên mỗi đợt (quái theo cấp và chuyển sinh người đánh); ở bản đồ đầu vùng, trùm chỉ rơi ngọc cho người dưới chuyển sinh {R['starter_events']['jewel_max_rebirths']}.") for k in RAIDS if not k.startswith("_")],
     ("Trùm thế giới Cổ Long (Tế Đàn)", f"Lần đầu sau {WBC['first_after_minutes']} phút, rồi mỗi {WBC['every_minutes']} phút (tính từ khi con trước gục / bay đi), {WBC['duration_minutes']} phút, cả server đánh chung; máu {n(WBC['hp'])} + {n(R['world_boss']['hp_per_fighter'])} mỗi người mới vào đánh trong {R['world_boss']['grow_minutes']} phút đầu (tối đa {n(R['world_boss']['hp_cap'])}); gây ≥ {pct(R['world_boss']['join_min_share'])} máu: +" + ", ".join(f"{v} {E(IT[k]['name'])}" for k, v in R['world_boss']['join_items'].items()), _YES + " (Tế Đàn không phải vùng an toàn)",
      _normal + " Người đang đánh Cổ Long bị đồ sát thì trận với trùm bị cắt; sát thương đã gây vẫn tính thưởng.",
      "Thanh máu to + %, top 3 sát thương (★ mình); bật ⚡ chạm là đánh ngay trên bản đồ (đứng ngoài bản đồ nên dễ bị thấy, bị đồ sát hơn)."),
@@ -737,7 +739,7 @@ pk_rows = [
      f"× (1 + {n(BMR['rebirth_step'])} × số lần chuyển sinh người gục hơn mình), chặn 0 – ×{n(BMR['rebirth_max'])}; hạ lại cùng người mỗi lần ×{n(BMR['repeat_decay'])}. Hạ bot / bot hạ chỉ tính điểm, không rơi ngọc. "
      f"Trăng lặn: top {len(BMR['top_rewards'])} người thật (≥ {BMR['min_kills']} mạng) nhận ngọc qua thư, mặc định " + "; ".join(f"hạng {i + 1}: " + ", ".join(f"{v} {E(IT[k]['name'])}" for k, v in rw.items()) for i, rw in enumerate(BMR['top_rewards'])) + " (Quản trị chỉnh được).",
      f"Mới: điểm theo chênh chuyển sinh; 🩸 Huyết Sát (hạ {BMR['streak']['min']} người liên tiếp, ai hạ được +{BMR['streak']['bounty_points']} điểm, ngọc ×{n(BMR['streak']['bounty_drop_mult'])}); 🔥 Bàn thờ Huyết Ngọc giữa sân (đứng một mình {BMR['altar']['hold_s']} giây nhận ngọc); bản đồ 60×40 không quái, trăng máu; dải 🩸 giờ / điểm / hạng + top 3, 🏆 top 10; Quản trị gọi tất cả bot vào."),
-    ("Bản đồ vùng, vùng chuyển sinh", "—", _YES, _normal, "—"),
+    ("Bản đồ thường, vùng tự do", "—", _YES, _normal, "—"),
     ("Làng", "—", _NO, "Vùng an toàn.", "—"),
 ]
 pk_ev_rows = "".join(f"""<div class="card"><h3>{a}</h3><p><b>PK:</b> {c}</p>{'' if b == '—' else f'<p class="note"><b>Lịch:</b> {b}</p>'}<p><b>Luật:</b> {d}</p>{'' if e == '—' else f'<p class="note"><b>Mới:</b> {e}</p>'}</div>""" for a, b, c, d, e in pk_rows)
@@ -870,7 +872,7 @@ else:
 bm = R["bestiary"]["marks"]
 dq = lambda e: R["skill_effects"][e]
 rule_items = [
-    ("Cấp quái khi tính trúng", "cấp hiện trên quái (vùng chuyển sinh 142–150 là dùng số đó), không phải cấp tính chỉ số."),
+    ("Cấp quái khi tính trúng", "cấp hiện trên quái (quái co giãn theo chuyển sinh giữ cấp; vùng tự do: cấp gặp theo người đánh; chúa tể 60–150 dùng số đó), không phải cấp tính chỉ số."),
     ("Ép cánh", f"sát thương +{pct(WU['dmg']['per_level'][0])} mỗi cấp tới +9, lên +10 thêm {pct(WU['dmg']['jump10'][0])}, lên +11 thêm {pct(WU['dmg']['jump11'][0])}; hấp thụ theo bậc cánh (bảng ở mục Cánh), tổng hấp thụ của cánh tối đa {pct(WU['absorb']['max'])}; phòng thủ cánh theo bảng ép như đồ."),
     ("MP kỹ năng", f"số MP trong bảng là ở cấp 1; tốn = MP × (1 + {n(C['skill_mp_per_level'])} × (cấp − 1)), cộng thẳng, không lũy thừa. Mọi kỹ năng (lớp và tháp) nhân thêm theo lớp: " + ", ".join(f"{CL[c]['name']} ×{n(v)}" for c, v in R['tower_skills'].get('mp_mult', {}).items()) + " (lớp khác ×1)."),
     ("Cột \"Hồi\" (kỹ năng)", "số lượt phải chờ trước khi dùng lại kỹ năng đó (hồi chiêu)."),
@@ -886,24 +888,40 @@ rule_items = [
     ("Thú nuôi", f"ô thú nuôi đeo thú cưng (mua, hoặc thuần hóa loại quái đã hạ {R['pets']['tame_kills']} con); thú cộng % chỉ số (máu / MP cộng số theo cấp thú), không đánh trong trận."),
     ("Nhiều nhân vật", f"mỗi tài khoản tối đa {R['account']['max_characters']} nhân vật, một nhân vật online một lúc. <b>Thủ Kho</b> (đồ thường, đồ hiếm kèm cấp ép, vàng, chỗ mở rộng) dùng chung cả tài khoản; Rương Gia Truyền và quà quản trị gửi mọi người mỗi tài khoản một phần. Bạn bè, bang, thư, chợ, đồ sát, đấu trường tính riêng từng nhân vật; xóa nhân vật thì đồ trên nhân vật đó mất hẳn."),
     ("Đá Dịch Chuyển (ô W)", "Đài Phúc Lành và Rương Gia Truyền đã bỏ: chạm ô W chỉ ghi nhận Đá Dịch Chuyển của bản đồ, không ban phúc, gục ngã thì về Làng."),
-    ("Bot (người chơi máy)", f"ép đồ như người thật khi dư vàng (giữ lại {R['bots']['forge']['gold_keep_per_level']} × cấp vàng mua bình): +1 → +9 món đang mặc cấp thấp nhất trước; bước có thể hỏng (+7 trở lên) chỉ thử khi dư {R['bots']['forge']['spare']} viên ngọc bước đó và còn {R['bots']['forge']['risk_reserve']} Ngọc Ước Nguyện để ép lại, không thì giữ +6; thêm dòng Ngọc Sinh Mệnh cho vũ khí, áo giáp; ghép / nâng cánh (cánh đủ cấp ép để ghép bậc kế thì thôi ép, để dành ngọc ghép; cánh 3 ép tiếp tới +11); <b>món dự bị</b>: túi có món chỉ số gốc hơn món đang mặc từ {round(R['bots']['forge']['spare_better'] * 100)}% trở lên thì ép món đó trước, hơn món đang mặc kể cả cấp ép thì thay (món cũ +11 không giữ chỗ mãi), mỗi ô giữ một món dự bị tốt nhất, đồ cũ đem bán; +10 / +11 khoảng 1/{R['bots']['forge']['daring_every']} số bot, từ chuyển sinh {R['bots']['forge']['chaos_from_rebirths']} thì mọi bot. <b>Chọn bãi theo sức thật</b>: chỉ vào vùng chuyển sinh mà mình chịu được ≥ {R['bots']['fit']['margin']}× số đòn cần hạ quái, không thì lùi vùng thấp / bản đồ thường; chết rải rác 3 lần trong một vùng thì tránh cả vùng. <b>Chơi theo phiên</b>: online {R['bots']['schedule']['online_h'][0]}–{R['bots']['schedule']['online_h'][1]} giờ rồi thoát {R['bots']['schedule']['offline_h'][0]}–{R['bots']['schedule']['offline_h'][1]} giờ, thỉnh thoảng đứng treo vài phút. <b>Kỹ năng</b>: đủ điểm thông thạo thì đột phá (Bí Kíp, không thì Ngọc Tâm Linh khi dư), có kỹ năng mới (Tháp) thì đổi bộ mang vào trận (giữ một kỹ năng hồi máu, còn lại mạnh nhất); tới lượt leo Tháp là đi trước việc lặt vặt. <b>Rèn đi trước chuyển sinh và sự kiện</b>: có ngọc, dư vàng là về Làng ép. Cấp tối đa thì chuyển sinh (tới CS {R['bots']['max_rebirths']}, tối đa {R['character']['rebirth_per_day']} lần/ngày), cần chúa tể thì đi vùng chuyển sinh săn; còn lại luyện ở vùng hợp sức theo thang vùng (mức ≤ CS + {R['bots']['ladder_margin']}). <b>Săn Hắc Long</b>: từ chuyển sinh {R['bots']['hac']['min_rebirths']}, chưa có Hắc Long thì Long Vương nổi hay Chim Lạc lượn đều đi săn; có con nào chưa cấp tối đa thì dắt con đó, cho ăn khi vàng dư > {R['bots']['hac']['feed_mult']} × giá; đủ hai con cấp tối đa thì về Lão Hỗn Nguyên ghép Hắc Long. Bot không được báo cả server (trừ khi câu được Long Vương), không vào bảng xếp hạng. Bot cũng ra Biển Long Vương câu cá, nhận việc Ông Lão; Long Vương nổi thì khoảng 1/{R['bots']['fish']['chase_every']} số bot (và mọi bot try hard) ra hồ săn, cơ hội như người chơi. Khoảng 1/{R['bots']['tryhard']['every']} số bot là bot try hard: luôn ép liều, nghỉ ít, leo Tháp và câu cá thường hơn."),
+    ("Bot (người chơi máy)", f"ép đồ như người thật khi dư vàng (giữ lại {R['bots']['forge']['gold_keep_per_level']} × cấp vàng mua bình): +1 → +9 món đang mặc cấp thấp nhất trước; bước có thể hỏng (+7 trở lên) chỉ thử khi dư {R['bots']['forge']['spare']} viên ngọc bước đó và còn {R['bots']['forge']['risk_reserve']} Ngọc Ước Nguyện để ép lại, không thì giữ +6; thêm dòng Ngọc Sinh Mệnh cho vũ khí, áo giáp; ghép / nâng cánh (cánh đủ cấp ép để ghép bậc kế thì thôi ép, để dành ngọc ghép; cánh 3 ép tiếp tới +11); <b>món dự bị</b>: túi có món chỉ số gốc hơn món đang mặc từ {round(R['bots']['forge']['spare_better'] * 100)}% trở lên thì ép món đó trước, hơn món đang mặc kể cả cấp ép thì thay (món cũ +11 không giữ chỗ mãi), mỗi ô giữ một món dự bị tốt nhất, đồ cũ đem bán; +10 / +11 khoảng 1/{R['bots']['forge']['daring_every']} số bot, từ chuyển sinh {R['bots']['forge']['chaos_from_rebirths']} thì mọi bot. <b>Chọn bãi</b>: bản đồ có quái cấp thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 2, hoặc một vùng tự do (quái theo cấp mình), mỗi bot chọn một chỗ trong vài chỗ hợp nhất để không dồn về một nơi (khoảng 1/3 bot ở vùng tự do); gục 3 lần ở một chỗ thì tạm tránh chỗ đó. <b>Chơi theo phiên</b>: online {R['bots']['schedule']['online_h'][0]}–{R['bots']['schedule']['online_h'][1]} giờ rồi thoát {R['bots']['schedule']['offline_h'][0]}–{R['bots']['schedule']['offline_h'][1]} giờ, thỉnh thoảng đứng treo vài phút. <b>Kỹ năng</b>: đủ điểm thông thạo thì đột phá (Bí Kíp, không thì Ngọc Tâm Linh khi dư), có kỹ năng mới (Tháp) thì đổi bộ mang vào trận (giữ một kỹ năng hồi máu, còn lại mạnh nhất); tới lượt leo Tháp là đi trước việc lặt vặt. <b>Rèn đi trước chuyển sinh và sự kiện</b>: có ngọc, dư vàng là về Làng ép. Cấp tối đa thì chuyển sinh (tới CS {R['bots']['max_rebirths']}, tối đa {R['character']['rebirth_per_day']} lần/ngày), cần chúa tể thì tới vùng tự do có chúa tể đó săn; còn lại luyện như mọi lúc (quái mạnh theo chuyển sinh của bot). <b>Săn Hắc Long</b>: từ chuyển sinh {R['bots']['hac']['min_rebirths']}, chưa có Hắc Long thì Long Vương nổi hay Chim Lạc lượn đều đi săn; có con nào chưa cấp tối đa thì dắt con đó, cho ăn khi vàng dư > {R['bots']['hac']['feed_mult']} × giá; đủ hai con cấp tối đa thì về Lão Hỗn Nguyên ghép Hắc Long. Bot không được báo cả server (trừ khi câu được Long Vương), không vào bảng xếp hạng. Bot cũng ra Biển Long Vương câu cá, nhận việc Ông Lão; Long Vương nổi thì khoảng 1/{R['bots']['fish']['chase_every']} số bot (và mọi bot try hard) ra hồ săn, cơ hội như người chơi. Khoảng 1/{R['bots']['tryhard']['every']} số bot là bot try hard: luôn ép liều, nghỉ ít, leo Tháp và câu cá thường hơn."),
 ]
 rule_li = "".join(f"<li><b>{k}</b>: {v}</li>" for k, v in rule_items)
 
-# ---------- Vùng chuyển sinh ----------
-# mỗi vùng nhiều bản đồ (bản đồ sau mạnh hơn, chúa tể ở bản đồ cuối): mỗi dòng một bản đồ, quái theo chỗ xuất hiện
-RM = {m["id"]: m for m in D["realm_monsters"]}
-rrows = ""
-for mp in sorted(D["maps"], key=lambda m: (m["realm"], len(m["id"]), m["id"])):
-    k = mp["realm"]; ms = sorted((RM[i] for i in mp["monsters"] if i in RM), key=lambda m: m["level"])
-    reg = [m for m in ms if not m.get("lord")] or ms
-    names = ", ".join(E(m["name"]) + (" <b>(chúa tể)</b>" if m.get("lord") else "") for m in ms)
-    m0 = reg[0]
-    raw = rl["loot_per_realm"] * m0["rich"]
-    loot = min(rl["loot_max"], raw)
-    rrows += (f"<tr><td class=n>{k}</td><td><b>{E(mp['name'])}</b></td><td class=n>{mp['min_rebirths']}</td><td class=n>{ms[0]['level']}–{ms[-1]['level']}</td>"
-              f"<td>{el(m0.get('element'))}</td><td class=n>×{n(round(m0['mult'], 2))} / ×{n(round(m0.get('atk_mult', m0['mult']), 2))}</td><td class=n>+{pct(loot)}{' (trần)' if raw > rl['loot_max'] + 1e-9 else ''}</td>"
-              f"<td class=n>{pct(m0['jewel_chance'])}</td><td>{names}</td></tr>")
+# ---------- Chuyển sinh: quái co giãn theo người đánh, vùng tự do (HacLong.Game.CsScale, DECISIONS "Quái co giãn theo
+# chuyển sinh người đánh", "Vùng tự do", "Chúa tể ở vùng tự do") ----------
+CSR = R["cs_scale"]
+cs_rows = "".join(f"<tr><td class=n>{c['k']}</td><td class=n>{n(c['e'])}</td><td class=n>×{n(round(c['hp'], 2))}</td><td class=n>×{n(round(c['atk'], 2))}</td>"
+                  f"<td class=n>×{n(round(c['xp'], 2))}</td><td class=n>+{pct(min(rl['loot_max'], rl['loot_per_realm'] * c['rich']))}</td><td class=n>{pct(c['jewel'])}</td></tr>" for c in D["cs_rows"])
+LA = R["monster"]["low_atk"]
+def _off(o):
+    return "cấp bạn" if o == 0 else (f"cấp bạn + {o}" if o > 0 else f"cấp bạn − {-o}")
+fz_rows = "".join(
+    f"<tr><td class=n>{z['k']}</td><td><b>{E(z['name'])}</b></td><td>{el(z['monsters'][0].get('element'))}</td>"
+    f"<td>{', '.join(E(m['name']) + ' <span class=small>(' + _off(m['off']) + ')</span>' for m in z['monsters'])}</td>"
+    f"<td><b>{E(z['lord']['name'])}</b></td><td class=n>CS {z['k']}+</td><td class=n>{z['lord']['level']}</td><td class=n>{n(z['lord']['hp'])}</td><td class=n>{n(z['lord']['atk'])} / {n(z['lord']['def'])}</td></tr>"
+    for z in D["free_zones"])
+rrows = f"""
+  <h3>Quái co giãn theo chuyển sinh người đánh</h3>
+  <p>Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do) mạnh theo số lần chuyển sinh k của người đánh: mức hiệu lực e = mức thang vùng của k (bảng thang bên dưới; server mới e = k). Máu, thủ, công, kinh nghiệm nhân theo đường cong thang vùng ở mức e; rơi đồ, ngọc như vùng chuyển sinh mức e. <b>Cấp hiện trên quái không đổi.</b> Người chưa chuyển sinh gặp quái gốc. Trùm vùng, trùm đêm mạnh theo chuyển sinh người đánh theo luật trùm riêng (mục Bản đồ, quái).</p>
+  <ul>
+    <li><b>Đánh chung</b> (tổ đội cùng đánh một con): máu chung lấy theo bản của người mạnh nhất đã vào; chỉ số, thưởng mỗi người theo bản của mình.</li>
+    <li><b>Quái cấp thấp đánh đau hơn:</b> công × {n(LA['max'])} ở cấp ≤ {LA['from']}, giảm dần tới ×1 ở cấp {LA['until']} (máu, thủ, thưởng giữ nguyên).</li>
+    <li><b>Quái tinh anh:</b> trên bản đồ thường mỗi con sinh ra có {pct(R['elite']['chance'])} là Tinh Anh: máu, công ×{n(R['elite']['elite_mult'])}, thưởng ×{n(R['elite']['elite_reward'])}.</li>
+  </ul>
+  <div class="scroll"><table>
+    <thead><tr><th>Chuyển sinh</th><th>Mức e</th><th>Máu, thủ</th><th>Công</th><th>Kinh nghiệm</th><th>Rơi quý thêm</th><th>Ngọc / con</th></tr></thead>
+    <tbody>{cs_rows}</tbody></table></div>
+  <h3>10 vùng tự do</h3>
+  <p>Mười bản đồ cuối (cổng bên trái Làng nối vùng 1 → 10, hoặc Chọn bản đồ): <b>không cần cấp</b>, quái gặp ở cấp của người đánh (ba loài: cấp bạn − {CSR['free_spread']}, cấp bạn, cấp bạn + {CSR['free_spread']}; tối đa cấp 50), rồi mạnh theo chuyển sinh như mọi quái thường. Mỗi người thấy cấp quái theo mình.
+  Vùng k có <b>chúa tể vùng chuyển sinh k</b> đứng ở chỗ xa cổng nhất (hạ xong {D['free_zones'][0]['lord']['respawn']} giây sau xuất hiện lại): chỉ người chuyển sinh ít nhất k lần đánh được; muốn chuyển sinh lần k + 1 phải từng hạ chúa tể k. Chúa tể mạnh theo thang vùng (mức k; người chuyển sinh cao hơn gặp bản mạnh hơn), không theo cấp người đánh; máu, công dưới đây là bản người chuyển sinh đúng k lần gặp.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Vùng</th><th>Tên</th><th>Hệ</th><th>Quái</th><th>Chúa tể</th><th>Đánh được</th><th>Cấp</th><th>Máu</th><th>Công / thủ</th></tr></thead>
+    <tbody>{fz_rows}</tbody></table></div>"""
 
 # ---------- Vật phẩm khác ----------
 # nơi mua: cửa hàng (giá gốc; bình thuốc tăng theo cấp nhân vật), vé ở Người Gác Tháp (RULES.<sự kiện>.ticket_price)

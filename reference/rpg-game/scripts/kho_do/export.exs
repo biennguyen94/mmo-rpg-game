@@ -6,7 +6,6 @@ out = %{
   shop: Data.shop(),
   upgrade: Data.upgrade(),
   classes: Data.classes(),
-  realm_monsters: Data.side_monsters() |> Enum.filter(&String.starts_with?(&1.id, "r")) |> Enum.filter(&Map.has_key?(&1, :stat_level)),
   rules: Data.rules(),
   chaos: Data.chaos(),
   recipes: Data.recipes(),
@@ -23,6 +22,23 @@ out = %{
   festivals: Data.events(),
   # quái sự kiện theo chuyển sinh, so với nhân vật cùng mốc (event_monsters.exs)
   event_monsters: KhoDo.EventMonsters.rows(),
-  maps: HacLong.World.Maps.ids() |> Enum.map(&HacLong.World.Maps.get/1) |> Enum.filter(&(&1[:realm])) |> Enum.map(&(&1 |> Map.take([:id, :name, :realm, :min_rebirths, :min_level]) |> Map.put(:monsters, Enum.map(&1.spawns, fn s -> s.monster end))))
+  # quái co giãn theo chuyển sinh người đánh (HacLong.Game.CsScale): hệ số so với quái thường cùng cấp
+  cs_rows:
+    for k <- [0, 1, 2, 3, 5, 7, 10, 15, 20] do
+      s = HacLong.Game.CsScale.adjust(%{id: "x", name: "x", level: 30}, k)
+      %{k: k, e: s[:cs_level] || 0, hp: s[:mult] || 1, atk: s[:atk_mult] || 1, xp: s[:xp_mult] || 1, rich: s[:rich] || 0, jewel: s[:jewel_chance] || 0}
+    end,
+  # 10 vùng tự do (DECISIONS "Vùng tự do", "Chúa tể ở vùng tự do"): quái theo cấp người đánh, chúa tể vùng k
+  free_zones:
+    for k <- 1..10, id = HacLong.Game.CsScale.lord_room(k), m = HacLong.World.Maps.get(id) do
+      lord = Engine.realm_lord(k)
+      lm = Engine.make_monster(HacLong.Game.CsScale.lord_spec(id, k), false)
+      mons = m.spawns |> Enum.map(& &1.monster) |> Enum.uniq() |> Enum.map(&Data.side_monster/1) |> Enum.sort_by(& &1.level)
+      %{
+        k: k, id: id, name: m.name,
+        monsters: Enum.map(mons, &%{name: &1.name, off: &1.level - Data.rules().cs_scale.free_mid, element: &1[:element]}),
+        lord: %{name: lord.name, level: lm.level, hp: lm.maxHp, atk: lm.atk, def: lm.def, element: lord[:element], respawn: m.boss.respawn}
+      }
+    end
 }
 File.write!(System.argv() |> hd, Jason.encode!(out, pretty: false))
