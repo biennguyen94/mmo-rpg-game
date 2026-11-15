@@ -213,12 +213,13 @@ defmodule HacLongWeb.GameChannelTest do
   end
 
   test "hạ Hắc Long lần đầu thì ghi thời điểm cho bảng Diệt rồng" do
-    MapServer.clear_monsters("lair_boss")
+    MapServer.clear_monsters("lair_2")
+    {bx, by} = HacLong.World.Maps.get("lair_2").boss.at
     user = create_user()
     bosses = ~w(wolf orc_warrior lich hill_giant golden_dragon)
 
     p =
-      player_at(user, %{map: "lair_boss", x: 7, y: 4}, %{
+      player_at(user, %{map: "lair_2", x: bx, y: by + 1}, %{
         level: 50,
         bosses: bosses,
         # máu khi nạp không vượt máu tối đa: Thể lực 600 cho tối đa ~6500 để giữ đủ 5000
@@ -227,7 +228,8 @@ defmodule HacLongWeb.GameChannelTest do
       })
 
     {_, socket} = join_game(user)
-    MapServer.put_monster("lair_boss", "shadow_dragon", {7, 3}, true)
+    MapServer.clear_monsters("lair_2")
+    MapServer.put_monster("lair_2", "shadow_dragon", {bx, by}, true)
     r = cmd(socket, %{"act" => "move", "dir" => "up", "confirm" => true})
     assert r.player.battle.monster.final
 

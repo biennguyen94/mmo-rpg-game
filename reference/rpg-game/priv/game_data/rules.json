@@ -560,8 +560,8 @@
       "_free_doc": "DECISIONS \"Vùng tự do: quái theo cấp người đánh\": 10 bản đồ cuối game (endgame) không yêu cầu cấp; loài cấp dữ liệu d gặp ở cấp người đánh + (d − free_mid) (1..cấp tối đa); quái xâm lăng lấy loài mạnh nhất (free_mid + free_spread).",
       "free_mid": 48,
       "free_spread": 2,
-      "_lord_rooms_doc": "DECISIONS \"Bỏ bản đồ chuyển sinh\": chúa tể vùng chuyển sinh k ở phòng trùm vùng chính (bản đồ → danh sách k). Người chuyển sinh c vào phòng trùm gặp chúa tể k lớn nhất ≤ c của phòng đó (mạnh theo thang vùng như cũ) thay trùm vùng; chưa chuyển sinh (hoặc phòng không có chúa tể ≤ c) gặp trùm vùng.",
-      "lord_rooms": {"forest_boss": [1, 7], "camp_boss": [2, 8], "graveyard_boss": [3, 9], "mountain_boss": [4, 10], "swamp_boss": [5], "lair_boss": [6]},
+      "_lord_rooms_doc": "DECISIONS \"Bỏ bản đồ chuyển sinh\": chúa tể vùng chuyển sinh k ở trùm vùng chính (bản đồ 2 của vùng, DECISIONS \"Bỏ phòng trùm\"; bản đồ → danh sách k). Người chuyển sinh c đánh trùm vùng gặp chúa tể k lớn nhất ≤ c của bản đồ đó (mạnh theo thang vùng như cũ) thay trùm vùng; chưa chuyển sinh (hoặc phòng không có chúa tể ≤ c) gặp trùm vùng.",
+      "lord_rooms": {"forest_2": [1, 7], "camp_2": [2, 8], "graveyard_2": [3, 9], "mountain_2": [4, 10], "swamp_2": [5], "lair_2": [6]},
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false

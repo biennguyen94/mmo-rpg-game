@@ -105,14 +105,14 @@ defmodule HacLong.Game.CsScaleTest do
     assert p2.max == strong.maxHp
   end
 
-  # DECISIONS "Bỏ bản đồ chuyển sinh": chúa tể vùng chuyển sinh ở phòng trùm vùng chính
-  test "phòng trùm: người chuyển sinh gặp chúa tể của phòng (không nhân hệ số trùm lần nữa), người thường gặp trùm vùng" do
+  # DECISIONS "Bỏ bản đồ chuyển sinh", "Bỏ phòng trùm": chúa tể vùng chuyển sinh ở trùm vùng chính (cuối bản đồ 2)
+  test "trùm vùng: người chuyển sinh gặp chúa tể (không nhân hệ số trùm lần nữa), người thường gặp trùm vùng" do
     room = CsScale.lord_room(1)
     map = Maps.get(room)
     uid = System.unique_integer([:positive])
     on_exit(fn -> MapServer.leave(room, uid) end)
 
-    zone_boss = Enum.find(Data.zones(), &(&1.id <> "_boss" == room)).boss
+    zone_boss = Enum.find(Data.zones(), &(&1.id <> "_2" == room)).boss
 
     fight = fn cs ->
       # trùm của phòng đặt lại mỗi lần (test khác có thể vừa dọn / hạ trùm)

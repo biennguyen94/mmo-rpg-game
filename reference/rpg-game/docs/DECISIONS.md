@@ -2652,3 +2652,12 @@ thấp quá hiền (cấp 5: quái cần 16,7 lượt mới hạ được mình,
   chất Việt từ bước gộp bản đồ. Nay chỉ chọn quái bản đồ phụ; test chặn.
 - Không làm quái mạnh theo độ xịn của đồ (giữ cảm giác ép đồ là mạnh lên).
 - Test `cs_scale_test` (công cấp thấp, tinh anh cả bản CS), `world_test` (bản đồ phụ không lẫn quái chất Việt).
+
+## Bỏ phòng trùm: trùm đứng cuối bản đồ 2 của vùng (2026-11-15, anh: "phòng trùm để chi, không cần thì xóa")
+Phòng trùm (6 bản đồ 15×11 chỉ có trùm) không cần: mở vùng theo cấp, không theo trùm. Trùm vùng (thưởng hạ lần đầu, thưởng mỗi
+ngày, nhiệm vụ hạ trùm, thành tựu, Hắc Long) và chúa tể chuyển sinh vẫn cần nên chuyển ra bản đồ 2 của vùng.
+- `scripts/boss_rooms_merge.py`: cổng mép trên `<vùng>_2` thành tường; trùm đứng ngay ô dưới chỗ cổng cũ (`boss`: at,
+  respawn như phòng); xóa `<vùng>_boss.json`; mã cũ → `<vùng>_2` (zones.json `BOSS_ROOM_MOVED`, `Data.map_moved/1`).
+- `RULES.cs_scale.lord_rooms` đổi khóa sang `<vùng>_2`. Bot: tới bản đồ có trùm, đánh trùm trước (`hunt_boss`), trùm chưa hồi
+  sinh thì đánh quái thường chờ. Hướng dẫn tân thủ bỏ `forest_boss`. Chọn bản đồ: nhãn "Vùng chính · 👑 trùm".
+- Tổng bản đồ đánh quái: 54 → 48.

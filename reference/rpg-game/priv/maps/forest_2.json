@@ -4,7 +4,7 @@
   "zone": 0,
   "floor": "floors/forest",
   "tiles": [
-    "TTTTTTTTTTTTTATTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTT",
     "T......*.....::*.....*T..T",
     "T..~~*....T..::.*.~....T.T",
     "T~.....*.TT..::....~T....T",
@@ -33,17 +33,6 @@
       "spawn": [
         13,
         1
-      ]
-    },
-    {
-      "at": [
-        13,
-        0
-      ],
-      "to": "forest_boss",
-      "spawn": [
-        7,
-        9
       ]
     },
     {
@@ -96,5 +85,12 @@
       16,
       16
     ]
+  },
+  "boss": {
+    "at": [
+      13,
+      1
+    ],
+    "respawn": 30
   }
 }

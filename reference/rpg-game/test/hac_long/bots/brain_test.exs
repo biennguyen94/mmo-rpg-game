@@ -134,11 +134,11 @@ defmodule HacLong.Bots.BrainTest do
     assert %{"act" => "move", "dir" => "right"} = Brain.walk(me, map, [{3, 8}], snap)
   end
 
-  test "đủ cấp thì vào phòng trùm vùng chưa hạ" do
+  test "đủ cấp thì tới bản đồ có trùm vùng chưa hạ (bản đồ 2 của vùng, DECISIONS \"Bỏ phòng trùm\")" do
     p = player()
     assert Brain.boss_room(%{p | level: 3}) == nil
-    assert Brain.boss_room(%{p | level: 7}) == "forest_boss"
-    assert Brain.boss_room(%{p | level: 13, bosses: ["wolf"]}) == "camp_boss"
+    assert Brain.boss_room(%{p | level: 7}) == "forest_2"
+    assert Brain.boss_room(%{p | level: 13, bosses: ["wolf"]}) == "camp_2"
   end
 
   test "vừa gục thì nghỉ ngẫu nhiên trong RULES.bots.rest_after_death_s rồi mới đi luyện" do

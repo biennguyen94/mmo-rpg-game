@@ -1489,15 +1489,17 @@ defmodule HacLong.Bots.Brain do
     here = p.pos.map
     realm = realm_target(p, avoid)
     inv = !realm && invasion_map(p, opts[:invasion])
-    target = boss_room(p, avoid) || realm || inv || target_map(p, seed)
+    boss = boss_room(p, avoid)
+    target = boss || realm || inv || target_map(p, seed)
 
     cond do
       here != target ->
         go_to(p, target)
 
-      # phòng trùm có chúa tể cần hạ: đánh con trùm của phòng (người chuyển sinh gặp chúa tể)
-      realm ->
-        hunt(p, snap, fn _m, _map -> true end)
+      # trùm vùng / chúa tể (đứng cuối bản đồ 2 của vùng, DECISIONS "Bỏ phòng trùm"; người chuyển sinh gặp chúa tể):
+      # đánh trùm, trùm chưa hồi sinh thì đánh quái thường chờ
+      boss || realm ->
+        hunt_boss(p, snap) || hunt(p, snap)
 
       # Golden Invasion: quái vàng trước
       inv == here ->
@@ -1554,7 +1556,10 @@ defmodule HacLong.Bots.Brain do
   defp open?(p, %{zone: zi}) when is_integer(zi), do: Engine.zone_unlocked?(p, zi)
   defp open?(_p, _m), do: true
 
-  @doc "Phòng trùm nên vào: trùm của vùng cuối đã mở chưa hạ và cấp mình ≥ cấp trùm + 1 (nil nếu không)."
+  @doc """
+  Bản đồ có trùm vùng nên đánh (bản đồ 2 của vùng, DECISIONS "Bỏ phòng trùm"): trùm của vùng cuối đã mở chưa hạ và cấp
+  mình ≥ cấp trùm + 1 (nil nếu không).
+  """
   def boss_room(p, avoid \\ []) do
     zones = Data.zones()
 
@@ -1562,13 +1567,26 @@ defmodule HacLong.Bots.Brain do
     |> Enum.with_index()
     |> Enum.find(fn {z, i} -> Engine.zone_unlocked?(p, i) and z.boss.id not in p.bosses end)
     |> case do
-      {z, _} when p.level >= z.boss.level + 1 ->
-        room = z.id <> "_boss"
-        if Maps.get(room) && room not in avoid, do: room
+      {z, i} when p.level >= z.boss.level + 1 ->
+        room = boss_map(i)
+        if room && room not in avoid, do: room
 
       _ ->
         nil
     end
+  end
+
+  # bản đồ có trùm của vùng `zi`
+  defp boss_map(zi) do
+    Enum.find(Maps.ids(), fn id -> (m = Maps.get(id)) && m.zone == zi && m.boss != nil end)
+  end
+
+  # đi tới trùm của bản đồ (không ai đang đánh); không có thì nil
+  defp hunt_boss(_p, nil), do: nil
+
+  defp hunt_boss(p, snap) do
+    t = for m <- snap.monsters, m.boss, not m.busy, do: {m.x, m.y}
+    if t != [], do: walk(p, Maps.get(p.pos.map), t, snap)
   end
 
   @doc """

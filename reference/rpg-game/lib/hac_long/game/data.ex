@@ -93,7 +93,9 @@ defmodule HacLong.Game.Data do
   @side_monsters atomize.(atomize, (raw["SIDE_MONSTERS"] || []) ++ (raw["REALM_MONSTERS"] || []))
   @side_by_id Map.new(@side_monsters, &{&1.id, &1})
   # mã bản đồ đã gộp → mã bản đồ mới (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"; scripts/gen_side_maps.py)
-  @map_moved Map.merge(raw["SIDE_MAP_MOVED"] || %{}, raw["REALM_MAP_MOVED"] || %{})
+  @map_moved (raw["SIDE_MAP_MOVED"] || %{})
+             |> Map.merge(raw["REALM_MAP_MOVED"] || %{})
+             |> Map.merge(raw["BOSS_ROOM_MOVED"] || %{})
   # Phase 15b (`docs/ITEMS_PHASE15B.md`): đồ dựng từ Item.txt (`items_mu.json`, khóa `ITEMS_MU`,
   # `mix hac_long.items.build`) gộp vào ITEMS. Khi có đồ mới, đồ cũ trong `ITEM_PICK.legacy` mang
   # `legacy: %{kind, tier}`: thôi bán / rơi, nhân vật nạp lên thì đổi sang đồ mới cùng ô, cùng bậc.

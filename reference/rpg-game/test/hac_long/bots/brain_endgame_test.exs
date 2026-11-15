@@ -54,8 +54,8 @@ defmodule HacLong.Bots.BrainEndgameTest do
 
     test "phòng trùm đang tránh: không vào, đi luyện bản đồ thường (trước đây gục mãi ở phòng trùm)" do
       p = player(%{level: 7, inv: %{"potion_l" => 20}})
-      assert Brain.boss_room(p) == "forest_boss"
-      assert Brain.boss_room(p, ["forest_boss"]) == nil
+      assert Brain.boss_room(p) == "forest_2"
+      assert Brain.boss_room(p, ["forest_2"]) == nil
     end
   end
 

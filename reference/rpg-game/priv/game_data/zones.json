@@ -324,5 +324,13 @@
   "BOSS_DROPS": {
     "hill_giant": "dragonshield",
     "golden_dragon": "relic"
+  },
+  "BOSS_ROOM_MOVED": {
+    "forest_boss": "forest_2",
+    "camp_boss": "camp_2",
+    "graveyard_boss": "graveyard_2",
+    "mountain_boss": "mountain_2",
+    "swamp_boss": "swamp_2",
+    "lair_boss": "lair_2"
   }
 }

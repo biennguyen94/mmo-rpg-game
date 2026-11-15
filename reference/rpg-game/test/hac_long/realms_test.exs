@@ -110,7 +110,7 @@ defmodule HacLong.RealmsTest do
     assert m.atk == round(base.atk * spec.atk_mult) and m.element == "light"
     assert m.xp == round(Engine.base_xp(@r.stat_level) * spec.xp_mult)
 
-    rooms = for z <- Data.zones(), do: z.id <> "_boss"
+    rooms = for z <- Data.zones(), do: z.id <> "_2"
 
     for k <- 1..10 do
       room = CsScale.lord_room(k)

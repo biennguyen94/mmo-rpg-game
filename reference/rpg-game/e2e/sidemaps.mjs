@@ -22,7 +22,7 @@ R.check('Chọn bản đồ: không còn bản đồ phụ số 3, 4, 5', rows.l
 // chia theo dải 5 cấp: tiêu đề "Cấp 11–15" (hợp cấp 15), nhãn loại bản đồ, vùng tự do ở cuối
 const bands = await p.$$eval('.travel-band', (els) => els.map((e) => e.textContent));
 R.check('Chọn bản đồ chia dải 5 cấp, dải hợp cấp làm nổi, vùng tự do ở cuối', bands.some((b) => /Cấp 11–15/.test(b) && /hợp cấp/.test(b)) && /Vùng tự do/.test(bands[bands.length - 1] || ''), JSON.stringify(bands));
-R.check('nhãn loại bản đồ (Phụ / Vùng chính / Chất Việt / Phòng trùm)', (await p.$$eval('.map-kind', (els) => [...new Set(els.map((e) => e.textContent))])).length >= 4);
+R.check('nhãn loại bản đồ (Phụ / Vùng chính / Chất Việt / có trùm)', (await p.$$eval('.map-kind', (els) => [...new Set(els.map((e) => e.textContent))])).length >= 4);
 await p.evaluate(() => { const b = [...document.querySelectorAll('.travel-band')].find((e) => /hợp cấp/.test(e.textContent)); if (b) b.scrollIntoView({ block: 'start' }); });
 await shot(p, 'sidemaps-travel.png');
 

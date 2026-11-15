@@ -72,9 +72,9 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - **Chuyển sinh**: đạt cấp tối đa thì gặp Trưởng Làng để về cấp 1, giữ đồ, vàng, vùng đã mở, nhận thêm điểm tiềm năng vĩnh viễn
   (25 điểm × số lần đã chuyển sinh). Mỗi lần đã chuyển sinh làm kinh nghiệm lên cấp cần thêm 25 % (lần 4: gấp đôi). Từ lần thứ hai,
   muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể ở
-  **phòng trùm các vùng chính**: người đã chuyển sinh c lần bước vào trùm của phòng sẽ gặp chúa tể k lớn nhất ≤ c của phòng đó
+  **trùm các vùng chính** (đứng cuối bản đồ 2 của vùng): người đã chuyển sinh c lần bước vào trùm sẽ gặp chúa tể k lớn nhất ≤ c của vùng đó
   (Rừng Mê: 1, 7 · Trại Goblin: 2, 8 · Nghĩa Địa Cổ: 3, 9 · Núi Khổng Lồ: 4, 10 · Đầm Lầy Rồng: 5 · Hang Hắc Long: 6); bảng
-  nhân vật ghi phòng cần tới.
+  nhân vật ghi bản đồ cần tới.
   **Không giới hạn số lần**: sau 10 lần vẫn chuyển sinh tiếp được, mỗi lần phải hạ lại chúa tể vùng 10, chỉ thêm 10 điểm
   tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
   **Không còn bản đồ riêng cho người chuyển sinh**: mọi người dùng chung bản đồ cấp 1–50. Người đã chuyển sinh gặp quái thường
@@ -100,7 +100,7 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - Chạm vào **đá dịch chuyển** để ghi nhớ, sau đó dịch chuyển nhanh từ đó.
 - Gặp trùm là vào trận ngay như quái thường.
 - **20 bản đồ phụ** (cấp quái 1–50, mỗi nhóm gọn trong một dải 5 cấp, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 ba mức cấp thấp, bản 2 ba mức cấp cao). Chọn bản đồ (phím M) chia theo dải 5 cấp,
-  dải hợp cấp bạn được làm nổi, mỗi bản đồ có nhãn loại (Vùng chính / Phụ / Chất Việt / Phòng trùm / Tự do).
+  dải hợp cấp bạn được làm nổi, mỗi bản đồ có nhãn loại (Vùng chính, 👑 có trùm / Phụ / Chất Việt / Tự do).
 - **Bản đồ mang chất Việt** (cổng xanh ở mép phải bản đồ cha):
 
   | Bản đồ | Cấp quái | Vào từ |

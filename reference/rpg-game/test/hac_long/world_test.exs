@@ -7,12 +7,12 @@ defmodule HacLong.WorldTest do
   alias HacLong.World.{Maps, MapServer}
 
   setup do
-    for id <- ~w(village forest_1 forest_2 forest_boss camp_1), do: MapServer.clear_monsters(id)
+    for id <- ~w(village forest_1 forest_2 camp_1), do: MapServer.clear_monsters(id)
     uid = System.unique_integer([:positive])
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Đi Bộ", "cls" => "dk"})
 
     on_exit(fn ->
-      for id <- ~w(village forest_1 forest_2 forest_boss camp_1), do: MapServer.leave(id, uid)
+      for id <- ~w(village forest_1 forest_2 camp_1), do: MapServer.leave(id, uid)
     end)
 
     %{uid: uid, p: p}
@@ -169,18 +169,21 @@ defmodule HacLong.WorldTest do
       assert Maps.walkable?(map, x, y) and Maps.portal_at(map, x, y) == nil
     end
 
-    room = Maps.get("forest_boss")
-    {:ok, s} = MapServer.init("forest_boss")
-    assert [boss] = Map.values(s.monsters)
-    assert boss.kind == "wolf" and boss.boss and boss.pos == room.boss.at
+    # trùm vùng đứng cuối bản đồ 2 (DECISIONS "Bỏ phòng trùm")
+    two = Maps.get("forest_2")
+    {:ok, s} = MapServer.init("forest_2")
+    assert [boss] = s.monsters |> Map.values() |> Enum.filter(& &1.boss)
+    assert boss.kind == "wolf" and boss.pos == two.boss.at
   end
 
-  test "mỗi vùng: bản đồ 1 → bản đồ 2 → phòng trùm; quái bản đồ 2 mạnh hơn" do
+  test "mỗi vùng: bản đồ 1 → bản đồ 2 (trùm đứng cuối bản đồ 2, không còn phòng trùm); quái bản đồ 2 mạnh hơn" do
     for {z, zi} <- Enum.with_index(HacLong.Game.Data.zones()) do
       one = Maps.get("#{z.id}_1")
       two = Maps.get("#{z.id}_2")
-      room = Maps.get("#{z.id}_boss")
-      assert one.zone == zi and two.zone == zi and room.zone == zi
+      assert Maps.get("#{z.id}_boss") == nil and Data.map_moved("#{z.id}_boss") == two.id
+      assert one.zone == zi and two.zone == zi and two.boss && one.boss == nil
+      {bx, by} = two.boss.at
+      assert Maps.walkable?(two, bx, by)
 
       # bỏ qua cổng sang bản đồ phụ (Phase 15a) và Hồ Long Vương (cổng ở Rừng Mê 1)
       main = fn m ->
@@ -191,7 +194,7 @@ defmodule HacLong.WorldTest do
       end
 
       assert main.(one) == Enum.sort(["village", two.id])
-      assert main.(two) == Enum.sort([one.id, room.id])
+      assert main.(two) == [one.id]
       assert two.waystone
       level = fn m -> Enum.find(z.monsters, &(&1.id == m.monster)).level end
       assert Enum.max(Enum.map(two.spawns, level)) >= Enum.max(Enum.map(one.spawns, level))
@@ -199,16 +202,17 @@ defmodule HacLong.WorldTest do
   end
 
   test "trùm: hỏi xác nhận trước khi đấu", %{uid: uid, p: p} do
-    room = Maps.get("forest_boss")
+    room = Maps.get("forest_2")
     {bx, by} = room.boss.at
-    MapServer.put_monster("forest_boss", "wolf", {bx, by}, true)
-    p = at(p, "forest_boss", bx, by + 1)
+    MapServer.clear_monsters("forest_2")
+    MapServer.put_monster("forest_2", "wolf", {bx, by}, true)
+    p = at(p, "forest_2", bx, by + 1)
     World.enter(p, uid)
 
     assert {%{ok: false, confirm: "boss", boss: %{name: "Sói Xám Đầu Đàn", level: 6}}, ^p} =
              World.move(p, uid, "up")
 
-    assert [%{busy: false}] = MapServer.snapshot("forest_boss").monsters
+    assert [%{busy: false}] = MapServer.snapshot("forest_2").monsters
     {%{ok: true}, fighting} = World.move(p, uid, "up", true)
     assert fighting.battle.monster.boss
   end

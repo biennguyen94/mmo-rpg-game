@@ -4,7 +4,7 @@
   "zone": 1,
   "floor": "floors/camp",
   "tiles": [
-    "YYYYYYYYYYYYYAYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
     "Y......RY#...::.:::......Y",
     "Y......R#....::..:::.....Y",
     "Y......R.#R..::...::..R..Y",
@@ -33,17 +33,6 @@
       "spawn": [
         13,
         1
-      ]
-    },
-    {
-      "at": [
-        13,
-        0
-      ],
-      "to": "camp_boss",
-      "spawn": [
-        7,
-        9
       ]
     },
     {
@@ -96,5 +85,12 @@
       16,
       16
     ]
+  },
+  "boss": {
+    "at": [
+      13,
+      1
+    ],
+    "respawn": 30
   }
 }

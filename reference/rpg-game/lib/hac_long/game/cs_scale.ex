@@ -67,9 +67,10 @@ defmodule HacLong.Game.CsScale do
         )
   end
 
-  # ---------- Chúa tể vùng chuyển sinh ở phòng trùm vùng chính (DECISIONS "Bỏ bản đồ chuyển sinh") ----------
+  # ---------- Chúa tể vùng chuyển sinh ở trùm vùng chính (bản đồ 2 của vùng; DECISIONS "Bỏ bản đồ chuyển sinh", "Bỏ phòng
+  # trùm") ----------
 
-  @doc "Phòng trùm (mã bản đồ) có chúa tể vùng chuyển sinh `k`, nil nếu không có."
+  @doc "Bản đồ có trùm vùng mà người chuyển sinh gặp chúa tể vùng chuyển sinh `k` thay trùm, nil nếu không có."
   def lord_room(k) do
     Enum.find_value(rules().lord_rooms, fn {room, ks} -> if k in ks, do: to_string(room) end)
   end
