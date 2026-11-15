@@ -82,5 +82,13 @@
       7
     ]
   },
-  "endgame": 1
+  "endgame": 1,
+  "boss": {
+    "at": [
+      12,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r1_balrug"
+  }
 }

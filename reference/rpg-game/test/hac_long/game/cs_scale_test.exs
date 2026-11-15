@@ -105,48 +105,57 @@ defmodule HacLong.Game.CsScaleTest do
     assert p2.max == strong.maxHp
   end
 
-  # DECISIONS "Bỏ bản đồ chuyển sinh", "Bỏ phòng trùm": chúa tể vùng chuyển sinh ở trùm vùng chính (cuối bản đồ 2)
-  test "trùm vùng: người chuyển sinh gặp chúa tể (không nhân hệ số trùm lần nữa), người thường gặp trùm vùng" do
-    room = CsScale.lord_room(1)
+  # đứng cạnh trùm của bản đồ `room` (đặt lại `kind` mỗi lần: test khác có thể vừa dọn / hạ trùm) rồi bước vào đánh
+  defp boss_fight(room, kind, cs, level \\ 50) do
     map = Maps.get(room)
     uid = System.unique_integer([:positive])
-    on_exit(fn -> MapServer.leave(room, uid) end)
+    MapServer.clear_monsters(room)
+    MapServer.put_monster(room, kind, map.boss.at, true)
+    [boss] = Enum.filter(MapServer.snapshot(room).monsters, & &1.boss)
 
-    zone_boss = Enum.find(Data.zones(), &(&1.id <> "_2" == room)).boss
+    {{x, y}, dir} =
+      Enum.find(
+        [
+          {{boss.x, boss.y + 1}, "up"},
+          {{boss.x, boss.y - 1}, "down"},
+          {{boss.x + 1, boss.y}, "left"},
+          {{boss.x - 1, boss.y}, "right"}
+        ],
+        fn {{x, y}, _} -> Maps.walkable?(map, x, y) and Maps.portal_at(map, x, y) == nil end
+      )
 
-    fight = fn cs ->
-      # trùm của phòng đặt lại mỗi lần (test khác có thể vừa dọn / hạ trùm)
-      MapServer.clear_monsters(room)
-      MapServer.put_monster(room, zone_boss.id, map.boss.at, true)
-      [boss] = Enum.filter(MapServer.snapshot(room).monsters, & &1.boss)
+    {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Phòng Trùm", "cls" => "dk"})
+    p = %{p | level: level, pos: %{map: room, x: x, y: y}} |> Map.put(:rebirths, cs)
+    p = %{p | bosses: Enum.map(Data.zones(), & &1.boss.id)}
+    World.enter(p, uid)
+    {r, f} = World.move(p, uid, dir, true)
+    MapServer.leave(room, uid)
+    MapServer.release(room, uid, boss.id)
+    {r, f}
+  end
 
-      {{x, y}, dir} =
-        Enum.find(
-          [
-            {{boss.x, boss.y + 1}, "up"},
-            {{boss.x, boss.y - 1}, "down"},
-            {{boss.x + 1, boss.y}, "left"},
-            {{boss.x - 1, boss.y}, "right"}
-          ],
-          fn {{x, y}, _} -> Maps.walkable?(map, x, y) and Maps.portal_at(map, x, y) == nil end
-        )
+  # DECISIONS "Chúa tể ở vùng tự do": chúa tể vùng chuyển sinh k đứng trên vùng tự do realm_KK; trùm vùng chính chỉ là trùm vùng
+  test "vùng tự do: người chuyển sinh ≥ k đánh chúa tể (không nhân hệ số trùm lần nữa), chưa đủ thì không đánh được" do
+    room = CsScale.lord_room(1)
+    kind = Maps.get(room).boss.monster
 
-      {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Phòng Trùm", "cls" => "dk"})
-      p = %{p | level: 50, pos: %{map: room, x: x, y: y}} |> Map.put(:rebirths, cs)
-      p = %{p | bosses: Enum.map(Data.zones(), & &1.boss.id)}
-      World.enter(p, uid)
-      {%{ok: true}, f} = World.move(p, uid, dir, true)
-      MapServer.leave(room, uid)
-      MapServer.release(room, uid, boss.id)
-      f.battle.monster
-    end
-
-    lord = fight.(1)
+    {%{ok: true}, f} = boss_fight(room, kind, 1)
+    lord = f.battle.monster
     assert lord.id == Engine.realm_lord(1).id and lord.lord and lord.boss == false
     assert lord.maxHp == Engine.make_monster(CsScale.lord_spec(room, 1), false).maxHp
+    # mạnh theo thang vùng, không theo cấp người đánh
+    {%{ok: true}, f20} = boss_fight(room, kind, 1, 20)
+    assert f20.battle.monster.maxHp == lord.maxHp
 
-    zb = fight.(0)
-    assert zb.id == zone_boss.id and zb.boss
+    {r, f0} = boss_fight(room, kind, 0)
+    assert r.ok == false and r.msg =~ "chuyển sinh từ 1 lần" and f0.battle == nil
+  end
+
+  test "trùm vùng chính: người chuyển sinh gặp trùm vùng (không còn chúa tể)" do
+    zone = hd(Data.zones())
+    {%{ok: true}, f} = boss_fight(zone.id <> "_2", zone.boss.id, 3)
+    assert f.battle.monster.id == zone.boss.id and f.battle.monster.boss
+    refute f.battle.monster[:lord]
   end
 
   # DECISIONS "Quái thường: công cao hơn ở cấp thấp"

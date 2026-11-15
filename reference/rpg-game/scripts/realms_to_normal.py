@@ -4,7 +4,8 @@
   dưới vào nhánh `realm_KK_2…5` (ô cổng thành tường như ô bên cạnh); cổng Làng ↔ vùng 1 ↔ … ↔ vùng 10 giữ nguyên.
 - Quái bản đồ 1 (3 loài `r<k>_<loài>`, không `depth`, không `lord`) thành quái thường cấp 46 / 48 / 50: bỏ `stat_level`,
   `mult`, `atk_mult`, `xp_mult`, `rich`, `jewel_chance` (sức mạnh theo chuyển sinh người đánh: `HacLong.Game.CsScale`).
-  Quái bản đồ sâu (`depth`) và chúa tể (`lord`) giữ dữ liệu (Sổ quái, thú đã thuần, chúa tể ở phòng trùm vùng chính).
+  Quái bản đồ sâu (`depth`) giữ dữ liệu (Sổ quái, thú đã thuần). Chúa tể vùng k đứng trên bản đồ `realm_KK` (`boss` có
+  `monster`, ô đi được xa cổng nhất; DECISIONS "Chúa tể ở vùng tự do"), chỉ người chuyển sinh ≥ k đánh được.
 - Xóa `realm_KK_2…5`; ghi `REALM_MAP_MOVED` (mã cũ → `realm_KK`) vào realms.json.
 Chạy lại nhiều lần vẫn ra như nhau. Chạy: python3 scripts/realms_to_normal.py
 """
@@ -14,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS = os.path.join(ROOT, "priv/maps")
 DATA = os.path.join(ROOT, "priv/game_data/realms.json")
 LEVELS = [46, 48, 50]
+LORD_RESPAWN = 60
 DROP = ("stat_level", "mult", "atk_mult", "xp_mult", "rich", "jewel_chance")
 
 
@@ -43,6 +45,13 @@ def main():
                 keep.append(p)
         m["portals"] = keep
         m["tiles"] = ["".join(r) for r in rows]
+        # chúa tể vùng k đứng trên bản đồ (DECISIONS "Chúa tể ở vùng tự do"): ô đi được xa cổng / Đài Phúc Lành nhất
+        lord = next(x for x in data["REALM_MONSTERS"] if x["id"].startswith(f"r{k}_") and x.get("lord"))
+        marks = [tuple(p["at"]) for p in m["portals"]] + ([tuple(m["waystone"]["at"])] if m.get("waystone") else [])
+        open_ = [(x, y) for y in range(1, len(rows) - 1) for x in range(1, len(rows[0]) - 1)
+                 if rows[y][x] in ".,:*" and all(rows[y + dy][x + dx] in ".,:*" for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        at = max(open_, key=lambda t: (min(abs(t[0] - a) + abs(t[1] - b) for a, b in marks), -t[1], -t[0]))
+        m["boss"] = {"at": list(at), "respawn": LORD_RESPAWN, "monster": lord["id"]}
         for i, sp in enumerate(m["spawns"]):
             mon = by_id[sp["monster"]]
             for key in DROP:

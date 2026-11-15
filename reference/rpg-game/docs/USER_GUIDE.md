@@ -71,10 +71,10 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - Đánh quái thấp hơn mình quá 10 cấp thì kinh nghiệm giảm (mỗi cấp −10 %, còn tối thiểu 10 %): hãy lên vùng mới.
 - **Chuyển sinh**: đạt cấp tối đa thì gặp Trưởng Làng để về cấp 1, giữ đồ, vàng, vùng đã mở, nhận thêm điểm tiềm năng vĩnh viễn
   (25 điểm × số lần đã chuyển sinh). Mỗi lần đã chuyển sinh làm kinh nghiệm lên cấp cần thêm 25 % (lần 4: gấp đôi). Từ lần thứ hai,
-  muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể ở
-  **trùm các vùng chính** (đứng cuối bản đồ 2 của vùng): người đã chuyển sinh c lần bước vào trùm sẽ gặp chúa tể k lớn nhất ≤ c của vùng đó
-  (Rừng Mê: 1, 7 · Trại Goblin: 2, 8 · Nghĩa Địa Cổ: 3, 9 · Núi Khổng Lồ: 4, 10 · Đầm Lầy Rồng: 5 · Hang Hắc Long: 6); bảng
-  nhân vật ghi bản đồ cần tới.
+  muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể k
+  đứng trên **vùng tự do thứ k** (Hoang Mạc Xích Viêm: chúa tể 1, …, Thiên Giới Hỗn Mang: chúa tể 10; chỗ xa cổng nhất, hồi
+  sau 60 s), chỉ người đã chuyển sinh ít nhất k lần đánh được; chúa tể mạnh theo thang vùng, không theo cấp người đánh. Trùm
+  các vùng chính (cuối bản đồ 2 của vùng) chỉ là trùm vùng. Bảng nhân vật ghi bản đồ cần tới.
   **Không giới hạn số lần**: sau 10 lần vẫn chuyển sinh tiếp được, mỗi lần phải hạ lại chúa tể vùng 10, chỉ thêm 10 điểm
   tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
   **Không còn bản đồ riêng cho người chuyển sinh**: mọi người dùng chung bản đồ cấp 1–50. Người đã chuyển sinh gặp quái thường

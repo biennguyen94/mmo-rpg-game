@@ -129,7 +129,7 @@ defmodule HacLong.World.MapServer do
 
     s = Enum.reduce(Enum.with_index(map.spawns), s, fn {sp, i}, s -> fill_spawn(s, sp, i) end)
     s = Enum.reduce(Enum.with_index(map.gather), s, fn {g, i}, s -> fill_nodes(s, g, i) end)
-    s = if map.boss && zone, do: spawn_boss(s), else: s
+    s = if map.boss && (zone || map.boss.monster), do: spawn_boss(s), else: s
     schedule_wander()
     {:ok, s}
   end
@@ -473,7 +473,7 @@ defmodule HacLong.World.MapServer do
     if Enum.any?(s.monsters, fn {_, m} -> m.boss end) do
       s
     else
-      {_, s} = new_monster(s, s.zone.boss.id, s.map.boss.at, true, :boss)
+      {_, s} = new_monster(s, s.map.boss.monster || s.zone.boss.id, s.map.boss.at, true, :boss)
       changed(s)
     end
   end

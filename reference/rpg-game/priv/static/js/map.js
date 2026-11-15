@@ -1151,7 +1151,7 @@
       ctx.fillStyle = 'rgba(12,9,16,0.85)'; ctx.fillRect(px - off + 3, py - off + sz + 1, bw, 5);
       ctx.fillStyle = q.gold ? '#e8b923' : q.boss ? '#c0392b' : '#d9483b'; ctx.fillRect(px - off + 4, py - off + sz + 2, Math.max(0, (bw - 2) * hpk), 3);
       // vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): cấp theo người xem
-      const lv = m.free && !q.raid ? Math.min(Math.max(P.level + (LEVEL[q.kind] || m.free) - m.free, 1), MAX_LV) : q.level || LEVEL[q.kind] || 1;
+      const lv = m.free && !q.raid && !q.boss ? Math.min(Math.max(P.level + (LEVEL[q.kind] || m.free) - m.free, 1), MAX_LV) : q.level || LEVEL[q.kind] || 1;
       ctx.font = '700 9px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(12,9,16,0.85)';
       ctx.fillRect(px + TILE - 14, py + TILE - 10, 14, 10);

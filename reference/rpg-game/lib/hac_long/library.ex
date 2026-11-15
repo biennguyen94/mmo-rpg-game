@@ -68,7 +68,8 @@ defmodule HacLong.Library do
         max: if(!m[:endgame], do: Enum.max(lv, fn -> if(!m.realm, do: m.min_level) end)),
         free: m[:endgame] != nil,
         monsters: kinds,
-        boss: m.boss && zone && zone.boss.id,
+        # vùng tự do: chúa tể vùng chuyển sinh (DECISIONS "Chúa tể ở vùng tự do")
+        boss: m.boss && ((zone && zone.boss.id) || m.boss.monster),
         world_boss: m.world_boss != nil,
         to: m.portals |> Enum.map(& &1.to) |> Enum.uniq(),
         npcs: Enum.map(m.npcs, & &1.name),

@@ -1,7 +1,7 @@
 """Bỏ phòng trùm (DECISIONS "Bỏ phòng trùm: trùm đứng cuối bản đồ 2 của vùng").
 
 Mỗi vùng chính (forest, camp, graveyard, mountain, swamp, lair): cổng mép trên bản đồ `<vùng>_2` (vào phòng `<vùng>_boss`)
-thành tường như ô bên cạnh; trùm vùng (và chúa tể chuyển sinh, RULES.cs_scale.lord_rooms) đứng ngay ô dưới chỗ cổng cũ
+thành tường như ô bên cạnh; trùm vùng đứng ngay ô dưới chỗ cổng cũ
 (`boss`: at, respawn như phòng cũ). Xóa `<vùng>_boss.json`; ghi `BOSS_ROOM_MOVED` (mã phòng → `<vùng>_2`) vào zones.json.
 Chạy lại nhiều lần vẫn ra như nhau. Chạy: python3 scripts/boss_rooms_merge.py
 """

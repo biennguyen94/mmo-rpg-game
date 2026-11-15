@@ -76,5 +76,13 @@
       7
     ]
   },
-  "endgame": 10
+  "endgame": 10,
+  "boss": {
+    "at": [
+      23,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r10_ancient_lich"
+  }
 }

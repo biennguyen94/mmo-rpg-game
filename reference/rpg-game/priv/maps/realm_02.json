@@ -82,5 +82,13 @@
       7
     ]
   },
-  "endgame": 2
+  "endgame": 2,
+  "boss": {
+    "at": [
+      13,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r2_ice_dragon"
+  }
 }

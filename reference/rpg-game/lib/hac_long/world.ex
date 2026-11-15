@@ -691,14 +691,29 @@ defmodule HacLong.World do
         {%{ok: true, msg: "#{verb} được #{item.name}.", gather: node.item}, p}
 
       {:confirm_boss, m} ->
-        # người chuyển sinh gặp chúa tể của phòng (DECISIONS "Bỏ bản đồ chuyển sinh")
-        {id, boss} =
-          case HacLong.Game.CsScale.lord_spec(map.id, Map.get(p, :rebirths) || 0) do
-            %{} = lord -> {lord.id, lord}
-            nil -> {m.kind, Data.zone(map.zone).boss}
-          end
+        # vùng tự do: chúa tể vùng chuyển sinh (DECISIONS "Chúa tể ở vùng tự do"); bản đồ vùng: trùm vùng
+        cs = Map.get(p, :rebirths) || 0
 
-        {%{ok: false, confirm: "boss", boss: %{id: id, name: boss.name, level: boss.level}}, p}
+        case map.zone == nil && HacLong.Game.CsScale.lord_spec(map.id, cs) do
+          %{} = lord ->
+            {%{
+               ok: false,
+               confirm: "boss",
+               boss: %{id: lord.id, name: lord.name, level: lord.level}
+             }, p}
+
+          nil ->
+            {lord_refusal(map, m), p}
+
+          false ->
+            boss = Data.zone(map.zone).boss
+
+            {%{
+               ok: false,
+               confirm: "boss",
+               boss: %{id: m.kind, name: boss.name, level: boss.level}
+             }, p}
+        end
 
       {:busy, m} ->
         join_shared(p, uid, map, m)
@@ -800,6 +815,15 @@ defmodule HacLong.World do
 
   defp starter_guard(other, _map, _m), do: other
 
+  # chúa tể vùng chuyển sinh k trên vùng tự do `realm_KK` (DECISIONS "Chúa tể ở vùng tự do"): chỉ người chuyển sinh ≥ k;
+  # chúa tể đã có hệ số trùm trong dữ liệu, mạnh theo thang vùng như cũ (không theo cấp người đánh)
+  defp do_encounter(p, %{side: true, endgame: k} = map, %{boss: true} = m) when is_integer(k) do
+    case HacLong.Game.CsScale.lord_spec(map.id, Map.get(p, :rebirths) || 0) do
+      %{} = lord -> Engine.start_side_encounter(p, lord, map.name, map.theme)
+      nil -> {lord_refusal(map, m), p}
+    end
+  end
+
   # bản đồ phụ (Phase 15a) không thuộc vùng: không cần mở vùng, nền theo `theme`
   defp do_encounter(p, %{side: true} = map, m),
     do:
@@ -820,15 +844,16 @@ defmodule HacLong.World do
     end
   end
 
-  defp do_encounter(p, map, m) do
-    cs = Map.get(p, :rebirths) || 0
+  defp do_encounter(p, map, m),
+    do: Engine.start_encounter(p, map.zone, spec_of(map, m, Map.get(p, :rebirths) || 0), m.boss)
 
-    # phòng trùm: người chuyển sinh gặp chúa tể vùng chuyển sinh của phòng (DECISIONS "Bỏ bản đồ chuyển sinh"); chúa tể
-    # đã có hệ số trùm trong dữ liệu nên đánh như quái thường (không nhân hệ số trùm lần nữa)
-    case m.boss == true && HacLong.Game.CsScale.lord_spec(map.id, cs) do
-      %{} = lord -> Engine.start_encounter(p, map.zone, lord, false)
-      _ -> Engine.start_encounter(p, map.zone, spec_of(map, m, cs), m.boss)
-    end
+  defp lord_refusal(map, m) do
+    name = (Data.side_monster(m.kind) || %{name: "Chúa tể"}).name
+
+    %{
+      ok: false,
+      msg: "#{name} chỉ người chuyển sinh từ #{map.endgame} lần trở lên mới đánh được."
+    }
   end
 
   defp spec_of(map, m, cs \\ nil, lv \\ nil) do

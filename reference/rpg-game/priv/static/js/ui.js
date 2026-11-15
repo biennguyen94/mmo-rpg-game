@@ -3117,7 +3117,7 @@
   const BAND = 5;
   const bandOf = (m) => (m.free ? 'free' : m.min ? Math.floor((m.min - 1) / BAND) : 'none');
   // trùm vùng đứng cuối bản đồ 2 của vùng (DECISIONS "Bỏ phòng trùm")
-  const mapKind = (m) => (m.free ? 'Tự do' : m.boss ? 'Vùng chính · 👑 trùm' : m.id.startsWith('vn_') ? 'Chất Việt' : m.zone === 'Bản đồ phụ' ? 'Phụ' : m.min ? 'Vùng chính' : '');
+  const mapKind = (m) => (m.free ? (m.boss ? 'Tự do · 👑 chúa tể' : 'Tự do') : m.boss ? 'Vùng chính · 👑 trùm' : m.id.startsWith('vn_') ? 'Chất Việt' : m.zone === 'Bản đồ phụ' ? 'Phụ' : m.min ? 'Vùng chính' : '');
   function travelList(all) {
     all = all || LIB.maps.filter((m) => m.id !== 'tower');
     const rank = (m) => (m.free ? 9999 : m.min || 0);

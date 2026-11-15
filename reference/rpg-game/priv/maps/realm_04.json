@@ -87,5 +87,13 @@
       7
     ]
   },
-  "endgame": 4
+  "endgame": 4,
+  "boss": {
+    "at": [
+      13,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r4_swamp_dragon"
+  }
 }

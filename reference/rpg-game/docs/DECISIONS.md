@@ -2667,3 +2667,11 @@ Trước: vùng chính 9–10 con / bản đồ 26×18, bản đồ phụ và v�
 số quái mỗi loài × `RULES.world.spawn_mult` = 1,6 (làm tròn) trên bản đồ thường (`MapServer.spawn_max/2`): vùng chính
 14–16, bản đồ phụ / vùng tự do ~19–20, Đồng Bằng / Ruộng Bậc Thang ~56. Sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số. Thời
 gian hồi quái giữ 25 s. Vẽ Rừng Mê 1 (16 con) với CPU chậm ×4: ~6 ms / lần.
+
+## Chúa tể ở vùng tự do (2026-11-15, anh chọn "b")
+Trước ("Bỏ bản đồ chuyển sinh", "Bỏ phòng trùm"): chúa tể vùng chuyển sinh k thay trùm vùng chính (cuối bản đồ 2 của vùng,
+`RULES.cs_scale.lord_rooms`), người chuyển sinh c gặp chúa tể k lớn nhất ≤ c của vùng đó; chúa tể 7–10 ở chung vùng với 1–4.
+Nay chúa tể k đứng trên vùng tự do thứ k (`realm_KK`, `boss.monster` trong bản đồ, ô đi được xa cổng / Đài Phúc Lành nhất,
+hồi sau 60 s; `scripts/realms_to_normal.py`). Chỉ người chuyển sinh ≥ k đánh được (chưa đủ: báo, không vào trận); chúa tể
+mạnh theo thang vùng như cũ (`CsScale.lord_spec`, không theo cấp người đánh, không nhân hệ số trùm lần nữa). Trùm vùng chính
+chỉ là trùm vùng cho mọi người (người chuyển sinh gặp bản CS như trước). Bỏ `RULES.cs_scale.lord_rooms`.

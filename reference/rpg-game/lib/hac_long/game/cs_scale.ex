@@ -67,21 +67,20 @@ defmodule HacLong.Game.CsScale do
         )
   end
 
-  # ---------- Chúa tể vùng chuyển sinh ở trùm vùng chính (bản đồ 2 của vùng; DECISIONS "Bỏ bản đồ chuyển sinh", "Bỏ phòng
-  # trùm") ----------
+  # ---------- Chúa tể vùng chuyển sinh ở vùng tự do (DECISIONS "Chúa tể ở vùng tự do") ----------
 
-  @doc "Bản đồ có trùm vùng mà người chuyển sinh gặp chúa tể vùng chuyển sinh `k` thay trùm, nil nếu không có."
-  def lord_room(k) do
-    Enum.find_value(rules().lord_rooms, fn {room, ks} -> if k in ks, do: to_string(room) end)
+  @doc "Bản đồ có chúa tể vùng chuyển sinh `k` (vùng tự do `realm_KK`, DECISIONS \"Chúa tể ở vùng tự do\"), nil nếu không có."
+  def lord_room(k) when is_integer(k) do
+    id = "realm_" <> String.pad_leading("#{k}", 2, "0")
+    if HacLong.World.Maps.get(id), do: id
   end
 
-  @doc """
-  Mức chúa tể người chuyển sinh `cs` gặp ở phòng trùm `map_id`: k lớn nhất ≤ cs trong các chúa tể của phòng; nil nếu
-  không có (chưa chuyển sinh, phòng không có chúa tể hợp).
-  """
+  @doc "Mức chúa tể của bản đồ `map_id` nếu người chuyển sinh `cs` đánh được (cs ≥ mức), không thì nil."
   def lord_level(map_id, cs) when is_integer(cs) and cs > 0 do
-    ks = Map.get(rules().lord_rooms, String.to_atom(map_id), [])
-    ks |> Enum.filter(&(&1 <= cs)) |> Enum.max(fn -> nil end)
+    case HacLong.World.Maps.get(map_id) do
+      %{endgame: k, boss: %{monster: m}} when is_integer(k) and is_binary(m) and cs >= k -> k
+      _ -> nil
+    end
   end
 
   def lord_level(_map_id, _cs), do: nil

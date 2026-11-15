@@ -82,5 +82,13 @@
       7
     ]
   },
-  "endgame": 3
+  "endgame": 3,
+  "boss": {
+    "at": [
+      15,
+      2
+    ],
+    "respawn": 60,
+    "monster": "r3_storm_dragon"
+  }
 }

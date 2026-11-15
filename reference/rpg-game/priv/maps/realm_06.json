@@ -82,5 +82,13 @@
       7
     ]
   },
-  "endgame": 6
+  "endgame": 6,
+  "boss": {
+    "at": [
+      13,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r6_golden_dragon"
+  }
 }

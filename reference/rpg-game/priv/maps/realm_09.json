@@ -82,5 +82,13 @@
       7
     ]
   },
-  "endgame": 9
+  "endgame": 9,
+  "boss": {
+    "at": [
+      13,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r9_bone_dragon"
+  }
 }

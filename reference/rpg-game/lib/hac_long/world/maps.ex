@@ -131,7 +131,13 @@ defmodule HacLong.World.Maps do
                  &%{item: &1["item"], max: &1["max"], respawn: &1["respawn"]}
                ),
              boss:
-               m["boss"] && %{at: List.to_tuple(m["boss"]["at"]), respawn: m["boss"]["respawn"]},
+               m["boss"] &&
+                 %{
+                   at: List.to_tuple(m["boss"]["at"]),
+                   respawn: m["boss"]["respawn"],
+                   # chúa tể vùng tự do (DECISIONS "Chúa tể ở vùng tự do"); không có thì trùm của vùng
+                   monster: m["boss"]["monster"]
+                 },
              world_boss: m["world_boss"] && List.to_tuple(m["world_boss"]["at"]),
              waystone:
                m["waystone"] &&

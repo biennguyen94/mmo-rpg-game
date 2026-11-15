@@ -87,5 +87,13 @@
       7
     ]
   },
-  "endgame": 8
+  "endgame": 8,
+  "boss": {
+    "at": [
+      13,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r8_ancient_dragon"
+  }
 }

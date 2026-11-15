@@ -82,5 +82,13 @@
       7
     ]
   },
-  "endgame": 7
+  "endgame": 7,
+  "boss": {
+    "at": [
+      13,
+      13
+    ],
+    "respawn": 60,
+    "monster": "r7_shadow_dragon"
+  }
 }

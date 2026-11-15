@@ -87,5 +87,13 @@
       7
     ]
   },
-  "endgame": 5
+  "endgame": 5,
+  "boss": {
+    "at": [
+      15,
+      2
+    ],
+    "respawn": 60,
+    "monster": "r5_hydra5"
+  }
 }

@@ -110,16 +110,21 @@ defmodule HacLong.RealmsTest do
     assert m.atk == round(base.atk * spec.atk_mult) and m.element == "light"
     assert m.xp == round(Engine.base_xp(@r.stat_level) * spec.xp_mult)
 
-    rooms = for z <- Data.zones(), do: z.id <> "_2"
-
+    # DECISIONS "Chúa tể ở vùng tự do": chúa tể vùng k đứng trên vùng tự do realm_KK, chỉ người chuyển sinh ≥ k đánh
     for k <- 1..10 do
       room = CsScale.lord_room(k)
-      assert room in rooms, "chúa tể #{k}: #{inspect(room)}"
+      assert room == "realm_" <> String.pad_leading("#{k}", 2, "0")
+      map = Maps.get(room)
+      assert map.endgame == k and map.boss.monster == Engine.realm_lord(k).id
+      assert Maps.walkable?(map, elem(map.boss.at, 0), elem(map.boss.at, 1))
       assert CsScale.lord_spec(room, 0) == nil
-      assert CsScale.lord_spec(room, k - 1) == nil or CsScale.lord_level(room, k - 1) < k
+      assert CsScale.lord_spec(room, k - 1) == nil
       assert %{id: id, lord: true} = CsScale.lord_spec(room, k)
       assert id == Engine.realm_lord(k).id
     end
+
+    # trùm vùng chính không còn chúa tể
+    for z <- Data.zones(), do: assert(CsScale.lord_spec(z.id <> "_2", 10) == nil)
 
     plain = %{boss: false}
     rich = %{boss: false, rich: 5}
