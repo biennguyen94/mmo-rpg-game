@@ -5,6 +5,8 @@
 # (`HacLong.Game.CsScale`): số lượt hạ quái (`Awaken.turns`), số lượt quái hạ mình đầy máu (`Awaken.die_turns`).
 #   MIX_ENV=test mix run --no-start scripts/balance/cs_scale.exs            # bảng với RULES hiện tại
 #   OFF=1 MIX_ENV=test mix run --no-start scripts/balance/cs_scale.exs      # không co giãn (so sánh)
+#   FULL=1 …                                                                 # mặc đồ đúng cấp mình ở mọi ô
+#   UP=7 EXC=2 WING=1 …                                                      # đồ ép +7, 2 dòng Excellent, cánh 1
 Code.require_file(Path.join(__DIR__, "../pvp/build.exs"))
 
 defmodule CsSim do
@@ -46,6 +48,14 @@ defmodule CsSim do
   def char(cls, lv, k) do
     tiers = Max.profile()["tiers"]
     r = tiers[to_string(min(k, 10))]
+    # UP=7 EXC=2 WING=1: chất lượng đồ khác hồ sơ (người chơi chăm ép đồ)
+    r =
+      Enum.reduce([{"UP", "up"}, {"EXC", "exc"}, {"WING", "wing"}], r, fn {env, key}, r ->
+        case System.get_env(env) do
+          nil -> r
+          v -> Map.put(r, key, String.to_integer(v))
+        end
+      end)
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Sim#{cls}", "cls" => cls})
 
     p =
@@ -71,7 +81,8 @@ defmodule CsSim do
 
     p =
       Enum.reduce(@wear, p, fn slot, p ->
-        l = min(lv, cap[slot] || r["armor_level"])
+        # FULL=1: đồ đúng cấp mình ở mọi ô (không giới hạn theo hồ sơ chơi thật)
+        l = if System.get_env("FULL") == "1", do: lv, else: min(lv, cap[slot] || r["armor_level"])
         exc = if slot in ~w(weapon pendant), do: exc_w, else: exc_a
         params = Map.merge(base, %{"exc" => exc, "skill" => slot == "weapon" and r["skill"]})
         ids = picks(cls, slot, l, if(slot == "weapon" and dual, do: 1))
