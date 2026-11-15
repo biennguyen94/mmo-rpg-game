@@ -67,7 +67,7 @@
     }
     return reducedMotion;
   };
-  const DUR = { me: 130, player: 160, monster: 380 };
+  const DUR = { me: 140, player: 160, monster: 380 };
 
   // Bong bóng lời nói trên đầu nhân vật (chat), hiện vài giây.
   const bubbles = new Map();

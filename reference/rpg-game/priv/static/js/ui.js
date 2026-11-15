@@ -1281,7 +1281,7 @@
     if (!pet) return '';
     if (Date.now() - hacAt > 60000) { hacAt = Date.now(); loadBoard('hac_board'); }
     return `<div class="card"><div class="row"><img class="sprite" src="${asset('sky/hac_long.png')}" alt=""><div class="grow"><h3>🐉 ${esc(pet.name)} — Con Rồng Cháu Tiên</h3><div class="small muted">${esc(pet.desc)}</div></div></div>
-      <p class="small">Long Vương (Lạc Long Quân, dưới nước) và Chim Lạc (Âu Cơ, trên trời) kết duyên sinh ra Hắc Long. Có cả hai con <b>cấp tối đa</b> thì tới <b>Lão Hỗn Nguyên</b> ở Làng ghép: tỉ lệ 100%, mất cả hai thú, nhận <b>Hắc Long</b> (${Math.round((E.rare_chance || 0) * 100)}% ra <b>Hắc Long Chân Thân</b>). Thú câu / thả diều được thêm, thú đóng ấn đều bán được ở chợ.${miss.length ? '' : ''}</p></div>
+      <p class="small">Long Vương (Lạc Long Quân, dưới nước) và Chim Lạc (Âu Cơ, trên trời) kết duyên sinh ra Hắc Long. Có cả hai con <b>cấp tối đa</b> thì tới <b>Lão Hỗn Nguyên</b> ở Làng ghép: tỉ lệ 100%, mất cả hai thú, nhận <b>Hắc Long</b> (${Math.round((E.rare_chance || 0) * 100)}% ra <b>Hắc Long Chân Thân</b>). Thú câu / thả diều được thêm, thú đóng ấn đều bán được ở chợ.</p></div>
       <div class="card"><h3>Bia Hắc Long</h3>${boardList(hacBoard, 'Chưa ai thuần phục được Hắc Long. Người đầu tiên sẽ được cả server nhớ tên.')}</div>`;
   }
   // Bọc Trăm Trứng đang ấp (tab Thú cưng)
@@ -4826,13 +4826,67 @@
   const myReach = () => (P && P.view && P.view.reach) || 1;
   // đánh từ xa ở mọi nơi có quái, kể cả Tháp / phòng sự kiện (server kiểm tầm)
   const canEngage = () => !!P;
+  // Đi bộ mượt (DECISIONS "Đi bộ đi trước ở máy"): trước đây mỗi bước chờ server trả lời rồi mới đi bước sau, mạng trễ
+  // (hay máy chậm) thì nhân vật đi – khựng – đi. Nay nhân vật đi đều nhịp WALK_MS ở máy (ô kế tiếp tính theo bản đồ),
+  // gửi lệnh đi ngay không chờ, tối đa WALK_AHEAD lệnh chưa có trả lời. Server vẫn quyết định từng bước: bước nào bị từ
+  // chối, gặp quái / NPC / cổng, hay server đặt chỗ khác thì dừng và lấy đúng chỗ của server.
+  const WALK_MS = 140, WALK_AHEAD = 2;
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  async function walkStep(dir, me) {
+    const mapBefore = P.pos.map, floorBefore = P.tower ? P.tower.floor : null;
+    let r;
+    try {
+      r = await Net.send({ act: 'move', dir, confirm: true });
+    } catch (e) {
+      me.pending--;
+      if (walk === me) { walk = null; toast(e.msg, true); }
+      if (!me.pending) busy = false;
+      return false;
+    }
+    me.pending--;
+    const exp = me.expect.shift();
+    const live = walk === me;
+    P = r.player;
+    // còn lệnh đi chưa có trả lời: giữ chỗ đã đi trước ở máy (trả lời này là chỗ cũ hơn)
+    const sameSpot = exp && P.pos.x === exp.x && P.pos.y === exp.y;
+    if (live && me.pending > 0 && sameSpot) P.pos = { ...P.pos, x: me.at.x, y: me.at.y };
+    if (!me.pending) busy = false;
+    // trả lời của lệnh đã gửi sau khi dừng (vd đang trong trận): chỉ lấy trạng thái, không báo lỗi
+    if (!live && !r.ok) { refresh(); return false; }
+    if (r.msg) result(r);
+    if (r.gather) Sound.play('gather');
+    else if (P.battle) Sound.play('encounter');
+    else if (P.pos.map !== mapBefore) Sound.play('portal');
+    else if (r.msg && r.ok) Sound.play('notice');
+    if (r.confirm === 'boss') dialog = { type: 'boss', dir, boss: r.boss };
+    if (r.npc) {
+      const n = WORLD.maps[P.pos.map].npcs.find((q) => q.id === r.npc);
+      npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
+    }
+    const newFloor = (P.tower ? P.tower.floor : null) !== floorBefore;
+    const ok = r.ok && sameSpot && !P.battle && P.pos.map === mapBefore && !newFloor && !dialog && !npc;
+    if (!ok) {
+      if (walk === me) walk = null;
+      if (me.pending) busy = true; // còn lệnh đã gửi: chờ trả lời hết rồi mới nhận trạng thái đẩy về
+      render();
+      if (npc) $('#view').scrollTop = 0;
+    } else refresh();
+    return ok;
+  }
+
   async function walkTo(x, y) {
     const target = Map_.monsterAt(x, y);
     if (!target) Map_.mark(x, y);
-    const me = { x, y, monster: target ? target.id : null, id: Symbol('walk') };
+    const me = { x, y, monster: target ? target.id : null, id: Symbol('walk'), pending: 0, expect: [], at: null };
     walk = me;
+    if (busy || !P || P.battle) { if (walk === me) walk = null; return; }
+    if (fishing) { stopFishing(); toast('Bạn đã thu cần.'); }
+    if (kite) { stopKite(); toast('Bạn đã thu diều.'); redrawKite(); }
+    dialog = null;
     // B2: trong tháp, lên tầng vẫn là bản đồ `tower`; tầng đổi thì dừng (không đi tiếp tới cùng toạ độ ở tầng mới)
-    const floor0 = P && P.tower ? P.tower.floor : null;
+    const floor0 = P.tower ? P.tower.floor : null;
+    const flight = [];
+    let next = performance.now();
     for (let i = 0; i < 200 && walk === me && P && !P.battle && (P.tower ? P.tower.floor : null) === floor0; i++) {
       if (me.monster != null) {
         const q = Map_.monsterById(me.monster);
@@ -4840,17 +4894,31 @@
         me.x = q.x; me.y = q.y;
         // trong tầm cánh (không cánh: sát bên; cánh cấp 1 / 2 / 3 = 3 / 5 / 8 ô): đánh luôn, không chạy tới ô quái
         if (canEngage() && Math.max(Math.abs(q.x - P.pos.x), Math.abs(q.y - P.pos.y)) <= myReach()) {
+          // chờ các bước đã gửi xong, đứng đúng chỗ server rồi mới đánh
+          if (!(await Promise.all(flight)).every(Boolean) || walk !== me) break;
+          flight.length = 0;
           await step(null, true, { act: 'engage', x: q.x, y: q.y, confirm: true });
           break;
         }
       }
       const dir = Map_.nextStep(P, me.x, me.y);
       if (!dir) break;
-      const started = Date.now();
-      if (!(await step(dir))) break;
-      const wait = 130 - (Date.now() - started);
-      if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+      const [dx, dy] = window.HLLogic.DIRS[dir];
+      me.at = { x: P.pos.x + dx, y: P.pos.y + dy };
+      me.expect.push(me.at);
+      me.pending++;
+      busy = true;
+      // đi trước ở máy: bản đồ vẽ nhân vật trượt sang ô mới ngay
+      P.pos = { ...P.pos, x: me.at.x, y: me.at.y };
+      Map_.draw();
+      flight.push(walkStep(dir, me));
+      // tối đa WALK_AHEAD lệnh chưa trả lời: chờ lệnh cũ nhất
+      if (flight.length >= WALK_AHEAD && !(await flight.shift())) break;
+      next += WALK_MS;
+      const wait = next - performance.now();
+      if (wait > 0) await sleep(wait); else next = performance.now();
     }
+    await Promise.all(flight);
     if (walk === me) walk = null;
   }
 

@@ -2549,3 +2549,17 @@ chân ở đáy ô).
 - Giấy phép: ảnh LPC theo OGA-BY / CC-BY-SA / GPL (tùy file), ghi công từng nhóm file ở `priv/static/assets/lpc/CREDITS.txt`
   (sinh từ `CREDITS.csv` của kho LPC); ảnh đã đổi màu / cắt vẫn theo giấy phép gốc (CC-BY-SA: chia sẻ tương tự).
 - Test `doll_test.exs` (mọi mảnh trong bảng có ảnh, mọi món có hình, mặc đủ bộ, mũ kín / hở, đồ lót); e2e `lpc.mjs`.
+
+## Đi bộ đi trước ở máy (2026-11-15, anh báo đi vẫn giật)
+Đo: khung hình bản đồ đã nhẹ (xem "Hình nhân vật LPC"), cái giật còn lại là **nhịp bước**: mỗi bước chờ server trả lời
+rồi mới đi bước sau, hoạt ảnh một bước 130 ms nhưng một bước thật = độ trễ mạng + xử lý trả lời (~11 KB trạng thái) →
+mạng trễ 150 ms thì bước 160–270 ms, nhân vật đi – khựng – đi.
+- `walkTo` (ui.js): nhân vật đi đều nhịp `WALK_MS` = 140 ms ở máy (ô kế tiếp theo bản đồ), gửi lệnh `move` ngay không
+  chờ, tối đa `WALK_AHEAD` = 2 lệnh chưa có trả lời; hoạt ảnh bước `DUR.me` = 140 ms khớp nhịp. Không đổi giao thức:
+  server vẫn nhận từng lệnh `move`, vẫn giới hạn tốc độ (`@step_ms` 90) và quyết định mọi thứ.
+- Trả lời về: còn lệnh chưa trả lời và server ở đúng ô máy đã tính thì giữ chỗ đi trước; bị từ chối, gặp quái / NPC / cổng
+  / hội thoại trùm, hay server đặt chỗ khác thì dừng ngay, lấy đúng chỗ server. Trả lời của lệnh gửi sau khi đã dừng (vd
+  vừa vào trận) chỉ lấy trạng thái, không báo lỗi. Trạng thái server đẩy về bị bỏ qua khi còn lệnh đi chưa trả lời.
+- Tốc độ đi gần như cũ (trước ~135 ms / bước khi mạng nhanh).
+- e2e `walksmooth`: giả lập mạng trễ 75–225 ms, khoảng cách giữa hai bước p90 ≤ 180 ms (code cũ: 236 ms); đi xong chỗ máy
+  = chỗ server; vào NPC, vào quái như cũ.
