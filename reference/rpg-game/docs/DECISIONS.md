@@ -2675,3 +2675,9 @@ Nay chúa tể k đứng trên vùng tự do thứ k (`realm_KK`, `boss.monster`
 hồi sau 60 s; `scripts/realms_to_normal.py`). Chỉ người chuyển sinh ≥ k đánh được (chưa đủ: báo, không vào trận); chúa tể
 mạnh theo thang vùng như cũ (`CsScale.lord_spec`, không theo cấp người đánh, không nhân hệ số trùm lần nữa). Trùm vùng chính
 chỉ là trùm vùng cho mọi người (người chuyển sinh gặp bản CS như trước). Bỏ `RULES.cs_scale.lord_rooms`.
+
+## Bỏ nhãn chính / phụ / tự do (2026-11-15, anh duyệt, giữ "Chất Việt")
+Bản đồ thường nào cũng là chỗ luyện theo dải cấp, nhãn "Vùng chính" / "Phụ" / "Tự do" là cách chia trong mã, người chơi
+không cần. Chọn bản đồ chỉ ghi 👑 trùm (vùng tự do: 👑 chúa tể) và Chất Việt; dải cuối vẫn là "Vùng tự do · quái theo cấp
+bạn" (khác thật: quái theo cấp người đánh). Dòng dưới tên bản đồ đang đứng: "Quái cấp a–b" cho mọi bản đồ thường (bỏ "Bản đồ
+phụ ·"); vùng tự do giữ "Vùng tự do · quái theo cấp bạn". Thư viện không ghi "Bản đồ phụ" / "Vùng tự do" ở dòng phụ (đã có cấp).

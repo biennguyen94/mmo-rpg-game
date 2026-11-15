@@ -3116,8 +3116,8 @@
   // mình được làm nổi; bản đồ không có quái ở đầu, vùng tự do ở cuối.
   const BAND = 5;
   const bandOf = (m) => (m.free ? 'free' : m.min ? Math.floor((m.min - 1) / BAND) : 'none');
-  // trùm vùng đứng cuối bản đồ 2 của vùng (DECISIONS "Bỏ phòng trùm")
-  const mapKind = (m) => (m.free ? (m.boss ? 'Tự do · 👑 chúa tể' : 'Tự do') : m.boss ? 'Vùng chính · 👑 trùm' : m.id.startsWith('vn_') ? 'Chất Việt' : m.zone === 'Bản đồ phụ' ? 'Phụ' : m.min ? 'Vùng chính' : '');
+  // chỉ ghi điều người chơi cần (DECISIONS "Bỏ nhãn chính / phụ / tự do"): có trùm / chúa tể, bản đồ chất Việt
+  const mapKind = (m) => (m.boss ? (m.free ? '👑 chúa tể' : '👑 trùm') : m.id.startsWith('vn_') ? 'Chất Việt' : '');
   function travelList(all) {
     all = all || LIB.maps.filter((m) => m.id !== 'tower');
     const rank = (m) => (m.free ? 9999 : m.min || 0);
@@ -3173,7 +3173,8 @@
   function libMapRow(m) {
     const key = 'map:' + m.id;
     const lv = m.free ? 'Vùng tự do · quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
-    const head = libHead(key, icon(m.zone ? 'forest' : 'village', 'lg'), esc(m.name), `${m.zone ? esc(m.zone) + ' · ' : ''}${lv}`);
+    const zn = m.zone && !['Bản đồ phụ', 'Vùng tự do'].includes(m.zone) ? m.zone : null;
+    const head = libHead(key, icon(m.zone ? 'forest' : 'village', 'lg'), esc(m.name), `${zn ? esc(zn) + ' · ' : ''}${lv}`);
     if (libUi.open !== key) return head;
     const mons = m.monsters.map((id) => libMon(id)).filter(Boolean);
     const boss = m.boss && libMon(m.boss);

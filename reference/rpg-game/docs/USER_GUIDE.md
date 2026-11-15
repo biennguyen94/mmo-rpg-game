@@ -100,7 +100,7 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - Chạm vào **đá dịch chuyển** để ghi nhớ, sau đó dịch chuyển nhanh từ đó.
 - Gặp trùm là vào trận ngay như quái thường.
 - **20 bản đồ phụ** (cấp quái 1–50, mỗi nhóm gọn trong một dải 5 cấp, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 ba mức cấp thấp, bản 2 ba mức cấp cao). Chọn bản đồ (phím M) chia theo dải 5 cấp,
-  dải hợp cấp bạn được làm nổi, mỗi bản đồ có nhãn loại (Vùng chính, 👑 có trùm / Phụ / Chất Việt / Tự do).
+  dải hợp cấp bạn được làm nổi, bản đồ có trùm ghi 👑 trùm (vùng tự do: 👑 chúa tể), bản đồ chất Việt ghi Chất Việt; vùng tự do ở dải cuối.
 - **Bản đồ mang chất Việt** (cổng xanh ở mép phải bản đồ cha):
 
   | Bản đồ | Cấp quái | Vào từ |
