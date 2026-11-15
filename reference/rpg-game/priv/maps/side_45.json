@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_doi_ma",
+      "monster": "fire_giant",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_nguoi_da",
+      "monster": "swamp_dragon",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_thach_long",
+      "monster": "quicksilver_dragon",
       "max": 4,
       "respawn": 25
     }

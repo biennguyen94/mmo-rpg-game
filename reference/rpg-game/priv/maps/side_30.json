@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_rua_da",
+      "monster": "satyr",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_thuy_binh",
+      "monster": "ghost",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_ha_ba",
+      "monster": "phantom",
       "max": 4,
       "respawn": 25
     }

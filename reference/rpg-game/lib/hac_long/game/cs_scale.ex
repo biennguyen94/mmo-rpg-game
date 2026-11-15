@@ -48,6 +48,25 @@ defmodule HacLong.Game.CsScale do
     end
   end
 
+  @doc """
+  Quái thường cấp thấp đánh đau hơn (DECISIONS "Quái thường: công cao hơn ở cấp thấp"; `RULES.monster.low_atk`): công ×
+  `max` ở cấp ≤ `from`, giảm dần tới ×1 ở cấp `until`; máu, thủ, thưởng giữ nguyên.
+  """
+  def low_atk(spec) do
+    r = Data.rules().monster.low_atk
+    k = min(max((r.until - spec.level) / (r.until - r.from), 0), 1)
+    f = 1 + (r.max - 1) * k
+
+    if f <= 1,
+      do: spec,
+      else:
+        Map.put(
+          spec,
+          :atk_mult,
+          Float.round(Map.get(spec, :atk_mult, Map.get(spec, :mult, 1)) * f, 3)
+        )
+  end
+
   # ---------- Chúa tể vùng chuyển sinh ở phòng trùm vùng chính (DECISIONS "Bỏ bản đồ chuyển sinh") ----------
 
   @doc "Phòng trùm (mã bản đồ) có chúa tể vùng chuyển sinh `k`, nil nếu không có."

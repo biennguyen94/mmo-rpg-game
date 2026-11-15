@@ -221,9 +221,9 @@ defmodule HacLong.World.MapServer do
     origin = if boss?, do: :boss, else: {:manual, kind}
     {m, s} = new_monster(s, kind, pos, boss?, origin)
 
-    # `extra`: tên / cấp riêng hiện trên bản đồ (vd Vương Miện, B-22); `night_boss`: trùm đêm Động Bí Ẩn (hiện như trùm,
-    # không hồi sinh)
-    m = Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss]))
+    # `extra`: tên / cấp riêng hiện trên bản đồ (vd Vương Miện, B-22); `elite`: quái Tinh Anh (test); `night_boss`: trùm
+    # đêm Động Bí Ẩn (hiện như trùm, không hồi sinh)
+    m = Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss, :elite]))
     m = if extra[:night_boss], do: %{m | boss: true}, else: m
     s = put_in(s.monsters[m.id], m)
     {:reply, public(m), changed(s)}
@@ -472,10 +472,21 @@ defmodule HacLong.World.MapServer do
   defp new_monster(s, kind, pos, boss?, origin) do
     rare = match?({:spawn, _}, origin) and Clock.night?() and :rand.uniform() < @rare_chance
 
-    # Động Bí Ẩn (DECISIONS "Động Bí Ẩn"): quái sinh ra có `RULES.secret.elite_chance` là quái Tinh Anh
-    elite =
-      match?({:spawn, _}, origin) and s.map.secret != nil and
-        :rand.uniform() < HacLong.World.Secret.rules().elite_chance
+    # Động Bí Ẩn (DECISIONS "Động Bí Ẩn"): quái sinh ra có `RULES.secret.elite_chance` là quái Tinh Anh; bản đồ thường
+    # (DECISIONS "Quái tinh anh trên bản đồ thường") theo `RULES.elite.chance`
+    elite_chance =
+      cond do
+        s.map.secret != nil ->
+          HacLong.World.Secret.rules().elite_chance
+
+        s.map.event == nil and not s.map.private and s.map[:realm] == nil ->
+          Data.rules().elite.chance
+
+        true ->
+          0
+      end
+
+    elite = match?({:spawn, _}, origin) and not boss? and :rand.uniform() < elite_chance
 
     m = %{
       id: s.next_id,

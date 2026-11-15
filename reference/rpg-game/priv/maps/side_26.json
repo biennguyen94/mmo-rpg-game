@@ -49,17 +49,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_ca_sau",
+      "monster": "gnoll_sergeant",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_dia_trau",
+      "monster": "griffon",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_rua_da",
+      "monster": "satyr",
       "max": 4,
       "respawn": 25
     }

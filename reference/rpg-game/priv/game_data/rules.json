@@ -127,6 +127,8 @@
       }
     },
     "monster": {
+      "_low_atk_doc": "DECISIONS \"Quái thường: công cao hơn ở cấp thấp\" (HacLong.Game.CsScale.low_atk): quái thường bản đồ thường công × max ở cấp ≤ from, giảm dần tới ×1 ở cấp until (máu, thủ, thưởng giữ). Chỉnh bằng scripts/balance/cs_scale.exs (FULL=1).",
+      "low_atk": {"max": 1.6, "from": 5, "until": 16},
       "_flee_regen_doc": "Quái bị bỏ dở (người chơi bỏ chạy / thua) giữ % máu còn lại, hồi flee_regen_pct_s % máu tối đa mỗi giây cho tới đầy.",
       "flee_regen_pct_s": 0.5,
       "hp": {
@@ -540,6 +542,16 @@
       "mp_mult": {"dk": 0.5, "elf": 0.6},
       "sourceType": "DESIGN",
       "version": 2,
+      "verified": false
+    },
+    "elite": {
+      "_doc": "DECISIONS \"Quái tinh anh trên bản đồ thường\": quái mọc ở bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do; không phòng trùm / sự kiện / Động Bí Ẩn — Động Bí Ẩn theo RULES.secret) có chance là Tinh Anh: máu / thủ / công × elite_mult, thưởng × elite_reward, ngọc × elite_jewel_mult; tên \"… Tinh Anh\", viền tím.",
+      "chance": 0.07,
+      "elite_mult": 1.6,
+      "elite_reward": 2,
+      "elite_jewel_mult": 1.5,
+      "sourceType": "DESIGN",
+      "version": 1,
       "verified": false
     },
     "cs_scale": {

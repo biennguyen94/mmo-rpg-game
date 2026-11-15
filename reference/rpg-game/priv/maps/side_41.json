@@ -49,17 +49,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_tinh_linh_dong",
+      "monster": "stone_giant",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_nhen_ngoc",
+      "monster": "frost_giant",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_doi_ma",
+      "monster": "fire_giant",
       "max": 4,
       "respawn": 25
     }

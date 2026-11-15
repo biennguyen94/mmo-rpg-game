@@ -111,7 +111,9 @@ def make(i, g, gi, k):
 
 
 SIDE = json.load(open(os.path.join(ROOT, "priv/game_data/side.json"), encoding="utf-8"))["SIDE_MONSTERS"]
-BY_LV = {m["level"]: m["id"] for m in SIDE}
+# chỉ quái bản đồ phụ (một loài mỗi cấp 1..52): bỏ quái bản đồ chất Việt (`vn_…`, cùng file, trùng cấp) — trước đây chọn
+# nhầm quái chất Việt cho bản đồ phụ cùng cấp
+BY_LV = {m["level"]: m["id"] for m in SIDE if not m["id"].startswith("vn_")}
 
 
 # mỗi bản 3 loài × 4 con = 12 quái

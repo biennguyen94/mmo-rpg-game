@@ -2636,3 +2636,19 @@ Cấp bản đồ chồng chéo (bản đồ phụ mỗi nhóm 7 cấp tràn san
 - Chọn bản đồ: tiêu đề từng dải, dải hợp cấp mình làm nổi ("hợp cấp bạn"), nhãn loại bản đồ (Vùng chính / Phụ / Chất Việt /
   Phòng trùm / Tự do); bản đồ không quái ở đầu, vùng tự do ở cuối.
 - Test `world_test` (bản đồ phụ gọn trong dải, phủ 1..50; chất Việt gọn trong một dải), e2e `sidemaps`, `secret` (cấp 41).
+
+## Quái thường: công cao hơn ở cấp thấp; quái tinh anh trên bản đồ thường (2026-11-15, anh duyệt)
+Mô phỏng (`scripts/balance/cs_scale.exs FULL=1`, đồ +0 đúng cấp, 4 lớp): hạ quái cùng cấp 2,6–3,5 lượt (hợp lý), nhưng cấp
+thấp quá hiền (cấp 5: quái cần 16,7 lượt mới hạ được mình, cấp 15: 9,5) và đồ ép (+7, 2 dòng Excellent, cánh 1) thì quái hết
+đe dọa (12–33 lượt).
+- **Công cấp thấp** (`CsScale.low_atk/1`, `RULES.monster.low_atk`: ×1,6 ở cấp ≤ 5, giảm dần tới ×1 ở cấp 16): chỉ quái thường
+  bản đồ thường (trước khi nhân bản CS), máu / thủ / thưởng giữ. Sau: cấp 5 bị hạ sau 8,6 lượt, cấp 15 sau 8,8; cấp 25–50
+  không đổi (6–7,5). Thử ×1,8 thì cấp 5 còn 7,2 lượt (hơi gắt).
+- **Quái tinh anh trên bản đồ thường** (`RULES.elite`): quái mọc ở bản đồ thường (không phòng trùm / sự kiện; Động Bí Ẩn giữ
+  `RULES.secret`) có 7% là Tinh Anh: máu / thủ / công ×1,6, thưởng ×2, ngọc ×1,5, tên "… Tinh Anh", viền tím (như Động Bí Ẩn).
+- Sửa kèm: quái tinh anh / vàng / đêm chỉ nhân hệ số vào máu; với bản quái có hệ số công riêng (bản CS, công cấp thấp) thì
+  công không mạnh thêm. Nay `boost/2` nhân cả `mult`, `atk_mult`, `xp_mult`.
+- Sửa kèm: `gen_side_maps.py` chọn loài theo cấp trong cả quái chất Việt (cùng file, trùng cấp) → 12/20 bản đồ phụ mọc quái
+  chất Việt từ bước gộp bản đồ. Nay chỉ chọn quái bản đồ phụ; test chặn.
+- Không làm quái mạnh theo độ xịn của đồ (giữ cảm giác ép đồ là mạnh lên).
+- Test `cs_scale_test` (công cấp thấp, tinh anh cả bản CS), `world_test` (bản đồ phụ không lẫn quái chất Việt).

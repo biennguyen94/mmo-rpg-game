@@ -48,7 +48,7 @@ R.check('A, B đều vào trận', !!ma && !!mb);
 if (ma && mb) {
   // cùng cấp hiện; quái của B máu / công cao hơn (tính theo cấp quái để so được hai loài khác nhau)
   const per = (m) => m.maxHp / (170 + 26 * m.level + 0.6 * m.level * m.level);
-  R.check('quái của B (CS 5) mạnh hơn rõ rệt so với cùng cấp của A', per(mb) > per(ma) * 2, JSON.stringify({ a: [ma.level, ma.maxHp], b: [mb.level, mb.maxHp] }));
+  R.check('quái của B (CS 5) mạnh hơn rõ rệt so với cùng cấp của A (máu theo cấp ≥ 1,5 lần; loài như dơi có máu gốc ×0,8)', per(mb) > per(ma) * 1.5, JSON.stringify({ a: [ma.level, ma.maxHp], b: [mb.level, mb.maxHp] }));
   R.check('quái của B ghi mức chuyển sinh, của A không', mb.cs_level === 5 && !ma.cs_level, JSON.stringify({ a: ma.cs_level, b: mb.cs_level }));
   await B.page.waitForTimeout(400);
   await shot(B.page, 'csscale-battle.png');

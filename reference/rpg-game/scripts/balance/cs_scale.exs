@@ -116,7 +116,8 @@ defmodule CsSim do
   @doc "Quái thường cấp `lv` (như quái bản đồ thường) đã co giãn theo chuyển sinh `k` của người đánh."
   def monster(lv, k, off?) do
     spec = %{id: "sim", name: "Quái", level: lv}
-    spec = if off?, do: spec, else: HacLong.Game.CsScale.adjust(spec, k)
+    # như quái bản đồ thường: công cấp thấp (`low_atk`), rồi bản CS k
+    spec = if off?, do: spec, else: spec |> HacLong.Game.CsScale.low_atk() |> HacLong.Game.CsScale.adjust(k)
     Engine.make_monster(spec, false)
   end
 

@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_ma_rung_tre",
+      "monster": "jelly",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_ho_xam",
+      "monster": "giant_leech",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_ran_ho_mang",
+      "monster": "water_moccasin",
       "max": 4,
       "respawn": 25
     }

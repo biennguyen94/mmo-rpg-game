@@ -59,7 +59,7 @@
       "respawn": 25
     },
     {
-      "monster": "vn_ma_rung_tre",
+      "monster": "jelly",
       "max": 4,
       "respawn": 25
     }

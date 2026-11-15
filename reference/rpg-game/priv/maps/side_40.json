@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_hau_vuong",
+      "monster": "iron_golem",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_rong_da",
+      "monster": "crystal_guardian",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_dao_si",
+      "monster": "ettin",
       "max": 4,
       "respawn": 25
     }

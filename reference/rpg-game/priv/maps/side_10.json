@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_cua_da",
+      "monster": "yellow_wasp",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_ran_bien",
+      "monster": "iguana",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_thuy_quai_con",
+      "monster": "soldier_ant",
       "max": 4,
       "respawn": 25
     }

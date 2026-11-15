@@ -49,17 +49,17 @@
   ],
   "spawns": [
     {
-      "monster": "vn_thach_su",
+      "monster": "water_elemental",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_hon_tuong",
+      "monster": "air_elemental",
       "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_hau_vuong",
+      "monster": "iron_golem",
       "max": 4,
       "respawn": 25
     }

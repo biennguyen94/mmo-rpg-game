@@ -148,4 +148,66 @@ defmodule HacLong.Game.CsScaleTest do
     zb = fight.(0)
     assert zb.id == zone_boss.id and zb.boss
   end
+
+  # DECISIONS "Quái thường: công cao hơn ở cấp thấp"
+  test "quái thường cấp thấp công cao hơn, giảm dần tới ×1; máu, thủ, thưởng giữ nguyên" do
+    r = Data.rules().monster.low_atk
+    m5 = %{id: "x", name: "x", level: r.from} |> CsScale.low_atk() |> Engine.make_monster(false)
+    p5 = Engine.make_monster(%{id: "x", name: "x", level: r.from}, false)
+    assert m5.atk == round(p5.atk * r.max)
+    assert {m5.maxHp, m5.def, m5.xp} == {p5.maxHp, p5.def, p5.xp}
+
+    assert CsScale.low_atk(%{id: "x", name: "x", level: r.until}) == %{
+             id: "x",
+             name: "x",
+             level: r.until
+           }
+
+    mid = CsScale.low_atk(%{id: "x", name: "x", level: div(r.from + r.until, 2)})
+    assert mid.atk_mult > 1 and mid.atk_mult < r.max
+  end
+
+  # DECISIONS "Quái tinh anh trên bản đồ thường"
+  test "quái tinh anh trên bản đồ thường: máu, công đều ×elite_mult (cả bản CS), thưởng ×elite_reward" do
+    r = Data.rules().elite
+    assert r.chance > 0
+    map = Maps.get("side_21")
+    uid = System.unique_integer([:positive])
+    on_exit(fn -> MapServer.leave("side_21", uid) end)
+
+    {x, y} =
+      Enum.find(for(yy <- 1..14, xx <- 2..21, do: {xx, yy}), fn {a, b} ->
+        Maps.walkable?(map, a, b) and Maps.walkable?(map, a + 1, b)
+      end)
+
+    kind = hd(map.spawns).monster
+
+    fight = fn elite?, cs ->
+      MapServer.clear_monsters("side_21")
+
+      MapServer.put_monster(
+        "side_21",
+        kind,
+        {x + 1, y},
+        false,
+        false,
+        if(elite?, do: %{elite: true}, else: %{})
+      )
+
+      {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Tinh Anh", "cls" => "dk"})
+      p = %{p | level: 30, pos: %{map: "side_21", x: x, y: y}} |> Map.put(:rebirths, cs)
+      World.enter(p, uid)
+      {%{ok: true}, f} = World.move(p, uid, "right")
+      MapServer.leave("side_21", uid)
+      f.battle.monster
+    end
+
+    for cs <- [0, 5] do
+      n = fight.(false, cs)
+      e = fight.(true, cs)
+      assert e.name =~ "Tinh Anh"
+      assert_in_delta e.maxHp / n.maxHp, r.elite_mult, 0.02
+      assert_in_delta e.atk / n.atk, r.elite_mult, 0.02
+    end
+  end
 end

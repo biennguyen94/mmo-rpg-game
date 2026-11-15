@@ -861,6 +861,7 @@ defmodule HacLong.World do
             else:
               Data.side_monster(m.kind)
               |> then(&free_level(&1, map, &1.level, lv))
+              |> HacLong.Game.CsScale.low_atk()
               |> HacLong.Game.CsScale.adjust(cs || 0)
           )
 
@@ -871,15 +872,14 @@ defmodule HacLong.World do
           Data.zone(map.zone).boss
 
         true ->
-          HacLong.Game.CsScale.adjust(
-            Enum.find(Data.zone(map.zone).monsters, &(&1.id == m.kind)),
-            cs || 0
-          )
+          Enum.find(Data.zone(map.zone).monsters, &(&1.id == m.kind))
+          |> HacLong.Game.CsScale.low_atk()
+          |> HacLong.Game.CsScale.adjust(cs || 0)
       end
 
     cond do
       m[:gold] -> golden_variant(spec, m.boss)
-      m[:elite] -> elite_variant(spec)
+      m[:elite] -> elite_variant(spec, map)
       m[:rare] -> night_variant(spec)
       true -> spec
     end
@@ -898,14 +898,16 @@ defmodule HacLong.World do
 
   defp free_level(spec, _map, _base, _lv), do: spec
 
-  # Quái Tinh Anh ở Động Bí Ẩn (`RULES.secret`): mạnh hơn, thưởng nhiều hơn, dễ rơi ngọc hơn
-  defp elite_variant(spec) do
-    r = HacLong.World.Secret.rules()
+  # Quái Tinh Anh (Động Bí Ẩn `RULES.secret`; bản đồ thường `RULES.elite`, DECISIONS "Quái tinh anh trên bản đồ thường"):
+  # mạnh hơn, thưởng nhiều hơn, dễ rơi ngọc hơn
+  defp elite_variant(spec, map) do
+    r = if map[:secret], do: HacLong.World.Secret.rules(), else: Data.rules().elite
     j = Data.jewels()
 
-    Map.merge(spec, %{
+    spec
+    |> boost(r.elite_mult)
+    |> Map.merge(%{
       name: "#{spec.name} Tinh Anh",
-      mult: Map.get(spec, :mult, 1) * r.elite_mult,
       reward_mult: Map.get(spec, :reward_mult, 1) * r.elite_reward,
       jewel_chance:
         (spec[:jewel_chance] || if(spec.level >= j.monster_level, do: j.monster_chance, else: 0)) *
@@ -914,13 +916,23 @@ defmodule HacLong.World do
     })
   end
 
+  # nhân sức mạnh quái: máu / thủ (`mult`), cả công / kinh nghiệm khi bản quái đã có hệ số riêng (`atk_mult`, `xp_mult`:
+  # quái mạnh theo chuyển sinh, công cấp thấp) — trước đây chỉ nhân `mult` nên bản CS không mạnh thêm công
+  defp boost(spec, f) do
+    spec
+    |> Map.put(:mult, Map.get(spec, :mult, 1) * f)
+    |> then(&if(is_number(&1[:atk_mult]), do: Map.put(&1, :atk_mult, &1.atk_mult * f), else: &1))
+    |> then(&if(is_number(&1[:xp_mult]), do: Map.put(&1, :xp_mult, &1.xp_mult * f), else: &1))
+  end
+
   # Quái vàng Golden Invasion (`RULES.invasion`, Phase 7): mạnh hơn (`strength_mult`, trùm vàng giữ sức
   # như trùm vùng), thưởng × `reward_mult`, rơi ngọc theo `jewel_chance` / `boss_jewel_chance`.
   @inv Data.rules().invasion
   defp golden_variant(spec, boss?) do
-    Map.merge(spec, %{
+    spec
+    |> boost(if(boss?, do: 1, else: @inv.strength_mult))
+    |> Map.merge(%{
       name: "#{spec.name} Vàng",
-      mult: Map.get(spec, :mult, 1) * if(boss?, do: 1, else: @inv.strength_mult),
       reward_mult: @inv.reward_mult,
       golden: true,
       jewel_chance: if(boss?, do: @inv.boss_jewel_chance, else: @inv.jewel_chance)
@@ -958,11 +970,9 @@ defmodule HacLong.World do
   # Quái Bóng Đêm (chỉ xuất hiện ban đêm): mạnh gấp rưỡi nên kinh nghiệm, vàng cũng gấp rưỡi;
   # dễ rơi đồ ngẫu nhiên hơn (`Gear.drop_chance/1`).
   defp night_variant(spec) do
-    Map.merge(spec, %{
-      name: "#{spec.name} Bóng Đêm",
-      mult: Map.get(spec, :mult, 1) * Data.rules().world.night_rare_mult,
-      night: true
-    })
+    spec
+    |> boost(Data.rules().world.night_rare_mult)
+    |> Map.merge(%{name: "#{spec.name} Bóng Đêm", night: true})
   end
 
   # ---------- Đài Phúc Lành (thay đá dịch chuyển, Phase 2 B-26) ----------

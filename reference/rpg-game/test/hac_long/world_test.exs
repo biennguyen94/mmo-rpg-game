@@ -306,6 +306,11 @@ defmodule HacLong.WorldTest do
 
     assert Enum.map(sides, &World.min_level/1) == Enum.flat_map(0..9, &[5 * &1 + 1, 5 * &1 + 3])
 
+    # quái bản đồ phụ không lẫn quái chất Việt (script từng chọn nhầm loài cùng cấp)
+    for m <- sides,
+        sp <- m.spawns,
+        do: refute(String.starts_with?(sp.monster, "vn_"), "#{m.id}: #{sp.monster}")
+
     # mọi cấp 1..50 đều có quái bản đồ phụ đúng cấp; mỗi nhóm không tràn ra ngoài dải 5 cấp của nó
     levels = for m <- sides, sp <- m.spawns, do: Data.side_monster(sp.monster).level
     assert MapSet.new(levels) == MapSet.new(1..50)
