@@ -32,8 +32,8 @@ defmodule HacLong.Game.Data do
   - `BOSS_DROPS`: đồ trùm rơi ra lần đầu bị hạ. `SHOP`: những món cửa hàng bán.
   - `ITEMS` có `slot: "material"`: nguyên liệu (thu thập trên bản đồ), `sprite` là hình của nó.
   - `RECIPES`: công thức pha chế ở NPC `npc`: `needs` (nguyên liệu → số lượng) ra một `out`.
-  - `ITEMS` vũ khí/giáp/khiên có `doll`: lớp hình (trong `priv/static/assets/doll`) vẽ lên
-    nhân vật khi mặc món đó; `CLASSES` có `hair` (lớp tóc).
+  - `LPC` (`lpc.json`, sinh bằng `scripts/lpc/build.py`): hình nhân vật theo lớp / bộ / mã vũ khí, khiên
+    (`Engine.look`); trường `doll` cũ của món không còn dùng.
   - `PETS`: thú cưng bán ở Người Nuôi Thú; `bonus` là phần trăm cộng thêm (`atk`, `def`, `crit`, `reduce`,
     `gold` từ quái, `xp`); `flat` là máu / MP cộng số mỗi cấp thú (`hp`, `mp`).
   - `ITEMS` có `slot: "wing"`: cánh (ô trang bị thứ tư) của lớp `cls`, cấp `tier`; `dmg` / `absorb`
@@ -96,8 +96,8 @@ defmodule HacLong.Game.Data do
   # `mix hac_long.items.build`) gộp vào ITEMS. Khi có đồ mới, đồ cũ trong `ITEM_PICK.legacy` mang
   # `legacy: %{kind, tier}`: thôi bán / rơi, nhân vật nạp lên thì đổi sang đồ mới cùng ô, cùng bậc.
   @pick raw["ITEM_PICK"] || %{}
-  # hình nhân vật theo đồ (`doll.json`, scripts/doll_map.py; khóa chuỗi: tên bộ là tiếng Việt)
-  @doll raw["DOLL"] || %{}
+  # hình nhân vật theo đồ (`lpc.json`, scripts/lpc/build.py; khóa chuỗi: tên bộ là tiếng Việt)
+  @lpc raw["LPC"] || %{}
   @mu_items by_id.(raw["ITEMS_MU"] || %{})
   @legacy if @mu_items == %{},
             do: %{},
@@ -226,8 +226,8 @@ defmodule HacLong.Game.Data do
   def chaos, do: @chaos
   def chaos(id), do: Enum.find(@chaos, &(&1.id == id))
 
-  @doc "Bảng gán đồ → hình nhân vật (`DOLL`, khóa chuỗi; DECISIONS \"Hình nhân vật Dungeon Crawl đủ lớp\")."
-  def doll, do: @doll
+  @doc "Bảng gán đồ → hình nhân vật LPC (`LPC`, khóa chuỗi; DECISIONS \"Hình nhân vật LPC\")."
+  def lpc, do: @lpc
 
   def classes, do: @classes
   def class(id), do: Map.get(@classes, id)

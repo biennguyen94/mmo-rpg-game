@@ -199,6 +199,63 @@
     const cap = Math.max(8, Math.min(30, Math.round(((VW() / TILE) * (VH() / TILE)) / 10)));
     return list.filter((o, i) => must(o) || i < cap);
   }
+  // ---------- Hình nhân vật LPC (DECISIONS "Hình nhân vật LPC") ----------
+  // Khung 64 của LPC vẽ ở 75% (48px, cao ~1,1 ô), chân ở đáy ô. Hướng quay theo hướng đi; đang đi: bước chân; vừa đánh:
+  // ra đòn đúng kiểu vũ khí (look.attack: chém / đâm / bắn). Cài đặt tắt "Nhân vật chuyển động" (Doll.animOn):
+  // đứng yên nhìn xuống.
+  const HERO = 48;
+  const ATTACK_MS = 520;
+  const NFRAME = { slash: 6, thrust: 8, shoot: 13 };
+  const actors = new Map(); // khóa ('me', 'p<id>') → { dir, atk, at, until }
+  function actor(k) {
+    let a = actors.get(k);
+    if (!a) { a = { dir: 'down' }; actors.set(k, a); }
+    return a;
+  }
+  const dirOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : dy < 0 ? 'up' : null);
+  /** Người `k` ra đòn về phía ô (tx, ty) (từ ô (x, y)). */
+  function heroAttack(k, look, x, y, tx, ty) {
+    if (!look || !window.Doll || !Doll.animOn()) return;
+    const a = actor(k), now = performance.now();
+    a.dir = dirOf(tx - x, ty - y) || a.dir;
+    a.atk = NFRAME[look.attack] ? look.attack : 'slash';
+    a.at = now; a.until = now + ATTACK_MS;
+    draw();
+  }
+  /** Vẽ nhân vật `look` đứng ở ô (px, py) (pixel trên canvas), lệch dọc `dy`; trả false khi ảnh chưa tải. */
+  function drawHero(k, look, px, py, now, dy) {
+    if (!window.Doll || !Doll.draw) return false;
+    const a = actor(k), on = Doll.animOn();
+    let anim = 'walk', frame = 0, dir = on ? a.dir : 'down';
+    const m = anim_(k);
+    if (on && m && now - m.t0 < m.dur) {
+      dir = dirOf(m.tx - m.fx, m.ty - m.fy) || dir;
+      a.dir = dir;
+      frame = 1 + (Math.floor(now / 95) % 8);
+      draw();
+    }
+    if (on && a.atk && now < a.until) {
+      anim = a.atk;
+      frame = Math.min(NFRAME[anim] - 1, Math.floor(((now - a.at) / ATTACK_MS) * NFRAME[anim]));
+      draw();
+    }
+    return Doll.draw(ctx, look, Math.round(px + TILE / 2 - HERO / 2), Math.round(py + TILE - HERO + 1 + (dy || 0)), HERO, anim, dir, frame);
+  }
+  const anim_ = (k) => anim.get(k === 'me' ? 'me' : k);
+  /** ⚡ Đánh nhanh: mình ra đòn về phía con / người đang đánh (`fight`) sau `delay` ms (theo nhịp hiệu ứng trận). */
+  function heroSwing(delay) {
+    const f = fight;
+    if (!f) return;
+    // ô đối phương lúc này (con bị hạ một đòn có thể biến khỏi bản đồ trước lúc vung)
+    const id = String(f.id);
+    const t = (world.monsters || []).find((q) => String(q.id) === id) || (world.players || []).find((o) => String(o.id) === id);
+    const at = t ? { x: t.x, y: t.y } : null;
+    setTimeout(() => {
+      const P = getPlayer();
+      if (P && P.pos && at) heroAttack('me', P.view && P.view.look, P.pos.x, P.pos.y, at.x, at.y);
+    }, delay || 0);
+  }
+
   function drawPlayers(P, now, cx, cy, labels, mpos, fx) {
     const list = visiblePlayers(P), rel = relations() || {}, groups = new Map(), placed = [];
     const t = performance.now();
@@ -236,8 +293,7 @@
       }
       // cánh (DECISIONS "Cánh: bay lơ lửng, cánh ánh sáng"): vòng chân, cánh ánh sáng vẽ mượt ở bản đồ, nhân vật nhấp nhô
       const fb = o.look && o.look.wing && window.Doll && Doll.fly ? Doll.fly(ctx, o.look, px + off, py, TILE, t, fx) : 0;
-      const dl = window.Doll && Doll.canvas(o.look && o.look.wing ? { ...o.look, wing: null } : o.look);
-      if (dl) ctx.drawImage(dl, px + off, py + fb, TILE, TILE);
+      drawHero('p' + o.id, o.look && o.look.wing ? { ...o.look, wing: null } : o.look, px + off, py, now, fb);
       // đang đồ sát: máu trên đầu (con mình đang đánh: máu theo lượt của trận; người ngoài: máu người đó gửi lên)
       const hp = mine ? fight.hp : o.duel ? o.duel.hp : null;
       if (hp != null) {
@@ -249,7 +305,7 @@
       // tên: không đè lên tên đã vẽ (trừ người đang đồ sát với mình / vừa 📍) → chấm nhỏ
       const name = (csOn && csHolder && o.tag === csHolder ? '👑 ' : '') + (o.safe ? '🛡 ' : '') + (o.duel || mine || enemy ? '⚔ ' : '') + (o.tag ? `[${o.tag}] ` : '') + o.name;
       const col = window.HLLogic ? window.HLLogic.nameColor(o, rel) : '#f1e6cf';
-      const lx = px + TILE / 2 + off, ly = py - 13, w = name.length * 5.6 + 10;
+      const lx = px + TILE / 2 + off, ly = py - 20, w = name.length * 5.6 + 10;
       const r = [lx - w / 2, ly - 8, w, 14];
       const hit = placed.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3]);
       if (!hit || mine || pin) { placed.push(r); labels.push([name, lx, ly, col]); }
@@ -1091,10 +1147,17 @@
 
     for (const n of m.npcs || []) {
       const px = Math.round(n.at[0] * TILE - cx), py = Math.round(n.at[1] * TILE - cy);
-      const im = image('npcs/' + n.sprite);
-      if (im.complete) ctx.drawImage(im, px, py, TILE, TILE);
+      // NPC người: hình LPC đứng nhìn xuống (Doll.npc); bảng, rương: hình riêng
+      const nl = window.Doll && Doll.npc && Doll.npc(n.sprite);
+      let tall = false;
+      if (nl) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.beginPath(); ctx.ellipse(px + TILE / 2, py + TILE - 3, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        tall = Doll.draw(ctx, nl, Math.round(px + TILE / 2 - HERO / 2), Math.round(py + TILE - HERO + 1), HERO, 'walk', 'down', 0);
+      }
+      if (!tall) { const im = image('npcs/' + n.sprite); if (im.complete) ctx.drawImage(im, px, py, TILE, TILE); }
       if (fx) npcAct(n.id, px, py, now);
-      labels.push([n.name, px + TILE / 2, py - 14, n.role === 'quests' ? '#f0cf7a' : '#c8f0b0']);
+      labels.push([n.name, px + TILE / 2, py - (tall ? 21 : 14), n.role === 'quests' ? '#f0cf7a' : '#c8f0b0']);
       if ((n.role === 'quests' && P.view.questReady) || (n.role === 'daily' && P.view.dailyReady) || (n.role === 'chest' && P.view.chestReady)) label('!', px + TILE - 4, py - 2, '#f0cf7a');
     }
 
@@ -1137,13 +1200,16 @@
     ctx.fillStyle = 'rgba(240, 207, 122, 0.35)';
     ctx.beginPath(); ctx.ellipse(px + TILE / 2, py + TILE - 4, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
     const flyBob = look && look.wing && Doll.fly ? Doll.fly(ctx, look, px, py, TILE, now, fx) : 0;
-    const myDoll = Doll.canvas(look && look.wing ? { ...look, wing: null } : look);
-    // đang đi: nhún nhẹ; vừa sang bản đồ: hiện ra từ nhỏ tới to (FX_PLAN đợt 5)
-    const walking = fx && (mx !== P.pos.x || my !== P.pos.y);
-    const bobY = walking ? -Math.abs(Math.sin(now / 85)) * 2.5 : 0;
+    // vừa sang bản đồ: hiện ra từ nhỏ tới to (FX_PLAN đợt 5); hình LPC tự bước chân khi đi (drawHero)
     const grow = fx && arrive && now - arrive < 420 ? 0.35 + 0.65 * ((now - arrive) / 420) : 1;
-    const hs = TILE * grow, hx = px + (TILE - hs) / 2, hy = py + (TILE - hs) + bobY + flyBob;
-    if (myDoll) ctx.drawImage(myDoll, hx, hy, hs, hs); else if (hero.complete) ctx.drawImage(hero, hx, hy, hs, hs);
+    const plain = look && look.wing ? { ...look, wing: null } : look;
+    let drew = false;
+    if (grow < 1) {
+      const c = window.Doll && Doll.canvas(plain), hs = HERO * grow;
+      // hình tĩnh 48 (khung cắt sát) ≈ phần người của khung vẽ HERO
+      if (c) { const w = hs * 0.75; ctx.drawImage(c, px + TILE / 2 - w / 2, py + TILE - w - 1 + flyBob, w, w); drew = true; }
+    } else drew = drawHero('me', plain, px, py, now, flyBob);
+    if (!drew && hero.complete) ctx.drawImage(hero, px, py + flyBob, TILE, TILE);
     if (fx && levelAt && now - levelAt < 1600) levelColumn(px, py, (now - levelAt) / 1600);
     const mine = bubbleOf(userId, now);
     if (mine) talk.push([mine, px + TILE / 2, py]);
@@ -1526,10 +1592,12 @@
         // gục: hình mờ dần bay lên, hạt tỏa ra; chưa tới lúc gục (đòn còn đang bay) thì quái vẫn đứng nguyên
         const im = e.look ? (window.Doll && Doll.canvas(e.look)) : image('monsters/' + e.kind);
         const ready = im && (e.look || im.complete);
-        if (t < e.t0) { if (ready) ctx.drawImage(im, x - TILE / 2, y - TILE / 2, TILE, TILE); continue; }
+        // người (hình LPC 64): vẽ cỡ HERO, chân ở đáy ô
+        const sz = e.look ? HERO * 0.75 : TILE, ox = x - sz / 2, oy = e.look ? y + TILE / 2 - sz - 1 : y - TILE / 2;
+        if (t < e.t0) { if (ready) ctx.drawImage(im, ox, oy, sz, sz); continue; }
         ctx.save();
         ctx.globalAlpha = (1 - k) * 0.8;
-        if (ready && k < 0.6) ctx.drawImage(im, x - TILE / 2, y - TILE / 2 - k * 12, TILE, TILE);
+        if (ready && k < 0.6) ctx.drawImage(im, ox, oy - k * 12, sz, sz);
         for (let i = 0; i < 14; i++) {
           const a = i * 2.39996, r = 4 + k * (14 + (i % 4) * 5);
           ctx.fillStyle = i % 3 ? '#e8dcc0' : '#ffd24a';
@@ -2783,6 +2851,9 @@
     html, top, mount, resize, draw, tileFromEvent, nextStep, monsterAt, monsterById,
     // người chơi khác (đang vẽ) đứng ở ô (x, y): bảng chọn khi bấm
     playersNear,
+    // hướng / đòn đang vẽ của người `k` ('me', 'p<id>'): cho e2e
+    heroState: (k) => ({ ...(actors.get(k) || { dir: 'down' }) }),
+    heroSwing,
     playerAt: (x, y) => playersNear(x, y)[0] || null,
     pin,
     playersMode,
@@ -2841,7 +2912,13 @@
         const t = performance.now(), next = new Map((snap.monsters || []).map((q) => [q.id, q]));
         for (const q of world.monsters || []) {
           const n = next.get(q.id), hp = q.hp == null ? 100 : q.hp;
-          if (n && n.hp != null && n.hp < hp) mobFx.push({ k: 'hit', x: n.x, y: n.y, pct: Math.max(1, Math.round(hp - n.hp)), t0: t, life: 600, mine: n.by === userId });
+          if (n && n.hp != null && n.hp < hp) {
+            mobFx.push({ k: 'hit', x: n.x, y: n.y, pct: Math.max(1, Math.round(hp - n.hp)), t0: t, life: 600, mine: n.by === userId });
+            // người đánh ra đòn về phía con quái (hình LPC)
+            const me = getPlayer();
+            if (n.by === userId && me) { if (!fight || String(fight.id) !== String(n.id)) heroAttack('me', me.view && me.view.look, me.pos.x, me.pos.y, n.x, n.y); }
+            else if (n.by) { const o = (snap.players || []).find((pl) => pl.id === n.by); if (o) heroAttack('p' + o.id, o.look, o.x, o.y, n.x, n.y); }
+          }
           // gục: chờ đòn kỹ năng bay tới (ít nhất ~0,35 giây; đòn đã xếp lịch trúng muộn hơn thì chờ tới đó, hình quái vẫn
           // đứng) rồi mới mờ dần
           else if (!n && (hp < 100 || q.busy || (lastFoe && lastFoe.id === String(q.id) && t - lastFoe.t < HOLD_MS))) {

@@ -49,28 +49,21 @@ defmodule HacLong.Game.HomePetsTest do
   test "ngoại hình theo đồ đang mặc" do
     p = player()
 
-    # hình theo bảng gán (DECISIONS "Hình nhân vật Dungeon Crawl đủ lớp"): đồ khởi đầu bộ Da, băng đô (thấy tóc)
-    d = HacLong.Game.Data.doll()
+    # hình theo bảng gán (DECISIONS "Hình nhân vật LPC"): đồ khởi đầu bộ Da (mũ da hở, thấy tóc)
+    d = HacLong.Game.Data.lpc()
     da = d["sets"]["Da"]
     w = Gear.item(p, p.equip.weapon)
+    c = d["classes"]["dk"]
 
-    assert %{
-             body: "base/human_male",
-             hair: "hair/short_black",
-             helm: helm,
-             armor: armor,
-             weapon: weapon,
-             wing: nil,
-             shield: nil,
-             pet: nil,
-             aura: 0
-           } = Engine.look(p)
-
+    assert %{body: "m", hair: hair, helm: helm, armor: armor, weapon: weapon} = l = Engine.look(p)
+    assert %{wing: nil, shield: nil, pet: nil, aura: 0} = l
+    assert hair == c["hair"]
     assert {helm, armor} == {da["helm"], da["armor"]}
-    assert weapon == d["weapons"][w.base]
+    assert weapon == d["weapons"][w.base]["m"]
 
-    # Tiên Nữ: thân nữ, tóc vàng
-    assert %{body: "base/elf_female", hair: "hair/elf_yellow"} = Engine.look(%{p | cls: "elf"})
+    # Tiên Nữ: thân nữ, tóc riêng
+    assert %{body: "f", hair: h} = Engine.look(%{p | cls: "elf"})
+    assert h == d["classes"]["elf"]["hair"]
   end
 
   test "thú không đánh trong trận, chỉ cộng chỉ số; ba nhóm Chiến / Hộ vệ / Tài lộc" do

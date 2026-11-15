@@ -2289,6 +2289,8 @@ riêng, vô nghĩa. Nay nút luôn ghi "Đánh" (mờ khi chưa đánh được)
 chọn bài mà bộ đó không đánh được.
 
 ## Hình nhân vật Dungeon Crawl đủ lớp (2026-11-14, anh duyệt bảng gán)
+> Đã thay bằng "Hình nhân vật LPC" (2026-11-15): bỏ `doll.json`, `assets/doll/`, `scripts/doll_map.py`.
+
 Hình nhân vật vẫn ghép lớp 32px từ bộ tile Dungeon Crawl Stone Soup (CC0) nhưng dùng đủ kho `player/` (bản Full +
 Supplemental trên OpenGameArt) thay vì vài hình: anh chọn hướng này thay LPC (64px, CC-BY-SA, phải sửa cách vẽ bản đồ).
 - Bảng gán ở `scripts/doll_map.py` → `priv/game_data/doll.json` (khóa `DOLL`, sinh ra, không sửa tay) và chép đúng 301
@@ -2516,3 +2518,28 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
   👁 (xem thành viên) và 🚪 (rời). 👁 mở bảng nổi ngay trên hàng, đè lên bản đồ (không đẩy bố cục): tên, cấp, bản đồ, thanh
   máu, "Mời ra" (đội trưởng), dòng hướng dẫn; bấm lại thì đóng.
 - e2e `partybar` (điện thoại 412×915): hàng ≤ 48px, bản đồ không nhỏ đi quá 48px, bảng nổi không đổi chiều cao bản đồ, 🚪 rời.
+
+## Hình nhân vật LPC (2026-11-15, anh duyệt bản xem thử, chọn 75%)
+Hình nhân vật đổi từ ô 32px Dungeon Crawl sang **Universal LPC Spritesheet** (khung 64px, có hoạt ảnh đi 4 hướng, chém,
+đâm, bắn). Anh xem bản thử, chọn vẽ **75%** (48px, cao ~1,5 ô, chân ở đáy ô).
+- Bảng gán ở `scripts/lpc/mapping.py` (lớp, 54 bộ, 127 vũ khí, 25 khiên, giáp cửa hàng cũ, bộ đặc trưng, 17 NPC);
+  `scripts/lpc/build.py <kho LPC>` đọc dữ liệu kho LPC (chỉ json / png / csv, không chạy mã của kho), đổi màu theo bảng
+  màu, xuất mỗi mảnh thành một tấm PNG (các hoạt ảnh xếp dọc, 4 hướng) vào `priv/static/assets/lpc/` (~4 MB, 663 tấm)
+  + `parts.json` (lớp, z, vị trí hoạt ảnh), và `priv/game_data/lpc.json` (khóa `LPC`, sinh ra, không sửa tay) cho server.
+  `scripts/lpc/preview.py` vẽ ảnh duyệt (bộ đồ, vũ khí, khiên, NPC).
+- `Engine.look`: thân, đầu, tóc, râu theo lớp (Kiếm Sĩ tóc nâu, Phù Thủy già tóc + râu trắng, Tiên Nữ thân nữ tai nhọn tóc
+  vàng, Đấu Sĩ da ngăm đầu đinh đỏ); mũ / giáp (+ giáp vai) / quần / găng / giày theo bộ của món ở từng ô, ô trống mặc đồ
+  lót của lớp; áo choàng theo bộ của giáp; mũ kín ẩn tóc (`open`: mũ hở); vũ khí, khiên theo mã món (thân nam / nữ) và
+  `attack` (kiểu ra đòn theo loại vũ khí: kiếm, rìu, chùy chém; giáo, kiếm mảnh, nỏ, gậy phép đâm; cung bắn). Gậy phép
+  của LPC không có khung niệm phép (gậy đứng yên khi tay giơ) nên Phù Thủy ra đòn đâm gậy; hiệu ứng phép theo nguyên tố vẫn có. Găng
+  của bộ áo choàng (Phù Thủy, Tiên Nữ) không vẽ (tay trần). Trường `doll` cũ trong dữ liệu món không còn dùng.
+- Bản đồ (`map.js`): quay theo hướng đi, bước chân khi đi, ra đòn đúng kiểu vũ khí khi ⚡ đánh (theo nhịp hiệu ứng trận,
+  cả đòn hạ một phát) và khi người khác đánh quái (máu quái tụt). NPC người vẽ bằng LPC đứng nhìn xuống (bảng tin, rương
+  giữ hình cũ). Hình tĩnh (hồ sơ, Quanh đây, chọn nhân vật, màn trận, VS): khung nhìn xuống cắt sát 48×48.
+- **Cài đặt** (máy này): "Hình nhân vật theo đồ đang mặc" (`hl-doll-gear`; tắt: mọi người hiện bộ đặc trưng cuối game
+  của lớp: Vinh Quang, Đại Linh Hồn, Thần Thánh, Cuồng Phong, cầm vũ khí đặc trưng) và "Nhân vật chuyển động"
+  (`hl-doll-anim`; tắt: đứng yên nhìn xuống). Cánh, thú, hào quang giữ nguyên.
+- Ảnh lớp tải hỏng: tải lại 1 / 3 / 8 s, hỏng hẳn thì bỏ lớp đó; các lớp tải song song.
+- Giấy phép: ảnh LPC theo OGA-BY / CC-BY-SA / GPL (tùy file), ghi công từng nhóm file ở `priv/static/assets/lpc/CREDITS.txt`
+  (sinh từ `CREDITS.csv` của kho LPC); ảnh đã đổi màu / cắt vẫn theo giấy phép gốc (CC-BY-SA: chia sẻ tương tự).
+- Test `doll_test.exs` (mọi mảnh trong bảng có ảnh, mọi món có hình, mặc đủ bộ, mũ kín / hở, đồ lót); e2e `lpc.mjs`.

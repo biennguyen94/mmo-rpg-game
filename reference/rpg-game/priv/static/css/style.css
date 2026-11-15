@@ -694,7 +694,7 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 .sprite.sm { width: 40px; height: 40px; }
 .prof-head { text-align: center; display: grid; justify-items: center; gap: 2px; }
 .prof-lv { color: var(--gold); font-weight: 700; }
-.prof-doll { width: 32px; height: 32px; image-rendering: pixelated; } /* kích thước thực của hình ghép (32×32), không phóng to cho khỏi nhòe */
+.prof-doll { width: 48px; height: 48px; image-rendering: pixelated; } /* kích thước thực của hình nhân vật (48×48, LPC), không phóng to cho khỏi nhòe */
 .prof-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .prof-box { background: var(--ink-3); border: 1px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; font-size: 0.85rem; }
 .prof-box b { color: var(--gold); }
@@ -1101,7 +1101,7 @@ details.fold > .list { margin-top: 4px; }
 .tag.pet-luck { color: var(--good); border-color: #3e5634; }
 .tag.pet-all { color: var(--gold); border-color: #6b5a2e; }
 /* màn chọn nhân vật: hình nhân vật mặc đồ to gấp đôi (DECISIONS "Nhiều nhân vật") */
-.char-row .sprite { width: 32px; height: 32px; image-rendering: pixelated; flex: none; } /* kích thước thực 32×32 */
+.char-row .sprite { width: 48px; height: 48px; image-rendering: pixelated; flex: none; } /* kích thước thực 48×48 */
 /* Long Vương: nhãn thần thú độc nhất */
 .tag.pet-unique { background: linear-gradient(90deg, #6b4a10, #c99a2e); color: #fff6d8; border-color: #e8b84a; }
 
@@ -1135,7 +1135,7 @@ details.fold > .list { margin-top: 4px; }
 /* Quanh đây: dòng người gồm nút hồ sơ (cả dòng) + 📍 */
 div.item.people-row { display: flex; align-items: center; gap: 8px; }
 /* hình nhân vật ghép 32×32: giữ kích thước thực, không phóng 40px cho khỏi nhòe */
-.people-row .sprite.sm { width: 32px; height: 32px; image-rendering: pixelated; }
+.people-row .sprite.sm { width: 48px; height: 48px; image-rendering: pixelated; }
 div.item.people-row .people-main { display: flex; align-items: center; gap: 10px; min-width: 0; background: none; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 
 /* màn đăng nhập: người đầu tiên thuần phục Hắc Long */

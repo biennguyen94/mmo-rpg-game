@@ -64,7 +64,9 @@ defmodule HacLong.Game.ItemsMuTest do
     {%{ok: true}, q} = Engine.unequip(q, "weapon")
     assert q.equip.weapon == nil and Enum.any?(Gear.bag(q), &(&1.uid == p.equip.weapon))
     assert Engine.derived(q).atk < Engine.derived(p).atk and Engine.derived(q).atk > 0
-    assert %{weapon: nil, armor: nil} = Engine.look(q)
+    # ô giáp trống: mặc đồ lót của lớp (DECISIONS "Hình nhân vật LPC")
+    assert %{weapon: nil, armor: armor} = Engine.look(q)
+    assert armor == Data.lpc()["classes"]["dk"]["under"]["armor"]
     assert {%{ok: false}, _} = Engine.unequip(q, "weapon")
     {%{ok: true}, q} = Engine.equip(q, p.equip.weapon)
     assert q.equip.weapon == p.equip.weapon
@@ -136,14 +138,20 @@ defmodule HacLong.Game.ItemsMuTest do
            }
   end
 
-  test "mọi vũ khí / giáp / khiên đều có hình trên nhân vật (bậc cao mượn hình bậc cao nhất của đồ cũ)" do
-    items = Data.items() |> then(&if(is_map(&1), do: Map.values(&1), else: &1))
+  test "mọi vũ khí / giáp / khiên đều có hình trên nhân vật (bảng gán LPC)" do
+    d = Data.lpc()
+
+    look = fn
+      %{slot: "weapon"}, k -> d["weapons"][k]
+      %{slot: "shield"}, k -> d["shields"][k]
+      it, k -> get_in(d, ["sets", it[:set] || "", "armor"]) || d["basic_armor"][k]
+    end
 
     missing =
-      for it <- items,
+      for {id, it} <- Data.items(),
           it[:slot] in ~w(weapon armor shield),
           !it[:legacy],
-          !is_binary(it[:doll]),
+          !look.(it, it[:base] || id),
           do: it.name
 
     assert missing == []
@@ -155,10 +163,8 @@ defmodule HacLong.Game.ItemsMuTest do
         it[:slot] == "armor" and it[:tier] == 8 and "dk" in (it[:classes] || [])
       end)
 
-    assert armor[:doll] == "body/bplate_metal1"
-
-    # hình trên nhân vật theo bảng gán (`doll.json`) của bộ, `doll` của món chỉ là dự phòng
+    # hình trên nhân vật theo bảng gán LPC (`lpc.json`) của bộ
     assert Engine.look(%{p | equip: %{p.equip | armor: id}}).armor ==
-             Data.doll()["sets"][armor.set]["armor"]
+             Data.lpc()["sets"][armor.set]["armor"]
   end
 end

@@ -1592,6 +1592,8 @@
     for (const l of fresh) {
       if (l.who === 'me') {
         const k = l.act && mySkills().find((x) => x.name === l.act);
+        // hình LPC ra đòn đúng kiểu vũ khí (DECISIONS "Hình nhân vật LPC")
+        if (l.miss || l.dmg != null) Map_.heroSwing(delay);
         if (l.miss) ev.push({ type: 'miss', delay });
         else if (l.heal != null && !l.potion && k) ev.push({ type: 'buff', element: k.element, heal: true, delay });
         else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
@@ -2601,6 +2603,12 @@
         <div class="row"><span class="grow small">Tên quái trên đầu (bản đồ, tháp, sự kiện)</span>
           <button class="btn" data-act="mob-names" aria-pressed="${Map_.mobNames()}">${Map_.mobNames() ? 'Đang bật' : 'Đang tắt'}</button></div>
         <p class="small muted">Tắt cho bản đồ gọn hơn; vẫn thấy cấp và thanh máu của quái.</p>
+        <div class="row"><span class="grow small">Hình nhân vật theo đồ đang mặc</span>
+          <button class="btn" data-act="doll-gear" aria-pressed="${window.Doll.gearOn()}">${window.Doll.gearOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+        <p class="small muted">Tắt: mọi người hiện bộ đồ đặc trưng của lớp (Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ). Chỉ đổi màn hình của bạn.</p>
+        <div class="row"><span class="grow small">Nhân vật chuyển động (quay theo hướng đi, bước chân, ra đòn đúng lớp)</span>
+          <button class="btn" data-act="doll-anim" aria-pressed="${window.Doll.animOn()}">${window.Doll.animOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+        <p class="small muted">Tắt: nhân vật đứng yên nhìn xuống (nhẹ máy hơn).</p>
         <div class="row"><span class="grow small">Người chơi khác trên bản đồ</span>
           <div class="btn-row">${[['all', 'Tất cả'], ['team', 'Tổ đội & bang'], ['off', 'Tắt']].map(([k, l]) => `<button class="btn small-btn ${Map_.playersMode() === k ? 'primary' : ''}" data-act="players-mode" data-mode="${k}" aria-pressed="${Map_.playersMode() === k}">${l}</button>`).join('')}</div></div>
         <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn và đồng đội luôn hiện. Xem đủ danh sách ở tab Quanh đây.</p>
@@ -5001,6 +5009,8 @@
     if (act === 'icon-set') { setPref('hl-icons', t.dataset.set); render(); return; }
     if (act === 'loot-filter') { const f = (P.view.autoCfg || {}).filter || {}; sendCommand({ act: 'loot_filter', on: f.on !== true, keep: Array.isArray(f.keep) ? f.keep : (AUTO.keep_default || []) }); return; }
     if (act === 'mob-names') { setPref('hl-mobname', Map_.mobNames() ? '0' : '1'); render(); return; }
+    if (act === 'doll-gear') { setPref('hl-doll-gear', window.Doll.gearOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
+    if (act === 'doll-anim') { setPref('hl-doll-anim', window.Doll.animOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
     if (act === 'map-fx') { setPref('hl-fx', Map_.fxOn() ? '0' : '1'); render(); return; }
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }

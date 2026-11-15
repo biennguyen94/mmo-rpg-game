@@ -3077,49 +3077,51 @@ defmodule HacLong.Game.Engine do
   # ---------- Ngoại hình ----------
 
   @doc """
-  Ngoại hình để vẽ nhân vật (và gửi cho người khác trên bản đồ): lớp tóc theo lớp nhân vật,
-  lớp hình của vũ khí, giáp, khiên đang mặc (`doll` trong dữ liệu đồ) và thú cưng đang dắt.
+  Ngoại hình để vẽ nhân vật (và gửi cho người khác trên bản đồ, DECISIONS "Hình nhân vật LPC"): mảnh hình LPC
+  (`lpc.json`, priv/static/assets/lpc) của thân / đầu / tóc theo lớp, đồ đang mặc theo bộ, vũ khí / khiên theo mã món,
+  kiểu ra đòn theo vũ khí; cánh, thú đang dắt, hào quang.
   """
   def look(p) do
-    dl = Data.doll()
+    dl = Data.lpc()
     eq = p.equip
     item = fn slot -> (id = eq[slot]) && Gear.item(p, id) end
     key = fn it -> it[:base] || it[:id] end
+    cls = get_in(dl, ["classes", p.cls]) || get_in(dl, ["classes", "dk"]) || %{}
+    body = cls["body"] || "m"
+    under = cls["under"] || %{}
+    set_of = fn it -> it && get_in(dl, ["sets", it[:set] || ""]) end
 
-    # mũ / giáp / quần / găng / giày: hình theo bộ của món ở ô đó (DECISIONS "Hình nhân vật Dungeon Crawl đủ lớp")
-    piece = fn slot ->
-      it = item.(slot)
-      it && get_in(dl, ["sets", it[:set] || "", to_string(slot)])
-    end
+    # mũ / giáp / quần / găng / giày: hình theo bộ của món ở ô đó (DECISIONS "Hình nhân vật LPC"); ô trống: đồ lót của lớp
+    piece = fn slot -> (s = set_of.(item.(slot))) && s[to_string(slot)] end
 
     armor = item.(:armor)
-    helm = item.(:helm)
-    helm_set = helm && get_in(dl, ["sets", helm[:set] || ""])
-    cls = get_in(dl, ["classes", p.cls]) || %{}
+    helm_set = set_of.(item.(:helm))
     weapon = item.(:weapon)
     shield = item.(:shield)
+    w = weapon && get_in(dl, ["weapons", key.(weapon)])
+    sh = shield && get_in(dl, ["shields", key.(shield)])
 
     %{
-      # thân theo lớp (Tiên Nữ: thân nữ), không có thì thân nam mặc định ở doll.js
-      body: cls["body"] || Data.class(p.cls)[:body],
-      # đội mũ kín thì ẩn tóc (băng đô, lông vũ, vương miện: vẫn thấy tóc)
+      cls: p.cls,
+      body: body,
+      base: cls["base"] || [],
+      # đội mũ kín thì ẩn tóc (vương miện, vòng, mũ phù thủy, mũ da: vẫn thấy tóc)
       hair:
-        if(helm_set && helm_set["helm"] && helm_set["open"] != true,
-          do: nil,
-          else: cls["hair"] || Data.class(p.cls)[:hair]
-        ),
+        if(helm_set && helm_set["helm"] && helm_set["open"] != true, do: nil, else: cls["hair"]),
       beard: cls["beard"],
       helm: piece.(:helm),
       armor:
-        piece.(:armor) || (armor && get_in(dl, ["basic_armor", key.(armor)])) ||
-          (armor && armor[:doll]),
-      pants: piece.(:pants),
+        piece.(:armor) || (armor && get_in(dl, ["basic_armor", key.(armor), body])) ||
+          under["armor"] || [],
+      pants: piece.(:pants) || under["pants"],
       gloves: piece.(:gloves),
-      boots: piece.(:boots),
+      boots: piece.(:boots) || under["boots"],
       # áo choàng: theo bộ của giáp đang mặc (bộ từ cấp 22)
-      cloak: armor && get_in(dl, ["sets", armor[:set] || "", "cloak"]),
-      weapon: weapon && (get_in(dl, ["weapons", key.(weapon)]) || weapon[:doll]),
-      shield: shield && (get_in(dl, ["shields", key.(shield)]) || shield[:doll]),
+      cloak: (s = set_of.(armor)) && s["cloak"],
+      weapon: w && w[body],
+      # tay trái cầm khiên (vũ khí thứ hai không vẽ: hình LPC chỉ có tay phải cầm vũ khí)
+      shield: sh && sh[body],
+      attack: (w && w["attack"]) || "slash",
       wing: wing_look(p),
       pet: Map.get(p, :pet),
       aura: aura(p)

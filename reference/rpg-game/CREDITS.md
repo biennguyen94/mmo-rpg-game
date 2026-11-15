@@ -15,7 +15,7 @@ Ba hình quái xâm lăng (B-20) là hình trên tô lại màu bằng `e2e/tint
 26 hình quái bản đồ chất Việt `monsters/vn_…` (DECISIONS "Bản đồ đẹp hơn") tô lại từ các hình quái CC0 ở trên bằng
 `e2e/tint_sprites.mjs`, danh sách ở `priv/game_data/side.json` (`VN_TINTS`, do `scripts/gen_vn_maps.py` ghi).
 
-Hình nhân vật ghép lớp (`priv/static/assets/doll/`): cùng bộ tile (`player/…`, CC0). Từ 2026-11-14 (DECISIONS "Hình nhân vật Dungeon Crawl đủ lớp") thêm mũ, áo choàng, găng, giày, quần, râu, nhiều giáp và vũ khí từ bản **Dungeon Crawl Stone Soup Full** và **Supplemental** trên OpenGameArt (https://opengameart.org/content/dungeon-crawl-32x32-tiles, https://opengameart.org/content/dungeon-crawl-32x32-tiles-supplemental, CC0), chép bằng `scripts/doll_map.py`; hình trùng tên mà khác ảnh với hình cũ đặt tên `…_dc`. Tiên Nữ dùng thân nữ `player/base/elf_f.png` → `doll/base/elf_f.png` và tóc `player/hair/fem_yellow.png` → `doll/hair/fem_yellow.png`.
+Hình nhân vật ghép lớp Dungeon Crawl cũ (`assets/doll/`) đã bỏ từ 2026-11-15, thay bằng hình LPC (mục "Hình nhân vật LPC" bên dưới).
 
 Hình Hắc Long ở màn đăng nhập / tạo / chọn nhân vật (`priv/static/assets/art/hac_long.webp`): khung đầu hoạt cảnh "Idle" của
 **Dragon - Fully Animated** của **Cethiel** (https://opengameart.org/content/dragon-fully-animated), giấy phép **CC0 1.0**.
@@ -76,10 +76,16 @@ Tác giả:
 - Tự vẽ cho game này (CC0, Phase 4): gem-life (Ngọc Sinh Mệnh). NPC Thủ Kho (`npcs/wardrobe.png`, 2026-11-07)
   dùng lại hình người của Thợ Mộc cũ (`npcs/carpenter.png`, bộ Dungeon Crawl Stone Soup CC0 ở trên) thay hình cái tủ.
 
-## Nhân vật mặc đồ, thú cưng, đồ trang trí (`priv/static/assets/doll/`, `pets/`, `decor/`)
+## Hình nhân vật LPC (`priv/static/assets/lpc/`)
 
-Cũng từ bộ tile Dungeon Crawl Stone Soup ở trên (CC0): các lớp nhân vật trong `player/` (thân,
-quần, giày, tóc, giáp, vũ khí, khiên), thú (`mon/animals`, `mon/hippogriff`), tượng, đài phun
+Từ 2026-11-15 hình nhân vật và NPC người dùng **Universal LPC Spritesheet Character Generator**
+(https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator), đã đổi màu và cắt hoạt ảnh bằng
+`scripts/lpc/build.py`. Giấy phép theo từng file (OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0, CC0…); tác giả, giấy phép, nguồn của
+mọi file dùng tới: `priv/static/assets/lpc/CREDITS.txt`. Hình nhân vật Dungeon Crawl cũ (`assets/doll/`) đã bỏ.
+
+## Thú cưng, đồ trang trí (`pets/`, `decor/`)
+
+Cũng từ bộ tile Dungeon Crawl Stone Soup ở trên (CC0): thú (`mon/animals`, `mon/hippogriff`), tượng, đài phun
 nước, cây, đồ vật (`dngn/`, `item/misc`, `mon/fungi_plants`), NPC Thợ Mộc (`deep_dwarf`) và
 Người Nuôi Thú (`halfling`). Hình dự phòng cho 6 thú theo MU (`pets/panda`, `raven`, `angel`, `satan`, `spirit`,
 `daemon`): `mon/animals/black_bear`, `mon/animals/caustic_shrike`, `mon/holy/cherub`, `mon/demons/red_devil`,
@@ -113,8 +119,7 @@ NPC Bà Chủ Sòng (`npcs/dealer.png`) và icon `icons/card-fan.svg`: tự vẽ
 Không dùng file âm thanh: mọi hiệu ứng được tổng hợp trong trình duyệt bằng Web Audio
 (`priv/static/js/sound.js`).
 
-Hình nhân vật cầm cung, nỏ, gậy phép (`doll/hand1/bow.png`, `crossbow.png`, `staff.png`, Phase 15c): tự vẽ cho game này
-bằng `scripts/doll_weapons.py` (CC0). Hình đồ gốc MU (`mu_items/`) không nằm trong repo, xem `docs/ITEMS_PHASE15B.md`.
+Hình đồ gốc MU (`mu_items/`) không nằm trong repo, xem `docs/ITEMS_PHASE15B.md`.
 
 ## Hồ Long Vương, thú Long Vương (`tiles/`, `pets/long_vuong.png`, `npcs/fisher.png`, `items/dragon_bait.png`)
 

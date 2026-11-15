@@ -251,12 +251,12 @@ Các bảng hiện có: `users`, `user_tokens`, `characters`, `chat_reports`, `u
 
 ## 6. Vẽ nhân vật và giao diện trang bị
 
-- **`priv/static/js/doll.js`** (54 dòng): ghép lớp **ảnh PNG 32×32** (tile Dungeon Crawl) trên canvas, từ `assets/doll/<đường dẫn>.png`.
-  - Thứ tự: thân `['base/human_m','legs/pants_black','boots/short_brown2']` → giáp → tóc → vũ khí → khiên (`doll.js:9, 15`).
-  - Dữ liệu `look` từ server: `Engine.look` (`engine.ex:940-950`) = `{hair, weapon, armor, shield, pet}`.
-    Mỗi giá trị là trường `doll` của món đồ (đồ ngẫu nhiên lấy theo `base`).
-  - API: `Doll.canvas` (cache theo khóa lớp), `Doll.url` (data URL; lỗi thì dùng `assets/monsters/hero.png`), `Doll.onReady`.
-  - Dùng ở `map.js:332, 345, 459`, `ui.js:52` (`heroSprite`), `307`, `1632`.
+- **`priv/static/js/doll.js`** (2026-11-15, DECISIONS "Hình nhân vật LPC"): ghép lớp hình **LPC 64px** từ
+  `assets/lpc/` theo `assets/lpc/parts.json` (mảnh → lớp `{z, f, a: {hoạt ảnh: [y, cỡ khung, số khung]}}`).
+  - `look` từ server: `Engine.look` = `{cls, body, base, hair, beard, helm, armor: [..], pants, gloves, boots, cloak,
+    weapon, shield, attack, wing, pet, aura}` (mảnh trong `lpc.json`, sinh bằng `scripts/lpc/build.py`).
+  - API: `Doll.draw(ctx, look, x, y, size, anim, dir, frame)` (bản đồ, `map.js` `drawHero` 48px), `Doll.canvas/url/src`
+    (hình tĩnh 48×48), `Doll.npc`, `Doll.fly` (cánh), `Doll.gearOn/animOn` (Cài đặt), `Doll.prefsChanged`, `Doll.onReady`.
 - **Tab Nhân vật / Túi đồ / Khác (sửa 2026-10-04, theo bố cục MU Web, giữ màu / font Hắc Long):**
   - `viewHero`: bảng nhân vật kiểu MU (tên, lớp · cấp, EXP, 4 chỉ số với nút [+] **gom lệnh** — `allocAdd` / `allocFlush`,
     200 ms sau lần bấm cuối gửi một `alloc {stat, n}` mỗi chỉ số — điểm còn, chỉ số chiến đấu).
