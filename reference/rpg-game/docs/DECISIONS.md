@@ -2615,3 +2615,12 @@ Sau bước 2 (quái co giãn theo chuyển sinh người đánh), bản đồ r
 - Giao diện: Chọn bản đồ ẩn nhóm "Cần chuyển sinh" khi không còn bản đồ nào; đầu bản đồ "✦ CS k ≈ m" khi thang vùng dời.
 - Tổng bản đồ đánh quái: ~125 (đầu ngày) → ~54 (20 phụ + 18 vùng chính + 6 chất Việt + 10 cuối game).
 - Còn lại: trang Kho Đồ vẫn mô tả vùng chuyển sinh cũ, cần viết lại phần đó.
+
+## Vùng tự do: quái theo cấp người đánh (2026-11-15, anh duyệt)
+Anh thấy 10 bản đồ cuối game cấp 46 mới vào là trễ (và đi bộ qua cổng từ Làng thì không bị chặn cấp, người cấp thấp bước vào
+gặp quái 46–50). Nay 10 bản đồ này (`endgame`) là **vùng tự do**: không yêu cầu cấp (`World.min_level/1` = nil, giá dịch
+chuyển cơ bản); loài cấp dữ liệu d (46 / 48 / 50) gặp ở cấp người đánh + (d − `free_mid` 48), trong 1..cấp tối đa
+(`RULES.cs_scale.free_mid`, `free_spread`), rồi mạnh theo CS như mọi bản đồ thường; quái xâm lăng lấy mốc loài mạnh nhất. Kinh
+nghiệm theo cấp quái đã đổi (không bị phạt chênh cấp). Giao diện: đầu bản đồ "Vùng tự do · quái theo cấp bạn", Chọn bản đồ ghi
+như vậy và xếp cuối danh sách, số cấp trên đầu quái tính theo người xem. Bot vẫn chọn bản đồ cố định cấp. Test `realms_test`
+(cấp 5 gặp 3 / 5 / 7, cấp 45 gặp 43 / 45 / 47, mép 1 và 50).

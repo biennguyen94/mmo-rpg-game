@@ -54,16 +54,51 @@ defmodule HacLong.RealmsTest do
     end
   end
 
-  test "vào bản đồ cuối game chỉ cần đủ cấp (không cần chuyển sinh)" do
+  # DECISIONS "Vùng tự do: quái theo cấp người đánh"
+  test "vùng tự do: không yêu cầu cấp, giá dịch chuyển cơ bản" do
     r1 = Maps.get("realm_01")
-    r3 = Maps.get("realm_03")
-    assert World.min_level(r1) == 46
-    refute World.can_travel?(hero(45, 0), r1)
-    assert World.can_travel?(hero(46, 0), r1)
-    assert World.can_travel?(hero(50, 0), r3)
+    assert World.min_level(r1) == nil
 
-    assert {%{ok: false, msg: "Cần đạt cấp 46" <> _}, _} =
-             World.travel(hero(45, 3), 1, "realm_01")
+    assert World.can_travel?(hero(1, 0), r1) and
+             World.can_travel?(hero(50, 3), Maps.get("realm_10"))
+
+    assert {%{ok: true}, q} = World.travel(hero(5, 0), 1, "realm_03")
+    assert q.pos.map == "realm_03"
+    HacLong.World.MapServer.leave("realm_03", 1)
+  end
+
+  test "vùng tự do: người cấp 5 và cấp 45 cùng bản đồ, mỗi người gặp quái quanh cấp mình (−2 / 0 / +2)" do
+    alias HacLong.World.MapServer
+    map = Maps.get("realm_02")
+    uid = System.unique_integer([:positive])
+    on_exit(fn -> MapServer.leave("realm_02", uid) end)
+
+    {x, y} =
+      hd(
+        for yy <- 2..(map.height - 3),
+            xx <- 2..(map.width - 3),
+            Maps.walkable?(map, xx, yy) and Maps.walkable?(map, xx + 1, yy) and
+              Maps.portal_at(map, xx, yy) == nil and Maps.portal_at(map, xx + 1, yy) == nil,
+            do: {xx, yy}
+      )
+
+    fight = fn lv, kind ->
+      MapServer.clear_monsters("realm_02")
+      MapServer.put_monster("realm_02", kind, {x + 1, y})
+      p = %{hero(lv, 0) | pos: %{map: "realm_02", x: x, y: y}}
+      World.enter(p, uid)
+      {%{ok: true}, f} = World.move(p, uid, "right", true)
+      MapServer.leave("realm_02", uid)
+      f.battle.monster
+    end
+
+    [lo, mid, hi] = Enum.map(map.spawns, & &1.monster)
+    assert Enum.map([lo, mid, hi], &fight.(5, &1).level) == [3, 5, 7]
+    assert Enum.map([lo, mid, hi], &fight.(45, &1).level) == [43, 45, 47]
+    # mép: cấp 1 không xuống dưới 1, cấp 50 không quá 50
+    assert fight.(1, lo).level == 1 and fight.(50, hi).level == 50
+    # cùng loài: người cấp cao gặp bản mạnh hơn
+    assert fight.(45, mid).maxHp > fight.(5, mid).maxHp
   end
 
   test "chúa tể giữ dữ liệu (cấp 50 × hệ số, rơi đồ quý), ở phòng trùm vùng chính; người chuyển sinh ≥ k mới gặp" do

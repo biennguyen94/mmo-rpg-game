@@ -5,6 +5,7 @@
   const { WORLD, ZONES } = window.GAME_DATA;
   const SECRET = (window.GAME_DATA.RULES || {}).secret || {};
   const CS = (window.GAME_DATA.RULES || {}).castleSiege || {};
+  const MAX_LV = (window.GAME_DATA.RULES || {}).maxLevel || 50;
   const TILE = 32;
   const WALK = new Set(WORLD.walkable);
   const PORTAL = new Set(['D', 'A', 'O']);
@@ -910,7 +911,7 @@
     const ladderTag = lk && lk !== m.realm ? ` · <b style="color:var(--gold)" title="Thang vùng co giãn theo người chơi: quái vùng này đang mạnh như vùng chuyển sinh ${lk}">≈ CS ${lk}</b>` : '';
     return `<div class="map-top">
         <b>${ph}${m.name}</b>${P.view && P.view.event && P.view.event.active && outdoors(P) ? ` <span class="small" style="color:var(--gold)">${P.view.event.icon} ${P.view.event.name}</span>` : ''}
-        <span class="small muted">${m.event === 'chaos_castle' ? ccTop(P) : m.event === 'castle_siege' ? csTop(P) : m.tower && m.tower.kal ? (m.tower.kal.done ? 'Đi một bước để về Làng' : `Đã hạ ${m.tower.kal.killed}/${m.tower.kal.guards} quái${roomMine(m.tower.kal)} · hết lúc ${new Date(m.tower.kal.ends_at * 1000).toLocaleTimeString('vi-VN')}${roomTag(m.tower)}`) : m.tower && m.tower.bc ? (m.tower.bc.done ? 'Đi một bước để về Làng' : `Quân canh đã hạ ${m.tower.bc.killed}/${m.tower.bc.guards}${roomMine(m.tower.bc)} · hết lúc ${new Date(m.tower.bc.ends_at * 1000).toLocaleTimeString('vi-VN')}${roomTag(m.tower)}`) : m.tower && m.tower.ds ? `${m.tower.ds.score} điểm · hết lúc ${new Date(m.tower.ds.ends_at * 1000).toLocaleTimeString('vi-VN')} · ${m.tower.monsters.length ? `còn ${m.tower.monsters.length} quái` : 'cầu thang đã mở'}${roomTag(m.tower)}` : m.tower ? (m.tower.monsters.length ? `Còn ${m.tower.monsters.length} quái · kỷ lục tầng ${P.tower_best || 0}` : 'Cầu thang đã mở!') : m.secret ? `Nơi bí ẩn${SECRET.min ? ` · quái cấp ${SECRET.min}–${SECRET.max}` : ''} · cần cấp ${m.minLevel || 38}` : side ? (side.monsters && !side.monsters.length ? `Không có quái · cần cấp ${side.min}` : m.realm ? `Vùng chuyển sinh ${m.realm}${ladderTag}` : `Bản đồ phụ · quái cấp ${side.min}–${side.max}${csTag}`) : z ? (P.pos.map.endsWith('_boss') ? `Phòng trùm · cấp ${z.boss.level}` : `Quái cấp ${z.levels}${csTag}`) : P.pos.map === 'altar' ? 'Nơi trùm thế giới xuất hiện' : 'Bước vào người dân để nói chuyện'}</span>
+        <span class="small muted">${m.event === 'chaos_castle' ? ccTop(P) : m.event === 'castle_siege' ? csTop(P) : m.tower && m.tower.kal ? (m.tower.kal.done ? 'Đi một bước để về Làng' : `Đã hạ ${m.tower.kal.killed}/${m.tower.kal.guards} quái${roomMine(m.tower.kal)} · hết lúc ${new Date(m.tower.kal.ends_at * 1000).toLocaleTimeString('vi-VN')}${roomTag(m.tower)}`) : m.tower && m.tower.bc ? (m.tower.bc.done ? 'Đi một bước để về Làng' : `Quân canh đã hạ ${m.tower.bc.killed}/${m.tower.bc.guards}${roomMine(m.tower.bc)} · hết lúc ${new Date(m.tower.bc.ends_at * 1000).toLocaleTimeString('vi-VN')}${roomTag(m.tower)}`) : m.tower && m.tower.ds ? `${m.tower.ds.score} điểm · hết lúc ${new Date(m.tower.ds.ends_at * 1000).toLocaleTimeString('vi-VN')} · ${m.tower.monsters.length ? `còn ${m.tower.monsters.length} quái` : 'cầu thang đã mở'}${roomTag(m.tower)}` : m.tower ? (m.tower.monsters.length ? `Còn ${m.tower.monsters.length} quái · kỷ lục tầng ${P.tower_best || 0}` : 'Cầu thang đã mở!') : m.secret ? `Nơi bí ẩn${SECRET.min ? ` · quái cấp ${SECRET.min}–${SECRET.max}` : ''} · cần cấp ${m.minLevel || 38}` : side ? (side.monsters && !side.monsters.length ? `Không có quái · cần cấp ${side.min}` : m.free ? `Vùng tự do · quái theo cấp bạn${csTag}` : m.realm ? `Vùng chuyển sinh ${m.realm}${ladderTag}` : `Bản đồ phụ · quái cấp ${side.min}–${side.max}${csTag}`) : z ? (P.pos.map.endsWith('_boss') ? `Phòng trùm · cấp ${z.boss.level}` : `Quái cấp ${z.levels}${csTag}`) : P.pos.map === 'altar' ? 'Nơi trùm thế giới xuất hiện' : 'Bước vào người dân để nói chuyện'}</span>
       </div>`;
   }
 
@@ -1149,7 +1150,8 @@
       const hpk = Math.max(0, Math.min(100, q.hp == null ? 100 : q.hp)) / 100, bw = sz - 6;
       ctx.fillStyle = 'rgba(12,9,16,0.85)'; ctx.fillRect(px - off + 3, py - off + sz + 1, bw, 5);
       ctx.fillStyle = q.gold ? '#e8b923' : q.boss ? '#c0392b' : '#d9483b'; ctx.fillRect(px - off + 4, py - off + sz + 2, Math.max(0, (bw - 2) * hpk), 3);
-      const lv = q.level || LEVEL[q.kind] || 1;
+      // vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): cấp theo người xem
+      const lv = m.free && !q.raid ? Math.min(Math.max(P.level + (LEVEL[q.kind] || m.free) - m.free, 1), MAX_LV) : q.level || LEVEL[q.kind] || 1;
       ctx.font = '700 9px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(12,9,16,0.85)';
       ctx.fillRect(px + TILE - 14, py + TILE - 10, 14, 10);

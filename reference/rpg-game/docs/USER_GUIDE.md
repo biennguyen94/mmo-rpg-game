@@ -79,8 +79,8 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
   **Không còn bản đồ riêng cho người chuyển sinh**: mọi người dùng chung bản đồ cấp 1–50. Người đã chuyển sinh gặp quái thường
   "bản CS" mạnh theo số lần chuyển sinh của mình (máu, công, thủ, kinh nghiệm, đồ rơi, ngọc đều tăng), đầu bản đồ và số cấp quái có
-  dấu **✦ CS k**. 10 vùng chuyển sinh cũ (Hoang Mạc Xích Viêm → Thiên Giới Hỗn Mang) nay là 10 **bản đồ cuối game cấp 46–50**, nối
-  nhau từ Làng, ai đủ cấp 46 đều vào được.
+  dấu **✦ CS k**. 10 vùng chuyển sinh cũ (Hoang Mạc Xích Viêm → Thiên Giới Hỗn Mang) nay là 10 bản đồ nối
+  nhau từ Làng: **vùng tự do**, ai cũng vào được, quái ở đây luôn quanh cấp của bạn (−2 / bằng / +2).
 
 ## 4. Bản đồ, vùng đất, trùm
 

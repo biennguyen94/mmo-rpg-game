@@ -3092,9 +3092,9 @@
     const lib = (id) => LIB.maps.find((m) => m.id === id) || { id, name: (WORLD.maps[id] || {}).name || id };
     const nodes = Object.entries(pos).map(([id, [x, y]]) => {
       const m = lib(id), here = P.pos.map === id, open = travelOpen(m), cost = travelCost(m);
-      const diff = !m.min ? 'free' : m.min > P.level + 2 ? 'hard' : m.max < P.level - 4 ? 'easy' : 'fit';
+      const diff = m.free ? 'fit' : !m.min ? 'free' : m.min > P.level + 2 ? 'hard' : m.max < P.level - 4 ? 'easy' : 'fit';
       const cls = `wm-node ${here ? 'here' : ''} ${open ? diff : 'locked'}`;
-      const lv = m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
+      const lv = m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
       const act = open && !here && P.gold >= cost ? ` role="button" tabindex="0" data-act="travel" data-to="${id}"` : '';
       const tip = `${m.name}${lv ? ' · ' + lv : ''}${m.cs ? ` · cần chuyển sinh ${m.cs}` : ''}${!here && open ? ` · ${cost ? fmt(cost) + ' vàng' : 'miễn phí'}` : ''}`;
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
@@ -3114,10 +3114,10 @@
   }
   function travelList(all) {
     all = all || LIB.maps.filter((m) => m.id !== 'tower');
-    const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => (a.min || 0) - (b.min || 0) || (a.max || 0) - (b.max || 0));
+    const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => (a.free ? 999 : a.min || 0) - (b.free ? 999 : b.min || 0) || (a.max || 0) - (b.max || 0));
     return `<div class="list">${rows.map((m) => {
       const here = P.pos.map === m.id, open = travelOpen(m), cost = travelCost(m);
-      const lv = m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
+      const lv = m.free ? 'Vùng tự do · quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
       const btn = here ? '<span class="tag">Đang ở</span>'
         : !open && m.cs ? `<span class="tag" title="Cần chuyển sinh ${m.cs} lần, cấp ${m.need}">🔒 CS ${m.cs}</span>`
         : !open ? `<span class="tag" title="Cần đạt cấp ${m.min}">🔒 Cấp ${m.min}</span>`
@@ -3155,7 +3155,7 @@
   const libLine = (k, v) => (v ? `<div class="kv"><span>${k}</span><span>${v}</span></div>` : '');
   function libMapRow(m) {
     const key = 'map:' + m.id;
-    const lv = m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
+    const lv = m.free ? 'Vùng tự do · quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
     const head = libHead(key, icon(m.zone ? 'forest' : 'village', 'lg'), esc(m.name), `${m.zone ? esc(m.zone) + ' · ' : ''}${lv}`);
     if (libUi.open !== key) return head;
     const mons = m.monsters.map((id) => libMon(id)).filter(Boolean);

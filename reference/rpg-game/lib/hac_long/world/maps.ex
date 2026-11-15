@@ -208,6 +208,8 @@ defmodule HacLong.World.Maps do
            side: m.side,
            event: m.event,
            realm: m.realm,
+           # vùng tự do: cấp quái theo người xem = cấp mình + (cấp dữ liệu − free_mid) (DECISIONS "Vùng tự do")
+           free: m.endgame && HacLong.Game.Data.rules().cs_scale.free_mid,
            minLevel: m.min_level,
            fish: m.fish,
            kite: m.kite,

@@ -62,19 +62,15 @@ const pick = open.slice(-4);
 p = await send(page, { act: 'skill_set', ids: pick });
 R.check('chọn bộ 4 kỹ năng mang vào trận', JSON.stringify(p.view.skillSet) === JSON.stringify(pick), JSON.stringify(p.view.skillSet));
 
-// ---------- Bản đồ cuối game (vùng chuyển sinh cũ, DECISIONS "Bỏ bản đồ chuyển sinh") ----------
-await admin('set_level', P.name, { level: 45 });
-await page.waitForFunction(() => window.__hl.player().level >= 45, null, { timeout: 5000 }).catch(() => null);
-p = await send(page, { act: 'travel', to: 'realm_01' });
-R.check('cấp 45: chưa vào được Hoang Mạc Xích Viêm (cần cấp 46)', p.pos.map !== 'realm_01', p.pos.map);
-await admin('set_level', P.name, { level: 46 });
-await page.waitForFunction(() => window.__hl.player().level >= 46, null, { timeout: 5000 }).catch(() => null);
+// ---------- Vùng tự do (vùng chuyển sinh cũ; DECISIONS "Bỏ bản đồ chuyển sinh", "Vùng tự do") ----------
 p = await send(page, { act: 'travel', to: 'realm_03' });
-R.check('cấp 46, chưa chuyển sinh: vào được vùng cuối game 3', p.pos.map === 'realm_03', p.pos.map);
+R.check('chưa chuyển sinh, cấp thấp: vào được vùng tự do 3', p.pos.map === 'realm_03', p.pos.map);
+await page.click('#tabs [data-tab="map"]').catch(() => null);
+await page.waitForTimeout(600);
+R.check('đầu bản đồ ghi "Vùng tự do · quái theo cấp bạn"', /Vùng tự do · quái theo cấp bạn/.test(await page.textContent('.map-top').catch(() => '')));
 p = await send(page, { act: 'travel', to: 'realm_01_5' });
 R.check('bản đồ sâu cũ (realm_01_5) không còn', p.pos.map !== 'realm_01_5', p.pos.map);
-await page.waitForTimeout(800);
-await shot(page, 'realm-endgame.png');
+await shot(page, 'realm-free.png');
 p = await send(page, { act: 'travel', to: 'village' });
 
 // ---------- Bộ hình đồ, hiệu ứng bản đồ ----------

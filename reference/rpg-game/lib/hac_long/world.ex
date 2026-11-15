@@ -544,6 +544,9 @@ defmodule HacLong.World do
   @travel Data.rules().travel
 
   @doc "Cấp quái thấp nhất của bản đồ (nil nếu không có quái): dùng để xếp và tính giá."
+  # vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): không yêu cầu cấp
+  def min_level(%{endgame: k}) when is_integer(k), do: nil
+
   def min_level(%{side: true} = map),
     do: map.spawns |> Enum.map(&Data.side_monster(&1.monster).level) |> Enum.min(fn -> nil end)
 
@@ -802,7 +805,7 @@ defmodule HacLong.World do
     do:
       Engine.start_side_encounter(
         p,
-        spec_of(map, m, Map.get(p, :rebirths) || 0),
+        spec_of(map, m, Map.get(p, :rebirths) || 0, p.level),
         map.name,
         map.theme,
         m[:night_boss] == true
@@ -828,7 +831,7 @@ defmodule HacLong.World do
     end
   end
 
-  defp spec_of(map, m, cs \\ nil) do
+  defp spec_of(map, m, cs \\ nil, lv \\ nil) do
     spec =
       cond do
         m[:raid] != nil and map.realm != nil ->
@@ -836,7 +839,9 @@ defmodule HacLong.World do
 
         # bản đồ thường không thuộc vùng (cả 10 bản đồ vùng chuyển sinh cũ): mạnh theo chuyển sinh người đánh
         m[:raid] && map.zone == nil ->
-          HacLong.Game.CsScale.adjust(HacLong.Raids.spec(m.raid, m.kind, map), cs || 0)
+          HacLong.Raids.spec(m.raid, m.kind, map)
+          |> free_level(map, free_top(), lv)
+          |> HacLong.Game.CsScale.adjust(cs || 0)
 
         m[:raid] ->
           HacLong.Raids.spec(m.raid, m.kind, map)
@@ -853,7 +858,10 @@ defmodule HacLong.World do
           # trùm đêm (Thạch Long Ẩn) đã mạnh theo chuyển sinh ở `scale_encounter`
           if(m[:night_boss],
             do: Data.side_monster(m.kind),
-            else: HacLong.Game.CsScale.adjust(Data.side_monster(m.kind), cs || 0)
+            else:
+              Data.side_monster(m.kind)
+              |> then(&free_level(&1, map, &1.level, lv))
+              |> HacLong.Game.CsScale.adjust(cs || 0)
           )
 
         map.event ->
@@ -876,6 +884,19 @@ defmodule HacLong.World do
       true -> spec
     end
   end
+
+  # Vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): 10 bản đồ cuối game (`endgame`) không có cấp cố định;
+  # loài cấp dữ liệu d (46 / 48 / 50, giữa là `free_mid`) gặp ở cấp người đánh + (d − free_mid), trong 1..cấp tối đa.
+  # `base`: cấp dữ liệu làm mốc (quái xâm lăng: loài mạnh nhất).
+  @free Data.rules().cs_scale
+  defp free_top, do: @free.free_mid + @free.free_spread
+
+  defp free_level(spec, %{endgame: k}, base, lv) when is_integer(k) and is_integer(lv) do
+    want = min(max(lv + base - @free.free_mid, 1), Engine.max_level())
+    Map.update!(spec, :level, &(&1 + want - base))
+  end
+
+  defp free_level(spec, _map, _base, _lv), do: spec
 
   # Quái Tinh Anh ở Động Bí Ẩn (`RULES.secret`): mạnh hơn, thưởng nhiều hơn, dễ rơi ngọc hơn
   defp elite_variant(spec) do
