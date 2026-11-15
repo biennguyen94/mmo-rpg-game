@@ -146,16 +146,18 @@ defmodule CsSim do
   end
 end
 
-off? = System.get_env("OFF") == "1"
-IO.puts("Quái bản đồ thường co giãn theo CS người đánh#{if off?, do: " — TẮT (so sánh)", else: ""}")
-IO.puts("trung bình 4 lớp: lượt hạ quái · lượt quái hạ mình (đầy máu, không bình) · EXP mỗi con")
+if System.get_env("CS_LIB") != "1" do
+  off? = System.get_env("OFF") == "1"
+  IO.puts("Quái bản đồ thường co giãn theo CS người đánh#{if off?, do: " — TẮT (so sánh)", else: ""}")
+  IO.puts("trung bình 4 lớp: lượt hạ quái · lượt quái hạ mình (đầy máu, không bình) · EXP mỗi con")
 
-for lv <- [5, 15, 25, 40, 50] do
-  cells =
-    for k <- [0, 1, 3, 5, 10] do
-      {t, d, xp} = CsSim.row(lv, k, off?)
-      "CS#{k}: #{Float.round(t, 1)}·#{Float.round(d, 1)}·#{round(xp)}"
-    end
+  for lv <- [5, 15, 25, 40, 50] do
+    cells =
+      for k <- [0, 1, 3, 5, 10] do
+        {t, d, xp} = CsSim.row(lv, k, off?)
+        "CS#{k}: #{Float.round(t, 1)}·#{Float.round(d, 1)}·#{round(xp)}"
+      end
 
-  IO.puts("cấp #{lv}  " <> Enum.join(cells, "  |  "))
+    IO.puts("cấp #{lv}  " <> Enum.join(cells, "  |  "))
+  end
 end
