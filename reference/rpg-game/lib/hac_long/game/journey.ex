@@ -35,7 +35,7 @@ defmodule HacLong.Game.Journey do
   """
 
   alias HacLong.Bots.Brain
-  alias HacLong.Game.{Chaos, Data, Engine, Gear, Mastery, Pets, Quests, Tower}
+  alias HacLong.Game.{Chaos, CsScale, Data, Engine, Gear, Mastery, Pets, Quests, Tower}
   alias HacLong.World
   alias HacLong.World.Maps
 
@@ -370,6 +370,10 @@ defmodule HacLong.Game.Journey do
     lv0 = p.level
     max0 = Engine.derived(p).maxHp
 
+    # quái thường mạnh theo chuyển sinh người đánh như trên bản đồ thật (DECISIONS "Quái co giãn theo chuyển sinh người
+    # đánh"); chúa tể đã có hệ số riêng
+    spec = if spec[:lord], do: spec, else: CsScale.adjust(spec, rb(p))
+
     {r, p} =
       case kind do
         :boss -> Engine.start_battle(p, map.zone, true)
@@ -430,16 +434,18 @@ defmodule HacLong.Game.Journey do
     boss_target(p, st) || lord_target(p, st) || map_target(p, st)
   end
 
-  # cần hạ chúa tể để chuyển sinh tiếp và đã ở cấp tối đa: tới bản đồ của chúa tể thử mỗi `lord_every / 4` trận
+  # cần hạ chúa tể để chuyển sinh tiếp và đã ở cấp tối đa: tới phòng trùm có chúa tể (DECISIONS "Bỏ bản đồ chuyển
+  # sinh") thử mỗi `lord_every / 4` trận
   defp lord_target(p, st) do
     with true <- rb(p) < Engine.max_rebirths(),
-         %{id: id} <- Engine.rebirth_need(p),
+         %{realm: k} <- Engine.rebirth_need(p),
          true <- p.level >= Engine.max_level(),
-         %{} = m <- Enum.find(all_maps(), &Enum.any?(&1.spawns, fn s -> s.monster == id end)),
-         true <- World.can_travel?(p, m),
+         room when is_binary(room) <- CsScale.lord_room(k),
+         %{} = m <- Maps.get(room),
+         %{} = spec <- CsScale.lord_spec(room, rb(p)),
          every = max(1, div(st.opts.lord_every, 4)),
          true <- st.fights - Map.get(st.lord_at, m.id, -every) >= every do
-      {:side, m, Map.put(Data.side_monster(id), :lord, true)}
+      {:side, m, spec}
     else
       _ -> nil
     end
@@ -474,7 +480,7 @@ defmodule HacLong.Game.Journey do
           Map.get(st.ban, m.id, 0) <= st.fights,
           specs = map_specs(m),
           specs != [],
-          m.realm != nil or Enum.max(Enum.map(specs, & &1.level)) <= p.level + 2,
+          Enum.max(Enum.map(specs, & &1.level)) <= p.level + 2,
           do: {xp_score(p, normal_specs(m, specs)), m, specs}
 
     case Enum.max_by(maps, &elem(&1, 0), fn -> nil end) do

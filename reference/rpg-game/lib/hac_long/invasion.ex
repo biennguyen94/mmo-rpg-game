@@ -113,7 +113,11 @@ defmodule HacLong.Invasion do
     |> Map.merge(@rules.maps)
   end
 
-  defp realm_map?(map_id), do: (HacLong.World.Maps.get(map_id) || %{})[:realm] != nil
+  # vùng chuyển sinh cũ (nay bản đồ cuối game, DECISIONS "Bỏ bản đồ chuyển sinh"): không có trùm vàng
+  defp realm_map?(map_id) do
+    m = HacLong.World.Maps.get(map_id) || %{}
+    m[:realm] != nil or m[:endgame] != nil
+  end
 
   defp begin(s, maps) do
     counts =

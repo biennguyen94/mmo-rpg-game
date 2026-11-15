@@ -79,7 +79,8 @@ defmodule HacLong.RealmLadderTest do
   end
 
   test "quái: thang gốc giữ nguyên; dời thang thì mạnh lên; người tụt hậu bị đánh nhẹ hơn" do
-    spec = Data.side_monster("r1_fire_elemental")
+    # quái vùng 1 còn hệ số chuyển sinh (bản đồ sâu cũ; DECISIONS "Bỏ bản đồ chuyển sinh": bản đồ 1 nay là quái thường)
+    spec = Data.side_monster("r1_fire_elemental_2")
     assert RealmLadder.adjust(spec, 1, 1, @base) == spec
 
     ks = [12 | Enum.to_list(13..21)]
@@ -90,11 +91,11 @@ defmodule HacLong.RealmLadderTest do
     weak = RealmLadder.adjust(spec, 1, 1, ks)
     assert weak.mult == up.mult and weak.atk_mult < up.atk_mult
 
-    lord = Data.side_monster("r1_" <> "hell_hound") || spec
+    lord = Data.side_monster("r1_hell_hound_2") || spec
     assert RealmLadder.adjust(lord, 1, 12, ks).mult >= up.mult * 0.9
   end
 
-  test "vào trận ở vùng chuyển sinh: quái mạnh theo thang" do
+  test "vào trận ở bản đồ cuối game (vùng chuyển sinh cũ): quái mạnh theo thang (qua CS người đánh)" do
     uid = System.unique_integer([:positive])
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Thang Vùng", "cls" => "dk"})
     p = p |> Map.put(:level, 50) |> Map.put(:rebirths, 12)

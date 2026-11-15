@@ -305,8 +305,9 @@ defmodule HacLong.RealmLadder do
     if changed,
       do:
         Chat.system(
-          "🗺 Thang vùng chuyển sinh cập nhật theo người chơi: " <>
-            Enum.map_join(Enum.with_index(ks, 1), ", ", fn {k, i} -> "vùng #{i} ≈ CS #{k}" end) <>
+          # quái mạnh theo chuyển sinh người đánh (DECISIONS "Bỏ bản đồ chuyển sinh"): mức của người CS i ≈ k
+          "🗺 Thang chuyển sinh cập nhật theo người chơi (quái ✦ CS mạnh như): " <>
+            Enum.map_join(Enum.with_index(ks, 1), ", ", fn {k, i} -> "CS #{i} ≈ #{k}" end) <>
             "."
         )
 

@@ -96,21 +96,21 @@ defmodule HacLong.Bots.BrainForgeTest do
     assert %{"act" => "chaos", "id" => "wing2", "gear" => "#W1"} = Brain.decide(p, nil)
   end
 
-  test "chuyển sinh: cấp tối đa; lần sau cần hạ chúa tể thì đi vùng chuyển sinh" do
+  test "chuyển sinh: cấp tối đa; lần sau cần hạ chúa tể thì tới phòng trùm có chúa tể đó" do
     max = Data.rules().character.max_level
     p = player(%{level: max, inv: %{"potion_l" => 20, "mana_l" => 20}})
     p = %{p | hp: Engine.derived(p).maxHp}
     assert Brain.rebirth_ready?(p)
     refute Brain.rebirth_ready?(%{p | level: max - 1})
 
-    # đủ mạnh để đánh nổi vùng chuyển sinh (DECISIONS "Bot chọn bãi theo sức thật")
+    # DECISIONS "Bỏ bản đồ chuyển sinh": chúa tể ở phòng trùm vùng chính
     q =
       p
       |> Map.put(:rebirths, 1)
       |> Map.put(:stats, %{str: 30_000, agi: 5_000, vit: 30_000, ene: 100})
 
     refute Brain.rebirth_ready?(q)
-    assert "realm_01" <> _ = Brain.realm_target(q)
+    assert Brain.realm_target(q) == HacLong.Game.CsScale.lord_room(1)
     assert Brain.realm_target(Map.put(player(), :rebirths, 1)) == nil
 
     # đứng cạnh Trưởng Làng thì gửi lệnh chuyển sinh

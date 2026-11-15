@@ -904,7 +904,9 @@
     // thang vùng co giãn (DECISIONS "Thang vùng co giãn theo server"): mức hiện tại của vùng chuyển sinh
     const lk = m.realm && window.__ladder ? window.__ladder[m.realm - 1] : null;
     // quái thường mạnh theo chuyển sinh của mình (DECISIONS "Quái co giãn theo chuyển sinh người đánh")
-    const csTag = (P.rebirths || 0) > 0 ? ` · <b style="color:var(--gold)" title="Quái thường ở đây mạnh theo số lần chuyển sinh của bạn (thưởng, đồ rơi cũng nhiều hơn)">✦ CS ${P.rebirths}</b>` : '';
+    // thang vùng co giãn theo server: mức hiệu lực của CS mình khác CS thật thì ghi ≈ (DECISIONS "Thang vùng co giãn theo server")
+    const csK = (P.rebirths || 0) > 0 && window.__ladder ? window.__ladder[Math.min(P.rebirths, window.__ladder.length) - 1] + Math.max(0, P.rebirths - window.__ladder.length) : null;
+    const csTag = (P.rebirths || 0) > 0 ? ` · <b style="color:var(--gold)" title="Quái thường ở đây mạnh theo số lần chuyển sinh của bạn (thưởng, đồ rơi cũng nhiều hơn)">✦ CS ${P.rebirths}${csK && csK !== P.rebirths ? ` ≈ ${csK}` : ''}</b>` : '';
     const ladderTag = lk && lk !== m.realm ? ` · <b style="color:var(--gold)" title="Thang vùng co giãn theo người chơi: quái vùng này đang mạnh như vùng chuyển sinh ${lk}">≈ CS ${lk}</b>` : '';
     return `<div class="map-top">
         <b>${ph}${m.name}</b>${P.view && P.view.event && P.view.event.active && outdoors(P) ? ` <span class="small" style="color:var(--gold)">${P.view.event.icon} ${P.view.event.name}</span>` : ''}

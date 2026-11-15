@@ -2595,3 +2595,23 @@ cần cấp 40. Nay (`HacLong.Game.CsScale`, `RULES.cs_scale`):
   người thường" để lấy thưởng bản CS cao; người thường đi cùng không nhận thưởng bản CS cao.
 - Giao diện: đầu bản đồ "✦ CS k", số cấp quái có ✦, màn trận "Cấp L ✦ CS k".
 - Test `cs_scale_test.exs`, e2e `csscale`.
+
+## Bỏ bản đồ chuyển sinh: 10 bản đồ thường cấp 46–50 (2026-11-15, anh duyệt; bước 3 gom bản đồ)
+Sau bước 2 (quái co giãn theo chuyển sinh người đánh), bản đồ riêng cho người chuyển sinh không cần nữa.
+- `scripts/realms_to_normal.py` (gọi ở cuối `gen_realms.py`): giữ bản đồ 1 mỗi vùng (`realm_01…10`, anh chọn "giữ 10 bản
+  đẹp") làm bản đồ thường: bỏ `realm` / `min_rebirths` / `min_level`, thêm `endgame: k`, bỏ cổng vào nhánh sâu; 3 loài quái
+  của bản đồ thành quái thường cấp 46 / 48 / 50 (bỏ hệ số chuyển sinh, mạnh theo CS người đánh như mọi bản đồ thường). Cổng
+  Làng → vùng 1 → … → vùng 10 giữ nguyên; ai đủ cấp 46 đều vào được. Xóa 40 bản đồ `realm_KK_2…5`, mã cũ → `realm_KK`
+  (`REALM_MAP_MOVED`, `Data.map_moved/1`). Quái bản đồ sâu cũ và chúa tể giữ dữ liệu (Sổ quái, thú đã thuần, tháp 61+).
+- **Chúa tể** (anh duyệt "chuyển" vào phòng trùm vùng chính): `RULES.cs_scale.lord_rooms` — Rừng Mê 1, 7 · Trại Goblin 2, 8 ·
+  Nghĩa Địa Cổ 3, 9 · Núi Khổng Lồ 4, 10 · Đầm Lầy Rồng 5 · Hang Hắc Long 6. Người chuyển sinh c bước vào trùm của phòng gặp
+  chúa tể k lớn nhất ≤ c (`CsScale.lord_spec/2`, mạnh theo thang vùng như cũ, không nhân hệ số trùm / chuyển sinh lần nữa);
+  chưa chuyển sinh hoặc phòng không có chúa tể ≤ c: trùm vùng như cũ. Hộp hỏi "đánh trùm?" ghi tên chúa tể. Điều kiện chuyển
+  sinh (hạ chúa tể k) giữ nguyên, thông báo ghi phòng cần tới. Hạ chúa tể vẫn chắc rơi Bí Kíp lần đầu.
+- Sự kiện trên 10 bản đồ cuối game (xâm lăng, quái vàng) giữ luật vùng chuyển sinh cũ: quái dựng từ quái mạnh nhất của bản đồ
+  rồi mạnh theo CS người đánh, đầu đàn không nhân thêm hệ số trùm, ngọc cho mọi người, không có trùm vàng.
+- Bot: cần hạ chúa tể thì tới phòng trùm có chúa tể đó (gục nhiều ở đó thì tạm tránh, luyện bản đồ thường); bỏ chọn vùng chuyển
+  sinh theo thang (`ladder_realm`, `fit?` theo vùng). Mô phỏng hành trình (`Journey`) cũng vậy, quái thường theo CsScale.
+- Giao diện: Chọn bản đồ ẩn nhóm "Cần chuyển sinh" khi không còn bản đồ nào; đầu bản đồ "✦ CS k ≈ m" khi thang vùng dời.
+- Tổng bản đồ đánh quái: ~125 (đầu ngày) → ~54 (20 phụ + 18 vùng chính + 6 chất Việt + 10 cuối game).
+- Còn lại: trang Kho Đồ vẫn mô tả vùng chuyển sinh cũ, cần viết lại phần đó.

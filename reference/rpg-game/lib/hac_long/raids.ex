@@ -76,6 +76,29 @@ defmodule HacLong.Raids do
     |> Map.reject(fn {_, v} -> is_nil(v) end)
   end
 
+  # bản đồ thường không thuộc vùng (bản đồ phụ, 10 bản đồ vùng chuyển sinh cũ — DECISIONS "Bỏ bản đồ chuyển sinh"): dựng
+  # từ quái mạnh nhất của bản đồ; sức mạnh theo chuyển sinh người đánh thêm ở `World` (`HacLong.Game.CsScale`)
+  def spec(key, kind, %{zone: nil, spawns: [_ | _] = spawns}) do
+    r = rule(key)
+    u = if kind == r.leader.kind, do: r.leader, else: r.minion
+
+    base =
+      spawns
+      |> Enum.map(&Data.side_monster(&1.monster))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.max_by(& &1.level)
+
+    %{
+      id: kind,
+      name: u.name,
+      level: base.level + u.level_bonus,
+      mult: u.mult,
+      reward_mult: r.reward_mult,
+      jewel_chance: if(kind == r.leader.kind, do: r.jewel_chance, else: r.minion_jewel_chance),
+      raid: key
+    }
+  end
+
   def spec(key, kind, %{zone: zone}), do: spec(key, kind, zone)
 
   def spec(key, kind, zone) do

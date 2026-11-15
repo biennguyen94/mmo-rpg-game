@@ -601,6 +601,8 @@ defmodule HacLong.Game.Engine do
       rich: Map.get(spec, :rich, 0),
       # quái thường co giãn theo chuyển sinh người đánh: mức hiệu lực (DECISIONS "Quái co giãn theo chuyển sinh người đánh")
       cs_level: Map.get(spec, :cs_level),
+      # chúa tể vùng chuyển sinh (ở phòng trùm vùng chính, DECISIONS "Bỏ bản đồ chuyển sinh")
+      lord: Map.get(spec, :lord) == true,
       crit: @mon.crit,
       # Phase 3 (B-29): nguyên tố riêng của quái, không có thì theo cấp
       element: element,
@@ -4087,12 +4089,16 @@ defmodule HacLong.Game.Engine do
   def rebirth_bonus(n),
     do: @max_rebirths * @rebirth_points + (n - @max_rebirths) * @char.endless_points
 
-  # tên bản đồ có chúa tể `id` (bản đồ cuối của vùng chuyển sinh), nil nếu không thấy
+  # tên phòng trùm có chúa tể `id` (`r<k>_…`, DECISIONS "Bỏ bản đồ chuyển sinh"), nil nếu không thấy
   defp lord_map_name(id) do
-    Enum.find_value(HacLong.World.Maps.ids(), fn mid ->
-      m = HacLong.World.Maps.get(mid)
-      if Enum.any?(m.spawns, &(&1.monster == id)), do: m.name
-    end)
+    with "r" <> rest <- id,
+         {k, "_" <> _} <- Integer.parse(rest),
+         room when is_binary(room) <- HacLong.Game.CsScale.lord_room(k),
+         %{name: name} <- HacLong.World.Maps.get(room) do
+      name
+    else
+      _ -> nil
+    end
   end
 
   @doc "Chúa tể của vùng chuyển sinh `k` (quái `r<k>_…` có `lord: true`, scripts/gen_realms.py)."
@@ -4148,7 +4154,7 @@ defmodule HacLong.Game.Engine do
 
       need = rebirth_need(p) ->
         {err(
-           "Cần hạ #{need.name} ở vùng chuyển sinh #{need.realm}" <>
+           "Cần hạ #{need.name} ở #{lord_map_name(need.id) || "phòng trùm"}" <>
              if(need.times > 1, do: " (đã hạ #{need.have}/#{need.times} lần)", else: "") <>
              " trước khi chuyển sinh lần #{n + 1}."
          ), p}

@@ -1,6 +1,6 @@
 // Thang vùng co giãn theo server (DECISIONS "Thang vùng co giãn theo server"): thẻ 🗺 Thang vùng chuyển sinh ở tab Quản
-// trị (bảng 10 vùng, Tính lại ngay, Đặt tay, Đóng băng); đặt tay vùng 1 = 12 → Chọn bản đồ và bản đồ vùng 1 ghi "≈ CS 12";
-// quái vùng 1 mạnh hơn lúc thang gốc. Xong trả về tự động.
+// trị (bảng 10 vùng, Tính lại ngay, Đặt tay, Đóng băng); đặt tay mức 1 = 12 → người CS 1 thấy "✦ CS 1 ≈ 12" ở đầu bản đồ,
+// quái (mạnh theo chuyển sinh người đánh, DECISIONS "Bỏ bản đồ chuyển sinh") mạnh hơn lúc thang gốc. Xong trả về tự động.
 // Chạy: node e2e/ladder.mjs [url] [thư_mục_ảnh]. Cần scripts/e2e_seed.exs (tài khoản quản trị).
 import { launch, reporter, newPlayer, adminSession, player, travel, engage, act, shot } from './lib.mjs';
 
@@ -47,16 +47,13 @@ R.check('đặt tay vùng 1 = 12: cột Hiện tại đổi', row1[2] === '12', 
 await A.page.waitForFunction(() => (window.__ladder || [])[0] === 12, null, { timeout: 5000 }).catch(() => null);
 R.check('người chơi nhận thang mới', await A.page.evaluate(() => (window.__ladder || [])[0] === 12));
 await A.page.waitForTimeout(300);
-R.check('bản đồ vùng 1 ghi ≈ CS 12', /≈ CS 12/.test(await A.page.textContent('.map-top').catch(() => '')));
+if ((await player(A.page)).pos.map !== 'realm_01') await travel(A.page, 'realm_01');
+await A.page.click('#tabs [data-tab="map"]').catch(() => null);
+await A.page.waitForTimeout(300);
+R.check('đầu bản đồ ghi ✦ CS 1 ≈ 12', /✦ CS 1 ≈ 12/.test(await A.page.textContent('.map-top').catch(() => '')));
 await shot(A.page, 'ladder-map.png');
 const m1 = await realmFight();
-R.check('quái vùng 1 mạnh hơn (máu, cấp)', m0 && m1 && m1.maxHp > m0.maxHp && m1.level > m0.level, JSON.stringify({ m0: m0 && [m0.maxHp, m0.level], m1: m1 && [m1.maxHp, m1.level] }));
-
-await A.page.click('#tabs [data-tab="travel"]');
-await A.page.click('[data-act="travel-seg"][data-seg="cs"]').catch(() => null);
-await A.page.waitForTimeout(300);
-R.check('Chọn bản đồ: vùng 1 ghi ≈ CS 12', /≈ CS 12/.test(await A.page.textContent('#view')));
-await shot(A.page, 'ladder-travel.png');
+R.check('quái mạnh hơn (máu), cấp hiện giữ nguyên', m0 && m1 && m1.maxHp > m0.maxHp && m1.level === m0.level, JSON.stringify({ m0: m0 && [m0.maxHp, m0.level], m1: m1 && [m1.maxHp, m1.level] }));
 
 // 🤖 Tính cả bot: bật → nút sáng, mẫu ghi "cả bot"; tắt lại
 await ap.click('[data-adm="realm_ladder_bots"]');

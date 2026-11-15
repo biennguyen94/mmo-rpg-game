@@ -12,33 +12,24 @@ defmodule HacLong.Bots.BrainFitTest do
     %{p | hp: Engine.derived(p).maxHp}
   end
 
-  defp realm_map(r), do: Maps.get("realm_" <> String.pad_leading("#{r}", 2, "0"))
-
-  test "bot yếu (CS cao, đồ +0): không đánh nổi vùng chuyển sinh, lùi về bản đồ thường" do
-    weak = player(%{rebirths: 12})
-    refute Brain.fit?(weak, realm_map(1))
-    assert Brain.realm_target(weak) == nil
-  end
-
-  test "bot mạnh: đánh nổi vùng thấp; bản đồ thường luôn đánh nổi" do
-    strong =
-      player(%{rebirths: 3, stats: %{str: 600, agi: 600, vit: 800, ene: 1200}})
-
-    assert Brain.fit?(strong, realm_map(1))
+  # DECISIONS "Bỏ bản đồ chuyển sinh": không còn bản đồ chuyển sinh, bản đồ thường luôn đánh nổi (quái mạnh theo CS bot);
+  # cần hạ chúa tể thì tới phòng trùm có chúa tể đó, gục nhiều ở phòng đó thì tạm tránh
+  test "bản đồ thường luôn đánh nổi; cần chúa tể thì tới phòng trùm, phòng đang tránh thì luyện bản đồ thường" do
+    assert Brain.fit?(player(%{rebirths: 12}), Maps.get("realm_01"))
     assert Brain.fit?(player(%{}), Maps.get("forest_1"))
-  end
 
-  test "gục rải rác ở nhiều bản đồ cùng một vùng: tránh cả vùng" do
+    p = player(%{rebirths: 1})
+    room = HacLong.Game.CsScale.lord_room(1)
+    assert Brain.realm_target(p) == room
     n = Data.rules().bots.play.avoid.deaths
-    maps = ["realm_02", "realm_02_2", "realm_02_3", "realm_02_4"] |> Enum.take(n)
 
     st =
-      Enum.reduce(Enum.with_index(maps), %{fails: %{}, avoid: %{}}, fn {m, i}, st ->
-        Brain.note_death(st, m, 1_000 + i)
+      Enum.reduce(1..n, %{fails: %{}, avoid: %{}}, fn i, st ->
+        Brain.note_death(st, room, 1_000 + i)
       end)
 
-    assert "realm:2" in Brain.avoiding(st, 2_000)
-    refute "realm_02" in Brain.avoiding(st, 2_000)
+    assert room in Brain.avoiding(st, 2_000)
+    assert Brain.realm_target(p, Brain.avoiding(st, 2_000)) == nil
   end
 
   test "chỉ thoát game lúc rảnh" do

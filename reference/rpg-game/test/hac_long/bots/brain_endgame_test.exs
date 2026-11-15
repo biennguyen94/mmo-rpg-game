@@ -1,11 +1,10 @@
 defmodule HacLong.Bots.BrainEndgameTest do
-  # DECISIONS "Bot cuối game": tránh chỗ vừa gục nhiều (phòng trùm, bản đồ quá mạnh), CS tối đa luyện ở vùng chuyển sinh,
+  # DECISIONS "Bot cuối game": tránh chỗ vừa gục nhiều (phòng trùm, bản đồ quá mạnh), chúa tể ở phòng trùm,
   # dọn túi ở Thợ Rèn, cho thú ăn từ từ
   use ExUnit.Case, async: true
 
   alias HacLong.Bots.Brain
   alias HacLong.Game.{Data, Engine, Gear}
-  alias HacLong.World.Maps
 
   @play Data.rules().bots.play
   @sell Data.rules().bots.sell
@@ -60,8 +59,7 @@ defmodule HacLong.Bots.BrainEndgameTest do
     end
   end
 
-  describe "chuyển sinh tối đa, cấp tối đa: luyện ở vùng chuyển sinh" do
-    # đủ mạnh để đánh nổi mọi vùng chuyển sinh (DECISIONS "Bot chọn bãi theo sức thật")
+  describe "chuyển sinh tối đa, cấp tối đa: chúa tể ở phòng trùm" do
     defp maxed do
       p =
         player(%{
@@ -73,36 +71,16 @@ defmodule HacLong.Bots.BrainEndgameTest do
       Map.put(p, :rebirths, @char.max_rebirths)
     end
 
-    defp realm_maps do
-      Maps.ids()
-      |> Enum.map(&Maps.get/1)
-      |> Enum.filter(&is_integer(&1.realm))
-      |> Enum.sort_by(&{&1.realm, &1.id})
-    end
-
-    defp killed(p, m),
-      do:
-        Map.put(
-          p,
-          :bestiary,
-          Map.merge(p[:bestiary] || %{}, Map.new(m.spawns, &{&1.monster, 999}))
-        )
-
-    test "quá mốc 10: cần hạ lại chúa tể vùng cuối thì đi các bản đồ vùng cuối lần lượt; bản đồ vừa gục nhiều thì lùi lại" do
+    test "quá mốc 10: cần hạ lại chúa tể vùng cuối thì tới phòng trùm có chúa tể đó; phòng đang tránh thì thôi" do
       p = maxed()
 
-      # DECISIONS "Bot chuyển sinh quá 10, chọn vùng theo thang": bot chuyển sinh tiếp như người
+      # DECISIONS "Bot chuyển sinh quá 10, chọn vùng theo thang": bot chuyển sinh tiếp như người; DECISIONS "Bỏ bản đồ
+      # chuyển sinh": chúa tể ở phòng trùm vùng chính
       assert %{realm: r} = Engine.rebirth_need(p)
       assert r == @char.max_rebirths
-      [m1, m2, m3 | _] = Enum.filter(realm_maps(), &(&1.realm == r))
-      assert Brain.realm_target(p) == m1.id
-
-      p = p |> killed(m1) |> killed(m2)
-      assert Brain.realm_target(p) == m3.id
-      assert Brain.realm_target(p, [m3.id]) == m2.id
-
-      # bản đồ đầu vùng chúa tể cũng đang tránh: lùi về vùng hợp sức thấp hơn (không về bản đồ thường)
-      assert Maps.get(Brain.realm_target(maxed(), [m1.id])).realm == r - 1
+      room = HacLong.Game.CsScale.lord_room(r)
+      assert Brain.realm_target(p) == room
+      assert Brain.realm_target(p, [room]) == nil
     end
 
     test "chuyển sinh quá 10 tới trần của bot; hết lượt trong ngày thì thôi" do
@@ -118,23 +96,7 @@ defmodule HacLong.Bots.BrainEndgameTest do
              )
     end
 
-    test "chọn vùng hợp sức theo thang vùng co giãn" do
-      base = Enum.to_list(1..10)
-      assert Brain.ladder_realm(Map.put(maxed(), :rebirths, 25), base) == 10
-      assert Brain.ladder_realm(Map.put(maxed(), :rebirths, 3), base) == 3
-      ks = [10, 12, 14, 17, 19, 21, 23, 26, 28, 30]
-      # CS 18: vùng cao nhất có mức ≤ 18 + ladder_margin
-      assert Brain.ladder_realm(Map.put(maxed(), :rebirths, 18), ks) ==
-               5 - if(Data.rules().bots.ladder_margin >= 1, do: 0, else: 1)
-
-      assert Brain.ladder_realm(Map.put(maxed(), :rebirths, 30), ks) == 10
-      assert Brain.ladder_realm(Map.put(maxed(), :rebirths, 9), ks) == 1
-      # tới trần bot (không chuyển sinh nữa): luyện ở vùng hợp sức
-      p = maxed() |> Map.put(:rebirths, Data.rules().bots.max_rebirths)
-      assert Maps.get(Brain.realm_target(p)).realm == Brain.ladder_realm(p)
-    end
-
-    test "chưa chuyển sinh tối đa mà không cần hạ chúa tể: không đi vùng chuyển sinh" do
+    test "chưa chuyển sinh tối đa mà không cần hạ chúa tể: luyện bản đồ thường" do
       assert Brain.realm_target(Map.put(maxed(), :rebirths, 0)) == nil
     end
   end

@@ -10,6 +10,7 @@
   từ bản đồ 1) đánh như vùng k + depth_step × d: hệ số máu / công / kinh nghiệm, `rich` (rơi đồ), ngọc và cấp hiện nội suy
   giữa vùng k và k + 1. Quái bản đồ 1 giữ id cũ, bản đồ sau `r<k>_<loài>_<d+1>`. Chúa tể (`lord: true`) ở bản đồ cuối.
 Chạy: python3 scripts/gen_realms.py  rồi  node e2e/tint_sprites.mjs realm
+(Cuối script gọi scripts/realms_to_normal.py: nay chỉ còn 10 bản đồ thường `realm_KK`, xem docstring ở đó.)
 """
 import json, os, random
 from collections import deque
@@ -223,3 +224,10 @@ def main():
 
 
 main()
+# DECISIONS "Bỏ bản đồ chuyển sinh: 10 bản đồ thường cấp 46–50": giữ bản đồ 1 mỗi vùng làm bản đồ thường
+import sys  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import realms_to_normal  # noqa: E402
+
+realms_to_normal.main()

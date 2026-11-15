@@ -104,4 +104,48 @@ defmodule HacLong.Game.CsScaleTest do
     p2 = Awaken.join(Awaken.join(nil, 1, strong), 2, weak)
     assert p2.max == strong.maxHp
   end
+
+  # DECISIONS "Bỏ bản đồ chuyển sinh": chúa tể vùng chuyển sinh ở phòng trùm vùng chính
+  test "phòng trùm: người chuyển sinh gặp chúa tể của phòng (không nhân hệ số trùm lần nữa), người thường gặp trùm vùng" do
+    room = CsScale.lord_room(1)
+    map = Maps.get(room)
+    uid = System.unique_integer([:positive])
+    on_exit(fn -> MapServer.leave(room, uid) end)
+
+    zone_boss = Enum.find(Data.zones(), &(&1.id <> "_boss" == room)).boss
+
+    fight = fn cs ->
+      # trùm của phòng đặt lại mỗi lần (test khác có thể vừa dọn / hạ trùm)
+      MapServer.clear_monsters(room)
+      MapServer.put_monster(room, zone_boss.id, map.boss.at, true)
+      [boss] = Enum.filter(MapServer.snapshot(room).monsters, & &1.boss)
+
+      {{x, y}, dir} =
+        Enum.find(
+          [
+            {{boss.x, boss.y + 1}, "up"},
+            {{boss.x, boss.y - 1}, "down"},
+            {{boss.x + 1, boss.y}, "left"},
+            {{boss.x - 1, boss.y}, "right"}
+          ],
+          fn {{x, y}, _} -> Maps.walkable?(map, x, y) and Maps.portal_at(map, x, y) == nil end
+        )
+
+      {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Phòng Trùm", "cls" => "dk"})
+      p = %{p | level: 50, pos: %{map: room, x: x, y: y}} |> Map.put(:rebirths, cs)
+      p = %{p | bosses: Enum.map(Data.zones(), & &1.boss.id)}
+      World.enter(p, uid)
+      {%{ok: true}, f} = World.move(p, uid, dir, true)
+      MapServer.leave(room, uid)
+      MapServer.release(room, uid, boss.id)
+      f.battle.monster
+    end
+
+    lord = fight.(1)
+    assert lord.id == Engine.realm_lord(1).id and lord.lord and lord.boss == false
+    assert lord.maxHp == Engine.make_monster(CsScale.lord_spec(room, 1), false).maxHp
+
+    zb = fight.(0)
+    assert zb.id == zone_boss.id and zb.boss
+  end
 end

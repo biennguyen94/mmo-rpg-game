@@ -27,18 +27,20 @@ defmodule HacLong.StarterEventsTest do
     %{uid: uid, p: p}
   end
 
-  test "xâm lăng ở vùng chuyển sinh: chỉ số từ quái mạnh nhất của bản đồ" do
+  # DECISIONS "Bỏ bản đồ chuyển sinh": vùng chuyển sinh cũ nay là bản đồ thường cấp 46–50, quái xâm lăng dựng từ quái
+  # mạnh nhất của bản đồ rồi mạnh theo chuyển sinh người đánh (CsScale, ở World)
+  test "xâm lăng ở bản đồ cuối game (vùng chuyển sinh cũ): chỉ số từ quái mạnh nhất của bản đồ" do
     r = Raids.rule("red_dragon")
     map = Maps.get(@realm)
 
     base =
       map.spawns
       |> Enum.map(&Data.side_monster(&1.monster))
-      |> Enum.max_by(&(&1[:stat_level] || &1.level))
+      |> Enum.max_by(& &1.level)
 
     spec = Raids.spec("red_dragon", "red_dragon", map)
-    assert spec.stat_level == (base[:stat_level] || base.level) + r.leader.level_bonus
-    assert spec.level == base.level + r.leader.level_bonus
+    assert spec.level == base.level + r.leader.level_bonus and spec[:stat_level] == nil
+    assert spec.mult == r.leader.mult
     # bản đồ đầu vùng vẫn theo vùng như cũ
     assert Raids.spec("red_dragon", "red_dragon", Maps.get("forest_1")) ==
              Raids.spec("red_dragon", "red_dragon", 0)
@@ -47,7 +49,7 @@ defmodule HacLong.StarterEventsTest do
     assert st.maps[@realm] == r.leader.count
   end
 
-  test "Golden Invasion ở vùng chuyển sinh: quái vàng là quái của bản đồ; hạ hết là xong (không có trùm vàng)" do
+  test "Golden Invasion ở bản đồ cuối game: quái vàng là quái của bản đồ; hạ hết là xong (không có trùm vàng)" do
     st = Invasion.start_now(%{@realm => 2})
     assert st.maps[@realm] == "run"
     kinds = Enum.map(Maps.get(@realm).spawns, & &1.monster)

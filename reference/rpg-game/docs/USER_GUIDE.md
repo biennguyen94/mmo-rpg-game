@@ -71,11 +71,16 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - Đánh quái thấp hơn mình quá 10 cấp thì kinh nghiệm giảm (mỗi cấp −10 %, còn tối thiểu 10 %): hãy lên vùng mới.
 - **Chuyển sinh**: đạt cấp tối đa thì gặp Trưởng Làng để về cấp 1, giữ đồ, vàng, vùng đã mở, nhận thêm điểm tiềm năng vĩnh viễn
   (25 điểm × số lần đã chuyển sinh). Mỗi lần đã chuyển sinh làm kinh nghiệm lên cấp cần thêm 25 % (lần 4: gấp đôi). Từ lần thứ hai,
-  muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể vùng chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm ở vùng 1).
+  muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể ở
+  **phòng trùm các vùng chính**: người đã chuyển sinh c lần bước vào trùm của phòng sẽ gặp chúa tể k lớn nhất ≤ c của phòng đó
+  (Rừng Mê: 1, 7 · Trại Goblin: 2, 8 · Nghĩa Địa Cổ: 3, 9 · Núi Khổng Lồ: 4, 10 · Đầm Lầy Rồng: 5 · Hang Hắc Long: 6); bảng
+  nhân vật ghi phòng cần tới.
   **Không giới hạn số lần**: sau 10 lần vẫn chuyển sinh tiếp được, mỗi lần phải hạ lại chúa tể vùng 10, chỉ thêm 10 điểm
   tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
-  Mỗi vùng chuyển sinh có 5 bản đồ: bản đồ 1 là cửa vào (Đài Phúc Lành), cổng mép dưới dẫn vào bản đồ 2 → 5, càng sâu quái càng
-  mạnh, cho nhiều kinh nghiệm và đồ hơn; chúa tể vùng đứng ở bản đồ 5.
+  **Không còn bản đồ riêng cho người chuyển sinh**: mọi người dùng chung bản đồ cấp 1–50. Người đã chuyển sinh gặp quái thường
+  "bản CS" mạnh theo số lần chuyển sinh của mình (máu, công, thủ, kinh nghiệm, đồ rơi, ngọc đều tăng), đầu bản đồ và số cấp quái có
+  dấu **✦ CS k**. 10 vùng chuyển sinh cũ (Hoang Mạc Xích Viêm → Thiên Giới Hỗn Mang) nay là 10 **bản đồ cuối game cấp 46–50**, nối
+  nhau từ Làng, ai đủ cấp 46 đều vào được.
 
 ## 4. Bản đồ, vùng đất, trùm
 
@@ -141,10 +146,9 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 ![Trận đánh](screenshots/e2e-battle.png)
 
 ### Thang vùng co giãn
-Mức của mỗi vùng chuyển sinh không cố định: mỗi sáng server tính theo số lần chuyển sinh của người chơi đang hoạt động. Khi
-đa số người chơi đã chuyển sinh nhiều, các vùng dời lên (vùng 1 có thể mạnh như "CS 12", vùng 10 như "CS 30"), để vùng nào
-cũng có người hợp sức, thưởng tương xứng. Tên bản đồ và Chọn bản đồ ghi **≈ CS k** khi vùng đang dời. Điều kiện vào vùng
-không đổi; nếu bạn chuyển sinh thấp hơn mức của vùng, quái chỉ đánh như mức của bạn + 2 (máu quái vẫn giữ).
+Mức "bản CS" của quái không cố định: mỗi sáng server tính theo số lần chuyển sinh của người chơi đang hoạt động. Khi đa số người
+chơi đã chuyển sinh nhiều, các mức dời lên (người CS 1 có thể gặp quái mạnh như "CS 12"), thưởng tương xứng. Đầu bản đồ ghi
+**✦ CS k ≈ m** khi mức của bạn đang dời. Chúa tể chuyển sinh cũng mạnh theo thang này.
 
 ## 5. Đánh nhau
 
@@ -273,7 +277,7 @@ không đổi; nếu bạn chuyển sinh thấp hơn mức của vùng, quái ch
 
 - **Thủ Kho** (giữa Làng, cạnh Rương Gia Truyền và giếng): gửi / lấy đồ và vàng. **Rương Gia Truyền**: quà mỗi ngày. Giếng
   giữa Làng hồi đầy máu, MP. (Nhà riêng và đồ trang trí đã bỏ.)
-- **Thú cưng**: mua ở Người Nuôi Thú, hoặc hạ đủ 100 con một loài quái thường (vùng chính, bản đồ phụ, vùng chuyển sinh; trừ trùm,
+- **Thú cưng**: mua ở Người Nuôi Thú, hoặc hạ đủ 100 con một loài quái thường (vùng chính, bản đồ phụ, bản đồ cuối game; trừ trùm,
   chúa tể) để thuần phục. Thú đi theo và **chỉ cộng % chỉ số** (kiểu MU: không đánh trong trận, không có kỹ năng), chia ba nhóm:
   ⚔️ **Chiến** (tấn công, chí mạng: Chó Săn, Quạ Đen, Bằng Mã Lửa, Quỷ Satan, Ác Quỷ Daemon, thú thuần), 🛡️ **Hộ vệ** (máu,
   phòng thủ, giảm sát thương nhận: Cừu Bông, Heo Hồng, Thiên Thần Hộ Mệnh, Tinh Linh Hộ Vệ), 🍀 **Tài lộc** (kinh nghiệm, vàng rơi:

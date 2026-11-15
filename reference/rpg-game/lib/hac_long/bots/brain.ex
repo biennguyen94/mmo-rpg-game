@@ -542,10 +542,8 @@ defmodule HacLong.Bots.Brain do
   @forge Data.rules().bots.forge
   @life Data.rules().upgrade.life
   @max_level Data.rules().character.max_level
-  @max_rebirths Data.rules().character.max_rebirths
   # bot chuyển sinh tới trần riêng (DECISIONS "Bot chuyển sinh quá 10, chọn vùng theo thang")
   @bot_rebirths Data.rules().bots.max_rebirths
-  @ladder_margin Data.rules().bots.ladder_margin
   @per_day Data.rules().character.rebirth_per_day
 
   # bot dừng ở mốc chuyển sinh tối đa (không chuyển sinh vô hạn, DECISIONS "Chuyển sinh vô hạn"): quá mốc thì không
@@ -565,20 +563,6 @@ defmodule HacLong.Bots.Brain do
   def rebirth_ready?(p) do
     p.level >= @max_level and (Map.get(p, :rebirths) || 0) < @bot_rebirths and
       need(p) == nil and Engine.rebirths_today(p) < @per_day
-  end
-
-  @doc """
-  Vùng chuyển sinh hợp sức với bot theo thang vùng co giãn (`HacLong.RealmLadder`): vùng cao nhất đã mở (chuyển sinh ≥ số
-  vùng) có mức hiện tại ≤ CS + `bots.ladder_margin`; không có thì vùng 1.
-  """
-  def ladder_realm(p, ks \\ HacLong.RealmLadder.ks()) do
-    cs = Map.get(p, :rebirths) || 0
-
-    ks
-    |> Enum.with_index(1)
-    |> Enum.filter(fn {k, r} -> r <= cs and k <= cs + @ladder_margin end)
-    |> Enum.map(&elem(&1, 1))
-    |> Enum.max(fn -> 1 end)
   end
 
   @doc """
@@ -1044,95 +1028,27 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
-  # Vùng chuyển sinh (DECISIONS "Bot cuối game"): cấp tối đa mà cần hạ chúa tể thì đi các bản đồ của vùng đó; đã chuyển sinh
-  # tối đa thì luyện ở vùng chuyển sinh (mọi vùng đã mở, khó dần) thay vì bản đồ thường. Đi lần lượt: hạ đủ `realm_kills`
-  # quái ở bản đồ trước mới sang bản đồ sau; bản đồ đang tránh (`avoid`, vừa chết nhiều) thì dừng ở bản đồ trước nó
-  # (bản đồ đầu tiên đã tránh: nil, luyện bản đồ thường).
+  # Chúa tể vùng chuyển sinh (DECISIONS "Bot cuối game", "Bỏ bản đồ chuyển sinh"): cấp tối đa mà cần hạ chúa tể trước lần
+  # chuyển sinh tới thì tới phòng trùm có chúa tể đó (`CsScale.lord_room/1`); phòng đang tránh (gục nhiều) thì luyện bản
+  # đồ thường như mọi lúc (quái bản đồ thường mạnh theo chuyển sinh của bot).
   @doc false
   def realm_target(p, avoid \\ []) do
-    cs = Map.get(p, :rebirths) || 0
-
-    cond do
-      p.level < @max_level ->
-        nil
-
-      # cần hạ chúa tể trước lần chuyển sinh tới: đi các bản đồ của vùng đó; vùng đó đang tránh (gục nhiều, quá mạnh so
-      # với thang hiện tại) thì luyện ở vùng hợp sức
-      need = need(p) ->
-        realm_walk(p, realm_maps(p, &(&1 == need.realm)), avoid) || ladder_walk(p, avoid)
-
-      # không chuyển sinh được lúc này (tới trần bot, hết lượt hôm nay) hoặc đã quá mốc 10: vùng hợp sức theo thang
-      cs >= @bot_rebirths or cs >= @max_rebirths or Engine.rebirths_today(p) >= @per_day ->
-        ladder_walk(p, avoid)
-
-      true ->
-        nil
+    with true <- p.level >= @max_level,
+         %{realm: k} <- need(p),
+         room when is_binary(room) <- HacLong.Game.CsScale.lord_room(k),
+         false <- room in avoid do
+      room
+    else
+      _ -> nil
     end
   end
 
-  # vùng chuyển sinh hợp sức theo thang vùng co giãn (`ladder_realm/2`); vùng đó đang tránh thì lùi vùng thấp hơn
-  defp ladder_walk(p, avoid) do
-    top = ladder_realm(p)
-
-    Enum.find_value(top..1//-1, fn r ->
-      realm_walk(p, realm_maps(p, &(&1 == r)), avoid)
-    end)
-  end
-
-  defp realm_maps(p, realm?) do
-    Maps.ids()
-    |> Enum.map(&Maps.get/1)
-    |> Enum.filter(&(realm?.(&1.realm) and World.realm_open?(p, &1)))
-    |> Enum.sort_by(&{&1.realm, &1.id})
-  end
-
-  defp realm_walk(p, maps, avoid) do
-    Enum.reduce_while(maps, nil, fn m, prev ->
-      kills = m.spawns |> Enum.map(&HacLong.Game.Bestiary.count(p, &1.monster)) |> Enum.sum()
-
-      cond do
-        # đang tránh bản đồ / cả vùng (gục rải rác nhiều lần trong vùng), hoặc quá sức (DECISIONS "Bot chọn bãi theo sức
-        # thật"): dừng ở bản đồ trước; bản đồ đầu tiên của vùng đã vậy thì lùi vùng thấp hơn / bản đồ thường
-        m.id in avoid or realm_key(m.realm) in avoid or not fit?(p, m) -> {:halt, prev}
-        kills < @forge.realm_kills -> {:halt, m.id}
-        true -> {:cont, m.id}
-      end
-    end)
-  end
-
-  # ---------- Sức thật so với bãi (DECISIONS "Bot chọn bãi theo sức thật") ----------
-  @fit Data.rules().bots.fit
-  @soft_floor Data.rules().combat.soft_floor
-
-  # sát thương trung bình một đòn (công thức `Engine.damage/4` bỏ phần ngẫu nhiên)
-  defp avg_hit(atk, dfn) do
-    raw = max(atk, 0) * 1.0
-    if raw > 0, do: max(raw * raw / (raw + max(dfn, 0)), raw * @soft_floor), else: 1.0
-  end
-
+  # ---------- Sức thật so với bãi ----------
   @doc """
-  Bot đánh nổi bãi `map` không: với con quái mạnh nhất của bản đồ (chỉ số sau thang vùng, theo CS của bot), số đòn quái cần
-  để hạ bot ≥ `bots.fit.margin` × số đòn bot cần để hạ quái (đòn bot × `skill_mult`: có kỹ năng). Bản đồ thường / không
-  quái: luôn đánh nổi (chọn theo cấp như cũ).
+  Bot đánh nổi bãi `map` không. Trước đây xét vùng chuyển sinh (DECISIONS "Bot chọn bãi theo sức thật"); nay không còn
+  bản đồ chuyển sinh, quái bản đồ thường mạnh theo chuyển sinh của chính bot (DECISIONS "Bỏ bản đồ chuyển sinh"): luôn đánh
+  nổi, chọn theo cấp.
   """
-  def fit?(p, %{realm: r, side: true, spawns: [_ | _]} = map) when r != nil do
-    d = Engine.derived(p)
-    cs = Map.get(p, :rebirths) || 0
-
-    Enum.all?(Enum.uniq_by(map.spawns, & &1.monster), fn sp ->
-      case Data.side_monster(sp.monster) do
-        nil ->
-          true
-
-        spec ->
-          m = spec |> HacLong.RealmLadder.adjust(r, cs) |> Engine.make_monster(false)
-          to_kill = m.maxHp / max(avg_hit(d.atk, m.def) * @fit.skill_mult, 1)
-          to_die = d.maxHp / max(avg_hit(m.atk, d.def), 1)
-          to_die >= @fit.margin * to_kill
-      end
-    end)
-  end
-
   def fit?(_p, _map), do: true
 
   # khóa "cả vùng" trong danh sách tránh (`note_death/3`)
@@ -1579,10 +1495,9 @@ defmodule HacLong.Bots.Brain do
       here != target ->
         go_to(p, target)
 
-      # vùng chuyển sinh: quái cấp cao hơn cấp tối đa, đánh mọi con (chúa tể trước)
+      # phòng trùm có chúa tể cần hạ: đánh con trùm của phòng (người chuyển sinh gặp chúa tể)
       realm ->
-        lord = (need(p) || %{})[:id]
-        hunt_first(p, snap, lord) || hunt(p, snap, fn _m, _map -> true end)
+        hunt(p, snap, fn _m, _map -> true end)
 
       # Golden Invasion: quái vàng trước
       inv == here ->
@@ -1591,13 +1506,6 @@ defmodule HacLong.Bots.Brain do
       true ->
         hunt(p, snap)
     end
-  end
-
-  defp hunt_first(_p, nil, _kind), do: nil
-
-  defp hunt_first(p, snap, kind) do
-    t = Enum.filter(snap.monsters, &(&1.kind == kind and not &1.busy))
-    if t != [], do: walk(p, Maps.get(p.pos.map), Enum.map(t, &{&1.x, &1.y}), snap)
   end
 
   # tới bản đồ `target`: dịch chuyển nếu được và đủ vàng (giữ lại ít nhất gấp đôi giá), không thì đi bộ qua cổng

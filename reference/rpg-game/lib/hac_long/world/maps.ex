@@ -87,6 +87,8 @@ defmodule HacLong.World.Maps do
              event: m["event"],
              # Phase 6 (B-30): vùng đất chuyển sinh: cần chuyển sinh ≥ min_rebirths và cấp ≥ min_level
              realm: m["realm"],
+             # DECISIONS "Bỏ bản đồ chuyển sinh": bản đồ thường cấp 46–50 vốn là vùng chuyển sinh k (sự kiện giữ luật cũ)
+             endgame: m["endgame"],
              min_rebirths: m["min_rebirths"],
              min_level: m["min_level"],
              # bảng cá riêng (`RULES.fishing.pools`), vd Biển Long Vương "lake"

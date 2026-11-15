@@ -62,22 +62,20 @@ const pick = open.slice(-4);
 p = await send(page, { act: 'skill_set', ids: pick });
 R.check('chọn bộ 4 kỹ năng mang vào trận', JSON.stringify(p.view.skillSet) === JSON.stringify(pick), JSON.stringify(p.view.skillSet));
 
-// ---------- Vùng đất chuyển sinh ----------
+// ---------- Bản đồ cuối game (vùng chuyển sinh cũ, DECISIONS "Bỏ bản đồ chuyển sinh") ----------
 await admin('set_level', P.name, { level: 45 });
 await page.waitForFunction(() => window.__hl.player().level >= 45, null, { timeout: 5000 }).catch(() => null);
 p = await send(page, { act: 'travel', to: 'realm_01' });
-R.check('chưa chuyển sinh: không vào được vùng chuyển sinh 1', p.pos.map !== 'realm_01', p.pos.map);
-await admin('set_rebirths', P.name, { n: 1 });
-await page.waitForFunction(() => (window.__hl.player().rebirths || 0) >= 1, null, { timeout: 5000 }).catch(() => null);
-p = await send(page, { act: 'travel', to: 'realm_01' });
-R.check('chuyển sinh 1 lần: vào vùng chuyển sinh 1', p.pos.map === 'realm_01', p.pos.map);
-p = await send(page, { act: 'travel', to: 'realm_02' });
-R.check('vùng 2 vẫn khóa (cần chuyển sinh 2 lần)', p.pos.map !== 'realm_02', p.pos.map);
+R.check('cấp 45: chưa vào được Hoang Mạc Xích Viêm (cần cấp 46)', p.pos.map !== 'realm_01', p.pos.map);
+await admin('set_level', P.name, { level: 46 });
+await page.waitForFunction(() => window.__hl.player().level >= 46, null, { timeout: 5000 }).catch(() => null);
+p = await send(page, { act: 'travel', to: 'realm_03' });
+R.check('cấp 46, chưa chuyển sinh: vào được vùng cuối game 3', p.pos.map === 'realm_03', p.pos.map);
 p = await send(page, { act: 'travel', to: 'realm_01_5' });
-R.check('vùng 1 bản đồ 5 (sâu nhất) vào được', p.pos.map === 'realm_01_5', p.pos.map);
+R.check('bản đồ sâu cũ (realm_01_5) không còn', p.pos.map !== 'realm_01_5', p.pos.map);
 await page.waitForTimeout(800);
-await shot(page, 'realm-depth5.png');
-p = await send(page, { act: 'travel', to: 'realm_01' });
+await shot(page, 'realm-endgame.png');
+p = await send(page, { act: 'travel', to: 'village' });
 
 // ---------- Bộ hình đồ, hiệu ứng bản đồ ----------
 const bagSrcs = async () => {

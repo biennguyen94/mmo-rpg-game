@@ -688,10 +688,14 @@ defmodule HacLong.World do
         {%{ok: true, msg: "#{verb} được #{item.name}.", gather: node.item}, p}
 
       {:confirm_boss, m} ->
-        boss = Data.zone(map.zone).boss
+        # người chuyển sinh gặp chúa tể của phòng (DECISIONS "Bỏ bản đồ chuyển sinh")
+        {id, boss} =
+          case HacLong.Game.CsScale.lord_spec(map.id, Map.get(p, :rebirths) || 0) do
+            %{} = lord -> {lord.id, lord}
+            nil -> {m.kind, Data.zone(map.zone).boss}
+          end
 
-        {%{ok: false, confirm: "boss", boss: %{id: m.kind, name: boss.name, level: boss.level}},
-         p}
+        {%{ok: false, confirm: "boss", boss: %{id: id, name: boss.name, level: boss.level}}, p}
 
       {:busy, m} ->
         join_shared(p, uid, map, m)
@@ -728,7 +732,10 @@ defmodule HacLong.World do
   # Chiến), không theo người đánh (DECISIONS "Sự kiện đánh chung theo phòng"); quái vàng mạnh theo vùng như quái thường
   @crown_k Data.rules().event_scale.crown_rebirths
   defp encounter(p, map, m) do
-    boss? = (m.boss == true or m[:night_boss] == true) and !map.realm
+    # đầu đàn đột kích ở bản đồ không thuộc vùng đã mạnh theo chuyển sinh người đánh (`spec_of`, CsScale)
+    boss? =
+      (m.boss == true or m[:night_boss] == true) and !map.realm and
+        !(is_binary(m[:raid]) and map.zone == nil)
 
     p
     |> do_encounter(map, m)
@@ -746,6 +753,8 @@ defmodule HacLong.World do
   defp scale_encounter(res, map, boss?) do
     case res do
       {%{ok: true} = r, p} ->
+        lord? = Map.get(p.battle.monster, :lord) == true
+
         case map[:event] do
           "castle_siege" ->
             {r, Engine.scale_event(p, @crown_k)}
@@ -755,7 +764,8 @@ defmodule HacLong.World do
 
           # DECISIONS "Trùm mạnh theo chuyển sinh": trùm vùng, trùm đêm Động Bí Ẩn (Thạch Long Ẩn) mạnh lên theo số lần
           # chuyển sinh của người đánh như quái sự kiện (máu / thủ / công / thưởng); vùng chuyển sinh đã có chúa tể riêng
-          _ when boss? ->
+          # chúa tể (phòng trùm, người chuyển sinh) đã mạnh theo thang vùng
+          _ when boss? and not lord? ->
             {r, Engine.scale_event(p, Map.get(p, :rebirths) || 0)}
 
           _ ->
@@ -771,7 +781,8 @@ defmodule HacLong.World do
   # đàn xâm lăng chỉ rơi ngọc / đồ thêm cho người chuyển sinh dưới `RULES.starter_events.jewel_max_rebirths` lần
   @starter Data.rules().starter_events
   defp starter_guard({%{ok: true} = r, p}, map, m) do
-    if map.realm == nil and m.boss == true and (m[:gold] == true or is_binary(m[:raid])) and
+    if map.realm == nil and map[:endgame] == nil and m.boss == true and
+         (m[:gold] == true or is_binary(m[:raid])) and
          (Map.get(p, :rebirths) || 0) >= @starter.jewel_max_rebirths do
       p = update_in(p.battle.monster, &Map.merge(&1, %{jewel_chance: 0, no_drops: true}))
 
@@ -806,14 +817,26 @@ defmodule HacLong.World do
     end
   end
 
-  defp do_encounter(p, map, m),
-    do: Engine.start_encounter(p, map.zone, spec_of(map, m, Map.get(p, :rebirths) || 0), m.boss)
+  defp do_encounter(p, map, m) do
+    cs = Map.get(p, :rebirths) || 0
+
+    # phòng trùm: người chuyển sinh gặp chúa tể vùng chuyển sinh của phòng (DECISIONS "Bỏ bản đồ chuyển sinh"); chúa tể
+    # đã có hệ số trùm trong dữ liệu nên đánh như quái thường (không nhân hệ số trùm lần nữa)
+    case m.boss == true && HacLong.Game.CsScale.lord_spec(map.id, cs) do
+      %{} = lord -> Engine.start_encounter(p, map.zone, lord, false)
+      _ -> Engine.start_encounter(p, map.zone, spec_of(map, m, cs), m.boss)
+    end
+  end
 
   defp spec_of(map, m, cs \\ nil) do
     spec =
       cond do
         m[:raid] != nil and map.realm != nil ->
           HacLong.RealmLadder.adjust(HacLong.Raids.spec(m.raid, m.kind, map), map.realm, cs)
+
+        # bản đồ thường không thuộc vùng (cả 10 bản đồ vùng chuyển sinh cũ): mạnh theo chuyển sinh người đánh
+        m[:raid] && map.zone == nil ->
+          HacLong.Game.CsScale.adjust(HacLong.Raids.spec(m.raid, m.kind, map), cs || 0)
 
         m[:raid] ->
           HacLong.Raids.spec(m.raid, m.kind, map)

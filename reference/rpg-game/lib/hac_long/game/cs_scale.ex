@@ -47,4 +47,32 @@ defmodule HacLong.Game.CsScale do
       })
     end
   end
+
+  # ---------- Chúa tể vùng chuyển sinh ở phòng trùm vùng chính (DECISIONS "Bỏ bản đồ chuyển sinh") ----------
+
+  @doc "Phòng trùm (mã bản đồ) có chúa tể vùng chuyển sinh `k`, nil nếu không có."
+  def lord_room(k) do
+    Enum.find_value(rules().lord_rooms, fn {room, ks} -> if k in ks, do: to_string(room) end)
+  end
+
+  @doc """
+  Mức chúa tể người chuyển sinh `cs` gặp ở phòng trùm `map_id`: k lớn nhất ≤ cs trong các chúa tể của phòng; nil nếu
+  không có (chưa chuyển sinh, phòng không có chúa tể hợp).
+  """
+  def lord_level(map_id, cs) when is_integer(cs) and cs > 0 do
+    ks = Map.get(rules().lord_rooms, String.to_atom(map_id), [])
+    ks |> Enum.filter(&(&1 <= cs)) |> Enum.max(fn -> nil end)
+  end
+
+  def lord_level(_map_id, _cs), do: nil
+
+  @doc "Chúa tể (dữ liệu, đã dời theo thang vùng co giãn) người chuyển sinh `cs` gặp ở phòng trùm `map_id`, hoặc nil."
+  def lord_spec(map_id, cs) do
+    with k when is_integer(k) <- lord_level(map_id, cs),
+         %{} = lord <- HacLong.Game.Engine.realm_lord(k) do
+      lord |> RealmLadder.adjust(k, cs) |> Map.put(:lord, true)
+    else
+      _ -> nil
+    end
+  end
 end

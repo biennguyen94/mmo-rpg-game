@@ -238,7 +238,7 @@ defmodule HacLong.World.MapServer do
     s =
       Enum.reduce(1..n//1, s, fn _, s ->
         # vùng chuyển sinh (không có vùng): quái vàng là quái của bản đồ (DECISIONS "Review sự kiện theo chuyển sinh")
-        case (s.zone || s.map.realm) && free_tile(s) do
+        case (s.zone || s.map.realm || s.map[:endgame]) && free_tile(s) do
           x when x in [nil, false] ->
             s
 
@@ -272,7 +272,7 @@ defmodule HacLong.World.MapServer do
     s =
       for {kind, n, leader?} <- units, _ <- 1..n//1, reduce: s do
         s ->
-          case (s.zone || s.map.realm) && free_tile(s) do
+          case (s.zone || s.map.realm || s.map[:endgame]) && free_tile(s) do
             x when x in [nil, false] ->
               s
 
