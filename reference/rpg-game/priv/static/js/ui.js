@@ -1502,6 +1502,9 @@
   const mapFight = () => !!((monsterBattle() && quickOn() && !P.battle.manual && (quickFight() || P.auto)) || slayFight());
   // quái đang đánh trên bản đồ: quái chung (`mid`) hoặc quái tầng tháp / sự kiện (`t` + mã, như `MapView` vẽ)
   // trùm thế giới (Tế Đàn): 'boss' (C2: ⚡ đánh ngay trên bản đồ, như quái thường)
+  // hình NPC ở bảng NPC: hình LPC như trên bản đồ (DECISIONS "Hình nhân vật LPC"); NPC không có hình LPC (bảng tin, rương)
+  // hoặc chưa tải bảng hình: hình cũ
+  const npcSrc = (sprite) => { const nl = window.Doll && Doll.npc && Doll.npc(sprite); return nl ? Doll.src(nl) : `src="${asset('npcs/' + sprite + '.png')}"`; };
   const fightTarget = () => { const e = (P && P.battle && P.battle.encounter) || {}; return e.world_boss || (P && P.battle && P.battle.monster && P.battle.monster.world) ? 'boss' : e.slay != null && e.foe != null ? 'p' + e.foe : e.mid != null ? String(e.mid) : e.tower != null ? 't' + e.tower : null; };
   const BUFF_EFFECTS = ['war_cry', 'guard', 'shadow_step'];
   const isBuffSkill = (id) => { const k = skillById(id); return !!(k && (k.buff || BUFF_EFFECTS.includes(k.effect))); };
@@ -4344,7 +4347,7 @@
     // V5: nút quay về bản đồ ở trên cùng (như "‹ Menu"); vẫn giữ nút Rời đi ở cuối
     return `<div class="row menu-head"><button class="btn" data-act="npc-close">‹ Bản đồ</button><span class="grow"></span></div>
       <div class="card npc-head">
-        <div class="row"><img class="sprite" src="${asset('npcs/' + n.sprite + '.png')}" alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.name)}</h2>
+        <div class="row"><img class="sprite npc-doll" ${npcSrc(n.sprite)} alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.name)}</h2>
         ${n.role !== 'talk' ? `<p class="small muted">“${esc(npc.line)}”</p>` : ''}</div></div>
       </div>
       ${sections.join('')}

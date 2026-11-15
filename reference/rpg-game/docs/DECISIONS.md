@@ -2536,7 +2536,8 @@ chân ở đáy ô).
   của bộ áo choàng (Phù Thủy, Tiên Nữ) không vẽ (tay trần). Trường `doll` cũ trong dữ liệu món không còn dùng.
 - Bản đồ (`map.js`): quay theo hướng đi, bước chân khi đi, ra đòn đúng kiểu vũ khí khi ⚡ đánh (theo nhịp hiệu ứng trận,
   cả đòn hạ một phát) và khi người khác đánh quái (máu quái tụt). Đồ sát: mình và đối thủ đều quay về phía nhau và vung
-  đòn theo từng dòng nhật ký trận (`heroSwing` / `foeSwing`); người đứng xem thấy hai bên vung khi % máu đồ sát tụt. NPC người vẽ bằng LPC đứng nhìn xuống (bảng tin, rương
+  đòn theo từng dòng nhật ký trận (`heroSwing` / `foeSwing`); người đứng xem thấy hai bên vung khi % máu đồ sát tụt. NPC người vẽ bằng LPC đứng nhìn xuống, cả ở bảng NPC khi bấm vào; hai người dân đi dạo ở Làng (Thợ Mộc, Thợ Săn)
+  đi đúng hướng, có bước chân (bảng tin, rương
   giữ hình cũ). Hình tĩnh (hồ sơ, Quanh đây, chọn nhân vật, màn trận, VS): khung nhìn xuống cắt sát 48×48.
 - **Cài đặt** (máy này): "Hình nhân vật theo đồ đang mặc" (`hl-doll-gear`; tắt: mọi người hiện bộ đặc trưng cuối game
   của lớp: Vinh Quang, Đại Linh Hồn, Thần Thánh, Cuồng Phong, cầm vũ khí đặc trưng) và "Nhân vật chuyển động"

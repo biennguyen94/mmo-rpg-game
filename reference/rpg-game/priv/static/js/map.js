@@ -1527,12 +1527,17 @@
     ctx.restore();
   }
   function villageFx(t, m, cx, cy) {
-    const walkers = [['npcs/carpenter', 0, 1 / 95000], ['npcs/hunter', 0.5, 1 / 110000]];
-    for (const [img, off, sp] of walkers) {
+    const walkers = [['carpenter', 0, 1 / 95000], ['hunter', 0.5, 1 / 110000]];
+    for (const [id, off, sp] of walkers) {
       const [gx, gy, dir] = loopAt(off + t * sp);
-      const px = gx * TILE - cx, py = gy * TILE - cy - Math.abs(Math.sin(t / 160 + off * 9)) * 1.5;
+      // người dân đi dạo: hình LPC đi đúng hướng, bước chân (DECISIONS "Hình nhân vật LPC"); chưa tải thì hình cũ
+      const nl = window.Doll && Doll.npc && Doll.npc(id);
+      const [ax, ay] = loopAt(off + t * sp + 0.002), face = dirOf(ax - gx, ay - gy) || 'down';
+      const bob = nl ? 0 : Math.abs(Math.sin(t / 160 + off * 9)) * 1.5;
+      const px = gx * TILE - cx, py = gy * TILE - cy - bob;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.beginPath(); ctx.ellipse(px + TILE / 2, py + TILE - 3, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
-      sprite(img, px, py, 0.9, dir < 0);
+      const fr = Doll.animOn && Doll.animOn() ? 1 + (Math.floor(t / 110) % 8) : 0;
+      if (!(nl && Doll.draw(ctx, nl, Math.round(px + TILE / 2 - HERO / 2), Math.round(py + TILE - HERO + 1), HERO, 'walk', face, fr))) sprite('npcs/' + id, px, py, 0.9, dir < 0);
     }
     // chó chạy theo người thứ nhất, lùi 1,2 ô
     {

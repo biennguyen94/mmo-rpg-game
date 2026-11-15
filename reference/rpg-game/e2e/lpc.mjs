@@ -2,7 +2,7 @@
 // hướng đi, ra đòn đúng kiểu vũ khí; NPC người cũng là hình LPC; hai công tắc Cài đặt (mặc theo đồ, chuyển động);
 // một lớp ảnh tải hỏng (mạng chập chờn) được tải lại, hỏng hẳn thì bỏ lớp đó, vẫn vẽ các lớp còn lại.
 // Chạy: node e2e/lpc.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, player, travel, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, player, travel, shot, meetNpc, leaveNpc } from './lib.mjs';
 
 const R = reporter('lpc');
 const browser = await launch();
@@ -39,6 +39,14 @@ R.check('mọi NPC người ở Làng có hình LPC', people.length >= 5 && peop
 await p.click('#tabs [data-tab="map"]');
 await p.waitForTimeout(1500);
 await shot(p, 'lpc-village.png');
+// bấm vào NPC: bảng NPC cũng là hình LPC (trước đây còn hình cũ npcs/*.png)
+const elder = (await p.evaluate(() => window.__hl.npcs())).find((n) => n.sprite === 'chaos' || n.sprite === 'elder');
+const met = elder && (await meetNpc(p, elder.id));
+const src = met ? await p.waitForFunction(() => { const im = document.querySelector('.npc-head img.sprite'); return im && im.src.startsWith('data:image/png') && im.src; }, null, { timeout: 8000 }).then(() => true).catch(() => false) : false;
+if (met) await shot(p, 'lpc-npc-panel.png');
+R.check('bảng NPC: hình LPC (không phải hình cũ)', src, JSON.stringify({ met, src: met && (await p.evaluate(() => (document.querySelector('.npc-head img.sprite') || {}).src || '').catch(() => '')).slice(0, 60) }));
+if (met) await leaveNpc(p);
+await p.click('#tabs [data-tab="map"]').catch(() => null);
 
 // đi: quay theo hướng đi
 const me = (await player(p)).pos;
