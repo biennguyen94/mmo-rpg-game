@@ -2519,9 +2519,10 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
   máu, "Mời ra" (đội trưởng), dòng hướng dẫn; bấm lại thì đóng.
 - e2e `partybar` (điện thoại 412×915): hàng ≤ 48px, bản đồ không nhỏ đi quá 48px, bảng nổi không đổi chiều cao bản đồ, 🚪 rời.
 
-## Hình nhân vật LPC (2026-11-15, anh duyệt bản xem thử, chọn 75%)
+## Hình nhân vật LPC (2026-11-15, anh duyệt bản xem thử, chọn 75%; sau đó thấy hơi to → 65%)
 Hình nhân vật đổi từ ô 32px Dungeon Crawl sang **Universal LPC Spritesheet** (khung 64px, có hoạt ảnh đi 4 hướng, chém,
-đâm, bắn). Anh xem bản thử, chọn vẽ **75%** (48px, cao ~1,5 ô, chân ở đáy ô).
+đâm, bắn). Anh xem bản thử, chọn vẽ 75% (48px); chơi thử thấy hơi to nên nay vẽ **65%** (42px, `HERO` trong `map.js`,
+chân ở đáy ô).
 - Bảng gán ở `scripts/lpc/mapping.py` (lớp, 54 bộ, 127 vũ khí, 25 khiên, giáp cửa hàng cũ, bộ đặc trưng, 17 NPC);
   `scripts/lpc/build.py <kho LPC>` đọc dữ liệu kho LPC (chỉ json / png / csv, không chạy mã của kho), đổi màu theo bảng
   màu, xuất mỗi mảnh thành một tấm PNG (các hoạt ảnh xếp dọc, 4 hướng) vào `priv/static/assets/lpc/` (~4 MB, 663 tấm)
@@ -2534,7 +2535,8 @@ Hình nhân vật đổi từ ô 32px Dungeon Crawl sang **Universal LPC Sprites
   của LPC không có khung niệm phép (gậy đứng yên khi tay giơ) nên Phù Thủy ra đòn đâm gậy; hiệu ứng phép theo nguyên tố vẫn có. Găng
   của bộ áo choàng (Phù Thủy, Tiên Nữ) không vẽ (tay trần). Trường `doll` cũ trong dữ liệu món không còn dùng.
 - Bản đồ (`map.js`): quay theo hướng đi, bước chân khi đi, ra đòn đúng kiểu vũ khí khi ⚡ đánh (theo nhịp hiệu ứng trận,
-  cả đòn hạ một phát) và khi người khác đánh quái (máu quái tụt). NPC người vẽ bằng LPC đứng nhìn xuống (bảng tin, rương
+  cả đòn hạ một phát) và khi người khác đánh quái (máu quái tụt). Đồ sát: mình và đối thủ đều quay về phía nhau và vung
+  đòn theo từng dòng nhật ký trận (`heroSwing` / `foeSwing`); người đứng xem thấy hai bên vung khi % máu đồ sát tụt. NPC người vẽ bằng LPC đứng nhìn xuống (bảng tin, rương
   giữ hình cũ). Hình tĩnh (hồ sơ, Quanh đây, chọn nhân vật, màn trận, VS): khung nhìn xuống cắt sát 48×48.
 - **Cài đặt** (máy này): "Hình nhân vật theo đồ đang mặc" (`hl-doll-gear`; tắt: mọi người hiện bộ đặc trưng cuối game
   của lớp: Vinh Quang, Đại Linh Hồn, Thần Thánh, Cuồng Phong, cầm vũ khí đặc trưng) và "Nhân vật chuyển động"

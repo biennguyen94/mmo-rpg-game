@@ -200,10 +200,11 @@
     return list.filter((o, i) => must(o) || i < cap);
   }
   // ---------- Hình nhân vật LPC (DECISIONS "Hình nhân vật LPC") ----------
-  // Khung 64 của LPC vẽ ở 75% (48px, cao ~1,1 ô), chân ở đáy ô. Hướng quay theo hướng đi; đang đi: bước chân; vừa đánh:
+  // Khung 64 của LPC vẽ ở 65% (42px, cao ~1 ô), chân ở đáy ô. Hướng quay theo hướng đi; đang đi: bước chân; vừa đánh:
   // ra đòn đúng kiểu vũ khí (look.attack: chém / đâm / bắn). Cài đặt tắt "Nhân vật chuyển động" (Doll.animOn):
   // đứng yên nhìn xuống.
-  const HERO = 48;
+  const HERO = 42;
+  const DUEL_OFF = 14; // px: đối thủ đồ sát chung ô vẽ lệch phải
   const ATTACK_MS = 520;
   const NFRAME = { slash: 6, thrust: 8, shoot: 13 };
   const actors = new Map(); // khóa ('me', 'p<id>') → { dir, atk, at, until }
@@ -243,16 +244,35 @@
   }
   const anim_ = (k) => anim.get(k === 'me' ? 'me' : k);
   /** ⚡ Đánh nhanh: mình ra đòn về phía con / người đang đánh (`fight`) sau `delay` ms (theo nhịp hiệu ứng trận). */
-  function heroSwing(delay) {
-    const f = fight;
-    if (!f) return;
-    // ô đối phương lúc này (con bị hạ một đòn có thể biến khỏi bản đồ trước lúc vung)
+  // ô của đối phương đang đánh (`fight.id`: mã quái, 'p<uid>' người, 'boss' trùm thế giới); người thì kèm `o` (look)
+  function foeOf(f) {
+    if (!f) return null;
     const id = String(f.id);
-    const t = (world.monsters || []).find((q) => String(q.id) === id) || (world.players || []).find((o) => String(o.id) === id);
-    const at = t ? { x: t.x, y: t.y } : null;
+    if (id[0] === 'p') {
+      const o = (world.players || []).find((q) => 'p' + q.id === id);
+      return o ? { x: o.x, y: o.y, o } : null;
+    }
+    const q = (world.monsters || []).find((m) => String(m.id) === id || (id === 'boss' && m.boss && m.world));
+    return q ? { x: q.x, y: q.y } : null;
+  }
+  /** ⚡ Đánh nhanh: mình ra đòn về phía con / người đang đánh (`fight`) sau `delay` ms (theo nhịp hiệu ứng trận). */
+  function heroSwing(delay) {
+    // ô đối phương lúc này (con bị hạ một đòn có thể biến khỏi bản đồ trước lúc vung)
+    const at = foeOf(fight);
+    if (!at) return;
     setTimeout(() => {
       const P = getPlayer();
-      if (P && P.pos && at) heroAttack('me', P.view && P.view.look, P.pos.x, P.pos.y, at.x, at.y);
+      // chung ô với đối thủ (đối thủ vẽ lệch phải): quay phải
+      if (P && P.pos) heroAttack('me', P.view && P.view.look, P.pos.x, P.pos.y, at.x === P.pos.x && at.y === P.pos.y ? at.x + 1 : at.x, at.y);
+    }, delay || 0);
+  }
+  /** Đồ sát: người đang đánh mình ra đòn về phía mình sau `delay` ms. */
+  function foeSwing(delay) {
+    const at = foeOf(fight);
+    if (!at || !at.o) return;
+    setTimeout(() => {
+      const P = getPlayer();
+      if (P && P.pos) heroAttack('p' + at.o.id, at.o.look, at.x, at.y, at.x === P.pos.x && at.y === P.pos.y ? at.x - 1 : P.pos.x, P.pos.y);
     }, delay || 0);
   }
 
@@ -270,9 +290,11 @@
       drawnP.push({ o, x: o.x, y: o.y });
       const [sx, sy] = smooth('p' + o.id, o.x, o.y, DUR.player, now);
       const px = Math.round(sx * TILE - cx), py = Math.round(sy * TILE - cy);
-      const i = g.length - 1, off = i === 0 ? 0 : i === 1 ? -7 : 7;
-      mpos['p' + o.id] = [px + TILE / 2 + (i < PSTACK ? off : 0), py];
-      if (i >= PSTACK || px < -TILE || py < -TILE || px > VW() || py > VH()) continue;
+      // đối thủ đang đồ sát đứng chung ô với mình: lệch sang phải để hai bên quay mặt vào nhau (`heroSwing` / `foeSwing`)
+      const duelHere = fight && fight.id === 'p' + o.id && o.x === P.pos.x && o.y === P.pos.y;
+      const i = g.length - 1, off = duelHere ? DUEL_OFF : i === 0 ? 0 : i === 1 ? -7 : 7;
+      mpos['p' + o.id] = [px + TILE / 2 + (i < PSTACK || duelHere ? off : 0), py];
+      if ((i >= PSTACK && !duelHere) || px < -TILE || py < -TILE || px > VW() || py > VH()) continue;
       const pin = pinned && pinned.id === o.id && t < pinned.until;
       const mine = fight && fight.id === 'p' + o.id;
       if (pin) {
@@ -305,7 +327,7 @@
       // tên: không đè lên tên đã vẽ (trừ người đang đồ sát với mình / vừa 📍) → chấm nhỏ
       const name = (csOn && csHolder && o.tag === csHolder ? '👑 ' : '') + (o.safe ? '🛡 ' : '') + (o.duel || mine || enemy ? '⚔ ' : '') + (o.tag ? `[${o.tag}] ` : '') + o.name;
       const col = window.HLLogic ? window.HLLogic.nameColor(o, rel) : '#f1e6cf';
-      const lx = px + TILE / 2 + off, ly = py - 20, w = name.length * 5.6 + 10;
+      const lx = px + TILE / 2 + off, ly = py - 15, w = name.length * 5.6 + 10;
       const r = [lx - w / 2, ly - 8, w, 14];
       const hit = placed.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3]);
       if (!hit || mine || pin) { placed.push(r); labels.push([name, lx, ly, col]); }
@@ -1157,7 +1179,7 @@
       }
       if (!tall) { const im = image('npcs/' + n.sprite); if (im.complete) ctx.drawImage(im, px, py, TILE, TILE); }
       if (fx) npcAct(n.id, px, py, now);
-      labels.push([n.name, px + TILE / 2, py - (tall ? 21 : 14), n.role === 'quests' ? '#f0cf7a' : '#c8f0b0']);
+      labels.push([n.name, px + TILE / 2, py - (tall ? 16 : 14), n.role === 'quests' ? '#f0cf7a' : '#c8f0b0']);
       if ((n.role === 'quests' && P.view.questReady) || (n.role === 'daily' && P.view.dailyReady) || (n.role === 'chest' && P.view.chestReady)) label('!', px + TILE - 4, py - 2, '#f0cf7a');
     }
 
@@ -2854,6 +2876,7 @@
     // hướng / đòn đang vẽ của người `k` ('me', 'p<id>'): cho e2e
     heroState: (k) => ({ ...(actors.get(k) || { dir: 'down' }) }),
     heroSwing,
+    foeSwing,
     playerAt: (x, y) => playersNear(x, y)[0] || null,
     pin,
     playersMode,
@@ -2924,6 +2947,14 @@
           else if (!n && (hp < 100 || q.busy || (lastFoe && lastFoe.id === String(q.id) && t - lastFoe.t < HOLD_MS))) {
             mobFx.push({ k: 'die', id: String(q.id), x: q.x, y: q.y, kind: q.kind, c0: t, t0: t + 350, life: 1250 });
           }
+        }
+        // đồ sát giữa người khác (mình đứng xem): máu một người tụt → đối thủ ra đòn về phía người đó
+        const before = new Map((world.players || []).map((o) => [o.id, o]));
+        for (const o of snap.players || []) {
+          const b = before.get(o.id), w = o.duel && o.duel.with;
+          if (!b || !b.duel || w == null || w === userId || o.duel.hp == null || !(o.duel.hp < b.duel.hp)) continue;
+          const a = (snap.players || []).find((q) => q.id === w);
+          if (a) heroAttack('p' + a.id, a.look, a.x, a.y, o.x, o.y);
         }
         // người mình vừa hạ: server đưa về Làng ngay nên biến khỏi bản đồ trước khi đòn cuối bay tới → giữ hình đứng tới
         // lúc trúng rồi mới mờ dần như quái

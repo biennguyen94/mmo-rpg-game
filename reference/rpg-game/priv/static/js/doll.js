@@ -117,7 +117,7 @@
 
   /** Bản đồ: vẽ cánh / vòng chân / hạt sáng quanh nhân vật đứng ở ô (px, py) cỡ ô `size` (= TILE), trả độ nhấp nhô (âm:
    * lên trên) để vẽ nhân vật lệch theo. Gọi trước khi vẽ hình nhân vật (cánh nằm sau); `fx` tắt thì đứng yên, không hạt.
-   * Hình LPC cao ~1,1 ô (khung 64 vẽ ở `SCALE` × 64): lưng cách chân ~21px (ô 32). */
+   * Hình LPC cao ~1 ô (khung 64 vẽ 42px): lưng cách chân ~19px (ô 32). */
   function fly(g, look, px, py, size, t, fx) {
     const w = look && look.wing;
     if (!w) return 0;
@@ -127,7 +127,7 @@
     footRing(g, cx, py + size - 2 * s, s * (1.1 + (w.tier >= 3 ? 0.15 : 0)), rgb, fx ? 0.65 + 0.25 * Math.sin(t / 400) : 0.8);
     if (w.tier >= 2) {
       const flap = fx ? Math.sin(t / 330) * 0.35 : 0.2;
-      lightWings(g, cx, py + size - 23 * s + bob, s * (w.tier >= 3 ? 1.45 : 1.15), flap, rgb, w.tier >= 3 ? 0.7 : 0.55, DARK[w.cls]);
+      lightWings(g, cx, py + size - 20 * s + bob, s * (w.tier >= 3 ? 1.45 : 1.15), flap, rgb, w.tier >= 3 ? 0.7 : 0.55, DARK[w.cls]);
     }
     const n = fx ? (w.tier >= 3 ? 8 : w.tier >= 2 ? 4 : 3) : 0;
     const [r, gg, b] = rgb;

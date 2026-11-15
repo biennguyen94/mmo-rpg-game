@@ -1588,18 +1588,20 @@
     const ev = [];
     // đánh người: đòn của mình trúng hẳn rồi đối thủ mới vung chiêu đánh trả (không dồn sát nhau)
     const pvp = !!prev.slay, GAP = pvp ? 650 : 380, WIND = pvp ? 480 : 300;
-    let delay = 0;
+    let delay = 0, lag = 0;
+    const swings = []; // hình LPC ra đòn (mình / đối thủ người) theo nhịp hiệu ứng
     for (const l of fresh) {
       if (l.who === 'me') {
         const k = l.act && mySkills().find((x) => x.name === l.act);
         // hình LPC ra đòn đúng kiểu vũ khí (DECISIONS "Hình nhân vật LPC")
-        if (l.miss || l.dmg != null) Map_.heroSwing(delay);
+        if (l.miss || l.dmg != null) swings.push([Map_.heroSwing, delay]);
         if (l.miss) ev.push({ type: 'miss', delay });
         else if (l.heal != null && !l.potion && k) ev.push({ type: 'buff', element: k.element, heal: true, delay });
         else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
         else if (k && l.dmg == null && l.heal == null) ev.push({ type: 'buff', element: k.element, heal: false, delay });
         delay += GAP;
-      } else if (l.who === 'foe' && l.dmg > 0 && !l.dot) {
+      } else if (l.who === 'foe' && pvp && (l.miss || l.dmg != null) && !l.dot) swings.push([Map_.foeSwing, delay]);
+      if (l.who === 'foe' && l.dmg > 0 && !l.dot) {
         const fs = pvp && foeSkillFx(l, delay);
         if (fs) { ev.push(fs); delay += WIND; }
         ev.push({ type: 'hurt', crit: l.dmg > (P.view.derived.maxHp || 1) * 0.25, element: l.el, delay });
@@ -1611,15 +1613,16 @@
       const items = lootFx(b.reward);
       if (items.length) ev.push({ type: 'loot', delay: delay + 650, items });
     }
-    if (!ev.length) return;
+    if (!ev.length) { swings.forEach(([f, d]) => f(d)); return; }
     // đánh người: lượt mới tới khi hiệu ứng lượt trước chưa xong thì xếp hàng phía sau (tối đa trễ ~1,5 giây, quá thì
     // bỏ phần trễ để hình không tụt quá xa so với máu thật)
     if (pvp) {
       const now = performance.now(), wait = Math.max(0, fxBusyUntil - now);
-      const lag = wait > 1500 ? 0 : wait;
+      lag = wait > 1500 ? 0 : wait;
       ev.forEach((e) => { e.delay = (e.delay || 0) + lag; });
       fxBusyUntil = now + lag + delay;
     }
+    swings.forEach(([f, d]) => f(d + lag));
     BattleFx.run(ev, () => Map_.fightSpots());
   }
   let fxBusyUntil = 0;
