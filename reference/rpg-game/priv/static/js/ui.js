@@ -327,23 +327,44 @@
   // đang nhập: giữ ô có id đã sửa (khác giá trị gốc) hoặc đang gõ, trả lại sau khi vẽ (cả con trỏ, ô đang chọn).
   // lệnh vừa đặt lại giá trị (vd quà top về mặc định, tắt lịch): lần vẽ kế tiếp lấy giá trị mới, không giữ số cũ
   let freshInputs = false;
-  function keepInputs(root) {
+  // Khóa của một ô nhập để giữ giá trị khi vẽ lại: `id`; ở trang Quản trị (`byName`) thêm cả ô chỉ có `name` / không tên
+  // (khóa = phần tử cha gần nhất có id + name + thứ tự) — anh báo: danh sách online tự cập nhật làm ô chọn, ô tick, ô số
+  // trong các form quản trị về mặc định
+  function inputKey(el, root, byName) {
+    if (el.id) return '#' + el.id;
+    if (!byName) return null;
+    const anc = el.parentElement && el.parentElement.closest('[id]');
+    const scope = anc && root.contains(anc) ? anc : root;
+    const nm = el.name || el.tagName;
+    const same = [...scope.querySelectorAll('input, textarea, select')].filter((x) => (x.name || x.tagName) === nm && !x.id);
+    return `${scope.id || '_'}|${nm}|${same.indexOf(el)}`;
+  }
+  function keepInputs(root, byName) {
     const out = [], active = document.activeElement;
     if (freshInputs) { freshInputs = false; return out; }
-    for (const el of root.querySelectorAll('input[id], textarea[id], select[id]')) {
-      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== el.defaultChecked) out.push({ id: el.id, checked: el.checked }); continue; }
+    for (const el of root.querySelectorAll(byName ? 'input, textarea, select' : 'input[id], textarea[id], select[id]')) {
+      if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button') continue;
+      const key = inputKey(el, root, byName);
+      if (!key) continue;
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== el.defaultChecked) out.push({ key, checked: el.checked }); continue; }
       const dirty = el.tagName === 'SELECT' ? [...el.options].some((o) => o.selected !== o.defaultSelected) : el.value !== el.defaultValue;
       if (dirty || el === active) {
         let sel = null;
         try { sel = el === active && el.selectionStart != null ? [el.selectionStart, el.selectionEnd] : null; } catch (e) { /* type=number không có con trỏ */ }
-        out.push({ id: el.id, value: el.value, focus: el === active, sel });
+        out.push({ key, value: el.value, focus: el === active, sel });
       }
     }
     return out;
   }
-  function restoreInputs(root, kept) {
+  function restoreInputs(root, kept, byName) {
+    if (!kept.length) return;
+    const map = new Map();
+    for (const el of root.querySelectorAll(byName ? 'input, textarea, select' : 'input[id], textarea[id], select[id]')) {
+      const key = inputKey(el, root, byName);
+      if (key) map.set(key, el);
+    }
     for (const k of kept) {
-      const el = root.querySelector('#' + CSS.escape(k.id));
+      const el = map.get(k.key);
       if (!el) continue;
       if ('checked' in k && k.value === undefined) { el.checked = k.checked; continue; }
       el.value = k.value;
@@ -410,10 +431,11 @@
     // vẽ lại (server đẩy trạng thái mỗi lượt / mỗi giây) thì giữ chỗ cuộn của các bảng nổi tự cuộn bên trong
     // (anh báo: chọn bộ kỹ năng cuộn xuống thì ~1 giây sau bị đưa về đầu)
     const keepScroll = ['.skill-dialog', '.quick-log .log', '.pick-pop', '.map-dialog', '.combo-edit'].map((sel) => [sel, (view.querySelector(sel) || {}).scrollTop || 0]);
-    const kept = keepInputs(view);
+    const byName = onMenu('admin');
+    const kept = keepInputs(view, byName);
     view.innerHTML = trading ? viewTrade() : profileUi.open ? viewProfile() : friendsUi.open ? viewFriends() : notes.open ? viewNotes() : mail.open ? viewMail() : guildUi.open ? viewGuild() : ({ map: () => (npc ? viewNpc() : viewTutorial() + Map_.html(P, viewDialog() + viewFishing() + viewKite() + viewChat()) + viewAuto() + (quickLogOpen && quickLast ? viewQuickLog() : '') + viewPick() + viewParty()), hero: viewHero, bag: viewBag, travel: viewTravel, people: viewPeople, menu: viewMenu }[tab] || viewMenu)();
     for (const [sel, top] of keepScroll) { const el = top && view.querySelector(sel); if (el) el.scrollTop = top; }
-    restoreInputs(view, kept);
+    restoreInputs(view, kept, byName);
     if (trading) {
       // bảng giao dịch che bản đồ
     } else if (friendsUi.open) {
@@ -482,9 +504,7 @@
       ${isAdminRole() && u.character ? viewCharEdit(u) + viewMaxBuild(u) : ''}`;
     return `<h2 class="display">Quản trị</h2>
       <div class="card"><div class="row"><h3 class="grow">Báo cáo chưa xử lý</h3><button class="btn small-btn" data-adm="reload">Tải lại</button></div>${reports}</div>
-      <div class="card" id="adm-online"><div class="row"><h3 class="grow">Đang online${adm.online ? `: ${adm.online.count}` : ''}</h3><span class="small muted" title="Tự cập nhật mỗi ${ADM_ONLINE_MS / 1000} giây khi đang mở tab Quản trị">● trực tiếp</span></div>
-        ${adm.online ? (adm.online.players.length ? `<div class="list">${adm.online.players.map((o) => `<div class="item"><button class="grow adm-who" data-act="profile" data-uid="${o.id}" aria-label="Xem hồ sơ ${esc(o.name)}"><div class="name">${esc(o.name)} <span class="small muted">›</span></div><div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · CS ${o.rebirths || 0} · cấp ${o.level} · ${esc((WORLD.maps[o.map] || {}).name || o.map)}${o.account ? ` · @${esc(o.account)}` : ''}</div></button>${isAdminRole() ? `<button class="btn small-btn" data-adm="goto_player" data-uid="${o.id}" title="Tới chỗ người này" aria-label="Tới chỗ ${esc(o.name)}">📍</button>` : ''}${isAdminRole() ? `<button class="btn small-btn" data-adm="to_village" data-uid="${o.id}" title="Đưa về Làng (gỡ kẹt)" aria-label="Đưa ${esc(o.name)} về Làng">🏠</button>` : ''}<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(o.name)}">Tra</button></div>`).join('')}</div>` : '<p class="small muted">Không có ai.</p>') : ''}
-      </div>
+      ${viewAdmOnline()}
       <div class="card"><h3>Tra cứu người chơi</h3>
         <form id="adm-lookup" class="chat-form"><input type="text" id="adm-name" placeholder="Tên nhân vật hoặc tên đăng nhập" autocomplete="off"><button class="btn" type="submit">Tìm</button></form>
       </div>
@@ -525,6 +545,13 @@
     const el = $('#adm-ladder');
     if (el) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = viewAdmLadder(); restoreInputs(box, kept); }
   }
+  // thẻ "Đang online" (tự cập nhật: `admOnline` chỉ thay thẻ này, không vẽ lại cả trang)
+  function viewAdmOnline() {
+    return `<div class="card" id="adm-online"><div class="row"><h3 class="grow">Đang online${adm.online ? `: ${adm.online.count}` : ''}</h3><span class="small muted" title="Tự cập nhật mỗi ${ADM_ONLINE_MS / 1000} giây khi đang mở tab Quản trị">● trực tiếp</span></div>
+        ${adm.online ? (adm.online.players.length ? `<div class="list">${adm.online.players.map((o) => `<div class="item"><button class="grow adm-who" data-act="profile" data-uid="${o.id}" aria-label="Xem hồ sơ ${esc(o.name)}"><div class="name">${esc(o.name)} <span class="small muted">›</span></div><div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · CS ${o.rebirths || 0} · cấp ${o.level} · ${esc((WORLD.maps[o.map] || {}).name || o.map)}${o.account ? ` · @${esc(o.account)}` : ''}</div></button>${isAdminRole() ? `<button class="btn small-btn" data-adm="goto_player" data-uid="${o.id}" title="Tới chỗ người này" aria-label="Tới chỗ ${esc(o.name)}">📍</button>` : ''}${isAdminRole() ? `<button class="btn small-btn" data-adm="to_village" data-uid="${o.id}" title="Đưa về Làng (gỡ kẹt)" aria-label="Đưa ${esc(o.name)} về Làng">🏠</button>` : ''}<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(o.name)}">Tra</button></div>`).join('')}</div>` : '<p class="small muted">Không có ai.</p>') : ''}
+      </div>`;
+  }
+
   function viewAdmLadder() {
     if (!isAdminRole()) return '';
     const st = ladderSt;
@@ -4913,7 +4940,10 @@
       const r = await Net.admin('online', {});
       const changed = JSON.stringify(r.online) !== JSON.stringify(adm.online);
       adm.online = r.online;
-      if (changed && onMenu('admin')) render();
+      // chỉ thay thẻ "Đang online": vẽ lại cả trang làm các form quản trị đang nhập dở về mặc định
+      const card = changed && onMenu('admin') && document.getElementById('adm-online');
+      if (card) card.outerHTML = viewAdmOnline();
+      else if (changed && onMenu('admin')) render();
     } catch (e) { /* lần sau thử lại */ }
     admOnlineBusy = false;
   }

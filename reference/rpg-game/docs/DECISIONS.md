@@ -2481,3 +2481,12 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
   tổ 3 người yếu CS 0 thua hết.
 - Kết quả (`mix run --no-start scripts/balance/event_sim.exs`, 20 trận mỗi ô): người mạnh một mình ~10–13 vòng ở mọi sự
   kiện và mọi mốc CS, thắng ~100%, dùng 1–2 bình; người "khá" không còn kém người yếu; nhóm đông ≥ 6 vòng; đạt cả 8 tiêu chí.
+
+## Quản trị: cập nhật online không làm mất form đang nhập (2026-11-15, anh báo)
+- Lỗi: thẻ "Đang online" tự cập nhật mỗi 5 giây bằng `render()` cả trang; cơ chế giữ ô nhập khi vẽ lại (`keepInputs`)
+  chỉ áp cho ô có `id`, mà phần lớn ô quản trị (ô chọn, ô tick, ô số trong Dựng tối đa, Chỉnh nhân vật…) chỉ có `name`
+  → về mặc định.
+- Nay: cập nhật online chỉ thay đúng thẻ `#adm-online` (`viewAdmOnline`); ở trang Quản trị, mọi lần vẽ lại giữ cả ô chỉ
+  có `name` / không tên (khóa = phần tử cha gần nhất có id + name + thứ tự). Màn khác giữ như cũ (chỉ ô có id).
+- e2e `adminkeep`: chỉnh dở ô chọn / ô số / ô tick không id và ô chữ, người mới vào game (danh sách online đổi) + một lần vẽ
+  lại cả trang → giữ nguyên (mã cũ: 3 ô bị trả về mặc định).
