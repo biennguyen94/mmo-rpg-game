@@ -2443,3 +2443,21 @@ Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh �
   - **Công, thủ, tên "Thức Tỉnh", dòng nhật ký** chỉ trong trận của người mạnh; người thường bị trùm đánh như cũ.
   - Đo trận thật (một mình, cuối game CS 10): Thạch Long Ẩn 77% / 17 lượt / 4 bình; trùm Quảng Trường Quỷ 88% / 9 / 2;
     Hiệp Sĩ Máu 100% / 15 / 2; Kundun 100% / 24 / 6 (trước 2 / 4 / 5 lượt). Người thường (Journey CS 0–10) không đổi.
+
+## Mô phỏng trùm sự kiện nhiều người (2026-11-15, anh yêu cầu "test tất cả trường hợp")
+- `HacLong.Game.EventSim`: nhiều người cùng đánh một trùm như server — trận riêng mỗi người (bản trùm của mình, Thức
+  Tỉnh nếu đủ mạnh), một thanh máu chung (`Awaken.shared_max/4`), mỗi vòng mỗi người một lệnh (`Brain.fight/2`, uống bình
+  dưới 50% máu), gục thì ra; có vào trễ. Một vòng ≈ 0,6 giây với ⚡, ~1,5 giây bấm tay.
+- Nhân vật: `yếu` = vừa đạt mốc (`Max.tier(cls, k, max: false)`, hồ sơ chơi thật), `khá` = cày thêm (+7, 2 dòng, 2
+  Excellent, cánh 2 +7, tháp +30, May mắn), `mạnh` = đồ tối đa ở mốc đó (`Max.build(cls, rebirths: k)`); lớp xoay vòng.
+- Đội hình (`scripts/balance/event_cases.exs`): 1–3 yếu, 1/3 khá, 1–3 mạnh, mạnh + yếu (hai thứ tự), mạnh + 2 yếu,
+  mạnh + khá + yếu, 2 yếu + mạnh vào vòng 5; phòng (Quảng Trường Quỷ, Lâu Đài Máu) thêm 6 yếu, mạnh + 5 yếu, 3 mạnh +
+  3 yếu. Tổ đội (Thạch Long Ẩn, Kalima) tối đa 3 người.
+- 8 tiêu chí "hấp dẫn" (`EventCases.violations/1`): không chết dưới 6 vòng; không quá 60 vòng; người mạnh có thử thách
+  (Thức Tỉnh, ≥ 8 vòng, có uống bình); tổ 3 người thường có đường thắng; không "vách đá" ở ngưỡng Thức Tỉnh; thêm người
+  không tệ đi; xen kẽ công bằng (người yếu góp ≥ 3%, gục ≤ 50%); thứ tự vào không đổi kết quả nhiều.
+- Chạy: `mix run --no-start scripts/balance/event_sim.exs` (báo cáo, ~40 giây, tmp/event_sim/report.md);
+  `mix test --only balance test/balance/event_boss_balance_test.exs` (kiểm tiêu chí). Test nhanh cơ chế:
+  `test/hac_long/game/event_sim_test.exs` (chạy cùng `mix test`).
+- Lần chạy đầu (N = 12): 103 tiêu chí không đạt — chờ anh chọn cách sửa (vách đá Thức Tỉnh ở người "khá", nhóm đông hạ
+  trùm quá nhanh, người mạnh ở CS thấp vẫn hạ trong 3–6 vòng).

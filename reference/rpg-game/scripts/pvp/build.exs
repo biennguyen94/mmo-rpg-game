@@ -35,12 +35,15 @@ defmodule Max do
   (mặc định mốc 10) dùng nhân vật tối đa `build/2`. Kiếm Sĩ / Phù Thủy / Đấu Sĩ
   cầm 2 vũ khí 1 tay (như `build/2`), Tiên Nữ 1 vũ khí. Trả {nhân vật, món mặc không được}.
   """
-  def tier(cls, k) do
+  def tier(cls, k, opts \\ []) do
     tiers = profile()["tiers"]
     row = tiers[to_string(k)] || tiers[tiers |> Map.keys() |> Enum.max_by(&String.to_integer/1)]
+    # `over:` sửa vài trường hồ sơ (mô phỏng trùm sự kiện: người chơi "khá" — ép cao hơn, cánh, tháp…)
+    row = Map.merge(row, Map.new(opts[:over] || %{}, fn {k, v} -> {to_string(k), v} end))
 
-    # "max": true (mốc cuối, DS-7): người chơi ở lâu và lên dần tới đồ tối đa → dùng nhân vật tối đa (build/2)
-    if row["max"], do: {build(cls), []}, else: tier_gen(cls, k, row)
+    # "max": true (mốc cuối, DS-7): người chơi ở lâu và lên dần tới đồ tối đa → dùng nhân vật tối đa (build/2);
+    # `max: false`: người vừa đạt mốc đó (đồ theo hồ sơ) kể cả mốc cuối
+    if row["max"] == true and opts[:max] != false, do: {build(cls), []}, else: tier_gen(cls, k, row)
   end
 
   def profile, do: @profile |> File.read!() |> Jason.decode!()
