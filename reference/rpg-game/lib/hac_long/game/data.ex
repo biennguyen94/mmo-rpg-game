@@ -92,6 +92,8 @@ defmodule HacLong.Game.Data do
   # Phase 6 (B-30): quái 10 vùng đất chuyển sinh (`realms.json`, scripts/gen_realms.py) đánh như quái bản đồ phụ
   @side_monsters atomize.(atomize, (raw["SIDE_MONSTERS"] || []) ++ (raw["REALM_MONSTERS"] || []))
   @side_by_id Map.new(@side_monsters, &{&1.id, &1})
+  # mã bản đồ đã gộp → mã bản đồ mới (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"; scripts/gen_side_maps.py)
+  @map_moved Map.merge(raw["SIDE_MAP_MOVED"] || %{}, raw["REALM_MAP_MOVED"] || %{})
   # Phase 15b (`docs/ITEMS_PHASE15B.md`): đồ dựng từ Item.txt (`items_mu.json`, khóa `ITEMS_MU`,
   # `mix hac_long.items.build`) gộp vào ITEMS. Khi có đồ mới, đồ cũ trong `ITEM_PICK.legacy` mang
   # `legacy: %{kind, tier}`: thôi bán / rơi, nhân vật nạp lên thì đổi sang đồ mới cùng ô, cùng bậc.
@@ -235,6 +237,9 @@ defmodule HacLong.Game.Data do
   @doc "Quái bản đồ phụ (Phase 15a)."
   def side_monsters, do: @side_monsters
   def side_monster(id), do: Map.get(@side_by_id, id)
+
+  @doc "Bản đồ đã gộp: mã cũ → mã mới (nil nếu `id` không phải mã cũ đã bỏ)."
+  def map_moved(id), do: Map.get(@map_moved, id)
   def zone(i) when is_integer(i) and i >= 0, do: Enum.at(@zones, i)
   def zone(_), do: nil
   def zone_count, do: length(@zones)

@@ -2563,3 +2563,16 @@ mạng trễ 150 ms thì bước 160–270 ms, nhân vật đi – khựng – �
 - Tốc độ đi gần như cũ (trước ~135 ms / bước khi mạng nhanh).
 - e2e `walksmooth`: giả lập mạng trễ 75–225 ms, khoảng cách giữa hai bước p90 ≤ 180 ms (code cũ: 236 ms); đi xong chỗ máy
   = chỗ server; vào NPC, vào quái như cũ.
+
+## Gộp bản đồ phụ: 2 bản mỗi nhóm (2026-11-15, anh duyệt)
+Anh thấy bản đồ rải rác quá nhiều, cấp sát nhau (bản đồ phụ: 10 nhóm × 5 bản, mỗi bản hơn bản trước 1 cấp). Bước 1 của kế
+hoạch gom bản đồ (bước 2: quái co giãn theo chuyển sinh người đánh; bước 3: bỏ bản đồ chuyển sinh, giữ 10 bản đẹp cấp 45–50,
+chúa tể vào phòng trùm vùng chính — làm sau, mỗi bước anh duyệt).
+- `scripts/gen_side_maps.py`: mỗi nhóm 2 bản, cỡ giữ 24×16. Nhóm g có 7 loài cấp b..b+6 (b = 5g + 1): bản 1 (mã `side_b`,
+  bố cục như bản 1 cũ) 4 loài cấp b..b+3, bản 2 (mã `side_{b+4}`, bố cục như bản 5 cũ) 4 loài cấp b+3..b+6; mỗi loài 3 con
+  (12 quái mỗi bản, bằng mật độ cũ). Không bỏ loài nào; cấp 1..52 đều có quái đúng cấp ở bản đồ phụ.
+- 30 mã cũ bỏ ghi ở `side.json` `SIDE_MAP_MOVED` (bản 2, 3 cũ → bản 1; bản 4 cũ → bản 2), `Data.map_moved/1`: vị trí lưu ở
+  mã cũ về điểm vào bản đồ mới (`World.valid_pos/1`), danh sách đã ghé đổi sang mã mới (`Characters`).
+- Bot chọn bản đồ luyện có quái cao nhất ≤ cấp mình + 2 (trước + 1; bản đồ gộp có 4 mức cấp).
+- Bản đồ phụ: 50 → 20; tổng bản đồ đánh quái ~125 → ~95 (chưa tính bước 3).
+- Test `world_test` (20 bản, cấp nối liền 1..52, cổng hai chiều, mã cũ chuyển đúng), e2e `sidemaps`.

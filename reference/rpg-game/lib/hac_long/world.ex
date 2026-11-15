@@ -20,12 +20,15 @@ defmodule HacLong.World do
 
   @doc """
   Vị trí hợp lệ khi vào game: bản đồ còn tồn tại, ô đi được và không bị bít kín bốn phía. Nếu
-  không (bản đồ đã sửa) thì về điểm vào của chính bản đồ đó (`Maps.entry/1`), không có thì về Làng.
+  không (bản đồ đã sửa) thì về điểm vào của chính bản đồ đó (`Maps.entry/1`); bản đồ đã gộp thì về điểm vào của bản đồ
+  mới (`Data.map_moved/1`); không có thì về Làng.
   """
   def valid_pos(%{map: id, x: x, y: y} = pos) do
     case Maps.get(id) do
       nil ->
-        Maps.home_spawn()
+        # bản đồ đã gộp (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"): về điểm vào của bản đồ mới
+        new = HacLong.Game.Data.map_moved(id)
+        (new && Maps.get(new) && Maps.entry(new)) || Maps.home_spawn()
 
       # bản đồ sự kiện (B-19): sự kiện đã xong hoặc mất kết nối giữa chừng thì về Làng
       %{event: e} when is_binary(e) ->

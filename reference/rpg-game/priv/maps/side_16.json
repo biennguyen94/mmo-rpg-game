@@ -40,7 +40,7 @@
         23,
         8
       ],
-      "to": "side_17",
+      "to": "side_20",
       "spawn": [
         1,
         8
@@ -49,18 +49,23 @@
   ],
   "spawns": [
     {
-      "monster": "swamp_worm",
-      "max": 4,
+      "monster": "vn_ran_ho_mang",
+      "max": 3,
       "respawn": 25
     },
     {
       "monster": "bog_body",
-      "max": 4,
+      "max": 3,
       "respawn": 25
     },
     {
       "monster": "wandering_mushroom",
-      "max": 4,
+      "max": 3,
+      "respawn": 25
+    },
+    {
+      "monster": "vine_stalker",
+      "max": 3,
       "respawn": 25
     }
   ],

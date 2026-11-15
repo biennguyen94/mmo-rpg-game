@@ -40,7 +40,7 @@
         23,
         8
       ],
-      "to": "side_22",
+      "to": "side_25",
       "spawn": [
         1,
         8
@@ -49,18 +49,23 @@
   ],
   "spawns": [
     {
-      "monster": "scorpion",
-      "max": 4,
+      "monster": "vn_chau_chau",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "wild_yak",
-      "max": 4,
+      "monster": "vn_trau_dien",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "polar_bear",
-      "max": 4,
+      "monster": "vn_bu_nhin",
+      "max": 3,
+      "respawn": 25
+    },
+    {
+      "monster": "vn_co_ma",
+      "max": 3,
       "respawn": 25
     }
   ],

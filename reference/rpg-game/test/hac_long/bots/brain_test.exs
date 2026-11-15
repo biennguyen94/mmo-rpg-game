@@ -114,7 +114,8 @@ defmodule HacLong.Bots.BrainTest do
   test "chọn bản đồ hợp cấp, mỗi bot (seed) có thể chọn khác nhau" do
     lv1 = player()
     assert Brain.target_map(lv1) in ~w(forest_1 side_01)
-    # đã hạ mọi trùm vùng: cấp 30 luyện ở bản đồ quái cấp 28–31
+
+    # đã hạ mọi trùm vùng: cấp 30 luyện ở bản đồ quái cấp thấp nhất 26–30 (cao nhất ≤ 32)
     all = HacLong.Game.Data.zones() |> Enum.map(& &1.boss.id)
     p = %{lv1 | level: 30, bosses: all}
     picks = for s <- 0..2, do: Brain.target_map(p, s)

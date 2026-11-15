@@ -535,5 +535,37 @@
    "monsters/vn_thach_long_than",
    "hue-rotate(250deg) saturate(1.6) brightness(0.9)"
   ]
- ]
+ ],
+ "SIDE_MAP_MOVED": {
+  "side_02": "side_01",
+  "side_03": "side_01",
+  "side_04": "side_05",
+  "side_07": "side_06",
+  "side_08": "side_06",
+  "side_09": "side_10",
+  "side_12": "side_11",
+  "side_13": "side_11",
+  "side_14": "side_15",
+  "side_17": "side_16",
+  "side_18": "side_16",
+  "side_19": "side_20",
+  "side_22": "side_21",
+  "side_23": "side_21",
+  "side_24": "side_25",
+  "side_27": "side_26",
+  "side_28": "side_26",
+  "side_29": "side_30",
+  "side_32": "side_31",
+  "side_33": "side_31",
+  "side_34": "side_35",
+  "side_37": "side_36",
+  "side_38": "side_36",
+  "side_39": "side_40",
+  "side_42": "side_41",
+  "side_43": "side_41",
+  "side_44": "side_45",
+  "side_47": "side_46",
+  "side_48": "side_46",
+  "side_49": "side_50"
+ }
 }

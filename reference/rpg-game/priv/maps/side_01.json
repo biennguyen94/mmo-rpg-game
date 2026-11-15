@@ -40,7 +40,7 @@
         23,
         8
       ],
-      "to": "side_02",
+      "to": "side_05",
       "spawn": [
         1,
         8
@@ -50,17 +50,22 @@
   "spawns": [
     {
       "monster": "quokka",
-      "max": 4,
+      "max": 3,
       "respawn": 25
     },
     {
       "monster": "wild_sheep",
-      "max": 4,
+      "max": 3,
       "respawn": 25
     },
     {
       "monster": "wild_hog",
-      "max": 4,
+      "max": 3,
+      "respawn": 25
+    },
+    {
+      "monster": "giant_newt",
+      "max": 3,
       "respawn": 25
     }
   ],

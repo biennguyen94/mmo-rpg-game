@@ -40,7 +40,7 @@
         23,
         8
       ],
-      "to": "side_42",
+      "to": "side_45",
       "spawn": [
         1,
         8
@@ -49,18 +49,23 @@
   ],
   "spawns": [
     {
-      "monster": "stone_giant",
-      "max": 4,
+      "monster": "vn_nhen_ngoc",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "frost_giant",
-      "max": 4,
+      "monster": "vn_doi_ma",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "fire_giant",
-      "max": 4,
+      "monster": "vn_nguoi_da",
+      "max": 3,
+      "respawn": 25
+    },
+    {
+      "monster": "vn_thach_long",
+      "max": 3,
       "respawn": 25
     }
   ],

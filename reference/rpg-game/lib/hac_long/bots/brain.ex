@@ -1529,7 +1529,8 @@ defmodule HacLong.Bots.Brain do
   # ---------- Chọn nơi luyện, di chuyển ----------
 
   @doc """
-  Bản đồ luyện cho `p`: có quái, cấp quái thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 1; trong 3 bản đồ
+  Bản đồ luyện cho `p`: có quái, cấp quái thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 2 (bản đồ phụ gộp có 4 mức cấp,
+  DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"); trong 3 bản đồ
   cấp cao nhất thì mỗi bot (`seed`) chọn một cái để các bot không dồn về một chỗ.
   """
   def target_map(p, seed \\ 0) do
@@ -1541,7 +1542,7 @@ defmodule HacLong.Bots.Brain do
           lo = World.min_level(m),
           lo != nil and lo <= p.level,
           hi = max_level(m),
-          hi <= p.level + 1,
+          hi <= p.level + 2,
           do: {hi, lo, id}
 
     case Enum.sort(candidates, :desc) do

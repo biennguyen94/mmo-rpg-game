@@ -2,7 +2,7 @@ defmodule HacLong.WorldTest do
   # Các bản đồ dùng chung là tiến trình toàn cục nên không chạy song song.
   use ExUnit.Case, async: false
 
-  alias HacLong.Game.{Commands, Engine}
+  alias HacLong.Game.{Commands, Data, Engine}
   alias HacLong.World
   alias HacLong.World.{Maps, MapServer}
 
@@ -290,10 +290,24 @@ defmodule HacLong.WorldTest do
 
   # ---------- Phase 15a: bản đồ phụ, chọn bản đồ ----------
 
-  test "50 bản đồ phụ: cấp quái 1..50 tăng dần, cổng hai chiều, mọi nhóm nối từ bản đồ có sẵn" do
-    sides = for i <- 1..50, do: Maps.get("side_" <> String.pad_leading("#{i}", 2, "0"))
+  test "20 bản đồ phụ (10 nhóm × 2): cấp quái nối liền 1..52, cổng hai chiều, mọi nhóm nối từ bản đồ có sẵn" do
+    # DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm": bản 1 mã side_b (cấp b..b+3), bản 2 mã side_{b+4} (b+3..b+6)
+    ids =
+      for g <- 0..9,
+          i <- [5 * g + 1, 5 * g + 5],
+          do: "side_" <> String.pad_leading("#{i}", 2, "0")
+
+    sides = Enum.map(ids, &Maps.get/1)
     assert Enum.all?(sides, &(&1 && &1.side && &1.zone == nil))
-    assert Enum.map(sides, &World.min_level/1) == Enum.to_list(1..50)
+
+    assert Enum.sort(for id <- Maps.ids(), String.match?(id, ~r/^side_\d\d$/), do: id) ==
+             Enum.sort(ids)
+
+    assert Enum.map(sides, &World.min_level/1) == Enum.flat_map(0..9, &[5 * &1 + 1, 5 * &1 + 4])
+
+    # mọi cấp 1..52 đều có quái bản đồ phụ đúng cấp
+    levels = for m <- sides, sp <- m.spawns, do: Data.side_monster(sp.monster).level
+    assert MapSet.subset?(MapSet.new(1..52), MapSet.new(levels))
 
     for m <- sides, pt <- m.portals do
       back = Maps.get(pt.to)
@@ -303,9 +317,20 @@ defmodule HacLong.WorldTest do
     end
 
     entries =
-      for m <- Enum.take_every(sides, 5), pt <- m.portals, not Maps.get(pt.to).side, do: pt.to
+      for m <- Enum.take_every(sides, 2), pt <- m.portals, not Maps.get(pt.to).side, do: pt.to
 
     assert length(Enum.uniq(entries)) == 10
+  end
+
+  test "mã bản đồ phụ đã gộp: vị trí lưu ở mã cũ về điểm vào bản đồ mới, đã ghé mã cũ coi như đã ghé mã mới" do
+    for i <- 1..50, id = "side_" <> String.pad_leading("#{i}", 2, "0"), Maps.get(id) == nil do
+      new = Data.map_moved(id)
+      assert new && Maps.get(new), id
+      assert %{map: ^new, x: x, y: y} = World.valid_pos(%{map: id, x: 3, y: 8})
+      assert Maps.walkable?(Maps.get(new), x, y)
+    end
+
+    assert Data.map_moved("side_13") == "side_11" and Data.map_moved("side_14") == "side_15"
   end
 
   test "đánh quái bản đồ phụ: không cần mở vùng, nền trận theo chủ đề", %{uid: uid, p: p} do
@@ -322,8 +347,8 @@ defmodule HacLong.WorldTest do
     p = at(%{p | level: 30}, "side_30", x, y)
     World.enter(p, uid)
     {%{ok: true}, f} = World.move(p, uid, "right")
-    assert f.battle.monster.id == kind and f.battle.monster.level == 30
-    assert f.battle.place == "Thung Lũng U Linh 5" and f.battle.theme == "graveyard"
+    assert f.battle.monster.id == kind and f.battle.monster.level == Data.side_monster(kind).level
+    assert f.battle.place == "Thung Lũng U Linh 2" and f.battle.theme == "graveyard"
     MapServer.leave("side_30", uid)
   end
 
@@ -333,21 +358,21 @@ defmodule HacLong.WorldTest do
   } do
     assert World.travel_cost(Maps.get("village")) == 0
     assert World.travel_cost(Maps.get("forest_1")) == 20 + 4 * 1
-    assert World.travel_cost(Maps.get("side_10")) == 20 + 4 * 10
+    assert World.travel_cost(Maps.get("side_11")) == 20 + 4 * 11
     p = %{at(p, "village", 12, 10) | gold: 1000}
 
     # chưa đủ cấp thì chưa đi được; đủ cấp thì không cần mở vùng / đi qua cổng trước
-    assert {%{ok: false, msg: "Cần đạt cấp 10" <> _}, _} = World.travel(p, uid, "side_10")
+    assert {%{ok: false, msg: "Cần đạt cấp 11" <> _}, _} = World.travel(p, uid, "side_11")
     {%{ok: true}, q} = World.travel(p, uid, "forest_1")
     assert q.pos.map == "forest_1" and q.gold == 1000 - 24
-    {%{ok: true}, q} = World.travel(%{q | level: 10, visited: []}, uid, "side_10")
-    assert q.pos.map == "side_10" and Maps.walkable?(Maps.get("side_10"), q.pos.x, q.pos.y)
+    {%{ok: true}, q} = World.travel(%{q | level: 11, visited: []}, uid, "side_11")
+    assert q.pos.map == "side_11" and Maps.walkable?(Maps.get("side_11"), q.pos.x, q.pos.y)
 
     poor = %{q | gold: 5, pos: %{q.pos | map: "village"}}
-    assert {%{ok: false, msg: "Cần 60 vàng."}, _} = World.travel(poor, uid, "side_10")
+    assert {%{ok: false, msg: "Cần 64 vàng."}, _} = World.travel(poor, uid, "side_11")
     {%{ok: true}, h} = World.travel(%{q | gold: 0}, uid, "village")
     assert h.gold == 0
-    for id <- ~w(village forest_1 side_10), do: MapServer.leave(id, uid)
+    for id <- ~w(village forest_1 side_11), do: MapServer.leave(id, uid)
   end
 
   test "đi qua cổng vào bản đồ phụ thì ghi nhớ để chọn bản đồ", %{uid: uid, p: p} do

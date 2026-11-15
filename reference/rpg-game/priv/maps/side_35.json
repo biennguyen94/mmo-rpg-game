@@ -1,6 +1,6 @@
 {
   "id": "side_35",
-  "name": "Mộ Cổ Hoang 5",
+  "name": "Mộ Cổ Hoang 2",
   "zone": null,
   "side": true,
   "theme": "graveyard",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_34",
+      "to": "side_31",
       "spawn": [
         22,
         8
@@ -38,18 +38,23 @@
   ],
   "spawns": [
     {
-      "monster": "fire_elemental",
-      "max": 4,
+      "monster": "vn_thach_su",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "water_elemental",
-      "max": 4,
+      "monster": "vn_hon_tuong",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "air_elemental",
-      "max": 4,
+      "monster": "vn_hau_vuong",
+      "max": 3,
+      "respawn": 25
+    },
+    {
+      "monster": "vn_rong_da",
+      "max": 3,
       "respawn": 25
     }
   ],

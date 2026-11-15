@@ -218,7 +218,12 @@ defmodule HacLong.Game.Characters do
       },
       festival: c.festival || 0,
       storage: HacLong.Game.Storage.load(c.storage),
-      visited: Enum.filter(c.visited || [], &Maps.get/1)
+      # bản đồ đã gộp: đã ghé mã cũ coi như đã ghé mã mới
+      visited:
+        (c.visited || [])
+        |> Enum.map(&(HacLong.Game.Data.map_moved(&1) || &1))
+        |> Enum.filter(&Maps.get/1)
+        |> Enum.uniq()
     }
   end
 

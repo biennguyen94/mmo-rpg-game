@@ -1,6 +1,6 @@
 {
   "id": "side_40",
-  "name": "Lò Nguyên Tố 5",
+  "name": "Lò Nguyên Tố 2",
   "zone": null,
   "side": true,
   "theme": "lair",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_39",
+      "to": "side_36",
       "spawn": [
         22,
         8
@@ -38,18 +38,23 @@
   ],
   "spawns": [
     {
-      "monster": "ettin",
-      "max": 4,
+      "monster": "crystal_guardian",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "stone_giant",
-      "max": 4,
+      "monster": "vn_tinh_linh_dong",
+      "max": 3,
       "respawn": 25
     },
     {
-      "monster": "frost_giant",
-      "max": 4,
+      "monster": "vn_nhen_ngoc",
+      "max": 3,
+      "respawn": 25
+    },
+    {
+      "monster": "vn_doi_ma",
+      "max": 3,
       "respawn": 25
     }
   ],
