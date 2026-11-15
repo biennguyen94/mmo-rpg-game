@@ -531,7 +531,7 @@
         <div class="btn-row"><button class="btn" data-adm="world_boss">🐉 Gọi Cổ Long</button><button class="btn" data-adm="world_boss_off">🕊 Cổ Long bay đi</button><button class="btn" data-adm="invasion">✨ Golden Invasion</button><button class="btn" data-adm="lake_summon">🐉 Gọi Long Vương nổi</button><button class="btn" data-adm="lake_school">✨ Gọi Đàn Cá Vàng</button><button class="btn" data-adm="sky_bird">🐦 Gọi Chim Lạc</button><button class="btn" data-adm="sky_flock">🕊 Gọi Đàn Hạc</button><button class="btn" data-adm="sky_meteor">🌠 Mưa sao băng</button>
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
       ${viewAdmBloodMoon()}
-      ${viewAdmLadder()}
+      ${viewAdmAdapt()}
       ${viewPwRequests()}
       ${viewAudit()}
       <div class="card"><div class="row"><h3 class="grow">Nhật ký quản trị</h3><button class="btn small-btn" data-adm="admin_log">Xem 50 dòng mới nhất</button></div>${adm.alog && !adm.alog.uid ? viewAdminLog(adm.alog.log) : ''}</div>` : ''}`;
@@ -539,12 +539,12 @@
 
   const isAdminRole = () => Net.role === 'admin';
 
-  // Thang vùng co giãn (DECISIONS "Thang vùng co giãn theo server"): bảng 10 vùng, tính lại, đóng băng, đặt tay
-  let ladderSt = null;
-  async function admLadder() {
-    try { ladderSt = (await Net.admin('realm_ladder')).ladder; } catch (e) { return; }
-    const el = $('#adm-ladder');
-    if (el) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = viewAdmLadder(); restoreInputs(box, kept); }
+  // Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): mục tiêu số lượt, trần máu, trần công
+  let adaptSt = null;
+  async function admAdapt() {
+    try { adaptSt = (await Net.admin('adaptive')).adaptive; } catch (e) { return; }
+    const el = $('#adm-adapt');
+    if (el) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = viewAdmAdapt(); restoreInputs(box, kept); }
   }
   // thẻ "Đang online" (tự cập nhật: `admOnline` chỉ thay thẻ này, không vẽ lại cả trang)
   function viewAdmOnline() {
@@ -553,19 +553,27 @@
       </div>`;
   }
 
-  function viewAdmLadder() {
+  // hệ số như server (HacLong.Adaptive.factors): người cần t lượt → máu × min(T / t, trần máu), công × min(√máu, trần công)
+  const adaptK = (t, st) => {
+    if (!(st.target > 0) || t >= st.target) return [1, 1];
+    const f = Math.min(st.target / t, st.hp_cap);
+    return [f, Math.min(Math.sqrt(f), st.atk_cap)];
+  };
+  function viewAdmAdapt() {
     if (!isAdminRole()) return '';
-    const st = ladderSt;
-    if (!st) { setTimeout(admLadder, 0); return '<div class="card" id="adm-ladder"><h3>🗺 Thang vùng chuyển sinh</h3><p class="small muted">Đang tải…</p></div>'; }
-    const L = RULES.realmLadder || {};
-    const rows = st.ks.map((k, i) => `<tr><th>Vùng ${i + 1}</th><td class=n>${st.base[i]}</td><td class=n>${st.targets[i] != null ? st.targets[i] : '—'}</td><td class=n><b>${k}</b></td>
-      <td><input type="number" id="adm-lad-${i + 1}" min="${i + 1}" max="999" value="${st.overrides[i + 1] != null ? st.overrides[i + 1] : ''}" placeholder="tự động" style="width:5.5em"></td></tr>`).join('');
-    return `<div class="card" id="adm-ladder"><h3>🗺 Thang vùng chuyển sinh</h3>
-      <p class="small muted">Quái vùng chuyển sinh mạnh theo số lần chuyển sinh của người chơi đang hoạt động (${L.sampleDays || 7} ngày, cấp ${L.minLevel || 40}+, mỗi tài khoản 1 nhân vật, không quản trị${st.bots ? ', <b>tính cả bot</b>' : ', không bot'}): vùng r theo phân vị ${(L.percentiles || []).map((p) => Math.round(p * 100) + '%').join(', ')}; vùng sau mạnh hơn vùng trước ít nhất 1 mức; mỗi lần đổi tối đa ±${L.maxStep || 2}; không dưới mức gốc. Tự tính lại mỗi ngày lúc ${L.recomputeAt || '05:00'}${st.bots ? `; mẫu dưới ${L.minSampleBots || 1} nhân vật thì giữ nguyên` : L.minSample ? `; mẫu dưới ${L.minSample} người thì giữ nguyên` : ''}.</p>
-      <p class="small">Mẫu: <b>${st.sample}</b> ${st.bots ? 'nhân vật (cả bot)' : 'người'}${st.at ? ` · tính lúc ${new Date(st.at).toLocaleString('vi-VN')}` : ''} · ${st.frozen ? '<b style="color:var(--bad)">Đang đóng băng</b>' : 'Tự tính lại mỗi ngày'}</p>
-      <div class="scroll"><table class="bm-rw"><tr><th></th><th>Gốc</th><th>Mục tiêu</th><th>Hiện tại</th><th>Đặt tay</th></tr>${rows}</table></div>
-      <div class="btn-row"><button class="btn" data-adm="realm_ladder_recompute">🔄 Tính lại ngay</button><button class="btn" data-adm="realm_ladder_set">💾 Lưu đặt tay</button><button class="btn${st.frozen ? ' primary' : ''}" data-adm="realm_ladder_freeze" data-on="${st.frozen ? 0 : 1}">${st.frozen ? '▶ Bỏ đóng băng' : '⏸ Đóng băng'}</button>
-        <button class="btn${st.bots ? ' primary' : ''}" data-adm="realm_ladder_bots" data-on="${st.bots ? 0 : 1}" aria-pressed="${st.bots ? 'true' : 'false'}" title="Bật: mẫu gồm cả bot, không cần đủ ${L.minSample || 20} người thật">🤖 Tính cả bot: ${st.bots ? 'Bật' : 'Tắt'}</button></div>
+    const st = adaptSt;
+    if (!st) { setTimeout(admAdapt, 0); return '<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3><p class="small muted">Đang tải…</p></div>'; }
+    const k2 = (x) => x.toFixed(2).replace('.', ',');
+    const prev = [1, 2, 3, 4, 6].map((t) => { const [f, a] = adaptK(t, st); return `<tr><td class=n>${t}</td><td class=n>×${k2(f)}</td><td class=n>×${k2(a)}</td><td class=n>×${k2(f)}</td></tr>`; }).join('');
+    const inp = (id, key, step) => `<input type="number" id="adm-ad-${id}" min="${st.limits[key][0]}" max="${st.limits[key][1]}" step="${step}" value="${st[key]}" style="width:5.5em">`;
+    return `<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3>
+      <p class="small muted">Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do). Lúc vào trận server ước tính người đánh cần t lượt để hạ quái (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ mục tiêu: quái giữ nguyên. t nhỏ hơn: máu × mục tiêu / t (tối đa trần máu), công × √(hệ số máu) (tối đa trần công), kinh nghiệm và vàng × hệ số máu. Chỉ người đã chuyển sinh. Trùm, chúa tể, quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn không áp. Mục tiêu 0: tắt.</p>
+      <div class="kv"><span>Mục tiêu số lượt</span><span>${inp('target', 'target', 0.5)}</span></div>
+      <div class="kv"><span>Trần máu (×)</span><span>${inp('hp', 'hp_cap', 0.1)}</span></div>
+      <div class="kv"><span>Trần công (×)</span><span>${inp('atk', 'atk_cap', 0.05)}</span></div>
+      <p class="small">${st.target > 0 ? `Đang bật: mục tiêu <b>${st.target}</b> lượt · trần máu ×${k2(st.hp_cap)} · trần công ×${k2(st.atk_cap)}` : '<b style="color:var(--bad)">Đang tắt</b>'} <span class="muted">(mặc định ${st.defaults.target} / ×${k2(st.defaults.hp_cap)} / ×${k2(st.defaults.atk_cap)})</span></p>
+      <div class="scroll"><table class="bm-rw"><tr><th>Người cần (lượt)</th><th>Máu quái</th><th>Công quái</th><th>Kinh nghiệm, vàng</th></tr>${prev}</table></div>
+      <div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button><button class="btn" data-adm="adaptive_set" data-reset="1">↺ Về mặc định</button><button class="btn" data-adm="adaptive_set" data-off="1">⏻ Tắt</button></div>
     </div>`;
   }
 
@@ -933,7 +941,11 @@
       const R = RULES.bloodMoon;
       payload.rewards = (R.topRewards || []).map((_, i) => Object.fromEntries(R.jewels.map((id) => [id, Math.max(0, Math.floor(+(($(`#adm-bm-rw-${i}-${id}`) || {}).value || 0)))])));
     }
-    if (op === 'realm_ladder_set') payload.overrides = Object.fromEntries([...Array(10)].map((_, i) => [i + 1, ($(`#adm-lad-${i + 1}`) || {}).value || null]));
+    if (op === 'adaptive_set') {
+      if (d.reset) { if (!confirm('Đưa quái thích ứng về mặc định?')) return; payload.reset = true; }
+      else if (d.off) payload.target = 0;
+      else Object.assign(payload, { target: ($('#adm-ad-target') || {}).value, hp_cap: ($('#adm-ad-hp') || {}).value, atk_cap: ($('#adm-ad-atk') || {}).value });
+    }
     if (op === 'blood_moon_daily') payload.at = d.off ? '' : (($('#adm-bm-at') || {}).value || '');
     try {
       const r = await Net.admin(op, payload);
@@ -946,7 +958,7 @@
       if (op === 'admin_log') { adm.alog = { uid: payload.uid, log: r.log }; return render(); }
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
-      if (r.ladder) { ladderSt = r.ladder; if (op === 'realm_ladder_set') freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
+      if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
       toast(r.msg || 'Đã xong.');
@@ -3154,8 +3166,7 @@
         : !open ? `<span class="tag" title="Cần đạt cấp ${m.min}">🔒 Cấp ${m.min}</span>`
         : `<button class="btn small-btn ${P.gold >= cost ? 'primary' : ''}" data-act="travel" data-to="${m.id}" ${P.gold >= cost ? '' : 'disabled'}>${cost ? `${icon('two-coins')}${fmt(cost)}` : 'Miễn phí'}</button>`;
       // thang vùng co giãn: vùng đang mạnh như mức khác thì ghi ≈ CS
-      const lk = m.cs && window.__ladder ? window.__ladder[m.cs - 1] : null;
-      const lt = lk && lk !== m.cs ? ` · <b style="color:var(--gold)">≈ CS ${lk}</b>` : '';
+      const lt = '';
       const kind = mapKind(m);
       return `${head}<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}${kind ? ` <span class="map-kind">${kind}</span>` : ''}</div><div class="small muted">${lv}${m.zone && m.zone !== 'Vùng tự do' ? ` · ${esc(m.zone)}` : ''}${lt}</div></div>${btn}</div>`;
     }).join('')}</div>`;
@@ -4547,7 +4558,7 @@
         ${m.pvp ? `<img class="sprite ${fx && fx.mDmg ? 'hit' : ''}${auraCls(m.look)}" ${window.Doll.src(m.look)} alt="${esc(m.name)}">` : sprite(m.id, fx && fx.mDmg ? 'hit' : '', m.name)}
         ${floatHtml}
         <h2>${elTag(m.element)} ${m.name}</h2>
-        <span class="small muted">${m.pvp && CLASSES[m.cls] ? `${CLASSES[m.cls].name} · CS ${m.rebirths || 0} · ` : ''}Cấp ${m.level}${m.cs_level ? ` <b style="color:var(--gold)" title="Mạnh theo số lần chuyển sinh của bạn">✦ CS ${P.rebirths || ''}</b>` : ''} · Tấn công ${m.atk} · Phòng thủ ${m.def}${m.special && !b.live ? ` · ${m.special.name} mỗi ${m.special.every} lượt` : ''}</span>
+        <span class="small muted">${m.pvp && CLASSES[m.cls] ? `${CLASSES[m.cls].name} · CS ${m.rebirths || 0} · ` : ''}Cấp ${m.level}${m.cs_level ? ` <b style="color:var(--gold)" title="Mạnh theo số lần chuyển sinh của bạn">✦ CS ${P.rebirths || ''}</b>` : ''}${m.adapt ? ` <b style="color:var(--gold)" title="Quái thích ứng sức bạn: máu ×${String(m.adapt).replace('.', ',')}, công ×${String(m.adapt_atk).replace('.', ',')}, kinh nghiệm và vàng ×${String(m.adapt).replace('.', ',')}">⚡ ×${String(m.adapt).replace('.', ',')}</b>` : ''} · Tấn công ${m.atk} · Phòng thủ ${m.def}${m.special && !b.live ? ` · ${m.special.name} mỗi ${m.special.every} lượt` : ''}</span>
         ${bar(m.golden ? 'goldbar' : m.boss || m.world || m.elite ? 'boss' : 'hp', m.hp, m.maxHp, `❤ ${fmt(m.hp)} / ${fmt(m.maxHp)}`)}
         ${effectTags(fxs.monster)}
       </div>
@@ -5554,7 +5565,6 @@
     Net.onLake(onLake);
     Net.onSky(onSky);
     Net.onBloodMoon(onBloodMoon);
-    Net.onLadder((st) => { window.__ladder = st.ks; if (P && (tab === 'travel' || tab === 'map')) render(); const ad = $('#adm-ladder'); if (ad) admLadder(); });
     Net.onInvasion(onInvasion);
     Net.onNotice((msg) => {
       note(msg, /hết hạn|từ chối|hủy/.test(msg) ? 'info' : 'good');

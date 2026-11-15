@@ -73,7 +73,7 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   (25 điểm × số lần đã chuyển sinh). Mỗi lần đã chuyển sinh làm kinh nghiệm lên cấp cần thêm 25 % (lần 4: gấp đôi). Từ lần thứ hai,
   muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể k
   đứng trên **vùng tự do thứ k** (Hoang Mạc Xích Viêm: chúa tể 1, …, Thiên Giới Hỗn Mang: chúa tể 10; chỗ xa cổng nhất, hồi
-  sau 60 s), chỉ người đã chuyển sinh ít nhất k lần đánh được; chúa tể mạnh theo thang vùng, không theo cấp người đánh. Trùm
+  sau 60 s), chỉ người đã chuyển sinh ít nhất k lần đánh được; chúa tể mạnh theo mức vùng k (người chuyển sinh nhiều hơn gặp bản mạnh hơn), không theo cấp người đánh. Trùm
   các vùng chính (cuối bản đồ 2 của vùng) chỉ là trùm vùng. Bảng nhân vật ghi bản đồ cần tới.
   **Không giới hạn số lần**: sau 10 lần vẫn chuyển sinh tiếp được, mỗi lần phải hạ lại chúa tể vùng 10, chỉ thêm 10 điểm
   tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
@@ -146,10 +146,12 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 
 ![Trận đánh](screenshots/e2e-battle.png)
 
-### Thang vùng co giãn
-Mức "bản CS" của quái không cố định: mỗi sáng server tính theo số lần chuyển sinh của người chơi đang hoạt động. Khi đa số người
-chơi đã chuyển sinh nhiều, các mức dời lên (người CS 1 có thể gặp quái mạnh như "CS 12"), thưởng tương xứng. Đầu bản đồ ghi
-**✦ CS k ≈ m** khi mức của bạn đang dời. Chúa tể chuyển sinh cũng mạnh theo thang này.
+### Quái thích ứng
+Người đã chuyển sinh: quái thường trên bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do) còn thích ứng theo **sức thật** của bạn: lúc vào
+trận, nếu bạn hạ được nó trong ít hơn 5 lượt (đồ, cánh, kỹ năng tháp mạnh), quái tăng máu cho đủ khoảng 5 lượt (tối đa ×2), công
+tăng nhẹ (tối đa ×1,3), **kinh nghiệm và vàng tăng theo đúng hệ số máu**. Thẻ quái ghi **⚡ ×k**, nhật ký ghi dòng "thích ứng sức
+bạn". Người cần từ 5 lượt trở lên gặp quái như thường. Trùm, chúa tể, quái vàng, đột kích, tháp, sự kiện không áp. Quản trị có
+thể chỉnh số lượt mục tiêu và các trần.
 
 ## 5. Đánh nhau
 

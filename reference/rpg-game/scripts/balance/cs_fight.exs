@@ -1,5 +1,6 @@
 # Đánh thật (Engine.act, kỹ năng như Tự đánh "all": buff trước rồi mạnh nhất; bình máu dưới 35%) nhân vật lớp c, cấp 50,
 # chuyển sinh k (đồ / cánh / tháp theo hồ sơ mốc k, như scripts/balance/cs_scale.exs) với quái thường cấp 50 bản CS k.
+# Quái thích ứng theo sức người đánh như trên bản đồ (HacLong.Adaptive, NOADAPT=1 để tắt).
 # Ghi: lượt / con, % máu mất / con, số bình máu / con, tỉ lệ thua. Thử hệ số: ATKX / DEFX / HPX (thêm mỗi mức CS e).
 #   MIX_ENV=test mix run --no-start scripts/balance/cs_fight.exs
 #   UP=9 EXC=2 WING=2 TOWER=100 ATKX=0.05 MIX_ENV=test mix run --no-start scripts/balance/cs_fight.exs
@@ -25,6 +26,11 @@ defmodule CsFight do
     p = %{p | hp: Engine.derived(p).maxHp, mp: Engine.derived(p).maxMp}
     p = Map.update(p, :inv, %{}, &Map.merge(&1, %{"potion_l" => 99, "mana_l" => 99}))
     {_, p} = Engine.start_side_encounter(p, spec, "Thử", "forest")
+    # quái thích ứng như trên bản đồ (HacLong.Adaptive; NOADAPT=1 để so)
+    p =
+      if System.get_env("NOADAPT") == "1",
+        do: p,
+        else: put_in(p.battle.monster, HacLong.Adaptive.apply(p, p.battle.monster))
     max0 = Engine.derived(p).maxHp
     loop(p, 0, 0, 0, max0)
   end
@@ -41,6 +47,8 @@ end
 
 alias HacLong.Game.Engine
 :rand.seed(:exsss, {1, 2, 3})
+# thử cài đặt quái thích ứng như ô quản trị: AD_TARGET / AD_HP / AD_ATK
+HacLong.Adaptive.set(%{"target" => System.get_env("AD_TARGET"), "hp_cap" => System.get_env("AD_HP"), "atk_cap" => System.get_env("AD_ATK")})
 k = String.to_integer(System.get_env("CS") || "10")
 IO.puts("CS #{k} cấp 50 · 30 trận mỗi lớp · lượt / con · máu mất / con · bình / con · thua")
 

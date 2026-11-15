@@ -554,7 +554,8 @@
       "version": 1,
       "verified": false
     },
-    "cs_scale": {
+    "adaptive": {"_doc": "DECISIONS \"Bỏ thang vùng, thay bằng quái thích ứng\": quái thường trên bản đồ thường, người đánh cần t < target lượt (ước tính Awaken.turns) thì máu × f = min(target / t, hp_cap), công × min(√f, atk_cap), kinh nghiệm, vàng × f. target 0: tắt. Quản trị chỉnh tại tab Quản trị (lưu admin_log op adaptive_set).", "target": 5, "hp_cap": 2.0, "atk_cap": 1.3, "min_rebirths": 1, "_min_rebirths_doc": "chỉ người đã chuyển sinh ít nhất min_rebirths lần (người mới: ước tính số lượt lạc quan vì ít MP, kỹ năng hồi chiêu; hành trình mô phỏng chết gấp 4 lần).", "sourceType": "DESIGN", "version": 1, "verified": false},
+      "cs_scale": {
       "_doc": "DECISIONS \"Quái co giãn theo chuyển sinh người đánh\" (HacLong.Game.CsScale): quái bản đồ thường đánh với người chuyển sinh k: mức e = k_hl(k) (thang vùng theo server) × min(1, cấp quái / full_level); máu / thủ / công / kinh nghiệm × đường cong thang vùng (realms.mult_per_realm…, ladder.*_after) ở mức e, rơi đồ / ngọc như vùng chuyển sinh mức e. Chỉnh bằng scripts/balance/cs_scale.exs.",
       "full_level": 1,
       "_free_doc": "DECISIONS \"Vùng tự do: quái theo cấp người đánh\": 10 bản đồ cuối game (endgame) không yêu cầu cấp; loài cấp dữ liệu d gặp ở cấp người đánh + (d − free_mid) (1..cấp tối đa); quái xâm lăng lấy loài mạnh nhất (free_mid + free_spread).",

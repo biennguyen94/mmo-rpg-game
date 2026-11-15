@@ -383,6 +383,12 @@ defmodule HacLong.Game.Journey do
         :side -> Engine.start_side_encounter(p, spec, map.name, map.theme)
       end
 
+    # quái thường thích ứng theo sức người đánh như trên bản đồ thật (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng")
+    p =
+      if r.ok and kind != :boss and !spec[:lord],
+        do: put_in(p.battle.monster, HacLong.Adaptive.apply(p, p.battle.monster)),
+        else: p
+
     if r.ok do
       {p, taken} = fight(p, 0)
       b = p.battle

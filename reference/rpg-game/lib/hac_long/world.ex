@@ -758,9 +758,41 @@ defmodule HacLong.World do
     p
     |> do_encounter(map, m)
     |> scale_encounter(map, boss?)
+    |> adapt(map, m)
     |> awaken(m)
     |> starter_guard(map, m)
   end
+
+  # quái thích ứng theo sức thật người đánh (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): chỉ quái thường trên
+  # bản đồ thường (không trùm, chúa tể, quái vàng, đột kích, trùm đêm; không sự kiện, Động Bí Ẩn, bản đồ riêng)
+  defp adapt({%{ok: true} = r, p}, map, m) do
+    mon = p.battle.monster
+
+    plain? =
+      m.boss != true and m[:night_boss] != true and m[:raid] == nil and m[:gold] != true and
+        mon[:lord] != true and map.event == nil and map.secret == nil and not map.private
+
+    if plain? do
+      a = HacLong.Adaptive.apply(p, mon)
+      p = put_in(p.battle.monster, a)
+
+      if a[:adapt] do
+        line =
+          "⚡ #{a.name} thích ứng sức bạn: máu ×#{fmt_k(a.adapt)}, công ×#{fmt_k(a.adapt_atk)}, kinh nghiệm và vàng ×#{fmt_k(a.adapt)}."
+
+        {r, put_in(p.battle.log, p.battle.log ++ [%{text: line, kind: "info"}])}
+      else
+        {r, p}
+      end
+    else
+      {r, p}
+    end
+  end
+
+  defp adapt(res, _map, _m), do: res
+
+  defp fmt_k(x),
+    do: x |> Float.round(2) |> :erlang.float_to_binary(decimals: 2) |> String.replace(".", ",")
 
   # trùm đêm Động Bí Ẩn: nhân vật quá mạnh gặp bản Thức Tỉnh (DECISIONS "Trùm Thức Tỉnh theo sức người đánh")
   defp awaken({%{ok: true} = r, p}, %{night_boss: true}),

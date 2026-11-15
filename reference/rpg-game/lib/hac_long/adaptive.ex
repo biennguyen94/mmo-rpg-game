@@ -1,0 +1,130 @@
+defmodule HacLong.Adaptive do
+  @moduledoc """
+  Quái thích ứng theo sức thật của người đánh (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"; số mặc định ở
+  `RULES.adaptive`, quản trị chỉnh ở tab Quản trị → "Quái thích ứng", lưu ở dòng `admin_log` op `adaptive_set` mới nhất).
+
+  Lúc vào trận với quái thường trên bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do): ước tính số lượt người
+  này cần để hạ quái (`HacLong.Game.Awaken.turns/2`: công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng) là t. t
+  ≥ `target` (mục tiêu số lượt) thì quái giữ nguyên; t < `target` thì máu × f = min(target / t, `hp_cap`), công ×
+  min(√f, `atk_cap`), kinh nghiệm và vàng × f. `target` = 0: tắt. Chỉ người đã chuyển sinh ít nhất `min_rebirths` lần. Trùm, chúa tể, quái vàng, quái đột kích, trùm đêm,
+  tháp, sự kiện, Động Bí Ẩn không áp.
+  """
+  use GenServer
+
+  alias HacLong.Game.{Awaken, Data}
+
+  @key {__MODULE__, :settings}
+
+  @doc "Số mặc định (`RULES.adaptive`)."
+  def defaults do
+    r = Data.rules().adaptive
+    %{target: r.target * 1.0, hp_cap: r.hp_cap * 1.0, atk_cap: r.atk_cap * 1.0}
+  end
+
+  @doc "Cài đặt đang dùng: `%{target, hp_cap, atk_cap}`."
+  def settings, do: :persistent_term.get(@key, defaults())
+
+  @doc "Giới hạn ô nhập của quản trị."
+  def limits, do: %{target: {0.0, 20.0}, hp_cap: {1.0, 5.0}, atk_cap: {1.0, 3.0}}
+
+  @doc """
+  Đặt cài đặt từ quản trị (`%{"target" => …, "hp_cap" => …, "atk_cap" => …}`, thiếu ô nào giữ ô đó; `"reset"` = true về
+  mặc định). Trả `{:ok, settings}` hoặc `{:error, msg}`.
+  """
+  def set(%{"reset" => r}) when r in [true, "1", 1] do
+    :persistent_term.put(@key, defaults())
+    {:ok, settings()}
+  end
+
+  def set(params) when is_map(params) do
+    cur = settings()
+
+    parsed =
+      Enum.reduce_while([:target, :hp_cap, :atk_cap], {:ok, cur}, fn k, {:ok, acc} ->
+        case num(params[to_string(k)]) do
+          nil ->
+            {:cont, {:ok, acc}}
+
+          v ->
+            {lo, hi} = limits()[k]
+
+            if v >= lo and v <= hi,
+              do: {:cont, {:ok, Map.put(acc, k, v)}},
+              else: {:halt, {:error, "#{label(k)} phải trong #{lo}–#{hi}."}}
+        end
+      end)
+
+    with {:ok, s} <- parsed do
+      :persistent_term.put(@key, s)
+      {:ok, s}
+    end
+  end
+
+  defp label(:target), do: "Mục tiêu số lượt"
+  defp label(:hp_cap), do: "Trần máu"
+  defp label(:atk_cap), do: "Trần công"
+
+  defp num(v) when is_number(v), do: v * 1.0
+
+  defp num(v) when is_binary(v) do
+    case Float.parse(String.replace(String.trim(v), ",", ".")) do
+      {f, ""} -> f
+      _ -> nil
+    end
+  end
+
+  defp num(_), do: nil
+
+  @doc "Hệ số `{máu, công}` cho người cần `t` lượt (hàm thuần)."
+  def factors(t, s \\ settings()) do
+    if s.target > 0 and is_number(t) and t > 0 and t < s.target do
+      f = min(s.target / t, s.hp_cap)
+      {f, min(:math.sqrt(f), s.atk_cap)}
+    else
+      {1.0, 1.0}
+    end
+  end
+
+  @doc "Quái `m` (đã dựng, `Engine.make_monster`) bản thích ứng với người `p` (hàm thuần trên `s`)."
+  def apply(p, m, s \\ settings()) do
+    {f, a} =
+      if (Map.get(p, :rebirths) || 0) >= Data.rules().adaptive.min_rebirths,
+        do: factors(Awaken.turns(p, m), s),
+        else: {1.0, 1.0}
+
+    if f <= 1.001 do
+      m
+    else
+      up = fn v, k -> if is_number(v), do: round(v * k), else: v end
+
+      Map.merge(m, %{
+        maxHp: up.(m.maxHp, f),
+        hp: up.(Map.get(m, :hp, m.maxHp), f),
+        atk: up.(m.atk, a),
+        xp: up.(m.xp, f),
+        gold: up.(m.gold, f),
+        adapt: Float.round(f, 2),
+        adapt_atk: Float.round(a, 2)
+      })
+    end
+  end
+
+  # ---------- nạp cài đặt đã lưu lúc khởi động ----------
+
+  def start_link(_), do: GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
+
+  @impl true
+  def init(:ok) do
+    if Application.get_env(:hac_long, :adaptive, [])[:load] != false, do: load()
+    {:ok, nil}
+  end
+
+  defp load do
+    case HacLong.Admin.recent_op("adaptive_set", 1) do
+      [%{params: p}] when is_map(p) -> set(p)
+      _ -> :ok
+    end
+  rescue
+    _ -> :ok
+  end
+end

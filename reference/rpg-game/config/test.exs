@@ -44,7 +44,7 @@ config :hac_long, :sky_event, auto: false
 config :hac_long, :blood_moon, auto: false
 
 # thang vùng: không đọc / ghi database, không tự tính lại
-config :hac_long, :realm_ladder, auto: false
+config :hac_long, :adaptive, load: false
 
 # Trùm thế giới chỉ xuất hiện khi test gọi WorldBoss.spawn_now/1
 config :hac_long, :world_boss,

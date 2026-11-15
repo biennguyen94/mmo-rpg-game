@@ -23,7 +23,7 @@ defmodule HacLong.Application do
       # Phase 8: Huyết Nguyệt ở Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt")
       HacLong.BloodMoon,
       # thang vùng chuyển sinh co giãn theo người chơi (DECISIONS "Thang vùng co giãn theo server")
-      HacLong.RealmLadder,
+      HacLong.Adaptive,
       HacLong.World.SecretWatch,
       HacLong.Party,
       HacLong.Trade,

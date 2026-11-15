@@ -574,8 +574,10 @@ defmodule HacLongWeb.GameChannelTest do
       a = wait_for(fn -> Session.get(ua.id) end, &(&1.battle && &1.battle.over))
       b = wait_for(fn -> Session.get(ub.id) end, &(&1.battle && &1.battle.over))
       assert a.battle.result == "win" and b.battle.result == "win"
-      # thưởng mỗi người = thưởng gốc × 1,2 / 2
-      base = HacLong.Game.Engine.make_monster(HacLong.Game.Data.monster("spider"), false).xp
+
+      # thưởng mỗi người = thưởng của con quái (đã gồm quái thích ứng nếu có, DECISIONS "Bỏ thang vùng, thay bằng quái
+      # thích ứng") × 1,2 / 2
+      base = ra.player.battle.monster.xp
       assert a.battle.reward.xp == round(base * 0.6) and b.battle.reward.xp == round(base * 0.6)
       assert a.kills == pa.kills + 1 and b.kills == pb.kills + 1
       # con quái biến mất khỏi bản đồ sau khi cả hai rời trận

@@ -2703,3 +2703,27 @@ quái trong ~4 lượt, cấp 15–25 ~2–3 lượt. Nay quái thường co gi�
 người yếu nặng hơn người mạnh (sát thương = đòn² / (đòn + thủ)), kết quả gần như máu mà khó đoán hơn. Sau đổi (trung bình 4
 lớp, có đồ + tháp theo hồ sơ): CS 10 cấp 15 / 25 / 50 cần 3,4 / 4,2 / 6,0 lượt (trước 2,3 / 2,8 / 4,0); không đồ 4,3 / 6,4 /
 11,3. CS 0 không đổi. Hành trình 4 lớp tới CS 3: số trận mỗi chặng gần như cũ (~650–750), chết 2–16 cả hành trình.
+
+## Bỏ thang vùng, thay bằng quái thích ứng (2026-11-15, anh: "ok làm tất cả như e đề xuất")
+Thang vùng co giãn theo server (DECISIONS "Thang vùng co giãn theo server") sinh ra để rải người chơi ra 10 bản đồ vùng chuyển
+sinh. Bản đồ chuyển sinh đã bỏ; thang chỉ còn đẩy mức quái của người chuyển sinh thấp lên theo phân bố cả server (người đi sau
+bị làm khó, chúa tể mạnh lên), không làm khó riêng người đầu tư mạnh. Nay:
+- **Bỏ thang:** mức hiệu lực của chuyển sinh k luôn là k (`RealmLadder.ks/0` = thang gốc, chỉ còn hàm thuần `curve`,
+  `adjust`); bỏ GenServer, lịch 5 giờ sáng, đặt tay / đóng băng / tính cả bot, thông báo đổi thang, dấu "≈ CS" trên bản đồ và
+  Chọn bản đồ, thẻ quản trị Thang vùng. `RULES.realms.ladder` giữ các hệ số đường cong (`*_after`, `jewel_max`).
+- **Quái thích ứng (`HacLong.Adaptive`, `RULES.adaptive`):** quái thường trên bản đồ thường (không trùm, chúa tể, quái vàng, đột
+  kích, trùm đêm; không sự kiện, Động Bí Ẩn, bản đồ riêng), lúc vào trận ước tính số lượt người đánh cần (`Awaken.turns`) là t;
+  t < `target` (5) thì máu × f = min(target / t, `hp_cap` 2), công × min(√f, `atk_cap` 1,3), kinh nghiệm và vàng × f; thẻ quái
+  ghi ⚡ ×f, nhật ký ghi dòng "thích ứng sức bạn". Quản trị chỉnh ở thẻ ⚡ Quái thích ứng (lưu admin_log `adaptive_set`). Hành
+  trình mô phỏng áp như bản đồ thật.
+- **Mô phỏng** (`scripts/balance/cs_fight.exs`, đánh thật 30 trận mỗi lớp, quái cấp 50 bản CS k): CS 10 điển hình (tháp 58,
+  cánh 1) không đổi: 6,6–8,1 lượt, mất 43–81% máu / con. CS 10 đầu tư mạnh (tháp 100, cánh 2, đồ +9, 2 dòng Excellent): trước
+  3,3–3,7 lượt, 6–31% máu; nay 5,9–6,8 lượt, 44–72% máu, 0,2–0,8 bình / con. Trần công 1,15 thì 5,8–6,8 lượt, 37–69%; 1,0 thì
+  29–54%. Người CS 3 đầu tư mạnh (tháp 80): 3,1–4,0 lượt (chạm trần máu ×2; ước tính `Awaken.turns` cao hơn thực tế ở mức này).
+Làm tiếp: hành trình mô phỏng 4 lớp tới CS 3 cho thấy người chưa chuyển sinh cũng bị quái thích ứng (ước tính
+`Awaken.turns` lạc quan với nhân vật cấp thấp: ít MP, kỹ năng hồi chiêu), chết 40–64 lần / hành trình (trước 2–16), Phù Thủy cấp
+1–20 thua 50/205 trận. Nay chỉ áp cho người đã chuyển sinh ít nhất `RULES.adaptive.min_rebirths` = 1 lần. Hành trình (seed 1)
+với 5 / ×2 / ×1,3: chặng chưa chuyển sinh như cũ; sau chuyển sinh số trận mỗi chặng ~350–530 (trước ~650–750, kinh nghiệm ×f),
+máu mất mỗi trận thắng: Kiếm Sĩ ~45–60%, Phù Thủy ~60–80% (trước 21–27%), chết cả hành trình 0 / 30 / 18 / 16. Thử khác: trần công
+×1,0 → Phù Thủy ~55–60%, chết 19; ×1,15 → ~60%, chết 25; mục tiêu 4 lượt (×1,3) → ~40–50%, chết 20. Giữ 5 / ×2 / ×1,3 như anh
+duyệt, chỉnh được ngay ở thẻ ⚡ Quái thích ứng.
