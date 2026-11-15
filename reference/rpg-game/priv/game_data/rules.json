@@ -559,7 +559,7 @@
       "full_level": 1,
       "_free_doc": "DECISIONS \"Vùng tự do: quái theo cấp người đánh\": 10 bản đồ cuối game (endgame) không yêu cầu cấp; loài cấp dữ liệu d gặp ở cấp người đánh + (d − free_mid) (1..cấp tối đa); quái xâm lăng lấy loài mạnh nhất (free_mid + free_spread).",
       "free_mid": 48,
-      "free_spread": 2,
+      "hp_extra": 0.05, "_hp_extra_doc": "DECISIONS \"Quái theo chuyển sinh: thêm máu\": quái thường (CsScale) máu × (1 + hp_extra × mức e) ngoài đường cong thang vùng; công, thủ giữ (đánh lâu hơn đã làm mất máu nhiều hơn). Mô phỏng scripts/balance/cs_scale.exs (có kỹ năng Tháp theo hồ sơ): CS 10 cấp 50 có đồ ~6 lượt / con.", "free_spread": 2,
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false

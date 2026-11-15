@@ -593,7 +593,12 @@ defmodule HacLong.Game.Engine do
       golden: Map.get(spec, :golden, false),
       raid: Map.get(spec, :raid),
       jewel_chance: Map.get(spec, :jewel_chance),
-      maxHp: round((@mon.hp.base + sl * @mon.hp.level + sl * sl * @mon.hp.level_sq) * m * bm),
+      # `hp_mult`: chỉ máu (quái co giãn theo chuyển sinh người đánh, `RULES.cs_scale.hp_extra`)
+      maxHp:
+        round(
+          (@mon.hp.base + sl * @mon.hp.level + sl * sl * @mon.hp.level_sq) * m * bm *
+            Map.get(spec, :hp_mult, 1)
+        ),
       # vùng chuyển sinh: công nhân hệ số riêng `atk_mult` (nhẹ hơn máu), không có thì như máu
       atk: round((@mon.atk.base + sl * @mon.atk.level) * Map.get(spec, :atk_mult, m) * ba),
       def: round((@mon.def.base + sl * @mon.def.level) * m * bd),

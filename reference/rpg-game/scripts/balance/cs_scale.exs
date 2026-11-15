@@ -125,7 +125,11 @@ defmodule CsSim do
     spec = %{id: "sim", name: "Quái", level: lv}
     # như quái bản đồ thường: công cấp thấp (`low_atk`), rồi bản CS k
     spec = if off?, do: spec, else: spec |> HacLong.Game.CsScale.low_atk() |> HacLong.Game.CsScale.adjust(k)
-    Engine.make_monster(spec, false)
+    m = Engine.make_monster(spec, false)
+    # thử hệ số thêm theo mức CS e (chưa có trong RULES): HPX / DEFX / ATKX = phần thêm mỗi mức, vd HPX=0.05
+    e = spec[:cs_level] || 0
+    x = fn env -> 1 + String.to_float(System.get_env(env) || "0.0") * e end
+    %{m | maxHp: round(m.maxHp * x.("HPX")), def: round(m.def * x.("DEFX")), atk: round(m.atk * x.("ATKX"))}
   end
 
   def row(lv, k, off?) do

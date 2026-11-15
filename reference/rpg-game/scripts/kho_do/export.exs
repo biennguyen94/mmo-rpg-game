@@ -26,7 +26,7 @@ out = %{
   cs_rows:
     for k <- [0, 1, 2, 3, 5, 7, 10, 15, 20] do
       s = HacLong.Game.CsScale.adjust(%{id: "x", name: "x", level: 30}, k)
-      %{k: k, e: s[:cs_level] || 0, hp: s[:mult] || 1, atk: s[:atk_mult] || 1, xp: s[:xp_mult] || 1, rich: s[:rich] || 0, jewel: s[:jewel_chance] || 0}
+      %{k: k, e: s[:cs_level] || 0, hp: (s[:mult] || 1) * (s[:hp_mult] || 1), def: s[:mult] || 1, atk: s[:atk_mult] || 1, xp: s[:xp_mult] || 1, rich: s[:rich] || 0, jewel: s[:jewel_chance] || 0}
     end,
   # 10 vùng tự do (DECISIONS "Vùng tự do", "Chúa tể ở vùng tự do"): quái theo cấp người đánh, chúa tể vùng k
   free_zones:

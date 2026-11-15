@@ -24,7 +24,7 @@ defmodule HacLong.Game.CsScaleTest do
     assert Enum.all?(ms, &(&1.level == 20))
   end
 
-  test "cấp 50: quái bản đồ thường bản CS k = quái vùng chuyển sinh k (cùng máu, công, thủ, kinh nghiệm)" do
+  test "cấp 50: quái bản đồ thường bản CS k = quái vùng chuyển sinh k (cùng công, thủ, kinh nghiệm; máu thêm)" do
     rr = RealmLadder.rules()
 
     for k <- [1, 5, 10] do
@@ -43,7 +43,10 @@ defmodule HacLong.Game.CsScaleTest do
           false
         )
 
-      assert {n.maxHp, n.atk, n.def, n.xp} == {r.maxHp, r.atk, r.def, r.xp}
+      # công, thủ, kinh nghiệm như vùng chuyển sinh; máu thêm × (1 + hp_extra × k) (DECISIONS "Quái theo chuyển sinh:
+      # thêm máu")
+      assert {n.atk, n.def, n.xp} == {r.atk, r.def, r.xp}
+      assert_in_delta n.maxHp, r.maxHp * (1 + CsScale.rules().hp_extra * k), 2
     end
   end
 

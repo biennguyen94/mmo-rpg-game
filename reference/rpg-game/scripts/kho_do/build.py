@@ -895,7 +895,7 @@ rule_li = "".join(f"<li><b>{k}</b>: {v}</li>" for k, v in rule_items)
 # ---------- Chuyển sinh: quái co giãn theo người đánh, vùng tự do (HacLong.Game.CsScale, DECISIONS "Quái co giãn theo
 # chuyển sinh người đánh", "Vùng tự do", "Chúa tể ở vùng tự do") ----------
 CSR = R["cs_scale"]
-cs_rows = "".join(f"<tr><td class=n>{c['k']}</td><td class=n>{n(c['e'])}</td><td class=n>×{n(round(c['hp'], 2))}</td><td class=n>×{n(round(c['atk'], 2))}</td>"
+cs_rows = "".join(f"<tr><td class=n>{c['k']}</td><td class=n>{n(c['e'])}</td><td class=n>×{n(round(c['hp'], 2))}</td><td class=n>×{n(round(c['def'], 2))}</td><td class=n>×{n(round(c['atk'], 2))}</td>"
                   f"<td class=n>×{n(round(c['xp'], 2))}</td><td class=n>+{pct(min(rl['loot_max'], rl['loot_per_realm'] * c['rich']))}</td><td class=n>{pct(c['jewel'])}</td></tr>" for c in D["cs_rows"])
 LA = R["monster"]["low_atk"]
 def _off(o):
@@ -907,14 +907,14 @@ fz_rows = "".join(
     for z in D["free_zones"])
 rrows = f"""
   <h3>Quái co giãn theo chuyển sinh người đánh</h3>
-  <p>Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do) mạnh theo số lần chuyển sinh k của người đánh: mức hiệu lực e = mức thang vùng của k (bảng thang bên dưới; server mới e = k). Máu, thủ, công, kinh nghiệm nhân theo đường cong thang vùng ở mức e; rơi đồ, ngọc như vùng chuyển sinh mức e. <b>Cấp hiện trên quái không đổi.</b> Người chưa chuyển sinh gặp quái gốc. Trùm vùng, trùm đêm mạnh theo chuyển sinh người đánh theo luật trùm riêng (mục Bản đồ, quái).</p>
+  <p>Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do) mạnh theo số lần chuyển sinh k của người đánh: mức hiệu lực e = mức thang vùng của k (bảng thang bên dưới; server mới e = k). Máu, thủ, công, kinh nghiệm nhân theo đường cong thang vùng ở mức e, riêng máu thêm × (1 + {n(CSR['hp_extra'])} × e) vì kỹ năng Tháp làm trận quá ngắn; rơi đồ, ngọc như vùng chuyển sinh mức e. <b>Cấp hiện trên quái không đổi.</b> Người chưa chuyển sinh gặp quái gốc. Trùm vùng, trùm đêm mạnh theo chuyển sinh người đánh theo luật trùm riêng (mục Bản đồ, quái).</p>
   <ul>
     <li><b>Đánh chung</b> (tổ đội cùng đánh một con): máu chung lấy theo bản của người mạnh nhất đã vào; chỉ số, thưởng mỗi người theo bản của mình.</li>
     <li><b>Quái cấp thấp đánh đau hơn:</b> công × {n(LA['max'])} ở cấp ≤ {LA['from']}, giảm dần tới ×1 ở cấp {LA['until']} (máu, thủ, thưởng giữ nguyên).</li>
     <li><b>Quái tinh anh:</b> trên bản đồ thường mỗi con sinh ra có {pct(R['elite']['chance'])} là Tinh Anh: máu, công ×{n(R['elite']['elite_mult'])}, thưởng ×{n(R['elite']['elite_reward'])}.</li>
   </ul>
   <div class="scroll"><table>
-    <thead><tr><th>Chuyển sinh</th><th>Mức e</th><th>Máu, thủ</th><th>Công</th><th>Kinh nghiệm</th><th>Rơi quý thêm</th><th>Ngọc / con</th></tr></thead>
+    <thead><tr><th>Chuyển sinh</th><th>Mức e</th><th>Máu</th><th>Thủ</th><th>Công</th><th>Kinh nghiệm</th><th>Rơi quý thêm</th><th>Ngọc / con</th></tr></thead>
     <tbody>{cs_rows}</tbody></table></div>
   <h3>10 vùng tự do</h3>
   <p>Mười bản đồ cuối (cổng bên trái Làng nối vùng 1 → 10, hoặc Chọn bản đồ): <b>không cần cấp</b>, quái gặp ở cấp của người đánh (ba loài: cấp bạn − {CSR['free_spread']}, cấp bạn, cấp bạn + {CSR['free_spread']}; tối đa cấp 50), rồi mạnh theo chuyển sinh như mọi quái thường. Mỗi người thấy cấp quái theo mình.

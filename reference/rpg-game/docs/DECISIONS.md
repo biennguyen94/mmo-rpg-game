@@ -2693,3 +2693,13 @@ quên công cao ở cấp thấp (`low_atk`). Nay: cấp gặp ở vùng tự do
 thêm một vùng tự do (theo `seed`, rải đều 10 vùng) vào danh sách chọn như bản đồ quái cấp mình − 2 … cấp mình (khoảng 1/3
 bot ở vùng tự do, mọi cấp); săn quái và Tự đánh "hợp cấp" so theo cấp gặp; hành trình dùng cấp gặp, `low_atk` như bản đồ
 thật, ghi trận chúa tể theo `boss.monster` của vùng tự do.
+
+## Quái theo chuyển sinh: thêm máu (2026-11-15, anh chọn A; công, thủ giữ)
+Anh: CS 10 cấp 50 không đồ hạ quái thích ứng sau 2–3 đòn. Mô phỏng `scripts/balance/cs_scale.exs` trước đây bỏ sót kỹ năng
+Tháp (mạnh ~2× kỹ năng lớp); tính kỷ lục tháp theo hồ sơ mốc chuyển sinh (CS 0: 29 … CS 10: 58) thì CS 10 cấp 50 có đồ hạ
+quái trong ~4 lượt, cấp 15–25 ~2–3 lượt. Nay quái thường co giãn (`CsScale.adjust`) máu thêm × (1 + `RULES.cs_scale.hp_extra`
+× e), hp_extra = 0,05 (CS 10 ×1,5), qua trường `hp_mult` của quái (chỉ máu). Không tăng công: trận dài hơn đã làm người
+đánh mất máu nhiều hơn (tăng công 2% / mức thì CS 10 có đồ chỉ chịu ~3,8 đòn mà cần 6 đòn để hạ); không tăng thủ: thủ phạt
+người yếu nặng hơn người mạnh (sát thương = đòn² / (đòn + thủ)), kết quả gần như máu mà khó đoán hơn. Sau đổi (trung bình 4
+lớp, có đồ + tháp theo hồ sơ): CS 10 cấp 15 / 25 / 50 cần 3,4 / 4,2 / 6,0 lượt (trước 2,3 / 2,8 / 4,0); không đồ 4,3 / 6,4 /
+11,3. CS 0 không đổi. Hành trình 4 lớp tới CS 3: số trận mỗi chặng gần như cũ (~650–750), chết 2–16 cả hành trình.

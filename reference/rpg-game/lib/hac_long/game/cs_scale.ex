@@ -6,7 +6,8 @@ defmodule HacLong.Game.CsScale do
   Người chuyển sinh k (k ≥ 1) gặp quái cấp L "bản CS k": mức hiệu lực `e = k_hl(k) × ramp(L)` (`k_hl`: thang vùng co
   giãn theo server, `HacLong.RealmLadder.k/1`; `ramp(L)` = min(1, L / `full_level`): mới chuyển sinh về cấp thấp, đồ cấp
   thấp nên quái chỉ mạnh lên dần, tới cấp `full_level` thì đủ mức). Máu, thủ × đường cong máu của thang vùng ở mức e,
-  công × đường cong công, kinh nghiệm × đường cong kinh nghiệm, rơi đồ / ngọc như vùng chuyển sinh mức e. Cấp hiện không đổi.
+  công × đường cong công, kinh nghiệm × đường cong kinh nghiệm, rơi đồ / ngọc như vùng chuyển sinh mức e; máu thêm
+  × (1 + `hp_extra` × e) (chỉ máu). Cấp hiện không đổi.
   """
 
   alias HacLong.Game.Data
@@ -34,6 +35,8 @@ defmodule HacLong.Game.CsScale do
 
       Map.merge(spec, %{
         mult: Float.round(m * RealmLadder.curve(e, :hp, rr), 3),
+        # máu thêm theo mức (DECISIONS "Quái theo chuyển sinh: thêm máu"): kỹ năng Tháp làm trận quá ngắn; công, thủ giữ
+        hp_mult: Float.round(Map.get(spec, :hp_mult, 1) * (1 + Map.get(r, :hp_extra, 0) * e), 3),
         atk_mult: Float.round(Map.get(spec, :atk_mult, m) * RealmLadder.curve(e, :atk, rr), 3),
         xp_mult: Float.round(Map.get(spec, :xp_mult, m) * RealmLadder.curve(e, :xp, rr), 3),
         rich: max(Map.get(spec, :rich, 0), e),
