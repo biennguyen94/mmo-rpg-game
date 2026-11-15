@@ -50,22 +50,17 @@
   "spawns": [
     {
       "monster": "giant_frog",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "adder",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "vn_cua_da",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_ran_bien",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

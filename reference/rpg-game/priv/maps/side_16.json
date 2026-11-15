@@ -49,23 +49,18 @@
   ],
   "spawns": [
     {
-      "monster": "vn_ran_ho_mang",
-      "max": 3,
+      "monster": "swamp_worm",
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "bog_body",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "wandering_mushroom",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vine_stalker",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

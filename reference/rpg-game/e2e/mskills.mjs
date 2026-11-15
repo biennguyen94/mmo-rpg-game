@@ -24,7 +24,7 @@ R.check('ô thông tin nhẫn ghi Kháng 🔥 Lửa 21%', /Kháng 🔥 Lửa 21%
 await p.mouse.click(5, 300);
 
 const tr = await send(p, { act: 'travel', to: 'vn_den_co' }).catch((e) => ({ msg: e.msg }));
-R.check('tới Đền Cổ (quái cấp 34–38)', (await p.evaluate(() => window.__hl.player().pos.map)) === 'vn_den_co', tr.msg || '');
+R.check('tới Đền Cổ (quái cấp 36–40)', (await p.evaluate(() => window.__hl.player().pos.map)) === 'vn_den_co', tr.msg || '');
 let line = null;
 for (let i = 0; i < 12 && !line; i++) {
   if (!(await engage(p))) break;

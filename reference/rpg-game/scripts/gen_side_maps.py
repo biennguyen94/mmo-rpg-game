@@ -1,8 +1,9 @@
 """Sinh 20 bản đồ phụ (priv/maps/side_XX.json): 10 nhóm chủ đề × 2 bản đồ, cấp quái 1..52 nối liền.
 
 DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm" (trước đây Phase 15a: 5 bản mỗi nhóm, mỗi bản hơn bản trước 1 cấp).
-- Nhóm g (0..9) có 7 loài quái cấp b..b+6 (b = 5g + 1, `SIDE_MONSTERS` trong priv/game_data/side.json). Bản 1 (mã
-  side_b, bố cục như bản 1 cũ) có 4 loài cấp b..b+3; bản 2 (mã side_{b+4}, bố cục như bản 5 cũ) có 4 loài cấp b+3..b+6.
+- Nhóm g (0..9) gọn trong dải 5 cấp b..b+4 (b = 5g + 1, DECISIONS "Bản đồ thường theo dải 5 cấp"; quái `SIDE_MONSTERS`
+  trong priv/game_data/side.json). Bản 1 (mã side_b, bố cục như bản 1 cũ) 3 loài cấp b..b+2; bản 2 (mã side_{b+4}, bố
+  cục như bản 5 cũ) 3 loài cấp b+2..b+4; mỗi loài 4 con.
 - Mã các bản 2, 3, 4 cũ: `MOVED` (ghi vào side.json `SIDE_MAP_MOVED`), nhân vật lưu ở đó / đã ghé được chuyển sang bản mới.
 - Bản 1 có cổng trái về một bản đồ hiện có (bản đồ cha), bản đồ cha có cổng (ô `O`) ở mép phải dẫn vào nhóm; cổng phải
   của bản 1 sang bản 2, bản 2 chỉ có cổng trái về bản 1.
@@ -113,14 +114,14 @@ SIDE = json.load(open(os.path.join(ROOT, "priv/game_data/side.json"), encoding="
 BY_LV = {m["level"]: m["id"] for m in SIDE}
 
 
-# mỗi bản 4 loài × 3 con = 12 quái (bằng mật độ cũ 3 loài × 4 con)
-PER_SPECIES = 3
+# mỗi bản 3 loài × 4 con = 12 quái
+PER_SPECIES = 4
 
 
 def species_for(i):
-    """Bản đồ mã i: bản 1 của nhóm (i = b = 5g + 1) cấp b..b+3; bản 2 (i = b + 4) cấp b+3..b+6."""
-    lo = i if (i - 1) % 5 == 0 else i - 1
-    return [BY_LV[l] for l in range(lo, lo + 4)]
+    """Bản đồ mã i: bản 1 của nhóm (i = b = 5g + 1) cấp b..b+2; bản 2 (i = b + 4) cấp b+2..b+4 (gọn trong dải 5 cấp)."""
+    lo = i if (i - 1) % 5 == 0 else i - 2
+    return [BY_LV[l] for l in range(lo, lo + 3)]
 
 
 def moved():

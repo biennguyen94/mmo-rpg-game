@@ -1182,3 +1182,9 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .bm-rw input { width: 4.6em; min-width: 4.6em; padding: 4px 6px; text-align: center; box-sizing: border-box; }
 @keyframes bm-pulse { 50% { box-shadow: 0 0 18px rgba(220, 50, 40, 0.55); } }
 @media (prefers-reduced-motion: reduce) { .bm-chip.on { animation: none; } }
+
+/* Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp") */
+.travel-band { margin: 10px 2px 4px; font-size: 12px; font-weight: 700; color: var(--muted, #a99f8f); letter-spacing: 0.02em; }
+.travel-band.mine { color: var(--gold); }
+.travel-band .tag { font-weight: 600; }
+.map-kind { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: var(--ink-3, #2a2433); color: var(--muted, #a99f8f); vertical-align: 1px; }

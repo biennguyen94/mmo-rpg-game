@@ -50,22 +50,17 @@
   "spawns": [
     {
       "monster": "hell_hound",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "red_devil",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "blizzard_demon",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "balrug",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

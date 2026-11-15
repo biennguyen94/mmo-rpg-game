@@ -99,20 +99,21 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   vùng 4–6: Ngọc Tâm Linh). Hạ Hắc Long vẫn là đích cuối, lên bảng **Diệt rồng**.
 - Chạm vào **đá dịch chuyển** để ghi nhớ, sau đó dịch chuyển nhanh từ đó.
 - Gặp trùm là vào trận ngay như quái thường.
-- **20 bản đồ phụ** (cấp quái 1–52, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 bốn mức cấp thấp, bản 2 bốn mức cấp cao).
+- **20 bản đồ phụ** (cấp quái 1–50, mỗi nhóm gọn trong một dải 5 cấp, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 ba mức cấp thấp, bản 2 ba mức cấp cao). Chọn bản đồ (phím M) chia theo dải 5 cấp,
+  dải hợp cấp bạn được làm nổi, mỗi bản đồ có nhãn loại (Vùng chính / Phụ / Chất Việt / Phòng trùm / Tự do).
 - **Bản đồ mang chất Việt** (cổng xanh ở mép phải bản đồ cha):
 
   | Bản đồ | Cấp quái | Vào từ |
   |---|---|---|
   | Làng Chài Ven Biển (câu cá biển) | 8–10 | Trại Goblin 1 |
   | Chợ Nổi (không có quái, câu cá) | cần cấp 8 | Làng Chài |
-  | Rừng Tre | 14–16 | Nghĩa Địa Cổ 1 |
-  | Ruộng Bậc Thang (bản đồ lớn) | 20–24 | Núi Khổng Lồ 1 |
+  | Rừng Tre | 13–15 | Nghĩa Địa Cổ 1 |
+  | Ruộng Bậc Thang (bản đồ lớn) | 21–25 | Núi Khổng Lồ 1 |
   | Đồng Bằng Sông Nước (bản đồ lớn) | 26–30 | Đầm Lầy Rồng 1 |
-  | Đền Cổ Trên Núi | 34–38 | Hang Hắc Long 2 |
+  | Đền Cổ Trên Núi | 36–40 | Hang Hắc Long 2 |
 
   Nghe nói sau bức tường Đền Cổ có một hang động chỉ mở vào vài đêm… Hỏi Lão Từ Giữ Đền xem đêm nay có mở không (cần
-  cấp 38). Trong động tối om, có quái Tinh Anh (viền tím) mạnh hơn nhưng thưởng gấp đôi, và một con trùm thức giấc lúc nửa
+  cấp 41, quái cấp 41–45). Trong động tối om, có quái Tinh Anh (viền tím) mạnh hơn nhưng thưởng gấp đôi, và một con trùm thức giấc lúc nửa
   đêm. Gần sáng đá bắt đầu rơi, 5 giờ động sụp và đẩy mọi người ra. Tên người tìm ra động đầu tiên mỗi đêm và người hạ trùm
   được khắc lên Bia ở Đền Cổ.
 - **Bản đồ thế giới**: Chọn map → **🌐 Thế giới** (hoặc bấm bản đồ thu nhỏ ở góc khung bản đồ) xem các bản đồ nối nhau thế

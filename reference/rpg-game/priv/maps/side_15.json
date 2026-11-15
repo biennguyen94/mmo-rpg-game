@@ -39,22 +39,17 @@
   "spawns": [
     {
       "monster": "vn_ma_rung_tre",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "vn_ho_xam",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "vn_ran_ho_mang",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "bog_body",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

@@ -49,23 +49,18 @@
   ],
   "spawns": [
     {
+      "monster": "vn_tinh_linh_dong",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "vn_nhen_ngoc",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "vn_doi_ma",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_nguoi_da",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_thach_long",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

@@ -38,23 +38,18 @@
   ],
   "spawns": [
     {
+      "monster": "blizzard_demon",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "balrug",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "titan",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "reaper",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "ancient_lich",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

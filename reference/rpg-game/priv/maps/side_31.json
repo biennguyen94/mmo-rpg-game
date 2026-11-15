@@ -50,22 +50,17 @@
   "spawns": [
     {
       "monster": "flying_skull",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "necrophage",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     },
     {
       "monster": "revenant",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_thach_su",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

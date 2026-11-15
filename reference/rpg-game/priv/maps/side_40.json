@@ -38,23 +38,18 @@
   ],
   "spawns": [
     {
-      "monster": "crystal_guardian",
-      "max": 3,
+      "monster": "vn_hau_vuong",
+      "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_tinh_linh_dong",
-      "max": 3,
+      "monster": "vn_rong_da",
+      "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_nhen_ngoc",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_doi_ma",
-      "max": 3,
+      "monster": "vn_dao_si",
+      "max": 4,
       "respawn": 25
     }
   ],

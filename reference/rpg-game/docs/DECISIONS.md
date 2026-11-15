@@ -2624,3 +2624,15 @@ chuyển cơ bản); loài cấp dữ liệu d (46 / 48 / 50) gặp ở cấp ng
 nghiệm theo cấp quái đã đổi (không bị phạt chênh cấp). Giao diện: đầu bản đồ "Vùng tự do · quái theo cấp bạn", Chọn bản đồ ghi
 như vậy và xếp cuối danh sách, số cấp trên đầu quái tính theo người xem. Bot vẫn chọn bản đồ cố định cấp. Test `realms_test`
 (cấp 5 gặp 3 / 5 / 7, cấp 45 gặp 43 / 45 / 47, mép 1 và 50).
+
+## Bản đồ thường theo dải 5 cấp (2026-11-15, anh duyệt)
+Cấp bản đồ chồng chéo (bản đồ phụ mỗi nhóm 7 cấp tràn sang nhóm sau, bản đồ chất Việt rải lệch). Nay chia 10 dải 5 cấp
+(1–5, …, 46–50):
+- Bản đồ phụ (`gen_side_maps.py`): nhóm g gọn trong dải 5g+1..5g+5; bản 1 ba loài cấp b..b+2, bản 2 ba loài b+2..b+4, mỗi loài
+  4 con (12 quái như cũ). Loài cấp 51, 52 không còn mọc (giữ dữ liệu).
+- Bản đồ chất Việt (`gen_vn_maps.py`, side.json): Rừng Tre 13–15, Ruộng Bậc Thang 21–25, Đền Cổ 36–40, Động Bí Ẩn 41–45 (cần
+  cấp 41, trước 38); Làng Chài 8–10, Đồng Bằng Sông Nước 26–30 giữ. Bố cục, cổng không đổi.
+- Vùng chính giữ nguyên (gắn trùm, mở vùng, nhiệm vụ).
+- Chọn bản đồ: tiêu đề từng dải, dải hợp cấp mình làm nổi ("hợp cấp bạn"), nhãn loại bản đồ (Vùng chính / Phụ / Chất Việt /
+  Phòng trùm / Tự do); bản đồ không quái ở đầu, vùng tự do ở cuối.
+- Test `world_test` (bản đồ phụ gọn trong dải, phủ 1..50; chất Việt gọn trong một dải), e2e `sidemaps`, `secret` (cấp 41).

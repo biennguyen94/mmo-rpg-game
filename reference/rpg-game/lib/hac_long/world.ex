@@ -496,7 +496,7 @@ defmodule HacLong.World do
       target.secret == "night" and not HacLong.World.Secret.open?() ->
         {%{ok: false, msg: "Chỉ là vách đá lạnh ngắt."}, p}
 
-      # bản đồ không có quái nhưng cần cấp (Biển Long Vương); Động Bí Ẩn cần cấp 38
+      # bản đồ không có quái nhưng cần cấp (Biển Long Vương); Động Bí Ẩn cần cấp 41
       !target.realm and is_integer(target.min_level) and p.level < target.min_level ->
         {%{
            ok: false,

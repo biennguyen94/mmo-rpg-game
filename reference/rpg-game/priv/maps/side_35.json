@@ -38,23 +38,18 @@
   ],
   "spawns": [
     {
-      "monster": "vn_thach_su",
-      "max": 3,
+      "monster": "revenant",
+      "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_hon_tuong",
-      "max": 3,
+      "monster": "earth_elemental",
+      "max": 4,
       "respawn": 25
     },
     {
-      "monster": "vn_hau_vuong",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_rong_da",
-      "max": 3,
+      "monster": "fire_elemental",
+      "max": 4,
       "respawn": 25
     }
   ],

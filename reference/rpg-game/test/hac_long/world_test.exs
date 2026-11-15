@@ -290,8 +290,9 @@ defmodule HacLong.WorldTest do
 
   # ---------- Phase 15a: bản đồ phụ, chọn bản đồ ----------
 
-  test "20 bản đồ phụ (10 nhóm × 2): cấp quái nối liền 1..52, cổng hai chiều, mọi nhóm nối từ bản đồ có sẵn" do
-    # DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm": bản 1 mã side_b (cấp b..b+3), bản 2 mã side_{b+4} (b+3..b+6)
+  test "20 bản đồ phụ (10 nhóm × 2): mỗi nhóm gọn trong dải 5 cấp, nối liền 1..50, cổng hai chiều, nối từ bản đồ có sẵn" do
+    # DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm", "Bản đồ thường theo dải 5 cấp": bản 1 mã side_b (cấp b..b+2), bản 2 mã
+    # side_{b+4} (b+2..b+4)
     ids =
       for g <- 0..9,
           i <- [5 * g + 1, 5 * g + 5],
@@ -303,11 +304,17 @@ defmodule HacLong.WorldTest do
     assert Enum.sort(for id <- Maps.ids(), String.match?(id, ~r/^side_\d\d$/), do: id) ==
              Enum.sort(ids)
 
-    assert Enum.map(sides, &World.min_level/1) == Enum.flat_map(0..9, &[5 * &1 + 1, 5 * &1 + 4])
+    assert Enum.map(sides, &World.min_level/1) == Enum.flat_map(0..9, &[5 * &1 + 1, 5 * &1 + 3])
 
-    # mọi cấp 1..52 đều có quái bản đồ phụ đúng cấp
+    # mọi cấp 1..50 đều có quái bản đồ phụ đúng cấp; mỗi nhóm không tràn ra ngoài dải 5 cấp của nó
     levels = for m <- sides, sp <- m.spawns, do: Data.side_monster(sp.monster).level
-    assert MapSet.subset?(MapSet.new(1..52), MapSet.new(levels))
+    assert MapSet.new(levels) == MapSet.new(1..50)
+
+    for {m, i} <- Enum.with_index(sides) do
+      band = div(i, 2) * 5
+      lv = Enum.map(m.spawns, &Data.side_monster(&1.monster).level)
+      assert Enum.all?(lv, &(&1 > band and &1 <= band + 5)), "#{m.id}: #{inspect(lv)}"
+    end
 
     for m <- sides, pt <- m.portals do
       back = Maps.get(pt.to)
@@ -320,6 +327,13 @@ defmodule HacLong.WorldTest do
       for m <- Enum.take_every(sides, 2), pt <- m.portals, not Maps.get(pt.to).side, do: pt.to
 
     assert length(Enum.uniq(entries)) == 10
+  end
+
+  test "bản đồ chất Việt có quái nằm gọn trong một dải 5 cấp (DECISIONS \"Bản đồ thường theo dải 5 cấp\")" do
+    for id <- Maps.ids(), String.starts_with?(id, "vn_"), m = Maps.get(id), m.spawns != [] do
+      lv = Enum.map(m.spawns, &Data.side_monster(&1.monster).level)
+      assert div(Enum.min(lv) - 1, 5) == div(Enum.max(lv) - 1, 5), "#{id}: #{inspect(lv)}"
+    end
   end
 
   test "mã bản đồ phụ đã gộp: vị trí lưu ở mã cũ về điểm vào bản đồ mới, đã ghé mã cũ coi như đã ghé mã mới" do

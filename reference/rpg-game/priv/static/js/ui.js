@@ -3112,12 +3112,27 @@
     return `<p class="small muted">Các bản đồ nối nhau qua cổng (cột là số bước đi từ Làng). Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span></p>
       <div class="wm-box" id="wm-box"><svg class="wm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g class="wm-edges">${lines}</g>${nodes}</svg></div>`;
   }
+  // Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp"): tiêu đề dải, nhãn loại bản đồ, dải hợp cấp
+  // mình được làm nổi; bản đồ không có quái ở đầu, vùng tự do ở cuối.
+  const BAND = 5;
+  const bandOf = (m) => (m.free ? 'free' : m.min ? Math.floor((m.min - 1) / BAND) : 'none');
+  const mapKind = (m) => (m.free ? 'Tự do' : m.boss ? 'Phòng trùm' : m.id.startsWith('vn_') ? 'Chất Việt' : m.zone === 'Bản đồ phụ' ? 'Phụ' : m.min ? 'Vùng chính' : '');
   function travelList(all) {
     all = all || LIB.maps.filter((m) => m.id !== 'tower');
-    const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => (a.free ? 999 : a.min || 0) - (b.free ? 999 : b.min || 0) || (a.max || 0) - (b.max || 0));
+    const rank = (m) => (m.free ? 9999 : m.min || 0);
+    const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => rank(a) - rank(b) || (a.max || 0) - (b.max || 0));
+    const mine = Math.floor((P.level - 1) / BAND);
+    let last = null;
     return `<div class="list">${rows.map((m) => {
+      const band = bandOf(m);
+      let head = '';
+      if (band !== last && travelSeg !== 'cs') {
+        last = band;
+        const title = band === 'free' ? '🌀 Vùng tự do · quái theo cấp bạn' : band === 'none' ? 'Không có quái' : `Cấp ${band * BAND + 1}–${band * BAND + BAND}`;
+        head = `<div class="travel-band${band === mine ? ' mine' : ''}">${title}${band === mine ? ' <span class="tag">hợp cấp bạn</span>' : ''}</div>`;
+      }
       const here = P.pos.map === m.id, open = travelOpen(m), cost = travelCost(m);
-      const lv = m.free ? 'Vùng tự do · quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
+      const lv = m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
       const btn = here ? '<span class="tag">Đang ở</span>'
         : !open && m.cs ? `<span class="tag" title="Cần chuyển sinh ${m.cs} lần, cấp ${m.need}">🔒 CS ${m.cs}</span>`
         : !open ? `<span class="tag" title="Cần đạt cấp ${m.min}">🔒 Cấp ${m.min}</span>`
@@ -3125,7 +3140,8 @@
       // thang vùng co giãn: vùng đang mạnh như mức khác thì ghi ≈ CS
       const lk = m.cs && window.__ladder ? window.__ladder[m.cs - 1] : null;
       const lt = lk && lk !== m.cs ? ` · <b style="color:var(--gold)">≈ CS ${lk}</b>` : '';
-      return `<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}</div><div class="small muted">${lv}${m.zone ? ` · ${esc(m.zone)}` : ''}${lt}</div></div>${btn}</div>`;
+      const kind = mapKind(m);
+      return `${head}<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}${kind ? ` <span class="map-kind">${kind}</span>` : ''}</div><div class="small muted">${lv}${m.zone && !['Bản đồ phụ', 'Vùng tự do'].includes(m.zone) ? ` · ${esc(m.zone)}` : ''}${lt}</div></div>${btn}</div>`;
     }).join('')}</div>`;
   }
 

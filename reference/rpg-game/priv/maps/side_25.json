@@ -38,23 +38,18 @@
   ],
   "spawns": [
     {
+      "monster": "vn_trau_dien",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "vn_bu_nhin",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "vn_co_ma",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "harpy",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_ca_sau",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "vn_dia_trau",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],

@@ -29,16 +29,16 @@ MONSTERS = {
         ("vn_thuy_quai_con", "Thủy Quái Con", 10, "giant_newt", "hue-rotate(120deg) saturate(1.4)"),
     ],
     "vn_rung_tre": [
-        ("vn_ma_rung_tre", "Ma Rừng Tre", 14, "ghost", "sepia(0.5) hue-rotate(60deg) saturate(2.2)"),
-        ("vn_ho_xam", "Hổ Xám", 15, "wolf", "sepia(0.6) saturate(1.6) hue-rotate(-15deg)"),
-        ("vn_ran_ho_mang", "Rắn Hổ Mang", 16, "adder", "brightness(0.7) saturate(1.6)"),
+        ("vn_ma_rung_tre", "Ma Rừng Tre", 13, "ghost", "sepia(0.5) hue-rotate(60deg) saturate(2.2)"),
+        ("vn_ho_xam", "Hổ Xám", 14, "wolf", "sepia(0.6) saturate(1.6) hue-rotate(-15deg)"),
+        ("vn_ran_ho_mang", "Rắn Hổ Mang", 15, "adder", "brightness(0.7) saturate(1.6)"),
     ],
     "vn_ruong_bac_thang": [
-        ("vn_chuot_dong", "Chuột Đồng Khổng Lồ", 20, "quokka", "sepia(0.8) brightness(0.8)"),
-        ("vn_chau_chau", "Châu Chấu Khổng Lồ", 21, "yellow_wasp", "hue-rotate(60deg) saturate(1.5)"),
-        ("vn_trau_dien", "Trâu Điên", 22, "wild_yak", "brightness(0.6) contrast(1.3)"),
-        ("vn_bu_nhin", "Bù Nhìn Ma", 23, "thorn_hunter", "sepia(1) saturate(1.5)"),
-        ("vn_co_ma", "Cò Ma Đồng", 24, "harpy", "grayscale(1) brightness(1.4)"),
+        ("vn_chuot_dong", "Chuột Đồng Khổng Lồ", 21, "quokka", "sepia(0.8) brightness(0.8)"),
+        ("vn_chau_chau", "Châu Chấu Khổng Lồ", 22, "yellow_wasp", "hue-rotate(60deg) saturate(1.5)"),
+        ("vn_trau_dien", "Trâu Điên", 23, "wild_yak", "brightness(0.6) contrast(1.3)"),
+        ("vn_bu_nhin", "Bù Nhìn Ma", 24, "thorn_hunter", "sepia(1) saturate(1.5)"),
+        ("vn_co_ma", "Cò Ma Đồng", 25, "harpy", "grayscale(1) brightness(1.4)"),
     ],
     "vn_dong_bang": [
         ("vn_ca_sau", "Cá Sấu Đầm", 26, "iguana", "hue-rotate(40deg) brightness(0.75)"),
@@ -48,18 +48,18 @@ MONSTERS = {
         ("vn_ha_ba", "Hà Bá", 30, "swamp_dragon", "hue-rotate(150deg) saturate(1.2)"),
     ],
     "vn_den_co": [
-        ("vn_thach_su", "Thạch Sư Gác Đền", 34, "manticore", "grayscale(0.9) brightness(1.1)"),
-        ("vn_hon_tuong", "Hồn Tướng Cổ", 35, "skeletal_warrior", "sepia(1) saturate(2.5) hue-rotate(-10deg)"),
-        ("vn_hau_vuong", "Hầu Vương Đá", 36, "ogre", "grayscale(0.8) brightness(0.95)"),
-        ("vn_rong_da", "Rồng Đá Đền", 37, "wyvern", "grayscale(1) brightness(1.05)"),
-        ("vn_dao_si", "Đạo Sĩ Tà", 38, "lich", "hue-rotate(200deg) saturate(1.4)"),
+        ("vn_thach_su", "Thạch Sư Gác Đền", 36, "manticore", "grayscale(0.9) brightness(1.1)"),
+        ("vn_hon_tuong", "Hồn Tướng Cổ", 37, "skeletal_warrior", "sepia(1) saturate(2.5) hue-rotate(-10deg)"),
+        ("vn_hau_vuong", "Hầu Vương Đá", 38, "ogre", "grayscale(0.8) brightness(0.95)"),
+        ("vn_rong_da", "Rồng Đá Đền", 39, "wyvern", "grayscale(1) brightness(1.05)"),
+        ("vn_dao_si", "Đạo Sĩ Tà", 40, "lich", "hue-rotate(200deg) saturate(1.4)"),
     ],
     "vn_dong_bi_an": [
-        ("vn_tinh_linh_dong", "Tinh Linh Động", 40, "air_elemental", "hue-rotate(220deg) saturate(2)"),
-        ("vn_nhen_ngoc", "Nhện Ngọc", 41, "spider", "hue-rotate(150deg) saturate(2) brightness(1.2)"),
-        ("vn_doi_ma", "Dơi Ma Tím", 42, "bat", "hue-rotate(250deg) saturate(2)"),
-        ("vn_nguoi_da", "Người Đá Tinh Thể", 43, "crystal_guardian", "hue-rotate(90deg) saturate(1.6)"),
-        ("vn_thach_long", "Thạch Long Non", 44, "quicksilver_dragon", "hue-rotate(260deg) saturate(1.5)"),
+        ("vn_tinh_linh_dong", "Tinh Linh Động", 41, "air_elemental", "hue-rotate(220deg) saturate(2)"),
+        ("vn_nhen_ngoc", "Nhện Ngọc", 42, "spider", "hue-rotate(150deg) saturate(2) brightness(1.2)"),
+        ("vn_doi_ma", "Dơi Ma Tím", 43, "bat", "hue-rotate(250deg) saturate(2)"),
+        ("vn_nguoi_da", "Người Đá Tinh Thể", 44, "crystal_guardian", "hue-rotate(90deg) saturate(1.6)"),
+        ("vn_thach_long", "Thạch Long Non", 45, "quicksilver_dragon", "hue-rotate(260deg) saturate(1.5)"),
     ],
 }
 
@@ -324,7 +324,7 @@ SPECS = [
     ("vn_den_co", "Đền Cổ Trên Núi", den_co, "floors/mountain", "mountain", "lair_2",
      {"style": "temple", "gather": [("ore_rare", 2, 70)]}),
     ("vn_dong_bi_an", "Động Bí Ẩn", dong_bi_an, "floors/lair", "lair", None,
-     {"secret": "night", "min_level": 38, "gather": [("ore_rare", 4, 45), ("herb_rare", 4, 45)]}),
+     {"secret": "night", "min_level": 41, "gather": [("ore_rare", 4, 45), ("herb_rare", 4, 45)]}),
 ]
 
 

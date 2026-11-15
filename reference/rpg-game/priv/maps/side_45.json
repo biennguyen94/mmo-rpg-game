@@ -38,23 +38,18 @@
   ],
   "spawns": [
     {
+      "monster": "vn_doi_ma",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "vn_nguoi_da",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "vn_thach_long",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "quicksilver_dragon",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "hell_hound",
-      "max": 3,
-      "respawn": 25
-    },
-    {
-      "monster": "red_devil",
-      "max": 3,
+      "max": 4,
       "respawn": 25
     }
   ],
