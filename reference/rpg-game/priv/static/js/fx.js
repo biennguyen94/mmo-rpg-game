@@ -445,6 +445,22 @@ window.GroundFx = (function () {
       if (!t) return;
       if (me) { ring(me.x, me.y + me.h * 0.35, col[1], { r0: 4, r1: 34, life: 380, w: 2 }); bump(me.el, 'fx-cast', 360); }
       const from = me || { x: t.x, y: t.y + 120 };
+      // 🐉 Hắc Long Hỏa Chưởng (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): 3 rồng lửa vàng cam uốn lượn lao tới theo
+      // hình quạt, mỗi con một đòn: nổ bùng lửa, lưỡi lửa bốc, rung
+      if (e.dragon) {
+        const fire = COLORS.fire;
+        flash('#ff9a2b', 0.18, 260);
+        [[-1, 0], [0, 130], [1, 260]].forEach(([side, d0], i) => {
+          add({ k: 'dragon', x0: from.x - side * 40, y0: from.y + 10, x1: t.x + side * t.w * 0.18, y1: t.y + side * t.h * 0.12, amp: 26 + i * 6, side: side || 1,
+            sz: 1.6, phase: i * 1.7, life: 1100, col: fire, t0: now() + d0, hit: () => {
+              impact(t, fire, e.crit && i === 2); shake(e.crit && i === 2);
+              ring(t.x, t.y, fire[1], { r0: 8, r1: t.w * 0.8, life: 360, w: 3 });
+              for (let j = 0; j < 4; j++) add({ k: 'flame', x: t.x + rand(-t.w * 0.35, t.w * 0.35), y: t.y + t.h * 0.3, h: rand(30, 64), life: rand(450, 750), col: fire, t0: now() + j * 40 });
+              burst(t.x, t.y, 14, fire, { up: true, g: -60, vmin: 30, vmax: 140, life: 900, glow: true });
+            } });
+        });
+        return;
+      }
       switch (e.element) {
         // DECISIONS "Hiệu ứng kỹ năng theo nguyên tố" (Phase 7): mỗi hệ một màn riêng, cùng độ "đã" như Sét
         case 'fire':
@@ -823,6 +839,45 @@ window.GroundFx = (function () {
         c.filter = 'none';
         break;
       }
+      case 'dragon': {
+        // thân rồng lửa: chuỗi đốm sáng uốn sóng theo đường bay (đầu đi trước, đuôi nhỏ dần), lõi vàng nhạt, viền cam đỏ,
+        // đầu có hai sừng lửa; tới đích thì gọi `hit` một lần, rồi tan dần
+        const hk = Math.min(1, k / 0.72), fade = k < 0.72 ? 1 : 1 - (k - 0.72) / 0.28, N = 34, z = p.sz || 1;
+        const dx = p.x1 - p.x0, dy = p.y1 - p.y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+        const at = (u) => { const w = Math.sin(u * Math.PI * 3 + p.phase + k * 10) * p.amp * Math.sin(u * Math.PI) * p.side; return [p.x0 + dx * u + nx * w, p.y0 + dy * u + ny * w]; };
+        c.save(); c.globalCompositeOperation = 'lighter'; c.shadowColor = p.col[2]; c.shadowBlur = 14;
+        for (let i = N; i >= 0; i--) {
+          const u = hk - i * 0.02;
+          if (u < 0) continue;
+          const [x, y] = at(u), r = (3 + 10 * (1 - i / N) * (0.8 + 0.2 * Math.sin(k * 30 + i))) * z;
+          c.globalAlpha = fade * (0.35 + 0.65 * (1 - i / N));
+          const g = c.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, p.col[0]); g.addColorStop(0.45, p.col[1]); g.addColorStop(1, 'rgba(255,74,31,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+          // vảy lửa hai bên thân
+          if (i % 4 === 1) {
+            const [bx, by] = at(Math.max(0, u - 0.02)), a = Math.atan2(y - by, x - bx);
+            c.fillStyle = p.col[1];
+            for (const sgn of [1, -1]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a) * r * 1.4 + Math.cos(a + sgn * 1.57) * r * 1.3, y - Math.sin(a) * r * 1.4 + Math.sin(a + sgn * 1.57) * r * 1.3); c.lineTo(x - Math.cos(a) * r * 0.6, y - Math.sin(a) * r * 0.6); c.fill(); }
+          }
+        }
+        if (fade > 0) {
+          // đầu rồng: khối sáng to, hai sừng lửa hất ra sau, mắt trắng
+          const [hx, hy] = at(hk), [bx, by] = at(Math.max(0, hk - 0.03)), a = Math.atan2(hy - by, hx - bx);
+          c.globalAlpha = fade; c.fillStyle = p.col[0];
+          c.beginPath(); c.ellipse(hx, hy, 15 * z, 10 * z, a, 0, Math.PI * 2); c.fill();
+          c.fillStyle = p.col[1];
+          for (const sgn of [1, -1]) { c.beginPath(); c.moveTo(hx + Math.cos(a + sgn * 0.6) * 8 * z, hy + Math.sin(a + sgn * 0.6) * 8 * z); c.quadraticCurveTo(hx - Math.cos(a) * 14 * z + Math.cos(a + sgn * 1.57) * 14 * z, hy - Math.sin(a) * 14 * z + Math.sin(a + sgn * 1.57) * 14 * z, hx - Math.cos(a) * 26 * z + Math.cos(a + sgn * 1.57) * 18 * z, hy - Math.sin(a) * 26 * z + Math.sin(a + sgn * 1.57) * 18 * z); c.lineTo(hx, hy); c.fill(); }
+          // hàm dưới há ra, lưỡi lửa phun phía trước
+          c.fillStyle = p.col[2];
+          c.beginPath(); c.moveTo(hx + Math.cos(a) * 12 * z, hy + Math.sin(a) * 12 * z); c.lineTo(hx + Math.cos(a + 0.5) * 22 * z, hy + Math.sin(a + 0.5) * 22 * z); c.lineTo(hx + Math.cos(a - 0.5) * 22 * z, hy + Math.sin(a - 0.5) * 22 * z); c.fill();
+          c.fillStyle = '#fff'; c.beginPath(); c.arc(hx + Math.cos(a) * 6 * z + Math.cos(a + 1.57) * 4 * z, hy + Math.sin(a) * 6 * z + Math.sin(a + 1.57) * 4 * z, 1.8 * z, 0, Math.PI * 2); c.fill();
+          if (Math.random() < 0.7) burst(hx, hy, 2, p.col, { vmax: 60, life: 520, glow: true });
+        }
+        c.restore();
+        if (hk >= 1 && !p.done) { p.done = true; if (p.hit) p.hit(); }
+        break;
+      }
       case 'flame': {
         // lưỡi lửa bốc lên, đỉnh nhọn lay động, mờ dần
         const h = p.h * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * (1 - k * 0.4), sw = Math.sin(k * 18 + p.x) * 4;
@@ -993,7 +1048,7 @@ window.GroundFx = (function () {
 
   // ms từ lúc phát tới lúc đòn trúng (lần trúng cuối), khớp với EV.attack / EV.skill ở trên
   const IMPACT = { fire: 320, ice: 420, lightning: 90, wind: 420, earth: 320, dark: 640, light: 160 };
-  const impactMs = (e) => (e.type === 'attack' ? (e.cls === 'elf' ? 180 : e.cls === 'dw' ? 260 : 120) : IMPACT[e.element] || 300);
+  const impactMs = (e) => (e.type === 'attack' ? (e.cls === 'elf' ? 180 : e.cls === 'dw' ? 260 : 120) : e.dragon ? 1050 : IMPACT[e.element] || 300);
   const KILL_AFTER = 160; // để thấy nổ trúng một nhịp rồi mới gục
   let hitUntil = 0;
 

@@ -542,6 +542,10 @@
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
+      ${isAdminRole() && RULES.petSkill ? `<div class="card" id="adm-pet-skill"><h3>🐉 Kỹ năng thú: ${esc(RULES.petSkill.name)}</h3>
+        <p class="small muted">Người đang dắt Hắc Long Chân Thân có thêm kỹ năng này (mọi lớp, ${RULES.petSkill.hits} con rồng, ${RULES.petSkill.mp} MP, không hồi chiêu). Hệ số sát thương tổng (chia đều cho các con rồng), ${RULES.petSkillMin}–${RULES.petSkillMax}.</p>
+        <div class="kv"><span>Hệ số sát thương</span><span><input type="number" id="adm-ps-mult" step="0.1" min="${RULES.petSkillMin}" max="${RULES.petSkillMax}" value="${RULES.petSkill.mult}" style="width:5em"></span></div>
+        <button class="btn primary" data-adm="pet_skill_set">💾 Lưu</button></div>` : ''}
       ${isAdminRole() ? `<div class="card" id="adm-train-cfg"><h3>🥋 Võ Đường: mốc chuyển sinh hình nhân</h3>
         <p class="small muted">Hình nhân ở Võ Đường chọn được mốc CS 0 tới mốc này (tối đa ${TR().maxKLimit || 100}). Quá CS 10 thì đồ theo hồ sơ mốc 10, điểm cộng theo số lần chuyển sinh; mức Tối đa luôn +11 đủ dòng.</p>
         <div class="kv"><span>Mốc CS tối đa</span><span><input type="number" id="adm-tr-maxk" min="0" max="${TR().maxKLimit || 100}" value="${trainMaxK()}" style="width:5em"></span></div>
@@ -964,6 +968,7 @@
       const R = RULES.bloodMoon;
       payload.rewards = (R.topRewards || []).map((_, i) => Object.fromEntries(R.jewels.map((id) => [id, Math.max(0, Math.floor(+(($(`#adm-bm-rw-${i}-${id}`) || {}).value || 0)))])));
     }
+    if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
     if (op === 'training_rr') Object.assign(payload, { k: +(($('#adm-tr-k') || {}).value || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });
     if (op === 'adaptive_set') {
@@ -983,6 +988,7 @@
       if (op === 'admin_log') { adm.alog = { uid: payload.uid, log: r.log }; return render(); }
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
+      if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
@@ -1534,8 +1540,8 @@
   const slayFight = () => !!(P && P.battle && P.battle.live && ((P.battle.encounter || {}).slay != null) && quickOn() && !P.battle.manual);
   // đối thủ là người (đồ sát / đấu trực tiếp) dùng kỹ năng: hiệu ứng theo hệ bay từ đối thủ về phía mình (`rev`)
   const foeSkillFx = (l, delay) => {
-    const k = l.act && Object.values(CLASSES).flatMap((c) => (c.skills || []).concat(c.tower_skills || [])).find((x) => x.name === l.act);
-    return k && k.element ? { type: 'skill', element: k.element, crit: !!l.crit, rev: true, delay } : null;
+    const k = l.act && Object.values(CLASSES).flatMap((c) => (c.skills || []).concat(c.tower_skills || [])).concat(RULES.petSkill ? [RULES.petSkill] : []).find((x) => x.name === l.act);
+    return k && k.element ? { type: 'skill', element: k.element, crit: !!l.crit, rev: true, dragon: k.fx === 'dragons', delay } : null;
   };
   // Võ Đường (bật ⚡): đồ sát hình nhân ngay trên bản đồ, hiệu ứng bám vào hình nhân (`encounter.training.npc`)
   const trainFight = () => !!(P && P.battle && ((P.battle.encounter || {}).training || {}).npc && quickOn() && !P.battle.manual);
@@ -1647,7 +1653,7 @@
         if (l.miss || l.dmg != null) swings.push([Map_.heroSwing, delay]);
         if (l.miss) ev.push({ type: 'miss', delay });
         else if (l.heal != null && !l.potion && k) ev.push({ type: 'buff', element: k.element, heal: true, delay });
-        else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
+        else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, dragon: k.fx === 'dragons', delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
         else if (k && l.dmg == null && l.heal == null) ev.push({ type: 'buff', element: k.element, heal: false, delay });
         delay += GAP;
       } else if (l.who === 'foe' && pvp && (l.miss || l.dmg != null) && !l.dot) swings.push([Map_.foeSwing, delay]);
@@ -4550,7 +4556,8 @@
 
   // ---------- Trận đấu ----------
   // Phase 3 (B-29): kỹ năng lớp + kỹ năng tháp; trận dùng bộ đã chọn (server gửi `view.skillSet`)
-  const allSkills = () => CLASSES[P.cls].skills.concat(CLASSES[P.cls].tower_skills || []);
+  // + kỹ năng thú (đang dắt Hắc Long Chân Thân, DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): server gửi định nghĩa
+  const allSkills = () => CLASSES[P.cls].skills.concat(CLASSES[P.cls].tower_skills || [], (P.view && P.view.petSkills) || []);
   const skillById = (id) => allSkills().find((k) => k.id === id);
   const mySkills = () => (P.view.skillSet || []).map(skillById).filter(Boolean);
   const EL = RULES.elements || { names: {}, icons: {}, beats: {}, strong: 0, weak: 0 };
@@ -4615,8 +4622,8 @@
       const on = skillPick.includes(k.id), locked = !open.includes(k.id);
       const lock = k.floor ? `🔒 Tháp tầng ${k.floor}` : `🔒 Cấp ${k.level}`;
       return `<button class="item skill-pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-act="skill-pick" data-id="${k.id}" ${locked ? 'disabled' : ''}>
-        ${icon(k.icon, 'lg')}<div class="grow"><div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}</div>
-        <div class="small muted">${esc(skillDesc(k))} ${skillMp(k)} MP, hồi ${k.cooldown} lượt.</div></div>
+        ${icon(k.icon, 'lg')}<div class="grow"><div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}${k.fx === 'dragons' ? ' <span class="tag">🐉 Thú</span>' : ''}</div>
+        <div class="small muted">${esc(skillDesc(k))} ${skillMp(k)} MP, ${k.cooldown ? `hồi ${k.cooldown} lượt` : 'không hồi chiêu'}.${k.fx === 'dragons' ? ' Chỉ có khi đang dắt Hắc Long Chân Thân.' : ''}</div></div>
         <span class="small">${locked ? lock : on ? `✔ ${skillPick.indexOf(k.id) + 1}` : ''}</span></button>`;
     };
     return `<div class="map-dialog card skill-dialog"><div class="row"><h3 class="grow">⚙ Bộ kỹ năng (${skillPick.length}/${max})</h3><button class="btn small-btn" data-act="skill-pick-close">✕</button></div>
@@ -4802,7 +4809,7 @@
     const b = P.battle, m = b.monster, ev = [];
     const sk = action === 'skill' && skill ? skillById(skill) : null;
     if (f.mDmg > 0) {
-      ev.push(sk ? { type: 'skill', element: sk.element, crit: f.crit } : { type: 'attack', cls: P.cls, crit: f.crit });
+      ev.push(sk ? { type: 'skill', element: sk.element, crit: f.crit, dragon: sk.fx === 'dragons' } : { type: 'attack', cls: P.cls, crit: f.crit });
       ev.push({ type: 'ghost', from: Math.max(0, Math.min(100, (before.mHp / m.maxHp) * 100)) });
     } else if (sk && (SELF_FX.includes(sk.effect) || !f.mDmg)) {
       ev.push({ type: 'buff', element: sk.element, heal: ['holy', 'heal', 'regen'].includes(sk.effect) || battleHp() > before.pHp });

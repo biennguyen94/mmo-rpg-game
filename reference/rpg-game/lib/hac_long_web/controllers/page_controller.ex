@@ -103,6 +103,10 @@ defmodule HacLongWeb.PageController do
         bloodMoon: blood_moon_info(),
         # thang vùng co giãn (thẻ quản trị)
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
+        # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị
+        petSkill: HacLong.Game.PetSkill.skill(),
+        petSkillMin: HacLong.Game.PetSkill.rules().mult_min,
+        petSkillMax: HacLong.Game.PetSkill.rules().mult_max,
         training: %{
           minLevel: HacLong.Game.Training.min_level(),
           maxK: HacLong.Game.Training.max_k(),

@@ -1089,6 +1089,17 @@ defmodule HacLongWeb.GameChannel do
 
   # mốc chuyển sinh cao nhất của hình nhân (DECISIONS "Võ Đường: phòng riêng, luật đồ sát"); dòng admin_log này là trạng
   # thái lưu lại
+  # kỹ năng thú: hệ số sát thương (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"); dòng admin_log này là trạng thái lưu lại
+  defp admin("pet_skill_set", p, _s) do
+    case HacLong.Game.PetSkill.set_mult(p["mult"]) do
+      {:ok, m} ->
+        {:ok, %{msg: "Đã lưu: #{HacLong.Game.PetSkill.skill().name} hệ số ×#{m}.", mult: m}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
   defp admin("training_cfg", p, _s) do
     case HacLong.Game.Training.set_max_k(p["max_k"]) do
       {:ok, k} -> {:ok, %{msg: "Võ Đường: hình nhân chọn được tới CS #{k}.", max_k: k}}

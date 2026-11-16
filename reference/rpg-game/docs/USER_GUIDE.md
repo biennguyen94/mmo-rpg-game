@@ -431,6 +431,10 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   (máu, MP, bình, vàng), không chết, không được gì. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ lệ trúng, chí mạng,
   sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
 
+- **🐉 Hắc Long Hỏa Chưởng** (kỹ năng thú): đang **dắt Hắc Long Chân Thân** thì mọi lớp có thêm kỹ năng này (tự vào bộ kỹ năng
+  nếu chưa tự chọn bộ). Chưởng ra 3 con rồng lửa, mỗi con một đòn, hệ Lửa, **không hồi chiêu** (chỉ tốn MP). Bỏ dắt thì kỹ năng
+  mất khỏi bộ kỹ năng, combo ⚡ Đánh nhanh, Tự đánh; dắt lại thì có lại.
+
 ## 12. Bang hội và chiến bang
 
 - Lập bang (5 000 vàng, tên 3–20 ký tự, ký hiệu 2–4 chữ in hoa) hoặc tìm bang để vào / xin vào. Góp vàng vào quỹ để bang lên cấp

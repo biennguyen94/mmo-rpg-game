@@ -2816,3 +2816,19 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
   `hl-train` (chỉ là tiện ích theo máy; server vẫn kiểm mốc / mức). Hình nhân không còn bảng riêng.
 - **Chạm là đánh:** chạm (hoặc đi đụng) hình nhân / bao cát: bật ⚡ thì đi tới khi vào tầm cánh (`P.view.reach`) rồi đánh ngay
   trên bản đồ; tắt ⚡ thì lại sát bên (1 ô) rồi vào màn trận. Server kiểm tầm: ngoài `Gear.reach` thì từ chối ("Lại gần hơn").
+
+## Kỹ năng thú: Hắc Long Hỏa Chưởng (2026-11-16, anh: "mặc định ×2.5, cho admin chỉnh")
+
+- **Có khi dắt Hắc Long Chân Thân** (`RULES.pet_skill`, `HacLong.Game.PetSkill`): mọi lớp có thêm kỹ năng
+  `p_hac_long_hoa_chuong` (`Engine.available_skills/1` thêm vào, dạng kỹ năng tháp `floor: 0`). Bỏ dắt / đổi thú là mất khỏi
+  danh sách, bộ kỹ năng mang vào trận, combo ⚡, tự đánh (mọi nơi đều lấy từ `available_skills`). Chưa tự chọn bộ thì tự vào bộ.
+  Client nhận định nghĩa qua `view.petSkills` (không có trong `CLASSES`).
+- **Chỉ số:** hệ Lửa, hệ số tổng ×2,5 (mặc định, quản trị chỉnh 0,5–5 ở tab Quản trị, op `pet_skill_set`, dòng `admin_log` mới
+  nhất là trạng thái lưu), chia 3 đòn = 3 con rồng, 45 MP gốc (tăng theo cấp, theo lớp, theo thông thạo như mọi kỹ năng), **không
+  hồi chiêu** (`skill_cd` = 0, thông thạo thấp cũng không thêm). Đánh người: như mọi kỹ năng (hệ số lớp, chí mạng PvP).
+- Mô phỏng (bộ CS 10, dùng kỹ năng mạnh nhất đang sẵn mỗi lượt, rồng thay kỹ năng yếu nhất): ×2,0 → +7–14% sát thương trung
+  bình, ×2,4 → +14–25%; ×2,5 mạnh hơn hầu hết kỹ năng khác nên rồng thành đòn chính, MP là giới hạn (anh chọn).
+- **Hiệu ứng** (`fx.js` kiểu `dragon`, em tự vẽ bằng canvas, không lấy hình ngoài): 3 rồng lửa vàng cam (lõi vàng nhạt, viền cam
+  đỏ) thân uốn sóng, vảy lửa, đầu có sừng lửa và hàm phun lửa, lao theo hình quạt, cách nhau 130 ms, mỗi con trúng nổ bùng lửa;
+  chạy ở màn trận, ⚡ trên bản đồ, và khi đối thủ (hình nhân Võ Đường, người) dùng.
+- Test `test/hac_long/pet_skill_test.exs`, e2e `e2e/pet_skill.mjs`.

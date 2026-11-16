@@ -611,3 +611,5 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
 - Thẻ **Võ Đường: mốc chuyển sinh hình nhân**: hình nhân chọn được CS 0 tới mốc này (mặc định `RULES.training.max_k` 10, tối đa
   `max_k_limit` 100; op `training_cfg`, dòng `admin_log` mới nhất là trạng thái lưu lại). Quá CS 10 thì đồ theo hồ sơ mốc 10, điểm
   cộng theo số lần chuyển sinh. Vòng tròn giờ chạy theo luật đồ sát.
+- Thẻ **🐉 Kỹ năng thú**: hệ số sát thương tổng của Hắc Long Hỏa Chưởng (mặc định ×2,5, 0,5–5; op `pet_skill_set`, lưu lại
+  qua khởi động lại). Người đang trong trận nhận hệ số mới từ lần dùng kế tiếp.

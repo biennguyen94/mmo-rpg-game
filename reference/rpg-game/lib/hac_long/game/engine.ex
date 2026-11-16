@@ -490,6 +490,8 @@ defmodule HacLong.Game.Engine do
            })}
         end),
       skillsOpen: Enum.map(available_skills(p), & &1.id),
+      # kỹ năng thú (đang dắt Hắc Long Chân Thân): định nghĩa gửi kèm vì không có trong `CLASSES`
+      petSkills: HacLong.Game.PetSkill.for(p),
       # cài đặt tự đánh đã lưu (lần bật gần nhất), để bảng cài đặt mở lại đúng như cũ
       autoCfg: Map.get(p, :auto_cfg),
       # Phase 2: Đài Phúc Lành đang có (phúc lành + điểm hồi sinh)
@@ -940,6 +942,8 @@ defmodule HacLong.Game.Engine do
   end
 
   @doc "Hồi chiêu kỹ năng ở cấp thông thạo hiện tại (cấp thấp + `RULES.skill_mastery.cd_low` lượt)."
+  # kỹ năng không hồi chiêu (kỹ năng thú, DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): thông thạo thấp cũng không thêm
+  def skill_cd(_p, %{cooldown: 0}), do: 0
   def skill_cd(p, skill), do: skill.cooldown + Mastery.cd_extra(Mastery.level(p, skill.id))
 
   defp class_mp_mult(cls) do
@@ -975,7 +979,8 @@ defmodule HacLong.Game.Engine do
     best = Map.get(p, :tower_best) || 0
 
     Enum.filter(c.skills, &(&1.level <= p.level)) ++
-      Enum.filter(c[:tower_skills] || [], &(&1.floor <= best))
+      Enum.filter(c[:tower_skills] || [], &(&1.floor <= best)) ++
+      HacLong.Game.PetSkill.for(p)
   end
 
   # chưa chọn: `loadout` kỹ năng mạnh nhất (cuối danh sách: lớp theo cấp, rồi tháp theo tầng), giữ thứ tự
