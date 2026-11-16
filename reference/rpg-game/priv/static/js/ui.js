@@ -4331,13 +4331,13 @@
     const c = trainCfgs(), top = trainMaxK();
     const kSel = (cls) => `<select data-train-cls="${cls}" data-train-key="k" aria-label="Mốc chuyển sinh">${[...Array(top + 1)].map((_, i) => `<option value="${i}" ${c[cls].k === i ? 'selected' : ''}>CS ${i}</option>`).join('')}</select>`;
     const mSel = (cls) => `<select data-train-cls="${cls}" data-train-key="mode" aria-label="Mức đầu tư">${TRAIN_MODES.map(([v, l]) => `<option value="${v}" ${c[cls].mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    const rows = TRAIN_CLS.map(([cls, name]) => `<div class="train-row" data-train-row="${cls}"><b>${name}</b>${kSel(cls)}${mSel(cls)}<label class="small"><input type="checkbox" data-train-cls="${cls}" data-train-key="back" ${c[cls].back ? 'checked' : ''}> đánh lại</label></div>`).join('');
+    const rows = TRAIN_CLS.map(([cls, name]) => `<div class="train-row" data-train-row="${cls}"><b class="tr-name">${name}</b><label class="small tr-back"><input type="checkbox" data-train-cls="${cls}" data-train-key="back" ${c[cls].back ? 'checked' : ''}> đánh lại</label>${kSel(cls)}${mSel(cls)}</div>`).join('');
     const extra = [['self', 'Bản sao mình']].concat(isAdminRole() ? [['custom', 'Nhân vật đã chọn']] : []);
     const q = quickOn();
     return `<div class="card" id="train-card"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🥋 Cài đặt hình nhân</h3>
         <p class="small muted">Chạm hình nhân / bao cát trên bản đồ là đánh luôn: ${q ? '<b>⚡ Đánh nhanh đang bật</b>: đánh từ tầm cánh, ngay trên bản đồ' : '⚡ Đánh nhanh đang tắt: lại sát bên rồi vào màn trận (bật ⚡ để đánh từ tầm cánh, xem hiệu ứng trên bản đồ)'}. Ra Làng bằng cổng phía nam.</p></div></div>
       <div class="train-rows">${rows}
-        <div class="train-row" data-train-row="bag"><b>Bao cát</b>${kSel('bag')}<span class="small muted">thủ theo mốc, không đánh lại</span></div></div>
+        <div class="train-row" data-train-row="bag"><b class="tr-name">Bao cát</b><span class="small muted tr-back">không đánh lại</span>${kSel('bag')}<span class="small muted tr-note">thủ theo mốc</span></div></div>
       <p class="small muted">Điển hình: đồ của người chơi thật vừa đạt mốc đó. Chăm: ép +7, 2 dòng Excellent, cánh 2. Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, nhẫn, dây chuyền), cánh 3, thú Hắc Long Chân Thân, tháp 100.${top > 10 ? ' Quá CS 10: đồ như mốc 10, điểm cộng theo số lần chuyển sinh.' : ''}</p>
       <h4 class="small muted">Đối thủ khác</h4>
       <div class="btn-row">${extra.map(([v, l]) => `<button class="btn" data-act="train-start" data-foe="${v}" ${low ? 'disabled' : ''}>🥋 ${l}</button>`).join('')}</div>

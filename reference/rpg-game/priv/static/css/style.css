@@ -1192,9 +1192,12 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .map-kind { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: var(--ink-3, #2a2433); color: var(--muted, #a99f8f); vertical-align: 1px; }
 
 /* Võ Đường: cài từng hình nhân ở Võ Sư (DECISIONS "Võ Đường: phòng riêng, luật đồ sát") */
-.train-rows { display: grid; gap: 6px; }
-.train-row { display: grid; grid-template-columns: 4.6em 5.4em minmax(6.2em, 1fr) auto; gap: 6px; align-items: center; }
-.train-row select { min-width: 0; width: 100%; padding: 8px 16px 8px 6px; font-size: 0.88em; text-overflow: clip; }
-.train-row label { font-size: 0.82em; }
-.train-row label { display: flex; gap: 4px; align-items: center; white-space: nowrap; }
-.train-row > span { grid-column: span 2; }
+.train-rows { display: grid; gap: 10px; }
+/* hai hàng: tên + đánh lại / mốc + mức; co theo màn và cỡ chữ máy (không tràn ngang) */
+.train-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 8px; align-items: center;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.train-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.train-row > * { min-width: 0; }
+.train-row select { width: 100%; padding: 8px 22px 8px 8px; }
+.train-row .tr-back { justify-self: end; display: flex; gap: 6px; align-items: center; }
+.train-row .tr-note { align-self: center; }
