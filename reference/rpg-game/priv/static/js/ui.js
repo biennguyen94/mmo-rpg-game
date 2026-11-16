@@ -3068,10 +3068,10 @@
     const open = P.view.skillsOpen || [], set = P.view.skillSet || [];
     const row = (k) => {
       const locked = !open.includes(k.id), slot = set.indexOf(k.id);
-      const why = k.floor ? `mở khi kỷ lục tháp đạt tầng ${k.floor} (đang ${P.tower_best || 0})` : `mở ở cấp ${k.level}`;
+      const why = k.fx === 'dragons' ? 'dắt Hắc Long Chân Thân để dùng' : k.floor ? `mở khi kỷ lục tháp đạt tầng ${k.floor} (đang ${P.tower_best || 0})` : `mở ở cấp ${k.level}`;
       return `<div class="item ${locked ? 'locked' : ''}">${icon(k.icon, 'lg')}<div class="grow">
           <div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}${slot >= 0 ? ` <span class="tag gold">Ô ${slot + 1}</span>` : ''}${locked ? ` <span class="small" style="color:var(--bad)">· ${why}</span>` : ''}</div>
-          <div class="small muted">${esc(skillDesc(k))} Tốn ${skillMp(k)} MP, hồi chiêu ${mastery(k.id) ? mastery(k.id).cd : k.cooldown} lượt.</div>
+          <div class="small muted">${esc(skillDesc(k))} Tốn ${skillMp(k)} MP, ${k.cooldown ? `hồi chiêu ${mastery(k.id) ? mastery(k.id).cd : k.cooldown} lượt` : 'không hồi chiêu'}.</div>
           ${locked ? '' : masteryRow(k)}</div></div>`;
     };
     const c = CLASSES[P.cls];
@@ -3081,6 +3081,7 @@
         Mang tối đa ${(RULES.towerSkills || {}).loadout || 4} kỹ năng vào trận. Nguyên tố (kỹ năng khắc quái +${Math.round((EL.strong || 0) * 100)}% sát thương, bị quái khắc −${Math.round((EL.weak || 0) * 100)}%):<br>${elOrder().map((e) => `${elTag(e)} khắc ${(EL.beats[e] || []).map(elTag).join('')}`).join('<br>')}</p>
         <h4>Kỹ năng lớp</h4><div class="list">${c.skills.map(row).join('')}</div>
         <h4>Kỹ năng Tháp Vô Tận</h4><div class="list">${(c.tower_skills || []).map(row).join('')}</div>
+        ${RULES.petSkill ? `<h4>Kỹ năng thú</h4><div class="list">${row(((P.view.petSkills || [])[0]) || RULES.petSkill)}</div>` : ''}
       </div>${viewCombo()}${viewSkillPick()}`;
   }
 

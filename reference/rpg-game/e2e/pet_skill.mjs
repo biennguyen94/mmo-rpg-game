@@ -14,6 +14,10 @@ await adm.admin('give_pet', X.name, { id: 'hac_long_chan', level: 'max' });
 await p.waitForFunction(() => (window.__hl.player().view.skillSet || []).includes('p_hac_long_hoa_chuong'), null, { timeout: 10000 }).catch(() => null);
 R.check('dắt Hắc Long Chân Thân: kỹ năng vào bộ kỹ năng', (await player(p)).view.skillSet.includes(ID));
 
+await p.evaluate(() => window.__hl.menu('skills'));
+await p.waitForTimeout(400);
+R.check('tab Kỹ năng: có mục Kỹ năng thú, đang dùng được', /Kỹ năng thú[\s\S]*Hắc Long Hỏa Chưởng/.test(await p.textContent('#view')) && /không hồi chiêu/.test(await p.textContent('#view')));
+await p.click('#tabs [data-tab="map"]').catch(() => null);
 const set = await adm.page.evaluate(() => window.Net.admin('pet_skill_set', { mult: 2.5 }).catch((e) => ({ msg: 'ERR ' + e.msg })));
 R.check('quản trị: đặt hệ số ×2.5', set.mult === 2.5, set.msg);
 

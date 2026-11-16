@@ -2832,3 +2832,6 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
   đỏ) thân uốn sóng, vảy lửa, đầu có sừng lửa và hàm phun lửa, lao theo hình quạt, cách nhau 130 ms, mỗi con trúng nổ bùng lửa;
   chạy ở màn trận, ⚡ trên bản đồ, và khi đối thủ (hình nhân Võ Đường, người) dùng.
 - Test `test/hac_long/pet_skill_test.exs`, e2e `e2e/pet_skill.mjs`.
+- 2026-11-16 (anh: "lag, rồng quá to; trong kỹ năng không hiện"): thân rồng vẽ bằng một ảnh đốm sáng dựng sẵn (`dragonGlow`, không
+  tạo gradient / bóng mờ mỗi khung), 16 đốm thay 34, cỡ bằng ~60% cũ, ít tia lửa khi trúng. Tab Kỹ năng có mục "Kỹ năng thú"
+  (đang dắt: dùng được; không: ghi "dắt Hắc Long Chân Thân để dùng").
