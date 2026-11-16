@@ -2770,3 +2770,18 @@ quái thường chỉ 20% mỗi lượt. Mô phỏng 40 trận / lớp, CS 10, q
   (40) có 2 kỹ năng (`mskill_chance` / `mskill_count` của spec).
 Sau đổi: Tiên Nữ tháp 100 quái trượt 26%, kỹ năng 29%; các lớp khác trượt 10–21%, kỹ năng 20–32%. Hành trình 4 lớp tới CS 3 chết
 9 / 49 / 33 / 12 (trước 0 / 36 / 14 / 16); có thể giảm trần công quái thích ứng (thẻ ⚡) nếu thấy gắt.
+
+## Võ Đường: sân tập đánh thử (2026-11-16, anh: "như e đề xuất hết")
+
+- **Chỗ:** NPC **Võ Sư** (`vo_su`, role `training`) ở Làng (17,14), không làm bản đồ riêng: màn trận chính là phòng tập (đỡ một bản
+  đồ, không phải đồng bộ người khác). Mở từ `RULES.training.minLevel` (20), không giới hạn lượt.
+- **Đối thủ:** 4 hình nhân theo lớp dựng bằng `Training.dummy(cls, k, mode)` từ hồ sơ đồ `priv/game_data/profiles/tier_profile.json`
+  (chuyển từ `scripts/pvp/`, cùng cách dựng của `scripts/pvp/build.exs`); mức `typical` / `strong` / `max`; lưu `:persistent_term`.
+  **Bao cát** (`Training.bag/1`): máu 99.999.999, không đánh lại (`passive`), thủ theo hình nhân Kiếm Sĩ mốc đó. **Bản sao mình**.
+  Quản trị thêm "nhân vật đã chọn" (`training_vs`).
+- **Luật:** như Đấu trường (máy điều khiển bằng `Engine.mirror`, kỹ năng, buff, thú), không theo luật đồ sát lượt 10 giây.
+  Bỏ "đánh lại" → đối thủ `passive`. Bỏ chạy luôn thành công.
+- **Không mất, không được:** giữ bản nhân vật trước trận (`encounter.pre`), xong trận trả lại y nguyên, phần thưởng 0; chỉ giữ trận
+  đã xong kèm `encounter.report` (lượt, sát thương, đòn lớn nhất, tỉ lệ trúng, chí mạng, nhận, trượt, bình).
+- **Vòng tròn** (`Training.round_robin/3`, admin `training_rr`): 4 lớp đánh nhau từng cặp n trận, ra tỉ lệ thắng.
+- Test: `test/hac_long_web/training_test.exs`, e2e `e2e/training.mjs` (12 kiểm).

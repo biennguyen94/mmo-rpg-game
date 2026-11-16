@@ -102,6 +102,8 @@ defmodule HacLongWeb.PageController do
         # Huyết Nguyệt ở Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): thẻ NPC, quản trị
         bloodMoon: blood_moon_info(),
         # thang vùng co giãn (thẻ quản trị)
+        # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
+        training: %{minLevel: HacLong.Game.Training.min_level()},
         # Động Bí Ẩn: tỉ lệ đêm mở (ghi trong thẻ quản trị)
         secret: secret_info(),
         # Quản trị → Dựng nhân vật tối đa (docs/ADMIN_GUIDE.md §6)

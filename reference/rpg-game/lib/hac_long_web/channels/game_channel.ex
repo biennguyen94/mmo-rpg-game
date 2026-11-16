@@ -1072,6 +1072,40 @@ defmodule HacLongWeb.GameChannel do
     {:ok, %{msg: "Đã cho #{n} bot về Làng.", blood_moon: HacLong.BloodMoon.public()}}
   end
 
+  # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): quản trị đặt bản sao nhân vật bất kỳ làm đối thủ riêng (rồi vào
+  # Võ Đường chọn "Nhân vật đã chọn"); chạy vòng tròn 4 hình nhân
+  defp admin("training_vs", %{"uid" => uid}, s) when is_integer(uid) do
+    case HacLong.Game.Characters.load(uid) do
+      %{} = p ->
+        d = Engine.derived(p)
+        p = %{p | hp: d.maxHp} |> Map.put(:mp, d.maxMp)
+        HacLong.Game.Training.put_custom(s.assigns.user_id, %{p | name: "Bản Sao #{p.name}"})
+        {:ok, %{msg: "Đã chọn #{p.name} làm đối thủ ở Võ Đường (mục \"Nhân vật đã chọn\")."}}
+
+      _ ->
+        {:error, "Không tìm thấy nhân vật."}
+    end
+  end
+
+  defp admin("training_rr", p, _s) do
+    alias HacLong.Game.Training
+    k = if is_integer(p["k"]), do: min(max(p["k"], 0), 10), else: 10
+    mode = if p["mode"] in Training.modes(), do: p["mode"], else: "typical"
+    n = if is_integer(p["n"]), do: min(max(p["n"], 1), 20), else: 6
+    rates = Training.round_robin(k, mode, n)
+
+    {:ok,
+     %{
+       msg:
+         "Vòng tròn CS #{k} (#{Training.mode_name(mode)}, #{n} trận mỗi chiều): " <>
+           Enum.map_join(
+             Training.classes(),
+             " · ",
+             &"#{Data.class(&1).name} #{round(rates[&1] * 100)}%"
+           )
+     }}
+  end
+
   # Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): xem, đặt mục tiêu số lượt / trần máu / trần công
   defp admin("adaptive", _p, _s), do: {:ok, %{adaptive: adaptive_info()}}
 

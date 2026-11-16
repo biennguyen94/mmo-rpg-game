@@ -353,6 +353,21 @@
       "lines": [
         "Ta giữ đồ và vàng cho cả làng. Gửi ở đây thì chết cũng không mất."
       ]
+    },
+    {
+      "id": "vo_su",
+      "name": "Võ Sư",
+      "sprite": "vo_su",
+      "at": [
+        17,
+        14
+      ],
+      "role": "training",
+      "lines": [
+        "Muốn biết sức mình tới đâu thì vào đánh thử với hình nhân của ta.",
+        "Ở Võ Đường đánh bao nhiêu cũng được, không mất gì mà cũng chẳng được gì.",
+        "Bao cát không đánh lại, chỉ để xem đòn của cậu nặng cỡ nào."
+      ]
     }
   ],
   "spawns": [],

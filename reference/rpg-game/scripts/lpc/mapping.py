@@ -211,6 +211,9 @@ NPCS = {
                       [('torso_clothes_longsleeve', 'orange'), ('torso_aprons_overalls', 'leather'), ('feet_boots_basic', 'brown')]),
     'tower_guard': npc('male', 'light', 'heads_human_male', None, ('beards_beard', 'dark_brown'),
                        [('torso_armour_legion', 'steel'), ('shoulders_legion', 'steel'), ('legs_armour', 'steel'), ('feet_armour', 'steel'), ('hat_helmet_legion', 'steel'), ('cape_solid', 'red')], ('weapon_polearm_halberd', 'halberd'), 'thrust'),
+    # Võ Sư (Võ Đường, DECISIONS "Võ Đường: sân tập đánh thử")
+    'vo_su': npc('male', 'light', 'heads_human_male_elderly', ('hair_long', 'white'), ('beards_winter', 'white'),
+                 [('torso_clothes_longsleeve', 'white'), ('legs_pants', 'black'), ('feet_boots_rim', 'black'), ('cape_solid', 'red')], ('weapon_sword_katana', 'katana'), 'slash'),
     'wardrobe': npc('female', 'light', 'heads_human_female', ('hair_long_straight', 'raven'), None,
                     [('dress_slit', 'purple'), ('feet_slippers', 'black'), ('neck_necklace', 'gold')]),
 }

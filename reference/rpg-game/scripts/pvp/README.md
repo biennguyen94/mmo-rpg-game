@@ -47,7 +47,7 @@ Nhân vật dùng để đo không phải đồ max mà là **đồ của ngư�
   tối đa, trước khi chuyển sinh), tính chung cho 4 lớp: **cấp đồ** (trung vị) của vũ khí, giáp, trang sức; ép +N,
   dòng cộng thêm, Excellent (trung bình); May mắn, đồ có kỹ năng (đa số); cánh (trung vị bậc), tháp, thông thạo
   (trung bình); thú cưng (nếu đa số có). Số không giảm theo mốc.
-- Ghi `scripts/pvp/tier_profile.json` (vào git). **Sửa tay được**, ví dụ muốn đo người chơi cày kỹ hơn: tăng `up`,
+- Ghi `priv/game_data/profiles/tier_profile.json` (vào git). **Sửa tay được**, ví dụ muốn đo người chơi cày kỹ hơn: tăng `up`,
   `armor_level`, `wing`… của mốc đó, rồi chạy `TUNE=1`.
 - `Max.tier/2` (`build.exs`) dựng 4 lớp cùng hồ sơ: mỗi ô mặc **món tốt nhất của lớp** (công / thủ cao nhất) có cấp
   đồ ≤ cấp trong hồ sơ, mặc được theo chỉ số; Kiếm Sĩ / Phù Thủy / Đấu Sĩ cầm 2 vũ khí 1 tay, Tiên Nữ 1 vũ khí; điểm

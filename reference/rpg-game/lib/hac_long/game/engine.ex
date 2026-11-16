@@ -1190,7 +1190,9 @@ defmodule HacLong.Game.Engine do
   defp act_flee(p, d) do
     p = next_turn(p)
 
-    if chance(if p.battle.monster.boss, do: @combat.flee_chance_boss, else: @combat.flee_chance) do
+    # Võ Đường: luôn chạy được (DECISIONS "Võ Đường")
+    if p.battle.monster[:training] == true or
+         chance(if p.battle.monster.boss, do: @combat.flee_chance_boss, else: @combat.flee_chance) do
       p |> log("Bạn đã bỏ chạy thành công.", "info") |> finish("fled")
     else
       p |> log("Bỏ chạy thất bại!", "bad") |> monster_turn(d)
@@ -1695,6 +1697,9 @@ defmodule HacLong.Game.Engine do
 
   # đồ sát: đối thủ là người thật, tự ra đòn ở lượt của họ
   defp monster_turn(%{battle: %{live: true}} = p, _d), do: tick_round(p)
+
+  # bao cát Võ Đường (DECISIONS "Võ Đường"), hình nhân tắt "đánh lại": không ra đòn
+  defp monster_turn(%{battle: %{monster: %{passive: true}}} = p, _d), do: round_end(p)
 
   defp monster_turn(p, d) do
     p = copy_tick(p)

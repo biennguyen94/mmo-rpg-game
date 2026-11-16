@@ -33,7 +33,7 @@ defmodule HacLong.AdaptiveTest do
     assert s == Adaptive.defaults()
   end
 
-  defp fight(lv, cs, str \\ nil, map_id \\ "side_30") do
+  defp fight(lv, cs, str, map_id \\ "side_30") do
     map = Maps.get(map_id)
     uid = System.unique_integer([:positive])
     MapServer.clear_monsters(map_id)

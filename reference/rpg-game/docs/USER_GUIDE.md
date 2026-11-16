@@ -420,6 +420,13 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 ![Tiến Lên](screenshots/e2e-tienlen.png)
 
+- **🥋 Võ Đường** (Võ Sư ở Làng, từ cấp 20): đánh thử để biết sức mình. Chọn đối thủ: hình nhân **Kiếm Sĩ / Phù Thủy / Tiên Nữ /
+  Đấu Sĩ** (mốc CS 0–10, mức **Điển hình** = đồ người thật vừa đạt mốc, **Chăm** = +7, 2 dòng Excellent, cánh 2, **Tối đa** = +11
+  đủ Excellent, cánh 3), **Bao cát** (không đánh lại, đánh bao lâu tùy ý) hoặc **Bản sao mình**. Hình nhân tự dùng kỹ năng, buff,
+  thú như Đấu trường; bỏ tick "Hình nhân đánh lại" để chỉ đứng chịu đòn. Vào trận đầy máu; xong trận **mọi thứ trở lại như trước**
+  (máu, MP, bình, vàng), không chết, không được kinh nghiệm / vàng / đồ. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất,
+  tỉ lệ trúng, chí mạng, sát thương nhận, đối thủ trượt; **Đấu lại** hoặc **Đổi đối thủ**. Không giới hạn số lần.
+
 ## 12. Bang hội và chiến bang
 
 - Lập bang (5 000 vàng, tên 3–20 ký tự, ký hiệu 2–4 chữ in hoa) hoặc tìm bang để vào / xin vào. Góp vàng vào quỹ để bang lên cấp

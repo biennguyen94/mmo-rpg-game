@@ -1178,6 +1178,82 @@ defmodule HacLong.Game.Session do
     end
   end
 
+  # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): đánh thử hình nhân / bao cát / bản sao mình; giữ bản nhân vật
+  # trước trận (`encounter.pre`) để trả lại y nguyên khi xong (`battle_over`)
+  defp run(s, p, %{"act" => "train_start"} = cmd) do
+    alias HacLong.Game.Training
+
+    foe = cmd["foe"]
+
+    k =
+      if is_integer(cmd["k"]),
+        do: min(max(cmd["k"], 0), 10),
+        else: min(Map.get(p, :rebirths) || 0, 10)
+
+    mode = if cmd["mode"] in Training.modes(), do: cmd["mode"], else: "typical"
+    back = cmd["back"] != false
+
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận đấu."}, p}
+
+      p.level < Training.min_level() ->
+        {%{ok: false, msg: "Võ Đường mở từ cấp #{Training.min_level()}."}, p}
+
+      foe == "custom" and Training.custom(s.user_id) == nil ->
+        {%{ok: false, msg: "Quản trị chưa chọn nhân vật làm đối thủ."}, p}
+
+      foe not in (Training.classes() ++ ["bag", "self", "custom"]) ->
+        {%{ok: false, msg: "Chọn đối thủ."}, p}
+
+      true ->
+        d = Engine.derived(p)
+        pre = p
+        pf = %{p | hp: d.maxHp} |> Map.put(:mp, d.maxMp)
+
+        dummy =
+          case foe do
+            "bag" -> nil
+            "self" -> %{p | name: "Bản Sao #{p.name}", battle: nil}
+            "custom" -> Training.custom(s.user_id)
+            cls -> Training.dummy(cls, k, mode)
+          end
+
+        m =
+          if dummy,
+            do:
+              Arena.opponent(dummy, 0)
+              |> Map.merge(%{training: true, arena: true})
+              |> then(&if(back, do: &1, else: Map.put(&1, :passive, true))),
+            else: Training.bag(k)
+
+        {r, p2} = Engine.start_with_monster(pf, 1, m)
+
+        p2 =
+          if p2.battle && dummy && back,
+            do: put_in(p2.battle[:mirror], Engine.mirror(dummy, Arena.opponent(pf, s.user_id))),
+            else: p2
+
+        cfg = %{foe: foe, k: k, mode: mode, back: back}
+
+        line = %{
+          text:
+            "🥋 Võ Đường: đấu thử với #{m.name}. Không mất gì, không được gì; xong trận mọi thứ trở lại như trước.",
+          kind: "info"
+        }
+
+        p2 =
+          if p2.battle,
+            do:
+              p2
+              |> put_in([:battle, :encounter], %{training: cfg, pre: pre})
+              |> update_in([:battle, :log], &(&1 ++ [line])),
+            else: p2
+
+        {Map.put(r, :msg, "Võ Đường: đấu với #{m.name}."), p2}
+    end
+  end
+
   # Bia Động Bí Ẩn: người tìm ra động đầu tiên mỗi đêm, người hạ Thạch Long Ẩn, mới trước
   defp run(_s, p, %{"act" => "secret_board"}),
     do: {%{ok: true, board: HacLong.World.SecretRecords.recent(30)}, p}
@@ -1862,6 +1938,32 @@ defmodule HacLong.Game.Session do
       true ->
         ""
     end
+  end
+
+  # Võ Đường xong: trả lại nhân vật trước trận (máu, MP, bình, vàng, thông thạo, sổ quái…), chỉ giữ trận đã xong kèm
+  # bảng kết quả (DECISIONS "Võ Đường: sân tập đánh thử")
+  defp battle_over(_s, _old, %{battle: %{encounter: %{training: cfg, pre: pre}} = b}) do
+    rep = HacLong.Game.Training.report(b)
+
+    word =
+      case b.result do
+        "win" -> "Thắng"
+        "lose" -> "Thua"
+        _ -> "Dừng"
+      end
+
+    text =
+      "🥋 #{word} sau #{rep.turns} lượt · gây #{rep.dealt} sát thương (#{rep.per_turn} / lượt, đòn lớn nhất #{rep.best}) · " <>
+        "nhận #{rep.taken} · quái trượt #{rep.foe_miss}/#{rep.foe_swings}. Mọi thứ đã trở lại như trước trận."
+
+    b = %{
+      b
+      | reward: %{xp: 0, gold: 0, items: [], levels: 0},
+        log: Enum.take(b.log ++ [%{text: text, kind: "win"}], -60)
+    }
+
+    b = Map.put(b, :encounter, %{training: cfg, report: rep})
+    %{pre | battle: b}
   end
 
   # Trận đấu trường xong: đổi điểm. Thua (gục ngã) tính như chết thường: mất vàng, về Nhà

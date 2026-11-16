@@ -601,3 +601,10 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
   (đang đánh thì trận kết thúc như bỏ chạy). Người đó ở bản đồ riêng (tháp, sự kiện) thì không tới được. Ghi `admin_log`
   op `goto_player`. Số lần chuyển sinh ở "Chỉnh nhân vật" đặt được tới 999 (chuyển sinh vô hạn).
 
+
+## Võ Đường (2026-11-16)
+
+- Thẻ tra cứu người chơi → **🥋 Võ Đường**: chép nhân vật đó (đồ, chỉ số, kỹ năng) làm đối thủ "Nhân vật đã chọn" ở bảng Võ Sư
+  của quản trị (op `training_vs`, chỉ giữ trong bộ nhớ, mất khi khởi động lại server).
+- Thẻ **Võ Đường: vòng tròn**: chọn mốc CS, mức, số trận mỗi cặp (≤ 20) → 4 hình nhân đánh vòng tròn, ra tỉ lệ thắng mỗi lớp
+  (op `training_rr`) — dùng để xem cân bằng lớp nhanh.

@@ -143,3 +143,5 @@ Dựng bằng `scripts/sky_assets.py` và `scripts/sky_svg_icons.cjs` từ:
   (`flute`, Delapouite), Dây Diều Đứt (`kite`, Delapouite): **game-icons.net**, giấy phép **CC BY 3.0** (như mục Icon ở trên), đã tô màu.
 - Trời (dải chuyển màu, ánh nắng, sương chân trời, cỏ mép đồi), diều và dây diều: vẽ bằng code trong `map.js` (CC0); `tiles/sky.png` chỉ còn dùng cho bản đồ nhỏ. NPC Ông Lão Làm Diều
   (`npcs/kite_maker.png`) tô lại từ người dân Làng (`npcs/elder.png`, bộ Dungeon Crawl Stone Soup CC0 ở trên).
+  Võ Sư (`npcs/vo_su.png`) dùng lại hình `npcs/elder.png` (cùng bộ CC0); hình LPC của Võ Sư ghép từ các mảnh LPC đã ghi ở
+  mục LPC (`scripts/lpc/mapping.py`).

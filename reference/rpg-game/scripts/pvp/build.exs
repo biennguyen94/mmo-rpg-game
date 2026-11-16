@@ -24,11 +24,11 @@ defmodule Max do
     p
   end
 
-  @profile Path.join(__DIR__, "tier_profile.json")
+  @profile Path.join(__DIR__, "../../priv/game_data/profiles/tier_profile.json")
   @wear ~w(weapon helm armor pants gloves boots ring pendant)
 
   @doc """
-  DS-6: nhân vật ĐỒ NGANG NHAU theo mốc chuyển sinh `k` (mọi lớp cùng một hồ sơ, `scripts/pvp/tier_profile.json`, tạo
+  DS-6: nhân vật ĐỒ NGANG NHAU theo mốc chuyển sinh `k` (mọi lớp cùng một hồ sơ, `priv/game_data/profiles/tier_profile.json`, tạo
   bằng `scripts/pvp/profile.exs` từ hành trình chơi thật): cấp 50, k lần chuyển sinh, điểm chia như công thức admin;
   mỗi ô mặc món tốt nhất CỦA LỚP có cấp đồ ≤ cấp trong hồ sơ (vũ khí / giáp / trang sức), ép +up, opt dòng cộng thêm,
   May mắn, exc dòng Excellent, cánh bậc wing +wing_up, tháp, thông thạo, thú cưng như hồ sơ. Mốc có `"max": true`
