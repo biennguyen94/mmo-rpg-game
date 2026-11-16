@@ -153,6 +153,10 @@ tăng nhẹ (tối đa ×1,3), **kinh nghiệm và vàng tăng theo đúng hệ 
 bạn". Người cần từ 5 lượt trở lên gặp quái như thường. Trùm, chúa tể, quái vàng, đột kích, tháp, sự kiện không áp. Quản trị có
 thể chỉnh số lượt mục tiêu và các trần.
 
+**Quái chính xác theo chuyển sinh:** quái mạnh theo số lần chuyển sinh của bạn cũng chính xác hơn: né đòn của bạn × (1 − 3% × mức
+CS của quái), giảm tối đa một nửa (CS 10: né 40% còn 28%, buff né 85% còn ~60%); dùng kỹ năng 30% mỗi lượt (thường 20%), quái
+từ cấp 40 có 2 kỹ năng. Kỹ năng quái luôn trúng. Người chưa chuyển sinh và đánh người không đổi.
+
 **Trùm Thức Tỉnh:** đánh lại trùm vùng đã từng hạ khi đã chuyển sinh (hoặc cao hơn trùm từ 10 cấp), nếu bạn hạ được dưới 9
 lượt thì trùm "Thức Tỉnh": trâu hơn (máu tới ×20), đánh đau hơn (nhưng không hạ bạn một đòn), thủ, thưởng tới ×2. Lần đầu hạ
 trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng Thức Tỉnh khi bạn hạ được dưới 6 lượt (máu tới ×3). Quái lính

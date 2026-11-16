@@ -222,4 +222,35 @@ defmodule HacLong.Game.CsScaleTest do
       assert_in_delta e.atk / n.atk, r.elite_mult, 0.02
     end
   end
+
+  # DECISIONS "Quái chính xác theo chuyển sinh"
+  test "quái theo chuyển sinh: chính xác hơn (giảm né của người), dùng kỹ năng nhiều hơn, từ cấp 40 có 2 kỹ năng" do
+    c = Data.rules().combat.dodge
+    r = CsScale.rules()
+    p0 = %{rebirths: 0}
+    assert Engine.monster_acc(p0, %{}) == 1
+
+    assert_in_delta Engine.monster_acc(p0, %{cs_level: 10.0}),
+                    1 - c.monster_acc_per_cs * 10,
+                    1.0e-9
+
+    assert Engine.monster_acc(%{rebirths: 30}, %{}) == 1 - c.monster_acc_max
+
+    plain = %{id: "x", name: "x", level: 45, element: "fire"} |> Engine.make_monster(false)
+
+    cs =
+      %{id: "x", name: "x", level: 45, element: "fire"}
+      |> CsScale.adjust(3)
+      |> Engine.make_monster(false)
+
+    assert cs.mskill_chance == r.skill_chance and cs.mskill_chance > plain.mskill_chance
+    assert length(cs.mskills) == 2 and length(plain.mskills) == 1
+
+    low =
+      %{id: "x", name: "x", level: 30, element: "fire"}
+      |> CsScale.adjust(3)
+      |> Engine.make_monster(false)
+
+    assert length(low.mskills) == 1
+  end
 end

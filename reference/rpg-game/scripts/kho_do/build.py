@@ -296,7 +296,7 @@ stat_rows = "".join([
          f"Sát thương nhận = đòn² / (đòn + thủ), không dưới {pct(C['soft_floor'])} đòn: đòn bằng thủ chỉ còn một nửa. Như nhau khi bị quái hay người đánh."),
     srow("Chí mạng", f"{pct(cr['base'])} + Nhanh nhẹn × {pct(cr['per_agi'], 2)} (tối đa {pct(cr['max'])}) + Excellent + May mắn vũ khí. Hệ số ×({n(cm['base'])} + Nhanh nhẹn × {n(cm['per_agi'])}), tối đa ×{n(cm['max'])}",
          f"Đòn thường và kỹ năng. Đánh người: tỉ lệ ×{n(PV['crit_rate_mult'])}, phần cộng thêm của hệ số ×{n(PV['crit_bonus_mult'])}. Quái chí mạng {pct(MON['crit'])} ×{n(C['monster_crit_mult'])}."),
-    srow("Né đòn", f"{pct(dg['base'])} + Nhanh nhẹn × {pct(dg['per_agi'], 2)} (tối đa {pct(dg['max'])}), × Excellent tỉ lệ phòng thủ, trần cuối {pct(dg['max_total'])}; đánh quái cộng buff né, tổng tối đa {pct(dg['max_with_buff'])}",
+    srow("Né đòn", f"{pct(dg['base'])} + Nhanh nhẹn × {pct(dg['per_agi'], 2)} (tối đa {pct(dg['max'])}), × Excellent tỉ lệ phòng thủ, trần cuối {pct(dg['max_total'])}; đánh quái cộng buff né, tổng tối đa {pct(dg['max_with_buff'])}; quái mạnh theo chuyển sinh chính xác hơn: né × (1 − {pct(dg['monster_acc_per_cs'])} × mức CS của quái), giảm tối đa {pct(dg['monster_acc_max'])}",
          f"Né đòn thường của quái và của người (đánh người: né ×{n(PV['dodge_mult'])}). Không né được đòn đặc biệt của quái và kỹ năng của người."),
     srow("Cánh", f"Số gốc của cánh + phần ép theo bậc cánh (mục Cánh); hấp thụ tối đa {pct(WU['absorb']['max'])}",
          "+% sát thương mọi đòn và −% sát thương nhận, cả đánh quái lẫn đánh người. Dòng phụ: máu, MP, bỏ qua phòng thủ."),
@@ -891,6 +891,7 @@ rrows = f"""
   <ul>
     <li><b>Đánh chung</b> (tổ đội cùng đánh một con): máu chung lấy theo bản của người mạnh nhất đã vào; chỉ số, thưởng mỗi người theo bản của mình.</li>
     <li><b>Quái cấp thấp đánh đau hơn:</b> công × {n(LA['max'])} ở cấp ≤ {LA['from']}, giảm dần tới ×1 ở cấp {LA['until']} (máu, thủ, thưởng giữ nguyên).</li>
+    <li><b>Chính xác, kỹ năng:</b> quái bản CS chính xác hơn: né của bạn × (1 − {pct(R['combat']['dodge']['monster_acc_per_cs'])} × mức), giảm tối đa {pct(R['combat']['dodge']['monster_acc_max'])}; dùng kỹ năng {pct(CSR['skill_chance'])} mỗi lượt (thường {pct(R['monster_skills']['tiers']['normal']['chance'])}), từ cấp {CSR['skill_two_from']} có 2 kỹ năng. Kỹ năng quái luôn trúng.</li>
     <li><b>Quái tinh anh:</b> trên bản đồ thường mỗi con sinh ra có {pct(R['elite']['chance'])} là Tinh Anh: máu, công ×{n(R['elite']['elite_mult'])}, thưởng ×{n(R['elite']['elite_reward'])}.</li>
   </ul>
   <div class="scroll"><table>

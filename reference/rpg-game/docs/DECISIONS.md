@@ -2758,3 +2758,15 @@ cả ở bản đồ 55 quái, không có lần vẽ lại DOM khi đi, gói v�
 - **Nút trong trận khi không bật ⚡:** bấm lúc lượt trước còn chờ server bị bỏ qua (phải bấm lại). Nay giữ lần bấm mới nhất
   (nút sáng viền vàng `.queued`), chạy ngay khi trả lời về. Bấm 2 lần cách 120 ms: lần 2 được tính 2/2 (trước 0).
 - Đo: `__hl.mapStats`, `walkStats`, `renderStats`, `refreshStats`; e2e `autowing.mjs` (Tự đánh có cánh).
+
+## Quái chính xác theo chuyển sinh (2026-11-16, anh duyệt đề xuất 1 + 3)
+Anh: Tiên Nữ CS 10 (né 40%) đánh quái cấp 48–50 thấy quái trượt rất nhiều. Né của người chỉ theo Nhanh nhẹn (trần 40%, Excellent
+60%) cộng buff né (Tăng Sức Mạnh +60%, Tinh Linh Hộ Vệ +100%, trần 85%), không phụ thuộc cấp / mức chuyển sinh của quái; kỹ năng
+quái thường chỉ 20% mỗi lượt. Mô phỏng 40 trận / lớp, CS 10, quái cấp 50: Tiên Nữ tháp 100 quái trượt 46%, kỹ năng 12%.
+- **Chính xác:** khi bị quái đánh (không PvP), né × (1 − `RULES.combat.dodge.monster_acc_per_cs` (3%) × mức CS của quái
+  (`cs_level`; không có, vd trùm / sự kiện, thì số lần chuyển sinh người đánh)), không dưới 1 − `monster_acc_max` (50%)
+  (`Engine.monster_acc/2`). Giữ trần buff né 85%.
+- **Kỹ năng:** quái co giãn theo CS (mức ≥ 1) dùng kỹ năng `RULES.cs_scale.skill_chance` (30%) mỗi lượt, từ cấp `skill_two_from`
+  (40) có 2 kỹ năng (`mskill_chance` / `mskill_count` của spec).
+Sau đổi: Tiên Nữ tháp 100 quái trượt 26%, kỹ năng 29%; các lớp khác trượt 10–21%, kỹ năng 20–32%. Hành trình 4 lớp tới CS 3 chết
+9 / 49 / 33 / 12 (trước 0 / 36 / 14 / 16); có thể giảm trần công quái thích ứng (thẻ ⚡) nếu thấy gắt.

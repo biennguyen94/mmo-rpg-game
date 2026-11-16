@@ -49,7 +49,7 @@
         "max": 0.4,
         "max_total": 0.6,
         "_doc_max_total": "Phase 8 (B-28): trần né sau khi nhân Excellent def_rate",
-        "max_with_buff": 0.85,
+        "max_with_buff": 0.85, "monster_acc_per_cs": 0.03, "monster_acc_max": 0.5, "_doc_monster_acc": "DECISIONS \"Quái chính xác theo chuyển sinh\": khi bị quái đánh (không PvP), né × (1 − monster_acc_per_cs × mức CS của quái, không có thì CS người đánh), không dưới 1 − monster_acc_max.",
         "_doc_max_with_buff": "Trần né khi cộng thêm buff né (ảnh bộ, Tinh Linh Hộ Vệ…); trước đây không có trần nên buff +100% là né chắc chắn (DECISIONS \"Cân bằng cuối game\")"
       },
       "damage_spread": [
@@ -560,7 +560,7 @@
       "full_level": 1,
       "_free_doc": "DECISIONS \"Vùng tự do: quái theo cấp người đánh\": 10 bản đồ cuối game (endgame) không yêu cầu cấp; loài cấp dữ liệu d gặp ở cấp người đánh + (d − free_mid) (1..cấp tối đa); quái xâm lăng lấy loài mạnh nhất (free_mid + free_spread).",
       "free_mid": 48,
-      "hp_extra": 0.05, "_hp_extra_doc": "DECISIONS \"Quái theo chuyển sinh: thêm máu\": quái thường (CsScale) máu × (1 + hp_extra × mức e) ngoài đường cong thang vùng; công, thủ giữ (đánh lâu hơn đã làm mất máu nhiều hơn). Mô phỏng scripts/balance/cs_scale.exs (có kỹ năng Tháp theo hồ sơ): CS 10 cấp 50 có đồ ~6 lượt / con.", "free_spread": 2,
+      "hp_extra": 0.05, "skill_chance": 0.3, "skill_two_from": 40, "_skill_doc": "quái co giãn theo CS (mức ≥ 1) dùng kỹ năng skill_chance mỗi lượt (thường 0,2), từ cấp skill_two_from có 2 kỹ năng (DECISIONS \"Quái chính xác theo chuyển sinh\").", "_hp_extra_doc": "DECISIONS \"Quái theo chuyển sinh: thêm máu\": quái thường (CsScale) máu × (1 + hp_extra × mức e) ngoài đường cong thang vùng; công, thủ giữ (đánh lâu hơn đã làm mất máu nhiều hơn). Mô phỏng scripts/balance/cs_scale.exs (có kỹ năng Tháp theo hồ sơ): CS 10 cấp 50 có đồ ~6 lượt / con.", "free_spread": 2,
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false

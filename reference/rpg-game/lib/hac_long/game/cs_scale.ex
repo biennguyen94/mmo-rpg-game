@@ -46,7 +46,15 @@ defmodule HacLong.Game.CsScale do
             min(rr.ladder.jewel_max, rr.jewel_base + rr.jewel_per_realm * e)
           )
           |> Float.round(4),
-        cs_level: Float.round(e, 2)
+        cs_level: Float.round(e, 2),
+        # dùng kỹ năng nhiều hơn (DECISIONS "Quái chính xác theo chuyển sinh"): `skill_chance` mỗi lượt, từ cấp
+        # `skill_two_from` có 2 kỹ năng
+        mskill_chance: max(Map.get(spec, :mskill_chance) || 0, Map.get(r, :skill_chance, 0)),
+        mskill_count:
+          if(spec.level >= Map.get(r, :skill_two_from, 999),
+            do: 2,
+            else: Map.get(spec, :mskill_count)
+          )
       })
     end
   end

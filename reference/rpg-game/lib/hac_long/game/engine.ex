@@ -586,8 +586,13 @@ defmodule HacLong.Game.Engine do
       final: Map.get(spec, :final, false),
       special: Map.get(spec, :special) || lord_special(tier, element),
       # kỹ năng theo hệ (DECISIONS "Quái dùng kỹ năng theo hệ"): `mskills` (khóa riêng, `skills` là của bản sao người)
-      mskills: mskills(tier, element),
-      mskill_chance: if(tier, do: @mskills.tiers[tier].chance, else: 0),
+      # quái co giãn theo chuyển sinh người đánh dùng kỹ năng nhiều hơn (`spec.mskill_chance` / `mskill_count`, CsScale)
+      mskills: mskills(tier, element, Map.get(spec, :mskill_count)),
+      mskill_chance:
+        if(tier,
+          do: max(@mskills.tiers[tier].chance, Map.get(spec, :mskill_chance) || 0),
+          else: 0
+        ),
       on_hit: Map.get(spec, :on_hit),
       night: Map.get(spec, :night, false),
       golden: Map.get(spec, :golden, false),
@@ -640,10 +645,11 @@ defmodule HacLong.Game.Engine do
   end
 
   @doc "Kỹ năng quái bậc `tier` hệ `element` (`count` kỹ năng đầu của hệ)."
-  def mskills(nil, _element), do: []
+  def mskills(tier, element, count \\ nil)
+  def mskills(nil, _element, _count), do: []
 
-  def mskills(tier, element),
-    do: Enum.take(@mskills_by[element] || [], @mskills.tiers[tier].count)
+  def mskills(tier, element, count),
+    do: Enum.take(@mskills_by[element] || [], max(@mskills.tiers[tier].count, count || 0))
 
   defp lord_special(:lord, element) do
     ls = @mskills.lord_special
@@ -1050,6 +1056,16 @@ defmodule HacLong.Game.Engine do
       nil -> 0
       e -> e.power
     end
+  end
+
+  @doc """
+  Hệ số né của người khi bị quái đánh (DECISIONS "Quái chính xác theo chuyển sinh"): quái mạnh theo chuyển sinh (mức
+  `cs_level`, không có thì số lần chuyển sinh của người đánh) làm né × (1 − `monster_acc_per_cs` × mức), không dưới
+  1 − `monster_acc_max`. Người chưa chuyển sinh: ×1.
+  """
+  def monster_acc(p, m) do
+    k = m[:cs_level] || Map.get(p, :rebirths) || 0
+    max(1 - @combat.dodge.monster_acc_per_cs * k, 1 - @combat.dodge.monster_acc_max)
   end
 
   @doc "Tỉ lệ né đòn thường của quái trong trận: né (đã có trần) + buff né, tối đa `RULES.combat.dodge.max_with_buff`."
@@ -1843,7 +1859,7 @@ defmodule HacLong.Game.Engine do
 
       p =
         if not special and
-             chance(dodge_chance(p, d) * if(pvp, do: @pvp.dodge_mult, else: 1)) do
+             chance(dodge_chance(p, d) * if(pvp, do: @pvp.dodge_mult, else: monster_acc(p, m))) do
           log(p, "#{m.name}, Đòn thường, đánh trượt.", "info", %{
             who: "foe",
             name: m.name,
