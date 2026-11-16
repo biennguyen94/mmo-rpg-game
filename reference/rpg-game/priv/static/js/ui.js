@@ -590,7 +590,7 @@
       <div class="kv"><span title="Trùm 6 vùng chính, với người đã chuyển sinh hoặc cao hơn trùm từ ${RULES.awakenZone ? RULES.awakenZone.level_gap : 10} cấp">Mục tiêu lượt trùm vùng</span><span>${inp('boss', 'boss_target', 1)}</span></div>
       <div class="kv"><span title="Chúa tể vùng tự do">Mục tiêu lượt chúa tể</span><span>${inp('lord', 'lord_target', 1)}</span></div>
       <p class="small">${st.target > 0 ? `Đang bật: mục tiêu <b>${st.target}</b> lượt · trần máu ×${k2(st.hp_cap)} · trần công ×${k2(st.atk_cap)}` : '<b style="color:var(--bad)">Đang tắt</b>'} · trùm vùng ${st.boss_target > 0 ? `<b>${st.boss_target}</b> lượt` : 'tắt'} · chúa tể ${st.lord_target > 0 ? `<b>${st.lord_target}</b> lượt` : 'tắt'} <span class="muted">(mặc định ${st.defaults.target} / ×${k2(st.defaults.hp_cap)} / ×${k2(st.defaults.atk_cap)} · ${st.defaults.boss_target} · ${st.defaults.lord_target})</span></p>
-      <div class="scroll"><table class="bm-rw"><tr><th>Người cần (lượt)</th><th>Máu quái</th><th>Công quái</th><th>Kinh nghiệm, vàng</th></tr>${prev}</table></div>
+      <div class="bm-rw-wrap"><table class="bm-rw"><tr><th>Lượt cần</th><th>Máu quái</th><th>Công quái</th><th>EXP, vàng</th></tr>${prev}</table></div>
       <div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button><button class="btn" data-adm="adaptive_set" data-reset="1">↺ Về mặc định</button><button class="btn" data-adm="adaptive_set" data-off="1" title="Tắt quái thích ứng (trùm vùng, chúa tể giữ như ô trên)">⏻ Tắt</button></div>
     </div>`;
   }
