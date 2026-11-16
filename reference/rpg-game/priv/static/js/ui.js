@@ -1676,6 +1676,7 @@
     BattleFx.run(ev, () => Map_.fightSpots());
   }
   let fxBusyUntil = 0;
+  let trainBump = false; // vừa đi đụng hình nhân Võ Đường (dừng đường đi, đánh luôn)
   // Người chơi trên bản đồ: bảng chọn (nhiều người / có quái cùng ô) và menu một người (Hồ sơ, Giao dịch, Tổ đội, Đồ sát)
   let pickUi = null;
   const pickPerson = (id) => Map_.players().find((o) => o.id === id);
@@ -4295,61 +4296,74 @@
   }
 
   // ---------- Võ Đường (DECISIONS "Võ Đường: phòng riêng, luật đồ sát") ----------
-  // Võ Sư ở Làng đưa vào phòng riêng; trong phòng 4 hình nhân (NPC `training_dummy`, chạm vào để đồ sát), Võ Sư trong
-  // phòng (`training_hall`) chỉnh mốc / mức, bao cát, bản sao mình
+  // Võ Sư ở Làng đưa vào phòng riêng; Võ Sư trong phòng (`training_hall`) cài từng hình nhân (mốc CS, mức, đánh lại) và
+  // bao cát (thủ theo mốc); chạm hình nhân / bao cát trên bản đồ là đánh luôn (bật ⚡: từ tầm cánh, đánh ngay trên bản đồ;
+  // không: lại sát bên, màn trận). Cài đặt lưu ở máy này.
   const TRAIN_MODES = [['typical', 'Điển hình'], ['strong', 'Chăm'], ['max', 'Tối đa']];
+  const TRAIN_CLS = [['dk', 'Kiếm Sĩ'], ['dw', 'Phù Thủy'], ['elf', 'Tiên Nữ'], ['mg', 'Đấu Sĩ']];
   const TR = () => RULES.training || {};
   const trainMaxK = () => TR().maxK != null ? TR().maxK : 10;
-  let trainUi = null;
-  const trainCfg = () => trainUi || (trainUi = { foe: 'dk', k: Math.min(P.rebirths || 0, trainMaxK()), mode: 'typical', back: true });
-  const trainSeg = (items, val, act) => `<div class="seg wrap">${items.map(([v, l]) => `<button class="btn small-btn ${String(val) === String(v) ? 'primary' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  function trainKPick() {
-    const c = trainCfg(), top = trainMaxK();
-    c.k = Math.min(c.k, top);
-    const step = Math.max(1, Math.ceil(top / 10)), marks = [];
-    for (let i = 0; i <= top; i += step) marks.push(i);
-    if (marks[marks.length - 1] !== top) marks.push(top);
-    return `<h4 class="small muted">Mốc chuyển sinh của hình nhân (0–${top})</h4>
-      ${top > 10 ? `<div class="btn-row"><button class="btn small-btn" data-act="train-kd" data-v="-5">−5</button><button class="btn small-btn" data-act="train-kd" data-v="-1">−1</button><b class="num" id="train-k-now">CS ${c.k}</b><button class="btn small-btn" data-act="train-kd" data-v="1">+1</button><button class="btn small-btn" data-act="train-kd" data-v="5">+5</button></div>` : ''}
-      ${trainSeg(marks.map((i) => [i, `CS ${i}`]), c.k, 'train-k')}`;
+  let trainSet = null;
+  function trainCfgs() {
+    if (!trainSet) {
+      try { trainSet = JSON.parse(localStorage.getItem('hl-train') || 'null'); } catch (e) { trainSet = null; }
+      if (!trainSet || typeof trainSet !== 'object') trainSet = {};
+      const k0 = Math.min((P && P.rebirths) || 0, trainMaxK());
+      for (const [c] of TRAIN_CLS.concat([['bag']])) trainSet[c] = { k: k0, mode: 'typical', back: true, ...(trainSet[c] || {}) };
+      trainSet.other = trainSet.other || 'self';
+    }
+    for (const [c] of TRAIN_CLS.concat([['bag']])) trainSet[c].k = Math.max(0, Math.min(trainMaxK(), +trainSet[c].k || 0));
+    return trainSet;
   }
-  function trainSettings(withMode) {
-    const c = trainCfg();
-    return `${trainKPick()}
-      ${withMode ? `<h4 class="small muted">Mức đầu tư</h4>${trainSeg(TRAIN_MODES, c.mode, 'train-mode')}
-      <p class="small muted">Điển hình: đồ của người chơi thật vừa đạt mốc đó. Chăm: ép +7, 2 dòng Excellent, cánh 2. Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, nhẫn, dây chuyền), cánh 3, thú Hắc Long Chân Thân, tháp 100.</p>
-      <label class="row small"><input type="checkbox" data-act="train-back" ${c.back ? 'checked' : ''}> Hình nhân đánh lại</label>` : ''}`;
-  }
-  const trainRules = '<p class="small muted">Luật đồ sát: luân phiên ra đòn, đòn mở màn giảm, hệ số lớp theo chuyển sinh như đánh người thật; hình nhân dùng kỹ năng, buff, thú, bình như người. Vào trận đầy máu; xong trận <b>mọi thứ trở lại như trước</b> (không mất vàng, bình, không chết, cũng không được gì). Bật <b>⚡ Đánh nhanh</b> thì đứng ngay trên bản đồ xem hiệu ứng.</p>';
+  const trainSave = () => { try { localStorage.setItem('hl-train', JSON.stringify(trainSet)); } catch (e) { /* không lưu được thì thôi */ } };
+  const trainFoeCfg = (foe) => trainCfgs()[foe] || trainCfgs().dk;
+  const trainRules = '<p class="small muted">Luật đồ sát: luân phiên ra đòn, đòn mở màn giảm, hệ số lớp theo chuyển sinh như đánh người thật; hình nhân dùng kỹ năng, buff, thú, bình như người. Vào trận đầy máu; xong trận <b>mọi thứ trở lại như trước</b> (không mất vàng, bình, không chết, cũng không được gì).</p>';
   function trainCard(n) {
     const lv = TR().minLevel || 20, low = P.level < lv;
     const warn = low ? `<p class="small" style="color:var(--bad)">Võ Đường mở từ cấp ${lv}.</p>` : '';
     if (n.role === 'training') {
       return `<div class="card" id="train-card"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🥋 Võ Đường</h3>
-          <p class="small muted">Phòng tập riêng của bạn: 4 hình nhân Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ đứng sẵn, chạm vào để đồ sát. Chọn mốc chuyển sinh (tới CS ${trainMaxK()}), mức đầu tư; có cả bao cát và bản sao chính mình.</p></div></div>
+          <p class="small muted">Phòng tập riêng của bạn: 4 hình nhân Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ và bao cát đứng sẵn, chạm vào là đánh. Cài mốc chuyển sinh (tới CS ${trainMaxK()}), mức đầu tư ở Võ Sư trong phòng; có cả bản sao chính mình.</p></div></div>
         ${trainRules}${warn}
         <button class="btn primary block" data-act="train-enter" ${low ? 'disabled' : ''}>🥋 Vào Võ Đường</button></div>`;
     }
-    const c = trainCfg();
-    if (n.role === 'training_dummy') {
-      const q = quickOn();
-      return `<div class="card" id="train-card"><h3>🗡 ${esc(n.name)}</h3>
-        ${trainSettings(true)}${trainRules}${warn}
-        <button class="btn danger block" data-act="train-start" data-foe="${esc(n.cls)}" ${low ? 'disabled' : ''}>${q ? '🗡⚡ Đồ sát nhanh' : '🗡 Đồ sát'}</button></div>`;
-    }
-    // Võ Sư trong phòng
-    const extra = [['bag', 'Bao cát'], ['self', 'Bản sao mình']].concat(isAdminRole() ? [['custom', 'Nhân vật đã chọn']] : []);
-    const foe = extra.some(([v]) => v === c.foe) ? c.foe : 'bag';
-    return `<div class="card" id="train-card"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🥋 Võ Đường</h3>
-        <p class="small muted">Chạm vào hình nhân để đồ sát (mốc, mức đầu tư chỉnh ở đây hoặc ở hình nhân). Ra Làng bằng cổng phía nam.</p></div></div>
-      ${trainSettings(true)}
-      <h4 class="small muted">Đối thủ khác</h4>${trainSeg(extra, foe, 'train-foe')}
-      ${foe === 'bag' ? '<p class="small muted">Bao cát không đánh lại, máu rất nhiều (thủ theo mốc đã chọn): đánh bao lâu tùy ý, bấm Chạy để xem kết quả.</p>' : ''}
-      ${foe === 'self' ? '<p class="small muted">Đánh với bản sao đúng đồ, chỉ số, kỹ năng của chính bạn.</p>' : ''}
-      ${foe === 'custom' ? '<p class="small muted">Quản trị: bản sao nhân vật đã chọn ở Quản trị → tra cứu → 🥋 Làm đối thủ Võ Đường.</p>' : ''}
-      ${trainRules}${warn}
-      <button class="btn primary block" data-act="train-start" data-foe="${foe}" ${low ? 'disabled' : ''}>🥋 Đấu</button></div>`;
+    // Võ Sư trong phòng: cài từng hình nhân
+    const c = trainCfgs(), top = trainMaxK();
+    const kSel = (cls) => `<select data-train-cls="${cls}" data-train-key="k" aria-label="Mốc chuyển sinh">${[...Array(top + 1)].map((_, i) => `<option value="${i}" ${c[cls].k === i ? 'selected' : ''}>CS ${i}</option>`).join('')}</select>`;
+    const mSel = (cls) => `<select data-train-cls="${cls}" data-train-key="mode" aria-label="Mức đầu tư">${TRAIN_MODES.map(([v, l]) => `<option value="${v}" ${c[cls].mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const rows = TRAIN_CLS.map(([cls, name]) => `<div class="train-row" data-train-row="${cls}"><b>${name}</b>${kSel(cls)}${mSel(cls)}<label class="small"><input type="checkbox" data-train-cls="${cls}" data-train-key="back" ${c[cls].back ? 'checked' : ''}> đánh lại</label></div>`).join('');
+    const extra = [['self', 'Bản sao mình']].concat(isAdminRole() ? [['custom', 'Nhân vật đã chọn']] : []);
+    const q = quickOn();
+    return `<div class="card" id="train-card"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🥋 Cài đặt hình nhân</h3>
+        <p class="small muted">Chạm hình nhân / bao cát trên bản đồ là đánh luôn: ${q ? '<b>⚡ Đánh nhanh đang bật</b>: đánh từ tầm cánh, ngay trên bản đồ' : '⚡ Đánh nhanh đang tắt: lại sát bên rồi vào màn trận (bật ⚡ để đánh từ tầm cánh, xem hiệu ứng trên bản đồ)'}. Ra Làng bằng cổng phía nam.</p></div></div>
+      <div class="train-rows">${rows}
+        <div class="train-row" data-train-row="bag"><b>Bao cát</b>${kSel('bag')}<span class="small muted">thủ theo mốc, không đánh lại</span></div></div>
+      <p class="small muted">Điển hình: đồ của người chơi thật vừa đạt mốc đó. Chăm: ép +7, 2 dòng Excellent, cánh 2. Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, nhẫn, dây chuyền), cánh 3, thú Hắc Long Chân Thân, tháp 100.${top > 10 ? ' Quá CS 10: đồ như mốc 10, điểm cộng theo số lần chuyển sinh.' : ''}</p>
+      <h4 class="small muted">Đối thủ khác</h4>
+      <div class="btn-row">${extra.map(([v, l]) => `<button class="btn" data-act="train-start" data-foe="${v}" ${low ? 'disabled' : ''}>🥋 ${l}</button>`).join('')}</div>
+      ${extra.some(([v]) => v === 'custom') ? '<p class="small muted">Quản trị: nhân vật chọn ở Quản trị → tra cứu → 🥋 Làm đối thủ Võ Đường (đánh với cài đặt "đánh lại" của Kiếm Sĩ).</p>' : ''}
+      ${trainRules}${warn}</div>`;
   }
+  // chạm hình nhân / bao cát: bật ⚡ thì vào tầm cánh là đánh (đánh trên bản đồ), không thì lại sát bên (màn trận)
+  async function trainHit(n) {
+    if (!P || P.battle || P.pos.map !== TR().room) return;
+    const lv = TR().minLevel || 20;
+    if (P.level < lv) { toast(`Võ Đường mở từ cấp ${lv}.`, true); return; }
+    const reach = quickOn() ? myReach() : 1;
+    const far = () => !P || Math.max(Math.abs(n.at[0] - P.pos.x), Math.abs(n.at[1] - P.pos.y)) > reach;
+    if (far()) {
+      walkTo(n.at[0], n.at[1] + 1);
+      for (let i = 0; i < 150 && far() && walk && P && !P.battle; i++) await sleep(100);
+      walk = null;
+      for (let i = 0; i < 40 && busy; i++) await sleep(50);
+      if (!P || P.battle) return;
+      if (far()) { toast(`Chưa tới được gần ${n.name}.`, true); return; }
+    }
+    for (let i = 0; i < 40 && busy; i++) await sleep(50);
+    const c = trainFoeCfg(n.cls);
+    sendCommand({ act: 'train_start', foe: n.cls, k: c.k, mode: c.mode, back: c.back });
+  }
+  const trainNpcAt = (x, y) => P && P.pos.map === TR().room && ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'training_dummy' && q.at[0] === x && q.at[1] === y);
   function trainResult(b, r) {
     const rp = (b.encounter && b.encounter.report) || {};
     const pc = (x) => `${Math.round((x || 0) * 100)}%`;
@@ -4406,7 +4420,7 @@
       if (!t || t.active === 'buy') sections.push(`<div class="card"><h3>Mua</h3>${n.role === 'shop' ? `<p class="small muted">Chỉ hiện đồ lớp ${esc(CLASSES[P.cls] ? CLASSES[P.cls].name : P.cls)} mua được. Đồ lớp khác: rơi từ quái, chợ giao dịch.</p>` : ''}<div class="list">${n.stock.filter((id) => ITEMS[id] && classOk(ITEMS[id])).map(shopRow).join('')}</div></div>`);
       if (!t || t.active === 'sell') sections.push(sellCard());
     }
-    if (n.role === 'training' || n.role === 'training_hall' || n.role === 'training_dummy') sections.push(trainCard(n));
+    if (n.role === 'training' || n.role === 'training_hall') sections.push(trainCard(n));
     if (n.role === 'inn') {
       const full = P.hp >= d.maxHp && (P.mp || 0) >= d.maxMp, cost = P.view.restCost;
       sections.push(`<div class="card"><button class="btn ${full ? '' : 'primary'} block" data-act="rest" ${full ? 'disabled' : ''}>${full ? 'Máu và MP đang đầy' : cost ? `Nghỉ một đêm · ${fmt(cost)} vàng` : 'Nghỉ một đêm · miễn phí'}</button></div>`);
@@ -4678,7 +4692,7 @@
     }
     return `
       <div class="stage ${m.boss ? 'boss' : ''} ${m.world ? 'world' : ''} ${m.golden ? 'golden' : ''}" style="background-image:url('${asset('floors/' + z.id + '.png')}')">
-        <span class="eyebrow">${slayEnc ? (slayEnc.duel ? '⚔ Đấu trường trực tiếp' : '🗡 Đồ sát') : m.pvp ? 'Đấu trường' : b.encounter && b.encounter.shared && sharedN > 1 ? `${z.name} · Đánh cùng tổ đội (${sharedN} người)` : m.world ? 'Trùm thế giới · Tế Đàn' : m.kal || m.bc || m.ds ? (m.kal ? `Kalima${P.tower && P.tower.kal ? ' ' + P.tower.kal.n : ''}${m.elite ? ' · Kundun' : ''}` : m.bc ? `Lâu Đài Máu${m.elite ? ' · Trùm' : ''}` : `Quảng Trường Quỷ${P.tower && P.tower.ds ? ` · Đợt ${P.tower.floor}/${P.tower.ds.waves}` : ''}${m.elite ? ' · Trùm' : ''}`) + roomFighters(b) : m.tower ? `Tháp Vô Tận${P.tower ? ' · Tầng ' + P.tower.floor : ''}${m.elite ? ' · Trùm tầng' : ''}` : z.name + (m.boss ? ' · Trùm' : '')}${b.wx ? ` <span class="wx-tag" title="Thời tiết: kỹ năng hệ ${EL.names[b.wx.element] || b.wx.element} gây thêm ${Math.round(b.wx.pct * 100)}% sát thương">${{ clear: '☀️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '❄️', blizzard: '🌨️', leaves: '🍂', dust: '💨', embers: '🔥' }[b.wx.kind] || ''} ${EL.icons[b.wx.element] || ''} +${Math.round(b.wx.pct * 100)}%</span>` : ''}</span>
+        <span class="eyebrow">${slayEnc ? (slayEnc.duel ? '⚔ Đấu trường trực tiếp' : '🗡 Đồ sát') : b.encounter && b.encounter.training ? '🥋 Võ Đường · luật đồ sát' : m.pvp ? 'Đấu trường' : b.encounter && b.encounter.shared && sharedN > 1 ? `${z.name} · Đánh cùng tổ đội (${sharedN} người)` : m.world ? 'Trùm thế giới · Tế Đàn' : m.kal || m.bc || m.ds ? (m.kal ? `Kalima${P.tower && P.tower.kal ? ' ' + P.tower.kal.n : ''}${m.elite ? ' · Kundun' : ''}` : m.bc ? `Lâu Đài Máu${m.elite ? ' · Trùm' : ''}` : `Quảng Trường Quỷ${P.tower && P.tower.ds ? ` · Đợt ${P.tower.floor}/${P.tower.ds.waves}` : ''}${m.elite ? ' · Trùm' : ''}`) + roomFighters(b) : m.tower ? `Tháp Vô Tận${P.tower ? ' · Tầng ' + P.tower.floor : ''}${m.elite ? ' · Trùm tầng' : ''}` : z.name + (m.boss ? ' · Trùm' : '')}${b.wx ? ` <span class="wx-tag" title="Thời tiết: kỹ năng hệ ${EL.names[b.wx.element] || b.wx.element} gây thêm ${Math.round(b.wx.pct * 100)}% sát thương">${{ clear: '☀️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '❄️', blizzard: '🌨️', leaves: '🍂', dust: '💨', embers: '🔥' }[b.wx.kind] || ''} ${EL.icons[b.wx.element] || ''} +${Math.round(b.wx.pct * 100)}%</span>` : ''}</span>
         ${m.pvp ? `<img class="sprite ${fx && fx.mDmg ? 'hit' : ''}${auraCls(m.look)}" ${window.Doll.src(m.look)} alt="${esc(m.name)}">` : sprite(m.id, fx && fx.mDmg ? 'hit' : '', m.name)}
         ${floatHtml}
         <h2>${elTag(m.element)} ${m.name}</h2>
@@ -4994,10 +5008,13 @@
       if (r.confirm === 'boss') dialog = { type: 'boss', dir, boss: r.boss };
       if (r.npc) {
         const n = WORLD.maps[P.pos.map].npcs.find((x) => x.id === r.npc);
-        npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
+        // hình nhân Võ Đường: đi đụng vào là đánh (không mở bảng NPC)
+        if (n.role === 'training_dummy') { trainBump = true; setTimeout(() => trainHit(n), 0); }
+        else npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
       }
       // lên tầng tháp cũng như sang bản đồ mới: dừng đường đi đang chạy (B2)
-      ok = r.ok && !P.battle && P.pos.map === mapBefore && (P.tower ? P.tower.floor : null) === floorBefore && !dialog && !npc;
+      ok = r.ok && !P.battle && P.pos.map === mapBefore && (P.tower ? P.tower.floor : null) === floorBefore && !dialog && !npc && !trainBump;
+      trainBump = false;
     } catch (e) {
       toast(e.msg, true);
     }
@@ -5052,7 +5069,8 @@
     if (r.confirm === 'boss') dialog = { type: 'boss', dir, boss: r.boss };
     if (r.npc) {
       const n = WORLD.maps[P.pos.map].npcs.find((q) => q.id === r.npc);
-      npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
+      if (n.role === 'training_dummy') setTimeout(() => trainHit(n), 0);
+      else npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
     }
     const newFloor = (P.tower ? P.tower.floor : null) !== floorBefore;
     const ok = r.ok && sameSpot && !P.battle && P.pos.map === mapBefore && !newFloor && !dialog && !npc;
@@ -5191,6 +5209,9 @@
       render();
       return;
     }
+    // Võ Đường: chạm hình nhân / bao cát là đánh
+    const tn = trainNpcAt(x, y);
+    if (tn) { trainHit(tn); return; }
     // Đồi Sáo Diều: chạm khoảng trời thả diều / giữ dây, chạm Mảnh Sao đi tới nhặt
     if (kiteTap(x, y)) return;
     // chạm vào mặt nước: thả câu (phao rơi đúng ô đó), đang câu thì giật cần
@@ -5280,22 +5301,13 @@
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }
     // Võ Đường
-    if (act === 'train-foe' || act === 'train-k' || act === 'train-mode' || act === 'train-kd') {
-      const c = trainCfg(), v = t.dataset.v;
-      if (act === 'train-foe') c.foe = v;
-      else if (act === 'train-k') c.k = +v;
-      else if (act === 'train-kd') c.k = Math.max(0, Math.min(trainMaxK(), c.k + +v));
-      else c.mode = v;
-      render(); return;
-    }
-    if (act === 'train-back') { trainCfg().back = !!t.checked; return; }
     if (act === 'train-enter') { sendCommand({ act: 'train_enter' }); return; }
     if (act === 'train-start' || act === 'train-again') {
       const tr = P.battle && P.battle.encounter && P.battle.encounter.training;
-      const c = act === 'train-again' && tr ? tr : { ...trainCfg(), foe: t.dataset.foe || trainCfg().foe };
-      if (act === 'train-start') trainCfg().foe = c.foe;
-      const go = () => sendCommand({ act: 'train_start', foe: c.foe, k: c.k, mode: c.mode, back: c.back });
-      if (act === 'train-again') { trainUi = { ...trainCfg(), k: c.k, mode: c.mode, back: c.back }; sendCommand({ act: 'leave' }).then(go); } else go();
+      const foe = act === 'train-again' && tr ? tr.foe : t.dataset.foe;
+      const c = act === 'train-again' && tr ? tr : trainFoeCfg(['self', 'custom'].includes(foe) ? 'dk' : foe);
+      const go = () => sendCommand({ act: 'train_start', foe, k: c.k, mode: c.mode, back: c.back });
+      if (act === 'train-again') sendCommand({ act: 'leave' }).then(go); else go();
       return;
     }
     if (act === 'train-other') {
@@ -5824,6 +5836,10 @@
     document.addEventListener('change', (e) => {
       if (e.target.matches('form.adm-char[data-op="give_gear"] select[name="base"]')) syncGearForm();
       if (e.target.matches('form.gift-form select[name="gbase"]')) syncGearForm(e.target.closest('form'));
+      if (e.target.dataset.trainCls) {
+        const c = trainCfgs()[e.target.dataset.trainCls], k = e.target.dataset.trainKey;
+        if (c) { c[k] = k === 'back' ? e.target.checked : k === 'k' ? +e.target.value : e.target.value; trainSave(); }
+      }
       if (e.target.id === 'volume') { Sound.setVolume(e.target.value / 100); Sound.play('coin'); }
       if (e.target.id === 'music-volume') Sound.setMusicVolume(e.target.value / 100);
       if (e.target.dataset.chaosPick) { chaosPick[e.target.dataset.chaosPick] = e.target.value; render(); }

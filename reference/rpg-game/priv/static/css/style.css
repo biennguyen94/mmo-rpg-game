@@ -1190,3 +1190,11 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .travel-band.mine { color: var(--gold); }
 .travel-band .tag { font-weight: 600; }
 .map-kind { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: var(--ink-3, #2a2433); color: var(--muted, #a99f8f); vertical-align: 1px; }
+
+/* Võ Đường: cài từng hình nhân ở Võ Sư (DECISIONS "Võ Đường: phòng riêng, luật đồ sát") */
+.train-rows { display: grid; gap: 6px; }
+.train-row { display: grid; grid-template-columns: 4.6em 5.4em minmax(6.2em, 1fr) auto; gap: 6px; align-items: center; }
+.train-row select { min-width: 0; width: 100%; padding: 8px 16px 8px 6px; font-size: 0.88em; text-overflow: clip; }
+.train-row label { font-size: 0.82em; }
+.train-row label { display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+.train-row > span { grid-column: span 2; }

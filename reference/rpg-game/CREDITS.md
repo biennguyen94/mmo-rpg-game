@@ -145,3 +145,4 @@ Dựng bằng `scripts/sky_assets.py` và `scripts/sky_svg_icons.cjs` từ:
   (`npcs/kite_maker.png`) tô lại từ người dân Làng (`npcs/elder.png`, bộ Dungeon Crawl Stone Soup CC0 ở trên).
   Võ Sư (`npcs/vo_su.png`) dùng lại hình `npcs/elder.png` (cùng bộ CC0); hình LPC của Võ Sư ghép từ các mảnh LPC đã ghi ở
   mục LPC (`scripts/lpc/mapping.py`).
+  Bao cát Võ Đường (`npcs/bao_cat.png`, `monsters/training_bag.png`): tự vẽ bằng mã (`scripts/gen_bao_cat.py`, pixel art 32×32), không lấy từ nguồn ngoài.

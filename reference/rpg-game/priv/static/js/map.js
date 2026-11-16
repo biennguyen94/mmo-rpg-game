@@ -1209,6 +1209,15 @@
         tall = Doll.draw(ctx, nl, Math.round(px + TILE / 2 - HERO / 2), Math.round(py + TILE - HERO + 1), HERO, 'walk', 'down', 0);
       }
       if (!tall) { const im = image('npcs/' + n.sprite); if (im.complete) ctx.drawImage(im, px, py, TILE, TILE); }
+      // bao cát Võ Đường: hiệu ứng trận bám vào, máu trên đầu khi đang đánh
+      if (n.role === 'training_dummy') {
+        mpos['n' + n.id] = [px + TILE / 2, py];
+        if (fight && fight.id === 'n' + n.id) {
+          const bw = TILE - 6, k = Math.max(0, Math.min(100, fight.hp)) / 100;
+          ctx.fillStyle = 'rgba(12,9,16,0.85)'; ctx.fillRect(px + 3, py + TILE + 1, bw, 5);
+          ctx.fillStyle = '#d9483b'; ctx.fillRect(px + 4, py + TILE + 2, Math.max(0, (bw - 2) * k), 3);
+        }
+      }
       if (fx) npcAct(n.id, px, py, now);
       labels.push([n.name, px + TILE / 2, py - (tall ? 16 : 14), n.role === 'quests' ? '#f0cf7a' : '#c8f0b0']);
       if ((n.role === 'quests' && P.view.questReady) || (n.role === 'daily' && P.view.dailyReady) || (n.role === 'chest' && P.view.chestReady)) label('!', px + TILE - 4, py - 2, '#f0cf7a');

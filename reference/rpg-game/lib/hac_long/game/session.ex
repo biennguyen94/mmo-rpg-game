@@ -1232,6 +1232,10 @@ defmodule HacLong.Game.Session do
       foe not in (Training.classes() ++ ["bag", "self", "custom"]) ->
         {%{ok: false, msg: "Chọn đối thủ."}, p}
 
+      # hình nhân / bao cát đứng trong phòng: đánh trong tầm cánh (DECISIONS "Tầm đánh theo cánh")
+      (at = Training.spot(foe)) && far?(p.pos, at, HacLong.Game.Gear.reach(p)) ->
+        {%{ok: false, msg: "Lại gần hơn (trong #{HacLong.Game.Gear.reach(p)} ô) để đánh."}, p}
+
       true ->
         d = Engine.derived(p)
         pre = p
@@ -1247,8 +1251,9 @@ defmodule HacLong.Game.Session do
 
         m =
           if dummy,
+            # mã người -1: client coi là đối thủ người (vẽ hình nhân vật, không phải hình quái)
             do:
-              Arena.opponent(dummy, 0)
+              Arena.opponent(dummy, -1)
               # luật đồ sát: bảng hệ số lớp của đồ sát (`arena: false`), không phải của Đấu trường
               |> Map.merge(%{training: true, arena: false})
               |> then(&if(back, do: &1, else: Map.put(&1, :passive, true))),
@@ -1262,10 +1267,7 @@ defmodule HacLong.Game.Session do
             else: p2
 
         # `npc`: hình nhân đứng trong phòng (⚡ đánh nhanh ở lại bản đồ thì hiệu ứng bám vào đó)
-        npc =
-          Enum.find_value(HacLong.World.Maps.get(Training.room()).npcs, fn n ->
-            n.role == "training_dummy" and n.cls == foe and n.id
-          end)
+        npc = Training.npc(foe)
 
         cfg = %{foe: foe, k: k, mode: mode, back: back, npc: npc}
 
@@ -1972,6 +1974,8 @@ defmodule HacLong.Game.Session do
         ""
     end
   end
+
+  defp far?(%{x: x, y: y}, {nx, ny}, reach), do: max(abs(nx - x), abs(ny - y)) > reach
 
   # Võ Đường xong: trả lại nhân vật trước trận (máu, MP, bình, vàng, thông thạo, sổ quái…), chỉ giữ trận đã xong kèm
   # bảng kết quả (DECISIONS "Võ Đường: sân tập đánh thử")

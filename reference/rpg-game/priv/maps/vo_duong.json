@@ -4,7 +4,7 @@
   "zone": null,
   "floor": "floors/camp",
   "private": true,
-  "_doc": "DECISIONS \"Võ Đường: phòng riêng, luật đồ sát\": phòng riêng mỗi người (vào bằng Võ Sư ở Làng), 4 hình nhân 4 lớp đứng như NPC, chạm vào để đồ sát; Võ Sư trong phòng chỉnh mốc / mức, bao cát, bản sao. Ra bằng cổng phía nam.",
+  "_doc": "DECISIONS \"Võ Đường: phòng riêng, luật đồ sát\": phòng riêng mỗi người (vào bằng Võ Sư ở Làng), 4 hình nhân 4 lớp đứng như NPC, chạm vào để đồ sát; Võ Sư trong phòng chỉnh mốc / mức, bản sao. Ra bằng cổng phía nam.",
   "tiles": [
     "###############",
     "#J....I.I....J#",
@@ -93,6 +93,18 @@
       ],
       "role": "training_dummy",
       "cls": "mg",
+      "lines": []
+    },
+    {
+      "id": "bao_cat",
+      "name": "Bao Cát",
+      "sprite": "bao_cat",
+      "at": [
+        11,
+        2
+      ],
+      "role": "training_dummy",
+      "cls": "bag",
       "lines": []
     }
   ],

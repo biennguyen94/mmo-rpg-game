@@ -237,7 +237,7 @@ defmodule HacLong.World.Maps do
   end
 
   # hình nhân Võ Đường: vẽ như nhân vật mặc đồ (ngoại hình bộ Tối đa của lớp)
-  defp client_npc(%{role: "training_dummy", cls: cls} = n),
+  defp client_npc(%{role: "training_dummy", cls: cls} = n) when cls in ~w(dk dw elf mg),
     do: n |> Map.update!(:at, &Tuple.to_list/1) |> Map.put(:look, HacLong.Game.Training.look(cls))
 
   defp client_npc(n), do: Map.update!(n, :at, &Tuple.to_list/1)

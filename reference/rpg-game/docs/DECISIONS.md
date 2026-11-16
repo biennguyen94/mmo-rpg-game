@@ -2805,3 +2805,14 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
 - **Mốc cao hơn:** CS 0..`Training.max_k/0`, quản trị đặt ở tab Quản trị (op `training_cfg`, tới `max_k_limit` 100). Quá mốc
   10 của hồ sơ đồ thì dùng đồ mốc 10, số lần chuyển sinh (điểm cộng, hệ số lớp) theo k.
 - Test: `training_test.exs` (4 test), e2e `e2e/training.mjs` (21 kiểm).
+
+### Võ Đường: cài ở Võ Sư, chạm là đánh (2026-11-16, anh: "cài đặt các nhân vật ở võ sư luôn, click vô nhân vật…")
+
+- **Sửa hình:** đối thủ hình nhân trước đây mang mã người `pvp: 0`, client coi 0 là "không phải người" nên vẽ hình quái mặc định
+  (`monsters/hero.png`, người trần) và tiêu đề vùng ("Trại Goblin"). Nay `pvp: -1`; tiêu đề màn trận "🥋 Võ Đường · luật đồ sát".
+- **Bao cát có hình** (tự vẽ, `scripts/gen_bao_cat.py`): đứng trong phòng (NPC `bao_cat`, `training_dummy` lớp `bag`), màn trận
+  dùng `monsters/training_bag.png`.
+- **Cài ở Võ Sư trong phòng:** mỗi hình nhân một dòng (mốc, mức, đánh lại), bao cát một dòng (mốc); lưu `localStorage`
+  `hl-train` (chỉ là tiện ích theo máy; server vẫn kiểm mốc / mức). Hình nhân không còn bảng riêng.
+- **Chạm là đánh:** chạm (hoặc đi đụng) hình nhân / bao cát: bật ⚡ thì đi tới khi vào tầm cánh (`P.view.reach`) rồi đánh ngay
+  trên bản đồ; tắt ⚡ thì lại sát bên (1 ô) rồi vào màn trận. Server kiểm tầm: ngoài `Gear.reach` thì từ chối ("Lại gần hơn").

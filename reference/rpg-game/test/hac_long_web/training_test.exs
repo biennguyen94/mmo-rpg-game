@@ -78,7 +78,7 @@ defmodule HacLongWeb.TrainingTest do
         hp: 50,
         inv: %{"potion_s" => 3},
         stats: stats,
-        pos: @room
+        pos: %{map: "vo_duong", x: 12, y: 7}
       })
 
     socket = join(user)
@@ -87,8 +87,10 @@ defmodule HacLongWeb.TrainingTest do
     assert r.ok and r.player.battle.encounter.training.foe == "mg"
 
     # luật đồ sát: bảng hệ số lớp của đồ sát, hình nhân đứng trong phòng (NPC hn_mg)
-    assert r.player.battle.monster.arena == false and
-             r.player.battle.encounter.training.npc == "hn_mg"
+    m = r.player.battle.monster
+
+    # đối thủ là "người" (mã âm): client vẽ hình nhân vật, không phải hình quái
+    assert m.arena == false and m.pvp == -1 and r.player.battle.encounter.training.npc == "hn_mg"
 
     # vào trận đầy máu
     assert r.player.hp > 50
@@ -105,7 +107,12 @@ defmodule HacLongWeb.TrainingTest do
     r = cmd(socket, %{"act" => "leave"})
     assert r.player.battle == nil and r.player.gold == 1234
 
-    # bao cát: không đánh lại
+    # bao cát: không đánh lại; ngoài tầm (không cánh: sát bên) thì không đánh được
+    r = cmd(socket, %{"act" => "train_start", "foe" => "bag", "k" => 2})
+    refute r.ok
+    ub = create_user()
+    player(ub, %{level: 50, hp: 50, stats: stats, pos: %{map: "vo_duong", x: 11, y: 3}})
+    socket = join(ub)
     r = cmd(socket, %{"act" => "train_start", "foe" => "bag", "k" => 2})
     hp0 = r.player.hp
     r = cmd(socket, %{"act" => "attack"})
@@ -130,6 +137,9 @@ defmodule HacLongWeb.TrainingTest do
     r = cmd(socket, %{"act" => "train_enter"})
     assert r.ok and r.player.pos.map == "vo_duong"
     r = cmd(socket, %{"act" => "train_start", "foe" => "elf", "k" => 1})
+    refute r.ok
+    assert r.msg =~ "Lại gần"
+    r = cmd(socket, %{"act" => "train_start", "foe" => "self"})
     assert r.ok and r.player.battle != nil
   end
 end

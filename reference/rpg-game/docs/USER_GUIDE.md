@@ -421,14 +421,15 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 ![Tiến Lên](screenshots/e2e-tienlen.png)
 
 - **🥋 Võ Đường** (Võ Sư ở Làng → **Vào Võ Đường**, từ cấp 20): phòng tập riêng của bạn, có 4 hình nhân **Kiếm Sĩ / Phù Thủy /
-  Tiên Nữ / Đấu Sĩ** đứng như nhân vật mặc đồ. Chạm vào hình nhân → chọn **mốc chuyển sinh** (CS 0 tới mốc quản trị cho phép), mức
-  **Điển hình** (đồ người thật vừa đạt mốc), **Chăm** (+7, 2 dòng Excellent, cánh 2) hoặc **Tối đa** (mọi món +11 đủ dòng
-  Excellent và dòng cộng thêm: vũ khí, giáp, 2 nhẫn, dây chuyền, cánh 3; thú Hắc Long Chân Thân) → **🗡 Đồ sát**. Trận theo
-  **luật đồ sát** (luân phiên ra đòn, đòn mở màn giảm, hệ số lớp như đánh người); hình nhân dùng kỹ năng, buff, thú, bình như
-  người; bỏ tick "Hình nhân đánh lại" để nó đứng chịu đòn. Bật **⚡ Đánh nhanh** thì đánh ngay trên bản đồ, xem hiệu ứng, máu trên
-  đầu hình nhân. Võ Sư trong phòng có thêm **Bao cát** (không đánh lại) và **Bản sao mình**. Vào trận đầy máu; xong trận **mọi thứ
-  trở lại như trước** (máu, MP, bình, vàng), không chết, không được gì. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ
-  lệ trúng, chí mạng, sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
+  Tiên Nữ / Đấu Sĩ** đứng như nhân vật mặc đồ và một **bao cát**. **Cài đặt ở Võ Sư trong phòng**: mỗi hình nhân một dòng (mốc
+  chuyển sinh CS 0 tới mốc quản trị cho phép, mức **Điển hình** / **Chăm** / **Tối đa**, có đánh lại hay không), bao cát chọn mốc
+  (thủ); cài đặt nhớ ở máy này. **Chạm hình nhân / bao cát là đánh luôn**: bật **⚡ Đánh nhanh** thì đánh từ tầm cánh (không cánh:
+  sát bên; cánh 1 / 2 / 3: 3 / 5 / 8 ô) ngay trên bản đồ, xem hiệu ứng, máu trên đầu hình nhân; tắt ⚡ thì lại sát bên rồi vào
+  màn trận. Mức Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, 2 nhẫn, dây chuyền), cánh 3, thú Hắc Long
+  Chân Thân. Trận theo **luật đồ sát** (luân phiên ra đòn, đòn mở màn giảm, hệ số lớp như đánh người); hình nhân dùng kỹ năng,
+  buff, thú, bình như người. Võ Sư trong phòng còn có **Bản sao mình**. Vào trận đầy máu; xong trận **mọi thứ trở lại như trước**
+  (máu, MP, bình, vàng), không chết, không được gì. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ lệ trúng, chí mạng,
+  sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
 
 ## 12. Bang hội và chiến bang
 

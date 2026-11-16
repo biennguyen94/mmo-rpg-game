@@ -68,6 +68,19 @@ defmodule HacLong.Game.Training do
     _ -> @r.max_k
   end
 
+  defp dummy_npc(foe) do
+    Enum.find(
+      HacLong.World.Maps.get(@room).npcs,
+      &(&1.role == "training_dummy" and &1.cls == foe)
+    )
+  end
+
+  @doc "Mã NPC hình nhân / bao cát `foe` đứng trong phòng (nil: không đứng trên bản đồ, vd bản sao)."
+  def npc(foe), do: (n = dummy_npc(foe)) && n.id
+
+  @doc "Ô của hình nhân / bao cát `foe` trong phòng, hoặc nil."
+  def spot(foe), do: (n = dummy_npc(foe)) && n.at
+
   @doc "Ngoại hình hình nhân lớp `cls` đứng ở Võ Đường (bộ Tối đa)."
   def look(cls) when cls in @classes, do: Engine.look(dummy(cls, 0, "max"))
 
