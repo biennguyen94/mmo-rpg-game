@@ -22,6 +22,10 @@ defmodule HacLong.Game.QuickFight do
   def tick_ms(%{battle: %{encounter: %{slay: s}}}) when not is_nil(s),
     do: Application.get_env(:hac_long, :quick_pvp_tick_ms, @r.pvp_tick_ms)
 
+  # Võ Đường (luật đồ sát): cùng nhịp đánh người để xem rõ hiệu ứng
+  def tick_ms(%{battle: %{encounter: %{training: _}}}),
+    do: Application.get_env(:hac_long, :quick_pvp_tick_ms, @r.pvp_tick_ms)
+
   def tick_ms(_p), do: @r.tick_ms
   def max_steps, do: @r.max_steps
 
@@ -49,7 +53,7 @@ defmodule HacLong.Game.QuickFight do
   def active?(%{battle: %{} = b} = p) do
     # E1: đấu trường (bản sao chỉ số, `monster.arena`) cũng tự đánh lượt theo combo
     on?(p) and not match?(%{auto: %{}}, p) and b[:manual] != true and
-      (b.monster[:pvp] == nil or b.monster[:arena] == true) and
+      (b.monster[:pvp] == nil or b.monster[:arena] == true or b.monster[:training] == true) and
       b[:live] != true and b[:encounter][:slay] == nil
   end
 

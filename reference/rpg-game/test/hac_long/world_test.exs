@@ -39,7 +39,9 @@ defmodule HacLong.WorldTest do
       assert target, "#{id}: cổng tới #{portal.to} không tồn tại"
       {x, y} = portal.spawn
       assert Maps.walkable?(target, x, y) and Maps.portal_at(target, x, y) == nil
-      assert Enum.any?(target.portals, &(&1.to == id)), "#{portal.to} không có cổng về #{id}"
+      # phòng riêng (Võ Đường) vào bằng NPC, chỉ có cổng ra
+      assert map.private or Enum.any?(target.portals, &(&1.to == id)),
+             "#{portal.to} không có cổng về #{id}"
     end
 
     # chỗ hồi sinh mặc định ở Làng (Nhà đã bỏ, DECISIONS "Bỏ Nhà: Thủ Kho ở Làng")

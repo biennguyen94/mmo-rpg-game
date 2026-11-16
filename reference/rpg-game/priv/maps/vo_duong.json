@@ -1,0 +1,102 @@
+{
+  "id": "vo_duong",
+  "name": "Võ Đường",
+  "zone": null,
+  "floor": "floors/camp",
+  "private": true,
+  "_doc": "DECISIONS \"Võ Đường: phòng riêng, luật đồ sát\": phòng riêng mỗi người (vào bằng Võ Sư ở Làng), 4 hình nhân 4 lớp đứng như NPC, chạm vào để đồ sát; Võ Sư trong phòng chỉnh mốc / mức, bao cát, bản sao. Ra bằng cổng phía nam.",
+  "tiles": [
+    "###############",
+    "#J....I.I....J#",
+    "#.............#",
+    "#.............#",
+    "#.............#",
+    "#.............#",
+    "#I...........I#",
+    "#.............#",
+    "#.............#",
+    "#J...........J#",
+    "#######A#######"
+  ],
+  "portals": [
+    {
+      "at": [
+        7,
+        10
+      ],
+      "to": "village",
+      "spawn": [
+        17,
+        15
+      ]
+    }
+  ],
+  "spawns": [],
+  "npcs": [
+    {
+      "id": "vo_su_dg",
+      "name": "Võ Sư",
+      "sprite": "vo_su",
+      "at": [
+        7,
+        2
+      ],
+      "role": "training_hall",
+      "lines": [
+        "Hình nhân không biết đau, cứ đánh cho đã tay.",
+        "Muốn đổi mốc, đổi mức đầu tư thì nói ta."
+      ]
+    },
+    {
+      "id": "hn_dk",
+      "name": "Hình Nhân Kiếm Sĩ",
+      "sprite": "vo_su",
+      "at": [
+        3,
+        4
+      ],
+      "role": "training_dummy",
+      "cls": "dk",
+      "lines": []
+    },
+    {
+      "id": "hn_dw",
+      "name": "Hình Nhân Phù Thủy",
+      "sprite": "vo_su",
+      "at": [
+        6,
+        6
+      ],
+      "role": "training_dummy",
+      "cls": "dw",
+      "lines": []
+    },
+    {
+      "id": "hn_elf",
+      "name": "Hình Nhân Tiên Nữ",
+      "sprite": "vo_su",
+      "at": [
+        9,
+        4
+      ],
+      "role": "training_dummy",
+      "cls": "elf",
+      "lines": []
+    },
+    {
+      "id": "hn_mg",
+      "name": "Hình Nhân Đấu Sĩ",
+      "sprite": "vo_su",
+      "at": [
+        12,
+        6
+      ],
+      "role": "training_dummy",
+      "cls": "mg",
+      "lines": []
+    }
+  ],
+  "sourceType": "DESIGN",
+  "version": 1,
+  "verified": false
+}

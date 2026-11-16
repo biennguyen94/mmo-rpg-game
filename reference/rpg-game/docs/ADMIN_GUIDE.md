@@ -608,3 +608,6 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
   của quản trị (op `training_vs`, chỉ giữ trong bộ nhớ, mất khi khởi động lại server).
 - Thẻ **Võ Đường: vòng tròn**: chọn mốc CS, mức, số trận mỗi cặp (≤ 20) → 4 hình nhân đánh vòng tròn, ra tỉ lệ thắng mỗi lớp
   (op `training_rr`) — dùng để xem cân bằng lớp nhanh.
+- Thẻ **Võ Đường: mốc chuyển sinh hình nhân**: hình nhân chọn được CS 0 tới mốc này (mặc định `RULES.training.max_k` 10, tối đa
+  `max_k_limit` 100; op `training_cfg`, dòng `admin_log` mới nhất là trạng thái lưu lại). Quá CS 10 thì đồ theo hồ sơ mốc 10, điểm
+  cộng theo số lần chuyển sinh. Vòng tròn giờ chạy theo luật đồ sát.

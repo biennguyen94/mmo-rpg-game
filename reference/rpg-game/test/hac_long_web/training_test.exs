@@ -1,5 +1,5 @@
 defmodule HacLongWeb.TrainingTest do
-  @moduledoc "Võ Đường (DECISIONS \"Võ Đường: sân tập đánh thử\"): đánh thử hình nhân, không mất gì, không được gì."
+  @moduledoc "Võ Đường (DECISIONS \"Võ Đường: phòng riêng, luật đồ sát\"): đánh thử hình nhân, không mất gì, không được gì."
   use HacLongWeb.ChannelCase
 
   alias HacLong.Accounts
@@ -40,22 +40,56 @@ defmodule HacLongWeb.TrainingTest do
     end)
   end
 
-  test "hình nhân dựng theo mốc: cấp 50, đúng số lần chuyển sinh, mặc đồ" do
+  @room %{map: "vo_duong", x: 7, y: 8}
+
+  test "hình nhân dựng theo mốc: cấp 50, đúng số lần chuyển sinh, mặc đồ; Tối đa: +11 đủ dòng, Hắc Long Chân Thân" do
     p = Training.dummy("elf", 3, "typical")
     assert p.level == 50 and p.rebirths == 3 and p.cls == "elf"
     assert map_size(Map.reject(p.equip, fn {_, v} -> v == nil end)) >= 6
     strong = Training.dummy("elf", 3, "strong")
     assert HacLong.Game.Engine.derived(strong).atk > HacLong.Game.Engine.derived(p).atk
+
+    mx = Training.dummy("dk", 12, "max")
+    assert mx.rebirths == 12 and mx.pet == "hac_long_chan"
+    worn = mx.equip |> Map.values() |> Enum.reject(&is_nil/1)
+    gear = Enum.map(worn, &HacLong.Game.Gear.item(mx, &1))
+    assert Enum.all?(worn, &(mx.upgrades[&1] == 11))
+    assert Enum.all?(gear, &(&1.opt == HacLong.Game.Gear.max_opt() and &1.luck == true))
+    assert Enum.count(gear, &(&1[:slot] in ["ring", "pendant"])) == 3
+    assert Enum.any?(gear, &(&1[:slot] == "wing"))
+  end
+
+  test "mốc tối đa do quản trị đặt" do
+    old = Training.max_k()
+    assert {:ok, 30} = Training.set_max_k(30)
+    assert Training.max_k() == 30
+    assert {:error, _} = Training.set_max_k(Training.rules().max_k_limit + 1)
+    Training.set_max_k(old)
   end
 
   test "đấu hình nhân tới hết: trả lại y nguyên (máu, vàng, bình, chết), có bảng kết quả; dưới cấp 20 không vào được" do
     user = create_user()
     stats = %{str: 300, agi: 80, vit: 200, ene: 20}
-    p0 = player(user, %{level: 50, gold: 1234, hp: 50, inv: %{"potion_s" => 3}, stats: stats})
+
+    p0 =
+      player(user, %{
+        level: 50,
+        gold: 1234,
+        hp: 50,
+        inv: %{"potion_s" => 3},
+        stats: stats,
+        pos: @room
+      })
+
     socket = join(user)
 
     r = cmd(socket, %{"act" => "train_start", "foe" => "mg", "k" => 0, "mode" => "typical"})
     assert r.ok and r.player.battle.encounter.training.foe == "mg"
+
+    # luật đồ sát: bảng hệ số lớp của đồ sát, hình nhân đứng trong phòng (NPC hn_mg)
+    assert r.player.battle.monster.arena == false and
+             r.player.battle.encounter.training.npc == "hn_mg"
+
     # vào trận đầy máu
     assert r.player.hp > 50
 
@@ -81,9 +115,21 @@ defmodule HacLongWeb.TrainingTest do
     assert r.player.battle.over and r.player.hp == 50
 
     u2 = create_user()
-    player(u2, %{level: 10})
+    player(u2, %{level: 10, pos: @room})
     s2 = join(u2)
     r = cmd(s2, %{"act" => "train_start", "foe" => "dk"})
     refute r.ok
+  end
+
+  test "Võ Sư ở Làng đưa vào phòng riêng; ngoài phòng không đánh được" do
+    user = create_user()
+    player(user, %{level: 30, pos: %{map: "village", x: 17, y: 15}})
+    socket = join(user)
+    r = cmd(socket, %{"act" => "train_start", "foe" => "dk"})
+    refute r.ok
+    r = cmd(socket, %{"act" => "train_enter"})
+    assert r.ok and r.player.pos.map == "vo_duong"
+    r = cmd(socket, %{"act" => "train_start", "foe" => "elf", "k" => 1})
+    assert r.ok and r.player.battle != nil
   end
 end

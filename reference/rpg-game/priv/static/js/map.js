@@ -255,7 +255,12 @@
     const id = String(f.id);
     if (id[0] === 'p') {
       const o = (world.players || []).find((q) => 'p' + q.id === id);
-      return o ? { x: o.x, y: o.y, o } : null;
+      return o ? { x: o.x, y: o.y, o, key: id } : null;
+    }
+    // hình nhân Võ Đường (NPC có `look`): 'n' + mã NPC
+    if (id[0] === 'n') {
+      const P = getPlayer(), n = P && ((mapOf(P.pos.map) || {}).npcs || []).find((q) => 'n' + q.id === id);
+      return n ? { x: n.at[0], y: n.at[1], o: { look: n.look }, key: id } : null;
     }
     const q = (world.monsters || []).find((m) => String(m.id) === id || (id === 'boss' && m.boss && m.world));
     return q ? { x: q.x, y: q.y } : null;
@@ -277,7 +282,7 @@
     if (!at || !at.o) return;
     setTimeout(() => {
       const P = getPlayer();
-      if (P && P.pos) heroAttack('p' + at.o.id, at.o.look, at.x, at.y, at.x === P.pos.x && at.y === P.pos.y ? at.x - 1 : P.pos.x, P.pos.y);
+      if (P && P.pos) heroAttack(at.key, at.o.look, at.x, at.y, at.x === P.pos.x && at.y === P.pos.y ? at.x - 1 : P.pos.x, P.pos.y);
     }, delay || 0);
   }
 
@@ -1178,6 +1183,23 @@
 
     for (const n of m.npcs || []) {
       const px = Math.round(n.at[0] * TILE - cx), py = Math.round(n.at[1] * TILE - cy);
+      // hình nhân Võ Đường (DECISIONS "Võ Đường: phòng riêng, luật đồ sát"): vẽ như nhân vật mặc đồ (cánh, ra đòn về
+      // phía mình); đang đồ sát với mình thì máu trên đầu, hiệu ứng trận bám vào (`mpos`)
+      if (n.look && window.Doll && Doll.draw) {
+        const key = 'n' + n.id, mine = fight && fight.id === key;
+        mpos[key] = [px + TILE / 2, py];
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.beginPath(); ctx.ellipse(px + TILE / 2, py + TILE - 3, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        const fb = n.look.wing && Doll.fly ? Doll.fly(ctx, n.look, px, py, TILE, now, fx) : 0;
+        drawHero(key, n.look.wing ? { ...n.look, wing: null } : n.look, px, py, now, fb);
+        if (mine) {
+          const bw = TILE - 6, k = Math.max(0, Math.min(100, fight.hp)) / 100;
+          ctx.fillStyle = 'rgba(12,9,16,0.85)'; ctx.fillRect(px + 3, py + TILE + 1, bw, 5);
+          ctx.fillStyle = '#d9483b'; ctx.fillRect(px + 4, py + TILE + 2, Math.max(0, (bw - 2) * k), 3);
+        }
+        labels.push([(mine ? '⚔ ' : '') + n.name, px + TILE / 2, py - 16, mine ? '#ef6a5a' : '#f0b98a']);
+        continue;
+      }
       // NPC người: hình LPC đứng nhìn xuống (Doll.npc); bảng, rương: hình riêng
       const nl = window.Doll && Doll.npc && Doll.npc(n.sprite);
       let tall = false;

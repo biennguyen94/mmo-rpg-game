@@ -1180,15 +1180,38 @@ defmodule HacLong.Game.Session do
 
   # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): đánh thử hình nhân / bao cát / bản sao mình; giữ bản nhân vật
   # trước trận (`encounter.pre`) để trả lại y nguyên khi xong (`battle_over`)
+  # Võ Đường: Võ Sư ở Làng đưa vào phòng riêng (DECISIONS "Võ Đường: phòng riêng, luật đồ sát")
+  defp run(s, p, %{"act" => "train_enter"}) do
+    alias HacLong.Game.Training
+    room = HacLong.World.Maps.get(Training.room())
+
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận đấu."}, p}
+
+      p.level < Training.min_level() ->
+        {%{ok: false, msg: "Võ Đường mở từ cấp #{Training.min_level()}."}, p}
+
+      World.near_npc(p, ["training"]) == nil ->
+        {%{ok: false, msg: "Hãy đến gặp Võ Sư ở Làng."}, p}
+
+      true ->
+        [x, y] = Training.rules().spawn
+        p = World.warp(p, s.user_id, %{map: room.id, x: x, y: y})
+        {%{ok: true, msg: "🥋 Vào #{room.name}: chạm vào hình nhân để đồ sát."}, p}
+    end
+  end
+
   defp run(s, p, %{"act" => "train_start"} = cmd) do
     alias HacLong.Game.Training
 
     foe = cmd["foe"]
+    top = Training.max_k()
 
     k =
       if is_integer(cmd["k"]),
-        do: min(max(cmd["k"], 0), 10),
-        else: min(Map.get(p, :rebirths) || 0, 10)
+        do: min(max(cmd["k"], 0), top),
+        else: min(Map.get(p, :rebirths) || 0, top)
 
     mode = if cmd["mode"] in Training.modes(), do: cmd["mode"], else: "typical"
     back = cmd["back"] != false
@@ -1199,6 +1222,9 @@ defmodule HacLong.Game.Session do
 
       p.level < Training.min_level() ->
         {%{ok: false, msg: "Võ Đường mở từ cấp #{Training.min_level()}."}, p}
+
+      p.pos.map != Training.room() ->
+        {%{ok: false, msg: "Vào Võ Đường (gặp Võ Sư ở Làng) để đánh thử."}, p}
 
       foe == "custom" and Training.custom(s.user_id) == nil ->
         {%{ok: false, msg: "Quản trị chưa chọn nhân vật làm đối thủ."}, p}
@@ -1223,7 +1249,8 @@ defmodule HacLong.Game.Session do
           if dummy,
             do:
               Arena.opponent(dummy, 0)
-              |> Map.merge(%{training: true, arena: true})
+              # luật đồ sát: bảng hệ số lớp của đồ sát (`arena: false`), không phải của Đấu trường
+              |> Map.merge(%{training: true, arena: false})
               |> then(&if(back, do: &1, else: Map.put(&1, :passive, true))),
             else: Training.bag(k)
 
@@ -1234,7 +1261,13 @@ defmodule HacLong.Game.Session do
             do: put_in(p2.battle[:mirror], Engine.mirror(dummy, Arena.opponent(pf, s.user_id))),
             else: p2
 
-        cfg = %{foe: foe, k: k, mode: mode, back: back}
+        # `npc`: hình nhân đứng trong phòng (⚡ đánh nhanh ở lại bản đồ thì hiệu ứng bám vào đó)
+        npc =
+          Enum.find_value(HacLong.World.Maps.get(Training.room()).npcs, fn n ->
+            n.role == "training_dummy" and n.cls == foe and n.id
+          end)
+
+        cfg = %{foe: foe, k: k, mode: mode, back: back, npc: npc}
 
         line = %{
           text:

@@ -1087,9 +1087,18 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # mốc chuyển sinh cao nhất của hình nhân (DECISIONS "Võ Đường: phòng riêng, luật đồ sát"); dòng admin_log này là trạng
+  # thái lưu lại
+  defp admin("training_cfg", p, _s) do
+    case HacLong.Game.Training.set_max_k(p["max_k"]) do
+      {:ok, k} -> {:ok, %{msg: "Võ Đường: hình nhân chọn được tới CS #{k}.", max_k: k}}
+      {:error, msg} -> {:error, msg}
+    end
+  end
+
   defp admin("training_rr", p, _s) do
     alias HacLong.Game.Training
-    k = if is_integer(p["k"]), do: min(max(p["k"], 0), 10), else: 10
+    k = if is_integer(p["k"]), do: min(max(p["k"], 0), Training.max_k()), else: 10
     mode = if p["mode"] in Training.modes(), do: p["mode"], else: "typical"
     n = if is_integer(p["n"]), do: min(max(p["n"], 1), 20), else: 6
     rates = Training.round_robin(k, mode, n)

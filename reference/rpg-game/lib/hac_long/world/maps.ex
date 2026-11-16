@@ -121,6 +121,8 @@ defmodule HacLong.World.Maps do
                    sprite: n["sprite"],
                    at: List.to_tuple(n["at"]),
                    role: n["role"],
+                   # Võ Đường: lớp của hình nhân (`training_dummy`)
+                   cls: n["cls"],
                    lines: n["lines"] || [],
                    stock: HacLong.Game.Data.stock(n["stock"] || [])
                  }
@@ -227,10 +229,16 @@ defmodule HacLong.World.Maps do
            portals: Enum.map(m.portals, &%{at: Tuple.to_list(&1.at), to: &1.to}),
            waystone: m.waystone != nil,
            worldBoss: m.world_boss && Tuple.to_list(m.world_boss),
-           npcs: Enum.map(m.npcs, &Map.update!(&1, :at, fn at -> Tuple.to_list(at) end))
+           npcs: Enum.map(m.npcs, &client_npc/1)
          }}
       end)
 
     %{maps: maps, legend: @legend, walkable: MapSet.to_list(@walkable), water: @water, sky: @sky}
   end
+
+  # hình nhân Võ Đường: vẽ như nhân vật mặc đồ (ngoại hình bộ Tối đa của lớp)
+  defp client_npc(%{role: "training_dummy", cls: cls} = n),
+    do: n |> Map.update!(:at, &Tuple.to_list/1) |> Map.put(:look, HacLong.Game.Training.look(cls))
+
+  defp client_npc(n), do: Map.update!(n, :at, &Tuple.to_list/1)
 end

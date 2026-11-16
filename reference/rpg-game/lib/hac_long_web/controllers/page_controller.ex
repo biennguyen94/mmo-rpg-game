@@ -103,7 +103,12 @@ defmodule HacLongWeb.PageController do
         bloodMoon: blood_moon_info(),
         # thang vùng co giãn (thẻ quản trị)
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
-        training: %{minLevel: HacLong.Game.Training.min_level()},
+        training: %{
+          minLevel: HacLong.Game.Training.min_level(),
+          maxK: HacLong.Game.Training.max_k(),
+          maxKLimit: HacLong.Game.Training.rules().max_k_limit,
+          room: HacLong.Game.Training.room()
+        },
         # Động Bí Ẩn: tỉ lệ đêm mở (ghi trong thẻ quản trị)
         secret: secret_info(),
         # Quản trị → Dựng nhân vật tối đa (docs/ADMIN_GUIDE.md §6)

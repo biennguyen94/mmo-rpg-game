@@ -5,10 +5,14 @@ defmodule HacLong.Game.Training do
   - Đối thủ: hình nhân 4 lớp (`dk`, `dw`, `elf`, `mg`), bao cát (`bag`, không đánh lại) hoặc bản sao chính mình (`self`).
   - Hình nhân dựng như mô phỏng cân bằng (`scripts/pvp/build.exs`): cấp 50, `k` lần chuyển sinh, đồ / ép / dòng / cánh /
     tháp / thông thạo theo hồ sơ người chơi thật ở mốc k (`priv/game_data/profiles/tier_profile.json`), mức đầu tư
-    `typical` (hồ sơ), `strong` (ép +7, 2 dòng Excellent, May mắn, cánh 2 +3, tháp ≥ 80) hoặc `max` (+11 đủ Excellent, cánh
-    3, Long Vương, tháp 100). Dựng một lần mỗi bộ (`{lớp, k, mức}`) rồi giữ trong bộ nhớ.
-  - Trận theo luật Đấu trường (đối thủ máy chạy như người: kỹ năng, buff, thú, hồi máu), `Session` giữ bản nhân vật trước
-    trận và trả lại y nguyên khi xong (máu, MP, bình, vàng, thông thạo, sổ quái…), chỉ để lại bảng kết quả.
+    `typical` (hồ sơ), `strong` (ép +7, 2 dòng Excellent, May mắn, cánh 2 +3, tháp ≥ 80) hoặc `max` (mọi món +11, đủ dòng
+    Excellent, đủ dòng cộng thêm, May mắn, kỹ năng: vũ khí, khiên / vũ khí tay trái, bộ giáp, 2 nhẫn, dây chuyền, cánh 3;
+    thú Hắc Long Chân Thân cấp tối đa, tháp 100). Dựng một lần mỗi bộ (`{lớp, k, mức}`) rồi giữ trong bộ nhớ.
+  - Mốc k từ 0 tới `max_k/0` (quản trị đặt, mặc định `RULES.training.max_k`); quá mốc cuối của hồ sơ đồ thì dùng đồ mốc
+    cuối, số lần chuyển sinh (điểm cộng) vẫn theo k.
+  - Ở phòng riêng `vo_duong` (DECISIONS "Võ Đường: phòng riêng, luật đồ sát"): 4 hình nhân đứng như NPC, chạm vào để đồ
+    sát. Trận theo luật đồ sát (bảng hệ số lớp `class_taken_by_rebirth`, đòn mở màn), đối thủ máy ra đòn như người
+    (kỹ năng, buff, thú, hồi máu); `Session` giữ bản nhân vật trước trận và trả lại y nguyên khi xong.
   """
 
   alias HacLong.Admin
@@ -20,11 +24,52 @@ defmodule HacLong.Game.Training do
 
   @classes ~w(dk dw elf mg)
   @modes ~w(typical strong max)
-  @min_level 20
+  @r Data.rules().training
+  @min_level @r.min_level
+  @room @r.room
 
   def classes, do: @classes
   def modes, do: @modes
   def min_level, do: @min_level
+  def room, do: @room
+  def rules, do: @r
+
+  @doc "Mốc chuyển sinh cao nhất chọn được cho hình nhân (quản trị đặt; lưu ở dòng `admin_log` op `training_cfg` mới nhất)."
+  def max_k do
+    case :persistent_term.get({__MODULE__, :max_k}, nil) do
+      nil ->
+        k = loaded_max_k()
+        :persistent_term.put({__MODULE__, :max_k}, k)
+        k
+
+      k ->
+        k
+    end
+  end
+
+  @doc "Quản trị: đặt mốc tối đa (0..`RULES.training.max_k_limit`)."
+  def set_max_k(k) when is_integer(k) do
+    if k in 0..@r.max_k_limit do
+      :persistent_term.put({__MODULE__, :max_k}, k)
+      {:ok, k}
+    else
+      {:error, "Mốc tối đa phải từ 0 tới #{@r.max_k_limit}."}
+    end
+  end
+
+  def set_max_k(_), do: {:error, "Mốc tối đa phải là số nguyên."}
+
+  defp loaded_max_k do
+    case HacLong.Admin.recent_op("training_cfg", 1) do
+      [%{params: %{"max_k" => k}}] when is_integer(k) -> min(max(k, 0), @r.max_k_limit)
+      _ -> @r.max_k
+    end
+  rescue
+    _ -> @r.max_k
+  end
+
+  @doc "Ngoại hình hình nhân lớp `cls` đứng ở Võ Đường (bộ Tối đa)."
+  def look(cls) when cls in @classes, do: Engine.look(dummy(cls, 0, "max"))
 
   @mode_name %{"typical" => "điển hình", "strong" => "chăm", "max" => "tối đa"}
   def mode_name(m), do: @mode_name[m] || m
@@ -56,7 +101,7 @@ defmodule HacLong.Game.Training do
 
   @doc "Hình nhân lớp `cls`, mốc chuyển sinh `k`, mức `mode` (dựng một lần rồi giữ trong bộ nhớ)."
   def dummy(cls, k, mode) when cls in @classes and mode in @modes do
-    k = min(max(k, 0), 10)
+    k = min(max(k, 0), @r.max_k_limit)
     key = {__MODULE__, cls, k, mode}
 
     case :persistent_term.get(key, nil) do
@@ -223,7 +268,7 @@ defmodule HacLong.Game.Training do
   defp gen_max(cls, k) do
     p = base_char(cls, k, 100)
     {weapon, left, set} = @set[cls]
-    full = %{"up" => 11, "luck" => true, "opt" => 4}
+    full = %{"up" => 11, "luck" => true, "opt" => Gear.max_opt()}
     exc_w = @exc_w
     exc_a = @exc_a
 
@@ -258,10 +303,7 @@ defmodule HacLong.Game.Training do
       end
 
     p
-    |> op("give_pet", %{
-      "id" => "long_vuong",
-      "level" => HacLong.Game.Pets.max_level("long_vuong")
-    })
+    |> op("give_pet", %{"id" => @r.max_pet, "level" => HacLong.Game.Pets.max_level(@r.max_pet)})
     |> op("set_mastery", %{"lv" => Mastery.max()})
     |> finish()
   end
@@ -326,7 +368,9 @@ defmodule HacLong.Game.Training do
   end
 
   defp fight(a, b) do
-    {_, p} = Engine.start_with_monster(a, 1, HacLong.Arena.opponent(b, 2))
+    # luật đồ sát (bảng hệ số lớp của đồ sát) như trận ở Võ Đường
+    foe = HacLong.Arena.opponent(b, 2) |> Map.merge(%{training: true, arena: false})
+    {_, p} = Engine.start_with_monster(a, 1, foe)
     p = put_in(p.battle[:mirror], Engine.mirror(b, HacLong.Arena.opponent(a, 1)))
 
     p =

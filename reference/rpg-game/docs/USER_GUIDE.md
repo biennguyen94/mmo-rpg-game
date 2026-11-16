@@ -420,12 +420,15 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 ![Tiến Lên](screenshots/e2e-tienlen.png)
 
-- **🥋 Võ Đường** (Võ Sư ở Làng, từ cấp 20): đánh thử để biết sức mình. Chọn đối thủ: hình nhân **Kiếm Sĩ / Phù Thủy / Tiên Nữ /
-  Đấu Sĩ** (mốc CS 0–10, mức **Điển hình** = đồ người thật vừa đạt mốc, **Chăm** = +7, 2 dòng Excellent, cánh 2, **Tối đa** = +11
-  đủ Excellent, cánh 3), **Bao cát** (không đánh lại, đánh bao lâu tùy ý) hoặc **Bản sao mình**. Hình nhân tự dùng kỹ năng, buff,
-  thú như Đấu trường; bỏ tick "Hình nhân đánh lại" để chỉ đứng chịu đòn. Vào trận đầy máu; xong trận **mọi thứ trở lại như trước**
-  (máu, MP, bình, vàng), không chết, không được kinh nghiệm / vàng / đồ. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất,
-  tỉ lệ trúng, chí mạng, sát thương nhận, đối thủ trượt; **Đấu lại** hoặc **Đổi đối thủ**. Không giới hạn số lần.
+- **🥋 Võ Đường** (Võ Sư ở Làng → **Vào Võ Đường**, từ cấp 20): phòng tập riêng của bạn, có 4 hình nhân **Kiếm Sĩ / Phù Thủy /
+  Tiên Nữ / Đấu Sĩ** đứng như nhân vật mặc đồ. Chạm vào hình nhân → chọn **mốc chuyển sinh** (CS 0 tới mốc quản trị cho phép), mức
+  **Điển hình** (đồ người thật vừa đạt mốc), **Chăm** (+7, 2 dòng Excellent, cánh 2) hoặc **Tối đa** (mọi món +11 đủ dòng
+  Excellent và dòng cộng thêm: vũ khí, giáp, 2 nhẫn, dây chuyền, cánh 3; thú Hắc Long Chân Thân) → **🗡 Đồ sát**. Trận theo
+  **luật đồ sát** (luân phiên ra đòn, đòn mở màn giảm, hệ số lớp như đánh người); hình nhân dùng kỹ năng, buff, thú, bình như
+  người; bỏ tick "Hình nhân đánh lại" để nó đứng chịu đòn. Bật **⚡ Đánh nhanh** thì đánh ngay trên bản đồ, xem hiệu ứng, máu trên
+  đầu hình nhân. Võ Sư trong phòng có thêm **Bao cát** (không đánh lại) và **Bản sao mình**. Vào trận đầy máu; xong trận **mọi thứ
+  trở lại như trước** (máu, MP, bình, vàng), không chết, không được gì. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ
+  lệ trúng, chí mạng, sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
 
 ## 12. Bang hội và chiến bang
 

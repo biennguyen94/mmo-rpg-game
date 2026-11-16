@@ -2785,3 +2785,23 @@ Sau đổi: Tiên Nữ tháp 100 quái trượt 26%, kỹ năng 29%; các lớp 
   đã xong kèm `encounter.report` (lượt, sát thương, đòn lớn nhất, tỉ lệ trúng, chí mạng, nhận, trượt, bình).
 - **Vòng tròn** (`Training.round_robin/3`, admin `training_rr`): 4 lớp đánh nhau từng cặp n trận, ra tỉ lệ thắng.
 - Test: `test/hac_long_web/training_test.exs`, e2e `e2e/training.mjs` (12 kiểm).
+
+## Võ Đường: phòng riêng, luật đồ sát (2026-11-16, anh: "chỉnh lại theo luật đồ sát, tạo bản đồ riêng…")
+
+Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở Làng, luật Đấu trường):
+- **Bản đồ riêng** `vo_duong` (`private: true`, mỗi người một phòng, 15×11): Võ Sư ở Làng (`train_enter`, đứng cạnh, cấp ≥ 20)
+  đưa vào chỗ `RULES.training.spawn`; ra bằng cổng phía nam về cạnh Võ Sư. 4 hình nhân là NPC `training_dummy` (`cls`) đứng so le,
+  client vẽ như nhân vật mặc đồ (`look` của bộ Tối đa, gửi kèm `WORLD`, có cánh). Chạm vào → bảng chọn mốc / mức / đánh lại →
+  **🗡 Đồ sát**. Võ Sư trong phòng (`training_hall`): bao cát, bản sao mình, nhân vật quản trị chọn. `train_start` chỉ chạy trong
+  phòng. Test "cổng hai chiều" bỏ qua chiều ngược cho bản đồ riêng (vào bằng NPC).
+- **Luật đồ sát:** đối thủ `arena: false` → bảng hệ số lớp `class_taken_by_rebirth` của đồ sát; đòn mở màn ×0,5 như đồ sát.
+  Vẫn là đối thủ máy chạy như người (`Engine.mirror`): không cần lượt 10 giây vì không có người thật ở bên kia (em tự quyết).
+  Vòng tròn quản trị cũng theo luật này.
+- **⚡ Đánh nhanh:** `QuickFight.active?` nhận trận Võ Đường, nhịp `pvp_tick_ms` như đồ sát; client đánh ngay trên bản đồ (mục
+  tiêu `'n' + mã NPC`), hình nhân vung đòn về phía mình, máu trên đầu, xong trận báo tóm tắt (📜 xem lại).
+- **Tối đa:** mọi món +11, đủ 6 dòng Excellent, dòng cộng thêm tối đa (`Gear.max_opt`), May mắn, Kỹ năng (vũ khí): vũ khí (2 tay với
+  lớp cầm 2 vũ khí), bộ giáp, 2 nhẫn, dây chuyền, cánh 3 (+11, bỏ qua thủ); thú `RULES.training.max_pet` (Hắc Long Chân Thân) cấp
+  tối đa; tháp 100; thông thạo tối đa.
+- **Mốc cao hơn:** CS 0..`Training.max_k/0`, quản trị đặt ở tab Quản trị (op `training_cfg`, tới `max_k_limit` 100). Quá mốc
+  10 của hồ sơ đồ thì dùng đồ mốc 10, số lần chuyển sinh (điểm cộng, hệ số lớp) theo k.
+- Test: `training_test.exs` (4 test), e2e `e2e/training.mjs` (21 kiểm).
