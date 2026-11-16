@@ -103,7 +103,11 @@
       anim.set(key, a);
     } else if (a.tx !== x || a.ty !== y) {
       const [cx, cy] = at(a, now);
-      Object.assign(a, { fx: cx, fy: cy, tx: x, ty: y, t0: now, dur });
+      // nhân vật mình: trượt theo nhịp bước thực tế (bước tới trễ vì máy bận / mạng giật thì trượt chậm lại, không đứng
+      // rồi giật sang ô mới); dừng lâu rồi đi tiếp thì như thường
+      const gap = now - a.t0;
+      const d = key === 'me' && gap > dur && gap < 400 ? Math.min(260, gap) : dur;
+      Object.assign(a, { fx: cx, fy: cy, tx: x, ty: y, t0: now, dur: d });
     }
     a.seen = now;
     return at(a, now);

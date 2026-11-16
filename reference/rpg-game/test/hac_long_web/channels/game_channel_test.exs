@@ -28,6 +28,29 @@ defmodule HacLongWeb.GameChannelTest do
     end
   end
 
+  # DECISIONS "Gửi nhân vật theo phần đổi": client xin `patch` thì trả lời lệnh chỉ có khóa đã đổi
+  test "client xin phần đổi: bước đi chỉ gửi vị trí (và khóa view đã đổi), không gửi lại cả nhân vật" do
+    user = create_user()
+    player_at(user, %{map: "village", x: 15, y: 14})
+    {:ok, socket} = connect(UserSocket, %{"ticket" => Accounts.issue_ws_ticket(user)})
+
+    {:ok, %{player: full}, socket} =
+      subscribe_and_join(socket, "game", %{
+        "v" => HacLongWeb.ClientVersion.current(),
+        "patch" => true
+      })
+
+    r = cmd(socket, %{"act" => "move", "dir" => "down"})
+    assert r.patch and is_list(r.gone)
+    assert Map.has_key?(r.player, :pos)
+    assert Map.keys(r.player) -- [:view] == [:pos]
+    assert r[:view_patch] || !Map.has_key?(r.player, :view)
+    assert map_size(r.player[:view] || %{}) < map_size(full.view)
+    # không đổi gì thì không có khóa nào ngoài view
+    r2 = cmd(socket, %{"act" => "noop"})
+    assert r2.patch and Map.keys(r2.player) -- [:view] == []
+  end
+
   test "từ chối kết nối khi vé sai / dùng token đăng nhập" do
     assert :error = connect(UserSocket, %{"ticket" => "sai"})
     assert :error = connect(UserSocket, %{"token" => Accounts.sign_token(create_user())})

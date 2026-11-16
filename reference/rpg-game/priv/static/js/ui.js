@@ -372,7 +372,16 @@
     }
   }
 
+  // đo (e2e/perf_*.mjs): số lần vẽ lại giao diện, tổng / lớn nhất ms
+  const renderStats = { n: 0, ms: 0, max: 0 };
   function render() {
+    const t0 = performance.now();
+    try { return render0(); } finally {
+      const d = performance.now() - t0;
+      renderStats.n++; renderStats.ms += d; if (d > renderStats.max) renderStats.max = d;
+    }
+  }
+  function render0() {
     const keepArena = arenaTyping();
     hideTip();
     Sound.music(musicMood());
@@ -2185,6 +2194,14 @@
 
   // Cập nhật nhẹ khi đang xem bản đồ (không dựng lại cả trang, tránh nháy).
   function refresh() {
+    const t0 = performance.now();
+    try { refresh0(); } finally {
+      const d = performance.now() - t0;
+      refreshStats.n++; refreshStats.ms += d; if (d > refreshStats.max) refreshStats.max = d;
+    }
+  }
+  const refreshStats = { n: 0, ms: 0, max: 0 };
+  function refresh0() {
     Sound.music(musicMood());
     if (P && (!P.battle || mapFight()) && tab === 'map' && !npc && Map_.mountedMap() === P.pos.map && $('#map-canvas')) {
       setHtml($('#hud'), viewHud());
@@ -4784,10 +4801,23 @@
     if (old && P && P.level > old.level) setTimeout(() => Sound.play('levelup'), ended ? 700 : 100);
   }
 
+  // Nút trong trận bấm lúc lượt trước còn chờ server: giữ lần bấm mới nhất, chạy ngay khi trả lời về (trước đây bị bỏ
+  // qua, phải bấm lại, cảm giác nút chậm / khựng). Nút đã xếp hàng sáng lên (`.queued`).
+  let queuedCmd = null;
+  const BATTLE_ACTS = ['attack', 'skill', 'potion', 'mana', 'flee'];
   async function sendCommand(cmd) {
-    if (busy) return;
+    if (busy) {
+      if (BATTLE_ACTS.includes(cmd.act) && P && P.battle && !P.battle.over) {
+        queuedCmd = cmd;
+        document.querySelectorAll('.actions .queued').forEach((b) => b.classList.remove('queued'));
+        const sel = cmd.act === 'skill' ? `[data-act="skill"][data-skill="${cmd.skill}"]` : `[data-act="${cmd.act}"]`;
+        const btn = document.querySelector(`.actions ${sel}`);
+        if (btn) btn.classList.add('queued');
+      }
+      return;
+    }
     busy = true;
-    const battle = ['attack', 'skill', 'potion', 'mana', 'flee'].includes(cmd.act) && P && P.battle;
+    const battle = BATTLE_ACTS.includes(cmd.act) && P && P.battle;
     // đấu trường: chờ màn VS chiếu xong rồi mới ra đòn đầu
     if (battle && Date.now() < vsHold) await new Promise((ok) => setTimeout(ok, vsHold - Date.now()));
     const before = battle ? snapBattle() : null;
@@ -4830,6 +4860,10 @@
     render();
     if (cmd.act === 'create' || cmd.act === 'reset') $('#view').scrollTop = 0;
     else if (!P || !P.battle) $('#view').scrollTop = scroll;
+    // lần bấm đã xếp hàng trong lúc chờ: chạy luôn nếu trận còn tiếp
+    const q = queuedCmd;
+    queuedCmd = null;
+    if (q && P && P.battle && !P.battle.over) sendCommand(q);
   }
 
   // ---------- Đi trên bản đồ ----------
@@ -4877,7 +4911,10 @@
   // (hay máy chậm) thì nhân vật đi – khựng – đi. Nay nhân vật đi đều nhịp WALK_MS ở máy (ô kế tiếp tính theo bản đồ),
   // gửi lệnh đi ngay không chờ, tối đa WALK_AHEAD lệnh chưa có trả lời. Server vẫn quyết định từng bước: bước nào bị từ
   // chối, gặp quái / NPC / cổng, hay server đặt chỗ khác thì dừng và lấy đúng chỗ của server.
-  const WALK_MS = 140, WALK_AHEAD = 2;
+  // đi trước tối đa 3 lệnh chưa trả lời (mạng di động giật một nhịp vẫn đi đều; server cho dồn 4 bước, `@step_burst`)
+  const WALK_MS = 140, WALK_AHEAD = 3;
+  // đếm để đo (e2e/perf_walk.mjs): bước đã gửi, bước server trả về chỗ khác chỗ đã đi trước (giật lùi)
+  const walkStats = { sent: 0, off: 0, offWhy: {} };
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
   async function walkStep(dir, me) {
     const mapBefore = P.pos.map, floorBefore = P.tower ? P.tower.floor : null;
@@ -4896,6 +4933,8 @@
     P = r.player;
     // còn lệnh đi chưa có trả lời: giữ chỗ đã đi trước ở máy (trả lời này là chỗ cũ hơn)
     const sameSpot = exp && P.pos.x === exp.x && P.pos.y === exp.y;
+    walkStats.sent++;
+    if (!sameSpot) { walkStats.off++; const k = P.battle ? 'battle' : r.ok ? 'moved-elsewhere' : (r.msg || 'refused'); walkStats.offWhy[k] = (walkStats.offWhy[k] || 0) + 1; }
     if (live && me.pending > 0 && sameSpot) P.pos = { ...P.pos, x: me.at.x, y: me.at.y };
     if (!me.pending) busy = false;
     // trả lời của lệnh đã gửi sau khi dừng (vd đang trong trận): chỉ lấy trạng thái, không báo lỗi
@@ -5711,6 +5750,10 @@
         mail: mail.open, notes: notes.open, unreadNotes: notesUnread(), friends: friendsUi.open, guild: guildUi.open, walking: !!walk,
       }),
       world: () => copy(Map_.world()),
+      mapStats: () => Map_.stats(),
+      walkStats: () => copy(walkStats),
+      renderStats: () => copy(renderStats),
+      refreshStats: () => copy(refreshStats),
       chats: () => copy(chats),
       npcs: (map) => copy(WORLD.maps[map || (P && P.pos.map)].npcs),
       // đi tới ô (x, y) bằng đúng đường đi của người chơi khi chạm vào bản đồ; xong thì trả vị trí

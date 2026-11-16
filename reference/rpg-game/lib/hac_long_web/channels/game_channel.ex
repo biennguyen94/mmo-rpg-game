@@ -83,7 +83,8 @@ defmodule HacLongWeb.GameChannel do
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
   def join("game", params, socket) do
     if params["v"] == HacLongWeb.ClientVersion.current(),
-      do: join_game(socket),
+      # client mới xin nhận nhân vật theo phần đổi (`patch/2`); test, công cụ khác nhận bản đầy đủ
+      do: join_game(assign(socket, :patch, params["patch"] == true)),
       else: {:error, %{reason: "version", msg: "Đã có bản cập nhật, đang tải lại trang..."}}
   end
 
@@ -118,6 +119,8 @@ defmodule HacLongWeb.GameChannel do
 
     {:ok, reply,
      socket
+     # bản nhân vật đã gửi lần cuối: trả lời lệnh / đẩy "player" sau đó chỉ gửi phần đổi (`patch/2`)
+     |> assign(:sent, reply.player)
      |> assign(:map, nil)
      |> assign(:guild_id, gid)
      |> assign(:blocked, Moderation.blocked_ids(uid))}
@@ -127,7 +130,8 @@ defmodule HacLongWeb.GameChannel do
   def handle_in("cmd", %{} = cmd, socket) do
     {result, player} = Session.command(socket.assigns.user_id, cmd)
     socket = follow_map(socket, player)
-    {:reply, {:ok, Map.put(result, :player, present(player))}, socket}
+    {payload, socket} = patch(socket, present(player))
+    {:reply, {:ok, Map.merge(result, payload)}, socket}
   end
 
   def handle_in("chat", %{"text" => text} = payload, socket) do
@@ -1316,7 +1320,15 @@ defmodule HacLongWeb.GameChannel do
   end
 
   def handle_info({:player, player, origin}, socket) do
-    if origin != self(), do: push(socket, "player", %{player: present(player)})
+    socket =
+      if origin != self() do
+        {payload, socket} = patch(socket, present(player))
+        push(socket, "player", payload)
+        socket
+      else
+        socket
+      end
+
     {:noreply, follow_map(socket, player)}
   end
 
@@ -1424,6 +1436,32 @@ defmodule HacLongWeb.GameChannel do
        do: max(0, until - System.system_time(:millisecond))
 
   defp slay_left(_), do: nil
+
+  # Gửi nhân vật theo phần đổi (DECISIONS "Gửi nhân vật theo phần đổi"): so với bản đã gửi lần cuối trên kết nối này
+  # (`socket.assigns.sent`), chỉ gửi khóa cấp 1 đã đổi và, với `view`, khóa cấp 2 đã đổi; `gone` / `view_gone`: khóa đã
+  # bỏ. Client (net.js) ghép vào bản đầy đủ theo đúng thứ tự nhận. Chưa có bản cũ (hoặc nil) thì gửi đủ.
+  defp patch(socket, nil), do: {%{player: nil}, assign(socket, :sent, nil)}
+
+  defp patch(%{assigns: %{patch: true, sent: %{} = old}} = socket, new) do
+    changed = for {k, v} <- new, Map.get(old, k, :__none) != v, into: %{}, do: {k, v}
+    gone = for k <- Map.keys(old), not Map.has_key?(new, k), do: k
+
+    {changed, view_extra} =
+      case {old[:view], changed[:view]} do
+        {%{} = ov, %{} = nv} ->
+          vc = for {k, v} <- nv, Map.get(ov, k, :__none) != v, into: %{}, do: {k, v}
+          vg = for k <- Map.keys(ov), not Map.has_key?(nv, k), do: k
+          {Map.put(changed, :view, vc), %{view_patch: true, view_gone: vg}}
+
+        _ ->
+          {changed, %{}}
+      end
+
+    {Map.merge(%{player: changed, patch: true, gone: gone}, view_extra),
+     assign(socket, :sent, new)}
+  end
+
+  defp patch(socket, new), do: {%{player: new}, assign(socket, :sent, new)}
 
   defp present(nil), do: nil
 

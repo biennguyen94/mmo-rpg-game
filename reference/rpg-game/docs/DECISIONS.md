@@ -2742,3 +2742,19 @@ chúa tể đúng mốc người đầu tư mạnh hạ trong 2–4 lượt; qu�
 - Giữ: sự kiện theo phòng (đã có Thức Tỉnh), Hỗn Chiến Thành, Công Thành, trùm thế giới, quái vàng, tháp.
 Sau đổi (ước tính): CS 10 điển hình / mạnh đánh lại trùm vùng ~9 lượt, chịu 4–7 đòn; chúa tể 10: điển hình 8,4 lượt (không đổi),
 mạnh 6,0 (trước 3,9). Hành trình 4 lớp tới CS 3: chết 0 / 36 / 14 / 16, số trận như trước; có trận "chúa tể … Thức Tỉnh".
+
+## Bản đồ khựng, Tự đánh có cánh, nút trong trận chậm (2026-11-16, anh báo)
+Đo bằng `e2e/perf_walk.mjs` / `e2e/perf_battle.mjs` (CPU chậm ×4 như điện thoại, giả độ trễ mạng RTT): vẽ bản đồ 4–7 ms / khung
+cả ở bản đồ 55 quái, không có lần vẽ lại DOM khi đi, gói vị trí quái ~4 KB/giây: **không phải do quái nhiều**. Tìm ra:
+- **Gửi nhân vật theo phần đổi:** mỗi bước đi (~7 bước / giây) server trả về cả nhân vật, 11 KB (mới tạo) tới 20–37 KB
+  (nhân vật bot đã chơi lâu), ~200 KB/giây chỉ để đi; mạng di động chậm trả lời làm nhân vật đứng chờ. Nay client xin `patch`
+  lúc vào kênh, server nhớ bản đã gửi trên kết nối đó và chỉ gửi khóa cấp 1 đã đổi (với `view`: khóa cấp 2), `gone` /
+  `view_gone` là khóa bỏ; net.js ghép vào bản đầy đủ đúng thứ tự nhận, giao diện nhận bản sao riêng. Một bước đi giờ chỉ
+  gửi `{pos}`. Test / công cụ không xin `patch` vẫn nhận bản đầy đủ.
+- **Trượt theo nhịp bước thực tế:** hoạt ảnh nhân vật mình trượt 140 ms đúng bằng nhịp bước; bước tới trễ (máy bận, mạng
+  giật) là đứng rồi giật. Nay thời gian trượt bám nhịp thực tế (140–260 ms). Đi trước tối đa 3 lệnh chưa trả lời (trước 2).
+  RTT 150 ms: nhịp bước trung vị 140–160 ms (trước, RTT 250: 175–190).
+- **Tự đánh mang cánh** (`Brain.hunt`, dùng chung bot): quái gần nhất đã trong tầm cánh thì `engage` từ xa, không đi tới sát.
+- **Nút trong trận khi không bật ⚡:** bấm lúc lượt trước còn chờ server bị bỏ qua (phải bấm lại). Nay giữ lần bấm mới nhất
+  (nút sáng viền vàng `.queued`), chạy ngay khi trả lời về. Bấm 2 lần cách 120 ms: lần 2 được tính 2/2 (trước 0).
+- Đo: `__hl.mapStats`, `walkStats`, `renderStats`, `refreshStats`; e2e `autowing.mjs` (Tự đánh có cánh).

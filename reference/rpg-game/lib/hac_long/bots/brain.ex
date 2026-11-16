@@ -1622,11 +1622,21 @@ defmodule HacLong.Bots.Brain do
       |> Enum.sort_by(&dist(me, {&1.x, &1.y}))
       |> Enum.map(&{&1.x, &1.y})
 
-    case targets do
-      [] -> if(wander?, do: wander(p))
-      _ -> walk(p, map, Enum.take(targets, 3), snap) || if(wander?, do: wander(p))
+    # con gần nhất đã trong tầm cánh (DECISIONS "Tầm đánh theo cánh": không cánh sát bên, cánh 1 / 2 / 3 = 3 / 5 / 8 ô):
+    # đánh từ xa luôn, không chạy tới sát (Tự đánh, bot)
+    reach = HacLong.Game.Gear.reach(p)
+
+    in_reach =
+      Enum.find(targets, fn {x, y} -> max(abs(x - p.pos.x), abs(y - p.pos.y)) <= reach end)
+
+    cond do
+      targets == [] -> if(wander?, do: wander(p))
+      in_reach && reach > 1 -> engage_cmd(in_reach)
+      true -> walk(p, map, Enum.take(targets, 3), snap) || if(wander?, do: wander(p))
     end
   end
+
+  defp engage_cmd({x, y}), do: %{"act" => "engage", "x" => x, "y" => y, "confirm" => true}
 
   @doc "Cấp loại quái `kind` trên bản đồ `map` (99 nếu không biết); vùng tự do: cấp gặp khi người cấp `lv` đánh."
   def monster_level(map, kind, lv), do: CsScale.free_level(monster_level(map, kind), map, lv)

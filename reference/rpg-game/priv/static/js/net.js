@@ -116,9 +116,9 @@
         s.onError(() => { if (socket === s) lost(); });
         s.onClose(() => { if (socket === s) lost(); });
         s.connect();
-        const ch = s.channel('game', { v: window.CLIENT_VERSION });
+        const ch = s.channel('game', { v: window.CLIENT_VERSION, patch: true });
         channel = ch;
-        ch.on('player', (m) => cb.player && cb.player(m.player));
+        ch.on('player', (m) => { const pl = applyPlayer(m); if (cb.player) cb.player(pl); });
         ch.on('map', (m) => cb.map && cb.map(m));
         ch.on('chat', (m) => cb.chat && cb.chat(m));
         ch.on('chat_history', (m) => cb.history && cb.history(m.messages));
@@ -151,6 +151,9 @@
         ch.join()
           .receive('ok', (r) => {
             tries = 0;
+            // bản đầy đủ: mốc để ghép phần đổi về sau (server cũng đặt lại mốc khi vào kênh)
+            sent = r ? r.player || null : null;
+            if (r && r.player) r.player = fresh();
             if (!joined) { joined = true; resolve(r); } else if (cb.rejoin) cb.rejoin(r);
           })
           .receive('error', (r) => {
@@ -174,6 +177,26 @@
     if (done === window.CLIENT_VERSION) return;
     try { sessionStorage.setItem(key, window.CLIENT_VERSION); } catch (e) { /* bỏ qua */ }
     setTimeout(() => location.reload(), 1200);
+  }
+
+  // Nhân vật theo phần đổi (DECISIONS "Gửi nhân vật theo phần đổi"): server chỉ gửi khóa đã đổi (`patch`), khóa đã bỏ
+  // (`gone`), với `view` thì khóa cấp 2 (`view_patch`, `view_gone`). Ghép vào bản đầy đủ `sent` (đúng thứ tự nhận: trả
+  // lời lệnh và tin "player" đi cùng một kênh). Giao diện nhận bản sao riêng (`fresh`): sửa P ở giao diện (đi trước ở
+  // máy…) không làm hỏng mốc.
+  let sent = null;
+  const fresh = () => (sent == null ? sent : (typeof structuredClone === 'function' ? structuredClone(sent) : JSON.parse(JSON.stringify(sent))));
+  function applyPlayer(m) {
+    if (!m || !('player' in m)) return m && m.player;
+    if (!m.patch || !sent || m.player == null) { sent = m.player; return fresh(); }
+    const next = Object.assign({}, sent, m.player);
+    for (const k of m.gone || []) delete next[k];
+    if (m.view_patch) {
+      const v = Object.assign({}, sent.view || {}, m.player.view || {});
+      for (const k of m.view_gone || []) delete v[k];
+      next.view = v;
+    }
+    sent = next;
+    return fresh();
   }
 
   // Mã yêu cầu cho lệnh (`rid`): server nhớ kết quả theo mã, gửi lại cùng mã không chạy hai lần.
@@ -317,8 +340,9 @@
     // Gửi một lệnh, nhận { ok, msg, result, player }.
     // Lệnh đi lại không cần `rid` (gửi liên tục, server tự giới hạn tốc độ).
     send(cmd) {
-      if (cmd.act === 'move') return push('cmd', cmd);
-      return push('cmd', Object.assign({ rid: nextRid() }, cmd), true);
+      const done = (r) => { if (r && 'player' in r) { r.player = applyPlayer(r); delete r.patch; delete r.gone; delete r.view_patch; delete r.view_gone; } return r; };
+      if (cmd.act === 'move') return push('cmd', cmd).then(done);
+      return push('cmd', Object.assign({ rid: nextRid() }, cmd), true).then(done);
     },
 
     // Gửi tin nhắn chat thế giới.

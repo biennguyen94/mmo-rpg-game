@@ -135,6 +135,19 @@ defmodule HacLong.Bots.BrainTest do
     assert Brain.monster_level(m, kind, 30) <= 32
   end
 
+  # DECISIONS "Tầm đánh theo cánh": quái trong tầm cánh thì đánh từ xa (Tự đánh, bot), không chạy tới sát
+  test "săn quái: mang cánh thì quái trong tầm đánh luôn từ xa; không cánh thì đi tới" do
+    p = %{player() | level: 30} |> Map.put(:pos, %{map: "side_01", x: 5, y: 8})
+    snap = %{monsters: [%{id: 7, x: 8, y: 8, kind: "quokka", busy: false, boss: false}]}
+    all = fn _m, _map -> true end
+    assert %{"act" => "move"} = Brain.hunt(p, snap, all, false)
+
+    wing = %{uid: "#WTEST1", base: "wing_dk_1", bonus: %{}, rarity: 0}
+    pw = %{p | gear: [wing | p.gear], equip: Map.put(p.equip, :wing, "#WTEST1")}
+    assert HacLong.Game.Gear.reach(pw) >= 3
+    assert %{"act" => "engage", "x" => 8, "y" => 8} = Brain.hunt(pw, snap, all, false)
+  end
+
   test "tìm đường: cổng đầu tiên trên đường tới bản đồ phụ, bước đi tới quái" do
     p = %{player() | level: 1}
     assert %{to: "forest_1"} = Brain.next_portal(p, "village", "side_01")
