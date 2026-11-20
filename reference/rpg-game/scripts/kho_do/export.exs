@@ -22,6 +22,8 @@ out = %{
   festivals: Data.events(),
   # quái sự kiện theo chuyển sinh, so với nhân vật cùng mốc (event_monsters.exs)
   event_monsters: KhoDo.EventMonsters.rows(),
+  tl_backs: HacLong.TienLen.Shop.items(),
+  tl_tables: HacLong.TienLen.Shop.tables(),
   # quái co giãn theo chuyển sinh người đánh (HacLong.Game.CsScale): hệ số so với quái thường cùng cấp
   cs_rows:
     for k <- [0, 1, 2, 3, 5, 7, 10, 15, 20] do
