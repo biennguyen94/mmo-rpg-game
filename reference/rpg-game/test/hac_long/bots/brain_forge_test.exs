@@ -130,16 +130,61 @@ defmodule HacLong.Bots.BrainForgeTest do
     refute match?({"chaos", %{"id" => "add_exc"}}, Brain.forge_job(p0))
 
     full = HacLong.Game.Gear.max_opt()
-    keep = [p.equip.weapon, p.equip.armor]
-    p = %{p | gear: Enum.map(p.gear, &if(&1.uid in keep, do: Map.put(&1, :opt, full), else: &1))}
     rich = %{p | inv: %{"jewel_chaos" => 20, "jewel_life" => 2}}
     wing = %{uid: "#WX1", base: "wing_dk_3", bonus: %{}, rarity: 0}
     rich = %{rich | gear: [wing | rich.gear], equip: Map.put(rich.equip, :wing, "#WX1")}
+
+    # mọi món đã đủ dòng cộng thêm (Ngọc Sinh Mệnh đi trước, DECISIONS "Bot nâng đồ đủ kiểu")
+    rich = %{rich | gear: Enum.map(rich.gear, &Map.put(&1, :opt, full))}
     assert {"chaos", %{"act" => "chaos", "id" => "add_exc", "gear" => _}} = Brain.forge_job(rich)
 
     base = %{atk: 100, opt: 0}
 
     assert Brain.power(Map.put(base, :exc, ["atk_pct", "crit"])) >
              Brain.power(Map.put(base, :opt, 2))
+  end
+
+  # DECISIONS "Bot nâng đồ đủ kiểu"
+  test "Ngọc Sinh Mệnh cho mọi món đang mặc; Pha May mắn; làm Ngọc Hỗn Nguyên; rèn đồ; May mắn tính khi so đồ" do
+    full = HacLong.Game.Gear.max_opt()
+    p = player(%{level: 50, inv: %{"jewel_life" => 1}})
+    keep = [p.equip.weapon, p.equip.armor]
+    p = %{p | gear: Enum.map(p.gear, &if(&1.uid in keep, do: Map.put(&1, :opt, full), else: &1))}
+    assert {"shop", %{"act" => "life", "slot" => slot}} = Brain.life_job(p)
+    refute slot in ["weapon", "armor"]
+
+    wing = %{uid: "#WX2", base: "wing_dk_3", bonus: %{}, rarity: 0}
+
+    q = %{
+      p
+      | gear: [wing | p.gear],
+        equip: Map.put(p.equip, :wing, "#WX2"),
+        inv: %{"jewel_chaos" => 1, "jewel_bless" => 3}
+    }
+
+    q = up(q, p.equip.weapon, 3)
+    assert {"chaos", %{"id" => "add_luck", "gear" => g}} = Brain.luck_job(q, 10_000_000)
+    assert g == p.equip.weapon
+    assert Brain.luck_job(%{q | inv: %{"jewel_bless" => 3}}, 10_000_000) == nil
+
+    assert {"chaos", %{"id" => "make_chaos"}} =
+             Brain.make_chaos_job(
+               %{p | inv: %{"ore_rare" => 10, "dragon_scale" => 1}},
+               10_000_000
+             )
+
+    assert Brain.make_chaos_job(%{p | inv: %{"ore_rare" => 9, "dragon_scale" => 1}}, 10_000_000) ==
+             nil
+
+    assert {"shop", %{"act" => "smith", "slot" => "weapon"}} =
+             Brain.smith_job(%{p | inv: %{"ore" => 6, "ore_rare" => 2}}, 10_000_000)
+
+    # có Vảy Cổ Long: giữ 10 Mithril làm ngọc, không rèn vũ khí bằng Mithril
+    assert Brain.smith_job(
+             %{p | inv: %{"ore" => 6, "ore_rare" => 2, "dragon_scale" => 1}},
+             10_000_000
+           ) == nil
+
+    assert Brain.power(%{atk: 100, luck: true}) > Brain.power(%{atk: 100})
   end
 end

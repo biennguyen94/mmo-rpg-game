@@ -2878,3 +2878,16 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
   +5, chưa đủ dòng: món đáng giá (vũ khí, giáp, cánh, khiên) trước, món ít dòng trước; luôn giữ đủ Ngọc Hỗn Nguyên cho lần ghép cánh
   kế tiếp. **So đồ**: mỗi dòng Excellent tính bằng 3 dòng cộng thêm (`exc_line_worth`), nên bot không thay món Excellent bằng món
   thường nhỉnh hơn chút.
+
+## Bot nâng đồ đủ kiểu (2026-11-20, anh: "ok làm hết 1-5")
+
+Thêm vào `Brain.forge_job/2` (thứ tự khi đã có cánh: làm Ngọc Hỗn Nguyên → món dự bị → ép → Ngọc Sinh Mệnh → Pha Excellent → Pha May
+mắn → nâng cánh → rèn):
+1. **Ngọc Sinh Mệnh cho mọi món đang mặc** (trước chỉ vũ khí, giáp): `life_slots` trước, rồi `focus_slots`, rồi mũ, quần, găng,
+   giày, nhẫn, dây chuyền; món ít dòng trước.
+2. **Pha May mắn** (`add_luck`): món đang mặc ép từ +3 chưa có May mắn, món đáng giá trước; giữ Ngọc Hỗn Nguyên cho cánh kế tiếp
+   (chung `chaos_line_job` với Pha Excellent).
+3. **Làm Ngọc Hỗn Nguyên** (`make_chaos`): đủ 10 Quặng Mithril + 1 Vảy Cổ Long + vàng thì làm luôn.
+4. **So đồ**: May mắn tính bằng 1 dòng cộng thêm (`Brain.power/1`).
+5. **Rèn đồ** ở Thợ Rèn (nghề Rèn): đủ quặng, vàng, túi còn ≥ 3 chỗ: vũ khí trước, rồi giáp, khiên; có Vảy Cổ Long thì giữ đủ Quặng
+   Mithril làm Ngọc Hỗn Nguyên. Món rèn ra so như đồ nhặt được (`better_armor`).

@@ -582,12 +582,13 @@ defmodule HacLong.Bots.Brain do
         nil
 
       p.equip[:wing] == nil ->
-        wing_job(p, spare) || spare_job(p, spare, opts) || upgrade_job(p, spare, opts) ||
-          life_job(p)
+        make_chaos_job(p, spare) || wing_job(p, spare) || spare_job(p, spare, opts) ||
+          upgrade_job(p, spare, opts) || life_job(p)
 
       true ->
-        spare_job(p, spare, opts) || upgrade_job(p, spare, opts) || life_job(p) ||
-          exc_job(p, spare) || wing_job(p, spare)
+        make_chaos_job(p, spare) || spare_job(p, spare, opts) || upgrade_job(p, spare, opts) ||
+          life_job(p) || exc_job(p, spare) || luck_job(p, spare) || wing_job(p, spare) ||
+          smith_job(p, spare)
     end
   end
 
@@ -717,23 +718,86 @@ defmodule HacLong.Bots.Brain do
   defp focus_lead(slot),
     do: if(to_string(slot) in @forge.focus_slots, do: 0, else: @forge.focus_lead)
 
-  defp life_job(p) do
+  # Ngọc Sinh Mệnh (DECISIONS "Bot nâng đồ đủ kiểu"): mọi món đang mặc, món đáng giá (`life_slots`, rồi `focus_slots`)
+  # trước, món ít dòng trước
+  @worn ~w(weapon armor wing shield helm pants gloves boots ring1 ring2 pendant)
+  @doc false
+  def life_job(p) do
     if Map.get(p.inv, @life.jewel, 0) >= 1 do
-      Enum.find_value(@forge.life_slots, fn slot ->
-        id = p.equip[String.to_existing_atom(slot)]
-        g = id && Gear.instance?(id) && Gear.find(p, id)
-        lines = (g && g[:opt]) || 0
+      for {slot, i} <- Enum.with_index(@worn),
+          id = p.equip[String.to_existing_atom(slot)],
+          id != nil,
+          g = (Gear.instance?(id) && Gear.find(p, id)) || %{},
+          lines = g[:opt] || 0,
+          lines < @life.max_lines do
+        rank =
+          if(slot in @forge.life_slots,
+            do: 0,
+            else: if(slot in @forge.focus_slots, do: 1, else: 2)
+          )
 
-        if id && lines < @life.max_lines,
-          do: {"shop", %{"act" => "life", "slot" => slot}}
+        {rank, lines, i, slot}
+      end
+      |> Enum.min(fn -> nil end)
+      |> then(fn
+        nil -> nil
+        {_, _, _, slot} -> {"shop", %{"act" => "life", "slot" => slot}}
       end)
     end
   end
 
-  # Pha Excellent (DECISIONS "Bot pha Excellent"): món đang mặc ép từ min_up, còn thiếu dòng; món đáng giá trước, ít dòng
-  # trước; giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp
-  defp exc_job(p, spare) do
-    r = Data.chaos("add_exc")
+  # Pha May mắn (DECISIONS "Bot nâng đồ đủ kiểu"): như Pha Excellent, món chưa có May mắn, ép từ min_up
+  @doc false
+  def luck_job(p, spare) do
+    chaos_line_job(p, spare, Data.chaos("add_luck"), fn g, _it -> g[:luck] != true end)
+  end
+
+  # Ngọc Hỗn Nguyên từ 10 Quặng Mithril + 1 Vảy Cổ Long (luôn làm khi đủ: quặng hiếm, vảy chỉ dùng vào việc này)
+  @doc false
+  def make_chaos_job(p, spare) do
+    r = Data.chaos("make_chaos")
+    if r && r.gold <= spare && has?(p, r.items), do: {"chaos", %{"act" => "chaos", "id" => r.id}}
+  end
+
+  # Rèn đồ ở Thợ Rèn (nghề Rèn): đủ quặng, vàng, túi còn chỗ; giữ đủ Quặng Mithril làm Ngọc Hỗn Nguyên khi đã có Vảy Cổ
+  # Long; vũ khí trước, rồi giáp, khiên
+  @doc false
+  def smith_job(p, spare) do
+    costs = Data.rules().crafting.smith_costs
+    mc = Data.chaos("make_chaos")
+
+    keep =
+      if mc && Map.get(p.inv, "dragon_scale", 0) > 0,
+        do: Map.get(mc.items, :ore_rare, Map.get(mc.items, "ore_rare", 0)),
+        else: 0
+
+    if HacLong.Game.Crafting.smith_gold(p) <= spare and length(Gear.bag(p)) < Gear.max_bag() - 2 do
+      Enum.find_value(~w(weapon armor shield), fn slot ->
+        cost = costs[String.to_atom(slot)] || costs[slot]
+
+        ok =
+          cost &&
+            Enum.all?(cost, fn {k, n} ->
+              k = to_string(k)
+              Map.get(p.inv, k, 0) >= n + if(k == "ore_rare", do: keep, else: 0)
+            end)
+
+        if ok, do: {"shop", %{"act" => "smith", "slot" => slot}}
+      end)
+    end
+  end
+
+  # Pha Excellent (DECISIONS "Bot pha Excellent"): món đang mặc ép từ min_up, còn thiếu dòng
+  @doc false
+  def exc_job(p, spare) do
+    chaos_line_job(p, spare, Data.chaos("add_exc"), fn g, it ->
+      length(g[:exc] || []) < length(Gear.exc_pool(it.slot))
+    end)
+  end
+
+  # thêm dòng ở Máy Hỗn Nguyên (`r`: add_exc / add_luck) cho món đang mặc ép từ min_up thỏa `need?`: món đáng giá trước, ít
+  # dòng Excellent trước; giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp
+  defp chaos_line_job(p, spare, r, need?) do
     next = wing_recipe(wing_tier(p, p.equip[:wing]) + 1)
 
     keep =
@@ -752,7 +816,7 @@ defmodule HacLong.Bots.Brain do
             it = Gear.resolve(g),
             g[:locked] != true,
             Engine.upgrade_level(p, uid) >= r.gear.min_up,
-            length(g[:exc] || []) < length(Gear.exc_pool(it.slot)),
+            need?.(g, it),
             do: {if(slot in @forge.focus_slots, do: 0, else: 1), length(g[:exc] || []), uid}
       end)
       |> Enum.min(fn -> nil end)
@@ -1373,14 +1437,15 @@ defmodule HacLong.Bots.Brain do
 
   @doc """
   Sức mạnh thô một món đồ (tấn công + phòng thủ + dòng cộng thêm + dòng Excellent, mỗi dòng Excellent bằng
-  `bots.forge.exc_line_worth` dòng cộng thêm), để so với món đang mặc.
+  `bots.forge.exc_line_worth` dòng cộng thêm, May mắn bằng 1 dòng), để so với món đang mặc.
   """
   def power(nil), do: 0
 
   def power(it),
     do:
       (it[:atk] || 0) + (it[:def] || 0) +
-        ((it[:opt] || 0) + length(it[:exc] || []) * @forge.exc_line_worth) * Engine.line_value(it)
+        ((it[:opt] || 0) + length(it[:exc] || []) * @forge.exc_line_worth +
+           if(it[:luck] == true, do: 1, else: 0)) * Engine.line_value(it)
 
   # sức mạnh kể cả cấp ép (DECISIONS "Bot dùng ngọc khôn hơn"): món +5 không bị thay bằng món +0 nhỉnh hơn chút,
   # trước đây mất trắng 5 Ngọc Ước Nguyện mỗi lần thay đồ

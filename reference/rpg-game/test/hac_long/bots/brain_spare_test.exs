@@ -56,6 +56,9 @@ defmodule HacLong.Bots.BrainSpareTest do
     {p, _} = Gear.add(p, %{Gear.new("wing_dk_3") | uid: "#W3"})
     {%{ok: true}, p} = Engine.equip(p, "#W3")
     p = up(p, "#W3", 11)
+
+    # món đang mặc đã có May mắn (không thì bot pha May mắn trước, DECISIONS "Bot nâng đồ đủ kiểu")
+    p = %{p | gear: Enum.map(p.gear, &Map.put(&1, :luck, true))}
     assert %{weapon: %{uid: "#BIG"}} = Brain.spares(p)
     assert Brain.forge_job(p, %{seed: 1}) == nil
 
