@@ -1285,3 +1285,19 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .tl-shop-felt { display: inline-block; position: relative; width: 56px; height: 38px; border-radius: 8px; flex: none;
   background: color-mix(in oklab, #3fae6a 25%, transparent); }
 .tl-shop-felt.felt-custom::after { font-size: 0.75rem; right: 0.15rem; bottom: 0; }
+
+/* Tiến Lên: làm nổi lượt (anh duyệt 2026-11-20) */
+.tl-seat.current { position: relative; animation: tl-turn-glow 1.1s ease-in-out infinite; }
+@keyframes tl-turn-glow { 0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 8px #f0cf7a55; } 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 18px #f0cf7acc; } }
+.tl-turn-arrow { color: var(--gold); display: inline-block; animation: tl-turn-arrow 0.8s ease-in-out infinite; }
+@keyframes tl-turn-arrow { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+.tl-turnbar { height: 4px; margin-top: 4px; border-radius: 3px; background: #0006; overflow: hidden; }
+.tl-turnbar i { display: block; height: 100%; background: var(--gold); transition: width 0.25s linear; }
+.tl-turnbar.urgent i { background: var(--bad, #e05a4a); }
+.tl-seat.current:has(.tl-turnbar.urgent) { animation-duration: 0.5s; }
+.tl-myturn { margin: 6px auto; padding: 6px 14px; width: fit-content; border-radius: 999px; font-weight: 800; color: #1a1206;
+  background: linear-gradient(90deg, #f0cf7a, #ffe8a3, #f0cf7a); box-shadow: 0 0 14px #f0cf7a99; animation: tl-myturn 1s ease-in-out infinite; }
+@keyframes tl-myturn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.tl-whose { text-align: center; margin: 6px 0; color: var(--muted, #a99); }
+.tl-table.my-turn .tl-felt { box-shadow: inset 0 0 24px #0008, 0 0 0 2px var(--gold), 0 0 18px #f0cf7a88; }
+@media (prefers-reduced-motion: reduce) { .tl-seat.current, .tl-turn-arrow, .tl-myturn { animation: none; } }

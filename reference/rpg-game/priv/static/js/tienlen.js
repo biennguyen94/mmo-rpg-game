@@ -137,7 +137,7 @@
       const first = (g.ranking[0] || []).includes(view.me);
       sound(first ? 'win' : 'lose');
     }
-    if (was && g && g.current === view.me && was.game && was.game.current !== view.me && view.status === 'playing') sound('notice');
+    if (was && g && g.current === view.me && was.game && was.game.current !== view.me && view.status === 'playing') { sound('notice'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* máy không rung được */ } }
     scheduleCheck();
   }
 
@@ -446,6 +446,11 @@
 
   function seatAt(v, pos) { const me = v.me == null ? 0 : v.me; return (me + pos) % 4; }
   function secsLeft() { return st.deadline == null ? null : Math.max(0, Math.ceil((st.deadline - now()) / 1000)); }
+  // làm nổi lượt (anh duyệt 2026-11-20): ghế đang tới lượt có vòng sáng, ▶, thanh thời gian (≤ 5 giây đỏ); tới lượt mình:
+  // dải "Tới lượt bạn!", viền bàn sáng, kêu, rung; lượt người khác: "Lượt của X" trên tay bài
+  const TURN_MS = 20000;
+  const turnPct = (d) => Math.max(0, Math.min(100, (((d != null ? d : st.deadline) - now()) / TURN_MS) * 100));
+  const myTurn = (v) => !!(v && v.status === 'playing' && v.game && v.me != null && v.game.current === v.me && !st.watching);
 
   function viewSeat(v, seat, align) {
     const p = player(v, seat), g = v.game, t = now();
@@ -468,7 +473,7 @@
       ${st.reactions[seat] && st.reactions[seat].until > t ? `<span class="tl-react">${esc(st.reactions[seat].emoji)}</span>` : ''}
       ${st.puffs[seat] > t ? '<span class="tl-puff">😮‍💨💨</span>' : ''}
       ${st.speech[seat] && st.speech[seat].until > t ? `<span class="tl-speech">💬 ${esc(st.speech[seat].text)}</span>` : ''}
-      <div class="tl-name">${p.host ? '👑 ' : ''}${esc(p.name)}${seat === v.me ? ' <small class="muted">(bạn)</small>' : ''}${p.bot ? ' <span class="tag">🤖</span>' : ''}${p.connected ? '' : ' <span class="tag">mất kết nối</span>'}</div>
+      <div class="tl-name">${current ? '<span class="tl-turn-arrow">▶</span> ' : ''}${p.host ? '👑 ' : ''}${esc(p.name)}${seat === v.me ? ' <small class="muted">(bạn)</small>' : ''}${p.bot ? ' <span class="tag">🤖</span>' : ''}${p.connected ? '' : ' <span class="tag">mất kết nối</span>'}</div>
       ${bal != null ? `<div class="small num">💰 ${fmt(bal)}${delta ? ` <span class="tag ${delta > 0 ? 'good' : 'bad'}">${signed(delta)}</span>` : ''}</div>` : ''}
       ${p.bot && v.host === v.me && v.status === 'waiting' && !st.watching ? `<button class="btn small-btn" data-tl="remove-bot" data-seat="${seat}">Bỏ máy</button>` : ''}
       ${g && g.seats.includes(seat) ? `<div class="tl-seat-row">
@@ -478,6 +483,7 @@
         ${placeOf ? `<span>${MEDALS[placeOf.i] || ''} ${placeLbl}</span>` : ''}
         ${current && secsLeft() != null ? `<span class="tag tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}
       </div>` : ''}
+      ${current && st.deadline != null ? `<div class="tl-turnbar ${secsLeft() <= 5 ? 'urgent' : ''}" data-bar="${st.deadline}"><i style="width:${turnPct()}%"></i></div>` : ''}
       ${menu}
     </div>`;
   }
@@ -565,10 +571,11 @@
     const hand = g && v.me != null ? sortedHand(g.hand || []) : [];
     const handHtml = v.status === 'playing' && v.me != null && !watching ? `
       ${g.must_include ? `<p class="tl-must">Nước đầu phải có ${cardLabel(g.must_include)}</p>` : ''}
+      ${v.status === 'playing' && v.game ? (myTurn(v) ? '<div class="tl-myturn" role="status">🎯 Tới lượt bạn!</div>' : `<p class="tl-whose small" role="status">⏳ Lượt của <b>${esc(nameOf(v.game.current))}</b></p>`) : ''}
       <div class="tl-hand" id="tl-hand">${hand.map((c) => `<button class="tl-slot ${st.sel.has(c) ? 'sel' : ''}" data-tl="card" data-card="${c}" aria-pressed="${st.sel.has(c)}">${cardImg(c)}</button>`).join('')}</div>
       ${viewActions()}` : '';
     return `${head('🃏 Tiến Lên', right)}${info}
-      <div class="tl-table">
+      <div class="tl-table ${myTurn(v) ? 'my-turn' : ''}">
         <div class="tl-pos top">${viewSeat(v, seatAt(v, 2), 'center')}</div>
         <div class="tl-pos left">${viewSeat(v, seatAt(v, 3), 'left')}</div>
         <div class="tl-pos right">${viewSeat(v, seatAt(v, 1), 'right')}</div>
@@ -633,6 +640,11 @@
     if (!st.open || !root) return;
     const t = now();
     root.querySelectorAll('[data-deadline]').forEach((el) => { el.textContent = Math.max(0, Math.ceil((+el.dataset.deadline - t) / 1000)) + 's'; });
+    root.querySelectorAll('[data-bar]').forEach((el) => {
+      const d = +el.dataset.bar, i = el.firstElementChild;
+      if (i) i.style.width = turnPct(d) + '%';
+      el.classList.toggle('urgent', d - t <= 5000);
+    });
     const v = st.view;
     if (v && v.status === 'playing' && v.me != null && v.game && v.game.current === v.me && !st.watching) {
       const s = secsLeft();

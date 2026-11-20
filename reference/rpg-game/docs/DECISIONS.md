@@ -2863,3 +2863,7 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
 - **Cửa hàng** (port `TienLen.Shop`, SH1): 9 mặt sau lá bài (cả bàn thấy, gửi kèm ghế khi ngồi) + 9 bàn chơi (chỉ mình thấy), chỉ là
   CSS (chép từ repo gốc). Giá = giá xu repo gốc × `RULES.tienlen.shop_price_mult` (1000 → 400.000–1.500.000 vàng), mua bằng vàng
   nhân vật (`Gold.spend`, nhật ký `TIENLEN`). Bảng mới `tienlen_items` (CHANGE_REASON trong migration). Sảnh → 🛍 Cửa hàng.
+- **Làm nổi lượt** (anh duyệt đề xuất): ghế đang tới lượt có vòng sáng nhấp nháy, ▶ trước tên, thanh thời gian chạy lùi dưới ghế
+  (≤ 5 giây đỏ, nhấp nháy nhanh); tới lượt mình: dải "🎯 Tới lượt bạn!" trên tay bài, viền bàn chơi sáng, kêu + rung nhẹ (nếu máy
+  cho); lượt người khác: "⏳ Lượt của X" trên tay bài. Chỉ là giao diện (`tienlen.js`, `style.css`); tắt chuyển động khi máy chọn
+  giảm chuyển động.
