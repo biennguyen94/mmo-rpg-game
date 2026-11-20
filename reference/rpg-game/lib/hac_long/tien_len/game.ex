@@ -455,9 +455,15 @@ defmodule HacLong.TienLen.Game do
 
   defp close_chain(%{chain: nil} = game, events), do: {game, events}
 
-  defp close_chain(%{chain: chain} = game, events) do
-    event = {:chop_chain, %{chain | units: chain.units * chain.chops}}
-    {%{game | chain: nil}, events ++ [event]}
+  # người đã tới (hết bài) không trả tiền chặt: đánh heo về nhất rồi bị chặt thì không mất gì (anh báo 2026-11-20)
+  defp close_chain(%{chain: %{payer: payer}} = game, events)
+       when is_integer(payer) or is_atom(payer) do
+    if payer in game.finished do
+      {%{game | chain: nil}, events}
+    else
+      event = {:chop_chain, %{game.chain | units: game.chain.units * game.chain.chops}}
+      {%{game | chain: nil}, events ++ [event]}
+    end
   end
 
   defp finish(game, events) do

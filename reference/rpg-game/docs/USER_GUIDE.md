@@ -435,6 +435,10 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   nếu chưa tự chọn bộ). Ấn lửa hiện dưới đối thủ, 3 chưởng lửa giáng xuống, mỗi chưởng một đòn, hệ Lửa, **không hồi chiêu** (chỉ tốn MP). Bỏ dắt thì kỹ năng
   mất khỏi bộ kỹ năng, combo ⚡ Đánh nhanh, Tự đánh; dắt lại thì có lại.
 
+- **Tiến Lên: cóng, cửa hàng**: người cuối còn nguyên 13 lá (cóng) trả thêm 1×cược cho Nhất. Đánh 2 về nhất rồi bị chặt thì không mất
+  tiền chặt. Rời bàn giữa ván thì bị loại, xếp bét, trả tiền hạng khi ván xong. Sảnh Tiến Lên → **🛍 Cửa hàng**: mua mặt sau lá bài
+  (cả bàn thấy) và bàn chơi (chỉ mình thấy) bằng vàng, bấm **Dùng** để đổi; chỉ là hình.
+
 ## 12. Bang hội và chiến bang
 
 - Lập bang (5 000 vàng, tên 3–20 ký tự, ký hiệu 2–4 chữ in hoa) hoặc tìm bang để vào / xin vào. Góp vàng vào quỹ để bang lên cấp

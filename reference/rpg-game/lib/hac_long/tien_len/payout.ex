@@ -6,7 +6,7 @@ defmodule HacLong.TienLen.Payout do
   `HacLong.TienLen.RoomServer` maps seats to accounts and `HacLong.TienLen.Economy.settle/3` applies them with
   the balance caps of T25. With stake 0 every function returns `[]`.
 
-  Reasons: `"place"`, `"instant_win"`, `"chop"`, `"thoi"`.
+  Reasons: `"place"`, `"instant_win"`, `"chop"`, `"thoi"`, `"cong"`.
   """
 
   alias HacLong.TienLen.Game
@@ -18,7 +18,7 @@ defmodule HacLong.TienLen.Payout do
   def game_over(%Game{phase: :finished} = game, stake) do
     if Game.instant_win?(game),
       do: instant_win(game, stake),
-      else: places(game.ranking, stake) ++ thoi(game, stake)
+      else: places(game.ranking, stake) ++ thoi(game, stake) ++ cong(game, stake)
   end
 
   @doc """
@@ -65,6 +65,23 @@ defmodule HacLong.TienLen.Payout do
         loser = Enum.at(ranked, i)
         units = Game.twos_units(game.hands[loser])
         if units > 0, do: [debt(loser, Enum.at(ranked, i - 1), units * stake, "thoi")], else: []
+    end
+  end
+
+  @doc """
+  Cóng (nhốt 13 lá, C11 / T24a của repo gốc): ván kết thúc bình thường (không tới trắng), người cuối còn bài mà còn
+  nguyên 13 lá thì trả thêm 1×S cho Nhất (cộng với tiền hạng và thối heo). Người bị loại không bao giờ cóng.
+  """
+  def cong(%Game{} = game, stake) do
+    ranked = Enum.map(game.ranking, fn [seat] -> seat end)
+
+    case Enum.find_index(ranked, &(&1 not in game.finished and &1 not in game.removed)) do
+      i when is_integer(i) and i > 0 ->
+        loser = Enum.at(ranked, i)
+        if length(game.hands[loser]) == 13, do: [debt(loser, hd(ranked), stake, "cong")], else: []
+
+      _ ->
+        []
     end
   end
 

@@ -2850,3 +2850,16 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
 - 3 nút trên cùng (Bạn bè, Thông báo, Hộp thư): mở bảng này thì đóng hai bảng kia (trước đây bảng ưu tiên cao hơn che bảng vừa mở).
 - Bot: khi chọn quái, bỏ qua trùm thường của bản đồ có quái hồi sinh nhưng **đánh trùm vàng Golden Invasion** (`gold`); trước đây bỏ
   qua cả trùm vàng nên bot tới bản đồ có rồng vàng mà không đánh.
+
+## Tiến Lên: cóng, chặt heo người đã tới, bỏ chạy, cửa hàng (2026-11-20, anh báo)
+
+- **Cóng (nhốt 13 lá)**: port luật C11 / T24a của repo Tiến Lên Miền Nam (`Payout.cong/2`): ván kết thúc bình thường (không tới
+  trắng), người cuối còn bài mà còn nguyên 13 lá trả thêm **1×S cho Nhất** (cộng tiền hạng và thối heo), lý do `cong`. Người bị loại
+  không cóng.
+- **Chặt heo người đã tới**: đánh 2 về nhất (hết bài) rồi bị chặt thì người đã tới **không trả** tiền chặt (`Game.close_chain`: chuỗi
+  chặt có người trả đã tới thì bỏ). Chặt chồng tiếp sau đó thì người bị chặt cuối (còn bài) vẫn trả như cũ.
+- **Bỏ chạy**: kiểm lại bằng test (bàn 2 và 3 người, cược 100): người rời bàn giữa ván bị loại, xếp bét, **trả tiền hạng khi ván kết
+  thúc** (bàn 2 người: kết thúc ngay). Không thêm phạt riêng (chờ anh quyết nếu muốn trừ ngay lúc rời).
+- **Cửa hàng** (port `TienLen.Shop`, SH1): 9 mặt sau lá bài (cả bàn thấy, gửi kèm ghế khi ngồi) + 9 bàn chơi (chỉ mình thấy), chỉ là
+  CSS (chép từ repo gốc). Giá = giá xu repo gốc × `RULES.tienlen.shop_price_mult` (1000 → 400.000–1.500.000 vàng), mua bằng vàng
+  nhân vật (`Gold.spend`, nhật ký `TIENLEN`). Bảng mới `tienlen_items` (CHANGE_REASON trong migration). Sảnh → 🛍 Cửa hàng.

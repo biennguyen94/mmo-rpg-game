@@ -1392,7 +1392,9 @@
       "max_rooms": 50,
       "stake_max": 10000000,
       "_min_balance_doc": "Cược S: cần ít nhất min_balance_mult × S vàng mới được chia bài (anh chốt 2×, trước 10×).",
-      "min_balance_mult": 2
+      "min_balance_mult": 2,
+      "_shop_doc": "Cửa hàng Tiến Lên (port TienLen.Shop của repo Tiến Lên Miền Nam, SH1): mặt sau lá bài (mọi người cùng bàn thấy) và bàn chơi (chỉ mình thấy), chỉ là hình (CSS), không có tác dụng. Giá = giá xu repo gốc × shop_price_mult (vàng Hắc Long). Mua bằng vàng của nhân vật, không hoàn, không tặng.",
+      "shop_price_mult": 1000
     },
     "account": {
       "max_characters": 5,

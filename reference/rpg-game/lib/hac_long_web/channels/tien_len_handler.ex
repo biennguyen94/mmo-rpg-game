@@ -27,7 +27,7 @@ defmodule HacLongWeb.TienLenHandler do
 
   alias HacLong.Accounts
   alias HacLong.Game.Session
-  alias HacLong.TienLen.{Card, Chat, Lobby, Records, Replay, RoomServer, Text, Throws, Wire}
+  alias HacLong.TienLen.{Card, Chat, Lobby, Records, Replay, RoomServer, Shop, Text, Throws, Wire}
 
   @bot_levels %{"easy" => :easy, "normal" => :normal}
 
@@ -192,6 +192,15 @@ defmodule HacLongWeb.TienLenHandler do
 
   defp op("blow", _p, uid, socket), do: room_call(socket, &RoomServer.blow(&1, uid))
 
+  # cửa hàng: mặt sau lá bài, bàn chơi (HacLong.TienLen.Shop)
+  defp op("shop", _p, uid, socket), do: {:ok, %{shop: Shop.view(uid)}, socket}
+
+  defp op("shop_buy", %{"id" => id}, uid, socket) when is_binary(id),
+    do: shop_reply(Shop.buy(uid, id), socket)
+
+  defp op("shop_equip", %{"id" => id}, uid, socket) when is_binary(id),
+    do: shop_reply(Shop.equip(uid, id), socket)
+
   defp op("watch", %{"id" => id}, _uid, socket) when is_binary(id) do
     socket = drop_watch(socket)
 
@@ -346,7 +355,7 @@ defmodule HacLongWeb.TienLenHandler do
 
     socket = drop_watch(socket)
 
-    case RoomServer.join(id, uid, name(uid)) do
+    case RoomServer.join(id, uid, name(uid), nil, %{card_back: Shop.equipped(uid)["card_back"]}) do
       {:ok, _seat} ->
         if socket.assigns[:tl_room] != id,
           do: Phoenix.PubSub.subscribe(HacLong.PubSub, RoomServer.topic(id))
@@ -358,6 +367,9 @@ defmodule HacLongWeb.TienLenHandler do
         {:error, reason, socket}
     end
   end
+
+  defp shop_reply({:ok, v}, socket), do: {:ok, %{shop: v}, socket}
+  defp shop_reply({:error, msg}, socket), do: {:error, msg, socket}
 
   defp reply_view({:error, reason}, socket), do: {:error, reason, socket}
   defp reply_view(view, socket), do: {:ok, %{id: socket.assigns[:tl_room], view: view}, socket}

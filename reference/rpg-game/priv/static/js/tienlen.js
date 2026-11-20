@@ -20,6 +20,8 @@
     inviteOpen: false, friends: null,
     // quản trị xem bài đối thủ (DECISIONS "Tiến Lên: quản trị xem bài"): chỉ mình thấy
     peek: false, peekHands: {},
+    // cửa hàng (mặt sau lá bài, bàn chơi; HacLong.TienLen.Shop)
+    shop: null,
   };
   let root = null, checkTimer = null;
 
@@ -71,7 +73,32 @@
   }
 
   // `resume`: đang ngồi bàn thì vào thẳng bàn (lúc mở); bấm "Sảnh" thì ở lại sảnh
+  // ---------- cửa hàng ----------
+  async function loadShop() { const r = await call('shop'); if (r) st.shop = r.shop; }
+  async function openShop() { await loadShop(); if (st.shop) { st.screen = 'shop'; render(); } }
+  async function shopAct(op, id) {
+    const r = await call(op, { id });
+    if (r) { st.shop = r.shop; say(op === 'shop_buy' ? 'Đã mua. Bấm Dùng để dùng.' : 'Đã dùng.'); sound('coin'); }
+    render();
+  }
+  const backHtml = (id) => (!id || id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`);
+  const myFelt = () => (st.shop && st.shop.equipped && st.shop.equipped.table) || 'felt';
+  function viewShop() {
+    const s = st.shop, own = new Set(s.owned), eq = s.equipped || {};
+    const row = (it) => {
+      const on = eq[it.kind] === it.id, has = own.has(it.id);
+      const prev = it.kind === 'card_back' ? backHtml(it.id) : `<span class="tl-shop-felt felt-${esc(it.id)} ${it.id !== 'felt' ? 'felt-custom' : ''}"></span>`;
+      return `<div class="item tl-shop-item">${prev}<div class="grow"><div class="name">${it.icon} ${esc(it.name)}</div><div class="small muted">${it.price ? `${fmt(it.price)} vàng` : 'Miễn phí'}</div></div>
+        ${on ? '<span class="tag good">Đang dùng</span>' : has ? `<button class="btn" data-tl="shop-equip" data-id="${esc(it.id)}">Dùng</button>` : `<button class="btn primary" data-tl="shop-buy" data-id="${esc(it.id)}">Mua</button>`}</div>`;
+    };
+    const sec = (kind, title, note) => `<div class="card"><h3>${title}</h3><p class="small muted">${note}</p><div class="list">${s.items.filter((i) => i.kind === kind).map(row).join('')}</div></div>`;
+    return `${head('🛍 Cửa hàng Tiến Lên', '<button class="btn" data-tl="lobby">Sảnh</button>')}
+      ${sec('card_back', '🂠 Mặt sau lá bài', 'Người cùng bàn đều thấy mặt sau bài của bạn.')}
+      ${sec('table', '🟩 Bàn chơi', 'Chỉ mình bạn thấy. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
+  }
+
   async function loadLobby(resume) {
+    if (!st.shop) loadShop();
     const r = await call('lobby');
     if (!r) { render(); return; }
     st.meta = r;
@@ -248,6 +275,8 @@
       case 'join': sit(d.id); break;
       case 'watch': watch(d.id); break;
       case 'back-table': loadLobby(true); break;
+      case 'shop': openShop(); break;
+      case 'shop-buy': case 'shop-equip': shopAct(a === 'shop-buy' ? 'shop_buy' : 'shop_equip', d.id); break;
       case 'leave': st.peek = false; st.peekHands = {}; leave(); break;
       case 'peek': st.peek = !st.peek; st.peekHands = {}; if (st.peek) refreshPeek(); else render(); break;
       case 'start': act('start'); break;
@@ -370,6 +399,7 @@
     const body = scr === 'table' && st.view ? viewTable(false)
       : scr === 'watch' && st.view ? viewTable(true)
       : scr === 'history' ? viewHistory()
+      : scr === 'shop' && st.shop ? viewShop()
       : scr === 'replay' && st.replay ? viewReplay()
       : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
@@ -395,7 +425,7 @@
         <div class="small muted">${esc(r.host_name || '—')} · ${r.players}/${r.max_players} người · ${r.status === 'playing' ? 'đang chơi' : 'đang chờ'} · ${r.stake ? `cược ${fmt(r.stake)} vàng` : 'chơi vui'}</div></div>
         ${r.joinable ? `<button class="btn primary" data-tl="join" data-id="${esc(r.id)}">Vào</button>` : ''}
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
-    return `${head('🃏 Tiến Lên Miền Nam', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
+    return `${head('🃏 Tiến Lên Miền Nam', `<button class="btn" data-tl="shop">🛍 Cửa hàng</button><button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-tl-form="create" class="tl-form">
@@ -442,7 +472,7 @@
       ${bal != null ? `<div class="small num">💰 ${fmt(bal)}${delta ? ` <span class="tag ${delta > 0 ? 'good' : 'bad'}">${signed(delta)}</span>` : ''}</div>` : ''}
       ${p.bot && v.host === v.me && v.status === 'waiting' && !st.watching ? `<button class="btn small-btn" data-tl="remove-bot" data-seat="${seat}">Bỏ máy</button>` : ''}
       ${g && g.seats.includes(seat) ? `<div class="tl-seat-row">
-        ${st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs">${cardImg('1B', 'back')}<b class="num">${g.card_counts[seat]}</b></span>`}
+        ${st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs">${backHtml(p.card_back)}<b class="num">${g.card_counts[seat]}</b></span>`}
         ${g.passed.includes(seat) ? '<span class="tag">Bỏ lượt</span>' : ''}
         ${g.removed.includes(seat) ? '<span class="tag">Bị loại</span>' : ''}
         ${placeOf ? `<span>${MEDALS[placeOf.i] || ''} ${placeLbl}</span>` : ''}
@@ -542,7 +572,7 @@
         <div class="tl-pos top">${viewSeat(v, seatAt(v, 2), 'center')}</div>
         <div class="tl-pos left">${viewSeat(v, seatAt(v, 3), 'left')}</div>
         <div class="tl-pos right">${viewSeat(v, seatAt(v, 1), 'right')}</div>
-        <div class="tl-pos centre tl-felt">${viewCentre(v)}</div>
+        <div class="tl-pos centre tl-felt felt-${esc(myFelt())} ${myFelt() !== 'felt' ? 'felt-custom' : ''}">${viewCentre(v)}</div>
         <div class="tl-pos me">${viewSeat(v, seatAt(v, 0), 'center')}</div>
       </div>
       ${st.ticker && st.ticker.until > t ? `<p class="tl-ticker" aria-live="polite">${esc(st.ticker.text)}</p>` : ''}
