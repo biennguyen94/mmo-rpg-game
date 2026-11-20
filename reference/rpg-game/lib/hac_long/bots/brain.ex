@@ -1617,7 +1617,8 @@ defmodule HacLong.Bots.Brain do
 
     targets =
       snap.monsters
-      |> Enum.reject(&(&1.busy or (&1.boss and map.spawns != [])))
+      # trùm vàng Golden Invasion (`gold`) thì đánh, trùm thường của bản đồ có quái hồi sinh thì bỏ qua
+      |> Enum.reject(&(&1.busy or (&1.boss and map.spawns != [] and &1[:gold] != true)))
       |> Enum.filter(&keep.(&1, map))
       |> Enum.sort_by(&dist(me, {&1.x, &1.y}))
       |> Enum.map(&{&1.x, &1.y})

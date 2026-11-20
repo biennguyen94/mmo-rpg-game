@@ -520,6 +520,7 @@
         <form id="adm-lookup" class="chat-form"><input type="text" id="adm-name" placeholder="Tên nhân vật hoặc tên đăng nhập" autocomplete="off"><button class="btn" type="submit">Tìm</button></form>
       </div>
       ${user}
+      ${viewAdmAccounts()}
       <div class="card"><h3>Thông báo cho cả server</h3>
         <form id="adm-announce" class="chat-form"><input type="text" id="adm-text" maxlength="200" placeholder="Nội dung thông báo" autocomplete="off"><button class="btn" type="submit">Gửi</button></form>
       </div>
@@ -562,6 +563,29 @@
   }
 
   const isAdminRole = () => Net.role === 'admin';
+
+  // Tài khoản đã đăng ký: tìm theo tên đăng nhập / tên nhân vật, có trang; Tra cứu, Xóa hẳn (gõ tên đăng nhập để xác nhận)
+  let admAcc = { q: '', page: 1, bots: false, data: null, del: null };
+  function viewAdmAccounts() {
+    const a = admAcc, d = a.data;
+    const day = (t) => { try { return new Date(t).toLocaleDateString('vi-VN'); } catch (e) { return ''; } };
+    const rows = d ? d.rows.map((u) => `<div class="item"><div class="grow">
+        <div class="name">@${esc(u.username)}${u.role !== 'player' ? ` <span class="tag">${esc(u.role)}</span>` : ''}${u.banned ? ' <span class="tag" style="color:var(--bad)">đang khóa</span>' : ''}</div>
+        <div class="small muted">Đăng ký ${day(u.at)} · ${u.chars.length ? u.chars.map((c) => `${esc(c.name)} (${c.rebirths ? `CS ${c.rebirths} · ` : ''}cấp ${c.level})`).join(', ') : 'chưa có nhân vật'}</div>
+        ${a.del === u.id ? `<form class="chat-form adm-del-acc" data-uid="${u.id}"><input type="text" id="adm-del-confirm" placeholder="Gõ ${esc(u.username)} để xác nhận" autocomplete="off"><button class="btn danger" type="submit">Xóa hẳn</button></form>
+          <p class="small" style="color:var(--bad)">Xóa tài khoản và mọi nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ). Không hoàn tác được.</p>` : ''}</div>
+        <div class="btn-row"><button class="btn small-btn" data-adm="online-lookup" data-name="${esc(u.username)}">Tra cứu</button>${u.role === 'admin' ? '' : `<button class="btn small-btn danger" data-adm="acc-del" data-uid="${u.id}">🗑</button>`}</div></div>`).join('') : '';
+    return `<div class="card" id="adm-accounts"><div class="row"><h3 class="grow">Tài khoản đã đăng ký${d ? ` (${fmt(d.total)})` : ''}</h3></div>
+      <form id="adm-acc-search" class="chat-form"><input type="text" id="adm-acc-q" value="${esc(a.q)}" placeholder="Tên đăng nhập hoặc tên nhân vật (để trống: tất cả)" autocomplete="off"><button class="btn" type="submit">Xem</button></form>
+      <label class="row small"><input type="checkbox" id="adm-acc-bots" ${a.bots ? 'checked' : ''}> Hiện cả bot</label>
+      ${d ? `<div class="list">${rows || '<p class="small muted">Không có tài khoản nào.</p>'}</div>
+        ${d.pages > 1 ? `<div class="btn-row"><button class="btn small-btn" data-adm="acc-page" data-v="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''}>‹ Trước</button><span class="small">Trang ${d.page}/${d.pages}</span><button class="btn small-btn" data-adm="acc-page" data-v="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''}>Sau ›</button></div>` : ''}` : ''}
+    </div>`;
+  }
+  async function admAccLoad() {
+    try { admAcc.data = (await Net.admin('accounts', { q: admAcc.q, page: admAcc.page, bots: admAcc.bots })).accounts; } catch (e) { toast(e.msg, true); }
+    render();
+  }
 
   // Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): mục tiêu số lượt, trần máu, trần công
   let adaptSt = null;
@@ -941,6 +965,8 @@
   async function onAdmin(t) {
     const d = t.dataset, op = d.adm;
     if (op === 'reload') { adm.reports = null; render(); return loadReports(); }
+    if (op === 'acc-page') { admAcc.page = +d.v; return admAccLoad(); }
+    if (op === 'acc-del') { admAcc.del = admAcc.del === +d.uid ? null : +d.uid; render(); return; }
     if (op === 'online-lookup') {
       try { adm.user = (await Net.admin('lookup', { name: d.name })).user; render(); } catch (e) { toast(e.msg, true); }
       return;
@@ -2393,7 +2419,7 @@
         <p class="small muted">Hoặc chạm vào người chơi trên bản đồ → Kết bạn. Tối đa ${d.max} bạn. Chỉ nhắn riêng được cho bạn bè.</p></div>
       ${d.incoming.length ? `<div class="card"><h3>Lời mời kết bạn</h3><div class="list">${d.incoming.map((f) => `<div class="item"><div class="grow">${person(f)}</div>
         <button class="btn small-btn" data-act="friend-op" data-op="decline" data-uid="${f.id}">Từ chối</button><button class="btn small-btn primary" data-act="friend-op" data-op="accept" data-uid="${f.id}">Nhận</button></div>`).join('')}</div></div>` : ''}
-      ${d.admin ? `<div class="seg"><button class="btn small-btn ${friendsUi.tab !== 'others' ? 'primary' : ''}" data-act="friends-tab" data-tab="friends">Bạn bè (${d.friends.length})</button><button class="btn small-btn ${friendsUi.tab === 'others' ? 'primary' : ''}" data-act="friends-tab" data-tab="others">Người chơi nhắn (${d.others.length})${d.others.some((x) => x.unread) ? ` · ${d.others.reduce((n, x) => n + x.unread, 0)} mới` : ''}</button></div>` : ''}
+      ${d.admin ? `<div class="seg"><button class="btn small-btn ${friendsUi.tab !== 'others' ? 'primary' : ''}" data-act="friends-tab" data-ftab="friends">Bạn bè (${d.friends.length})</button><button class="btn small-btn ${friendsUi.tab === 'others' ? 'primary' : ''}" data-act="friends-tab" data-ftab="others">Người chơi nhắn (${d.others.length})${d.others.some((x) => x.unread) ? ` · ${d.others.reduce((n, x) => n + x.unread, 0)} mới` : ''}</button></div>` : ''}
       ${d.admin && friendsUi.tab === 'others' ? othersCard(d) : ''}
       <div class="card" ${d.admin && friendsUi.tab === 'others' ? 'hidden' : ''}><h3>Bạn bè (${d.friends.length})</h3>${d.friends.length ? `<div class="list">${d.friends.map((f) => `<div class="item"><div class="grow">
           <div class="name">${f.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${esc(f.name)}${f.admin ? ' <span class="tag gold">👑 Quản trị</span>' : ''}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
@@ -5284,6 +5310,8 @@
     render();
   }
 
+  // 3 nút trên cùng (Bạn bè, Thông báo, Hộp thư): mở bảng này thì đóng bảng kia (màn hình chỉ hiện một bảng)
+  const hudClose = () => { friendsUi.open = false; notes.open = false; mail.open = false; };
   function onClick(e) {
     const t = e.target.closest('button, [role="button"][data-act]');
     if (!t) return;
@@ -5416,13 +5444,13 @@
     if (act === 'npc-close') { npc = null; market.data = null; render(); return; }
     if (act === 'tl-open') { window.TL.open(); return; }
     if (act === 'tl-join') { friendsUi.open = false; window.TL.join(t.dataset.id); return; }
-    if (act === 'friends-open') { friendsUi.open = !friendsUi.open; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
+    if (act === 'friends-open') { const on = !friendsUi.open; hudClose(); friendsUi.open = on; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
     if (act === 'friends-close') { friendsUi.open = false; friendsUi.chat = null; render(); return; }
     if (act === 'friend-op') { friendsUi.confirm = null; friendOp(t.dataset.op, { uid: +t.dataset.uid }); return; }
     if (act === 'friend-ask') { friendsUi.confirm = +t.dataset.uid; render(); return; }
     if (act === 'dm-open') { openChat(+t.dataset.uid); return; }
     if (act === 'dm-back') { friendsUi.chat = null; loadFriends(); return; }
-    if (act === 'friends-tab') { friendsUi.tab = t.dataset.tab; render(); return; }
+    if (act === 'friends-tab') { friendsUi.tab = t.dataset.ftab; render(); return; }
     if (act === 'dm-del') {
       Net.dm('delete', { id: +t.dataset.id }).then(() => { if (friendsUi.chat) openChat(friendsUi.chat.uid); }, (e) => toast(e.msg, true));
       return;
@@ -5471,10 +5499,10 @@
     if (act === 'profile-close') { profileUi = { open: false, info: null }; render(); return; }
     // rời hồ sơ khi vào trận
     if (profileUi.open && act === 'pvp_challenge') profileUi = { open: false, info: null };
-    if (act === 'notes-open') { notes.open = !notes.open; mail.open = false; walk = null; if (notes.open) { notes.list.forEach((n) => { n.read = true; }); saveNotes(); } render(); $('#view').scrollTop = 0; return; }
+    if (act === 'notes-open') { const on = !notes.open; hudClose(); notes.open = on; walk = null; if (notes.open) { notes.list.forEach((n) => { n.read = true; }); saveNotes(); } render(); $('#view').scrollTop = 0; return; }
     if (act === 'notes-close') { notes.open = false; render(); return; }
     if (act === 'notes-clear') { notes.list = []; saveNotes(); render(); return; }
-    if (act === 'mail-open') { mail.open = !mail.open; walk = null; render(); $('#view').scrollTop = 0; if (mail.open) loadMail(); return; }
+    if (act === 'mail-open') { const on = !mail.open; hudClose(); mail.open = on; walk = null; render(); $('#view').scrollTop = 0; if (mail.open) loadMail(); return; }
     if (act === 'mail-close') { mail.open = false; render(); return; }
     if (act === 'fish-cast') { walk = null; castLine(); return; }
     if (act === 'sound-toggle') { Sound.toggle(); render(); return; }
@@ -5633,6 +5661,19 @@
       const q = $('#arena-q').value.trim();
       if (!q) { arenaFind = { q: '', found: null }; render(); return; }
       Net.arenaFind(q).then((r) => { arenaFind = { q, found: r.found }; render(); }).catch((err) => toast(err.msg, true));
+      return;
+    }
+    if (e.target.id === 'adm-acc-search') {
+      e.preventDefault();
+      admAcc.q = $('#adm-acc-q').value; admAcc.bots = !!($('#adm-acc-bots') || {}).checked; admAcc.page = 1; admAcc.del = null;
+      admAccLoad();
+      return;
+    }
+    if (e.target.classList && e.target.classList.contains('adm-del-acc')) {
+      e.preventDefault();
+      Net.admin('delete_account', { uid: +e.target.dataset.uid, confirm: ($('#adm-del-confirm') || {}).value || '' })
+        .then((r) => { toast(r.msg); admAcc.del = null; admAccLoad(); })
+        .catch((err) => toast(err.msg, true));
       return;
     }
     if (e.target.id === 'adm-lookup') {

@@ -148,6 +148,17 @@ defmodule HacLong.Bots.BrainTest do
     assert %{"act" => "engage", "x" => 8, "y" => 8} = Brain.hunt(pw, snap, all, false)
   end
 
+  # Golden Invasion: trùm vàng (`boss` + `gold`) trên bản đồ có quái hồi sinh thì đánh; trùm thường vẫn bỏ qua
+  test "săn quái: đánh trùm vàng Golden Invasion, bỏ qua trùm thường" do
+    p = %{player() | level: 30} |> Map.put(:pos, %{map: "side_01", x: 5, y: 8})
+    all = fn _m, _map -> true end
+    boss = %{id: 9, x: 8, y: 8, kind: "quokka", busy: false, boss: true}
+    assert Brain.hunt(p, %{monsters: [boss]}, all, false) == nil
+
+    assert %{"act" => "move"} =
+             Brain.hunt(p, %{monsters: [Map.put(boss, :gold, true)]}, all, false)
+  end
+
   test "tìm đường: cổng đầu tiên trên đường tới bản đồ phụ, bước đi tới quái" do
     p = %{player() | level: 1}
     assert %{to: "forest_1"} = Brain.next_portal(p, "village", "side_01")

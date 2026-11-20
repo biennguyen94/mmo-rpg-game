@@ -613,3 +613,10 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
   cộng theo số lần chuyển sinh. Vòng tròn giờ chạy theo luật đồ sát.
 - Thẻ **🐉 Kỹ năng thú**: hệ số sát thương tổng của Hắc Long Hỏa Chưởng (mặc định ×2,5, 0,5–5; op `pet_skill_set`, lưu lại
   qua khởi động lại). Người đang trong trận nhận hệ số mới từ lần dùng kế tiếp.
+
+## Tài khoản đã đăng ký (2026-11-20)
+
+- Thẻ **Tài khoản đã đăng ký**: bấm **Xem** (ô trống: tất cả; hoặc gõ tên đăng nhập / tên nhân vật), 30 tài khoản / trang, tick
+  "Hiện cả bot" nếu cần. **Tra cứu** mở thẻ tra cứu như thường. **🗑** → gõ đúng tên đăng nhập → **Xóa hẳn**: xóa tài khoản và mọi
+  nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ), không hoàn tác. Không xóa được tài khoản quản trị, chính mình, hay khi có nhân
+  vật đang là chủ bang.

@@ -77,7 +77,7 @@ defmodule HacLongWeb.GameChannel do
   # mod: xử lý báo cáo, tra cứu, cấm chat, thông báo (không khóa tài khoản, không sửa nhân vật)
   @mod_ops ~w(reports lookup resolve mute unmute announce online)
   # chỉ đọc: không ghi admin_log
-  @read_ops ~w(reports lookup audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive)
+  @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
@@ -747,6 +747,22 @@ defmodule HacLongWeb.GameChannel do
 
   # người đang online (Phase 5, K10)
   defp admin("online", _p, _s), do: {:ok, %{online: Session.online()}}
+
+  # tài khoản đã đăng ký (tìm theo tên đăng nhập / tên nhân vật, có trang), xóa hẳn tài khoản
+  defp admin("accounts", p, _s),
+    do: {:ok, %{accounts: HacLong.Accounts.admin_accounts(p["q"], p["page"], p["bots"] == true)}}
+
+  defp admin("delete_account", %{"uid" => uid, "confirm" => confirm}, s) when is_integer(uid) do
+    u = HacLong.Accounts.get_user(uid)
+
+    cond do
+      u == nil -> {:error, "Không có tài khoản này."}
+      confirm != u.username -> {:error, "Gõ đúng tên đăng nhập \"#{u.username}\" để xác nhận."}
+      true -> deleted(HacLong.Accounts.admin_delete_account(uid, s.assigns.user_id))
+    end
+  end
+
+  defp admin("delete_account", _p, _s), do: {:error, "Thiếu tài khoản cần xóa."}
 
   defp admin("lookup", %{"name" => name}, _s) do
     case Moderation.find_user(name) do
@@ -1589,4 +1605,9 @@ defmodule HacLongWeb.GameChannel do
     if uid = socket.assigns[:user_id], do: Trade.cancel(uid)
     :ok
   end
+
+  defp deleted({:ok, name, n}),
+    do: {:ok, %{msg: "Đã xóa tài khoản @#{name} (#{n} nhân vật).", deleted: true}}
+
+  defp deleted({:error, msg}), do: {:error, msg}
 end

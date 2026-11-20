@@ -290,6 +290,133 @@ defmodule HacLong.Accounts do
 
   def delete_character(_, _, _, _), do: {:error, "Không có tài khoản."}
 
+  @admin_page 30
+
+  @doc """
+  Quản trị: tài khoản đã đăng ký (không tính dòng nhân vật thêm), mới đăng ký trước. `q`: lọc theo tên đăng nhập hoặc
+  tên nhân vật (không phân biệt hoa thường); `bots`: có tính tài khoản bot không. Trang `page` (từ 1), mỗi trang 30.
+  Trả `%{total, page, pages, rows: [%{id, username, role, at, banned, chars: [%{id, name, level, rebirths}]}]}`.
+  """
+  def admin_accounts(q, page, bots \\ false) do
+    q = if is_binary(q), do: String.trim(q), else: ""
+    page = if is_integer(page) and page > 0, do: page, else: 1
+    like = "%" <> String.replace(q, ~w(% _ \\), &("\\" <> &1)) <> "%"
+
+    base =
+      from u in User,
+        where: is_nil(u.account_id),
+        where: ^bots or u.role != "bot"
+
+    base =
+      if q == "",
+        do: base,
+        else:
+          from(u in base,
+            where:
+              ilike(u.username, ^like) or
+                u.id in subquery(
+                  from c in HacLong.Game.Character,
+                    join: r in User,
+                    on: r.id == c.user_id,
+                    where: ilike(c.name, ^like),
+                    select: coalesce(r.account_id, r.id)
+                )
+          )
+
+    total = Repo.aggregate(base, :count)
+
+    users =
+      Repo.all(
+        from u in base,
+          order_by: [desc: u.inserted_at, desc: u.id],
+          limit: @admin_page,
+          offset: ^((page - 1) * @admin_page),
+          select: %{
+            id: u.id,
+            username: u.username,
+            role: u.role,
+            at: u.inserted_at,
+            banned_until: u.banned_until
+          }
+      )
+
+    chars =
+      Repo.all(
+        from u in User,
+          join: c in HacLong.Game.Character,
+          on: c.user_id == u.id,
+          where: u.id in ^Enum.map(users, & &1.id) or u.account_id in ^Enum.map(users, & &1.id),
+          order_by: [asc: c.inserted_at],
+          select:
+            {coalesce(u.account_id, u.id),
+             %{id: u.id, name: c.name, level: c.level, rebirths: c.rebirths}}
+      )
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    now = DateTime.utc_now()
+
+    rows =
+      for u <- users do
+        %{
+          id: u.id,
+          username: u.username,
+          role: u.role,
+          at: u.at,
+          banned: u.banned_until != nil and DateTime.compare(u.banned_until, now) == :gt,
+          chars: Map.get(chars, u.id, [])
+        }
+      end
+
+    %{
+      total: total,
+      page: page,
+      pages: max(1, div(total + @admin_page - 1, @admin_page)),
+      rows: rows
+    }
+  end
+
+  @doc """
+  Quản trị xóa hẳn tài khoản `acct` (dòng tài khoản) cùng mọi nhân vật của nó: tắt Session, ngắt kết nối, ghi nhật ký
+  vàng / đồ (`DELETE`) rồi xóa các dòng `users` (bạn bè, thư, chợ, bang… xóa dây chuyền theo khóa ngoại). Không xóa
+  quản trị viên, chính mình; nhân vật đang là chủ bang thì phải nhường / giải tán trước. `{:ok, username, số nhân vật}`.
+  """
+  def admin_delete_account(acct, admin_uid) when is_integer(acct) do
+    u = get_user(acct)
+    rows = if u, do: account_rows(acct), else: []
+
+    cond do
+      u == nil or u.account_id != nil ->
+        {:error, "Không có tài khoản này."}
+
+      u.role == "admin" ->
+        {:error, "Không xóa tài khoản quản trị."}
+
+      acct == account_id(admin_uid) ->
+        {:error, "Không tự xóa tài khoản của mình."}
+
+      Repo.exists?(from g in "guilds", where: g.leader_id in ^rows) ->
+        {:error, "Có nhân vật đang là chủ bang: nhường chủ bang hoặc giải tán bang trước."}
+
+      true ->
+        for uid <- rows do
+          HacLong.Game.Session.stop(uid)
+          HacLongWeb.Endpoint.broadcast("user_socket:#{uid}", "disconnect", %{})
+        end
+
+        n = Repo.aggregate(from(c in HacLong.Game.Character, where: c.user_id in ^rows), :count)
+
+        Repo.transaction(fn ->
+          for uid <- rows, do: HacLong.Game.Characters.delete!(uid)
+          Repo.delete_all(from x in User, where: x.account_id == ^acct)
+          Repo.delete_all(from x in User, where: x.id == ^acct)
+        end)
+
+        {:ok, u.username, n}
+    end
+  end
+
+  def admin_delete_account(_, _), do: {:error, "Không có tài khoản này."}
+
   # Nhân vật thêm: xóa dòng `users` (mọi bảng gắn theo xóa kèm). Nhân vật trên dòng tài khoản: xóa nhân vật và dữ liệu
   # người chơi gắn theo mã đó, giữ những gì của tài khoản (token, câu hỏi bảo mật, chặn chat, báo cáo, yêu cầu mật khẩu).
   defp wipe_character(acct, cid) do

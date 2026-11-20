@@ -2838,3 +2838,15 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
 - 2026-11-17 (anh: "hiệu ứng rồng xấu, không cần rồng, tự nghĩ hiệu ứng đẹp"): bỏ rồng. Hiệu ứng mới (`fx.js` kiểu `seal` +
   hiệu ứng có sẵn): ấn lửa vàng dưới đối thủ (2 vòng, 8 tia, 2 tam giác lồng xoay ngược), 3 chưởng lửa giáng từ trên xuống liên
   tiếp (mỗi chưởng một đòn: nổ, vòng sóng), chưởng cuối dựng cột sáng + lưỡi lửa, chớp cam, rung. Chỉ vẽ nét, nhẹ máy.
+
+## Quản trị: danh sách tài khoản, xóa tài khoản; sửa nút trên cùng; bot đánh trùm vàng (2026-11-20, anh báo)
+
+- **Tài khoản đã đăng ký** (tab Quản trị, op `accounts`, chỉ đọc): tài khoản (không tính dòng nhân vật thêm), mới đăng ký trước,
+  30 / trang, tìm theo tên đăng nhập hoặc tên nhân vật, ẩn bot (tick "Hiện cả bot"); mỗi dòng: ngày đăng ký, các nhân vật (CS, cấp),
+  Tra cứu, 🗑 Xóa. **Xóa** (op `delete_account`, ghi `admin_log`): phải gõ đúng tên đăng nhập; tắt Session + ngắt kết nối mọi nhân
+  vật, ghi nhật ký vàng / đồ (`DELETE`), xóa dòng `users` (bạn bè, thư, chợ, bang… xóa dây chuyền). Không xóa quản trị viên, chính
+  mình; có nhân vật là chủ bang thì phải nhường / giải tán trước (`Accounts.admin_delete_account/2`).
+- Bạn bè (quản trị): nút tab "Bạn bè / Người chơi nhắn" dùng `data-tab` trùng nút tab dưới đáy → bị bắt nhầm, mở Menu. Đổi `data-ftab`.
+- 3 nút trên cùng (Bạn bè, Thông báo, Hộp thư): mở bảng này thì đóng hai bảng kia (trước đây bảng ưu tiên cao hơn che bảng vừa mở).
+- Bot: khi chọn quái, bỏ qua trùm thường của bản đồ có quái hồi sinh nhưng **đánh trùm vàng Golden Invasion** (`gold`); trước đây bỏ
+  qua cả trùm vàng nên bot tới bản đồ có rồng vàng mà không đánh.
