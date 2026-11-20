@@ -1336,3 +1336,7 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .xd-host select { max-width: 160px; }
 .xd-proposal { border-color: var(--gold); }
 .xd-info { margin: 0 0 6px; }
+.xd-pick { display: inline-block; border-radius: 6px; cursor: pointer; transition: transform 0.12s; }
+.xd-pick.sel { transform: translateY(-6px); box-shadow: 0 0 0 2px var(--gold); }
+.xd-pick.shown { box-shadow: 0 0 0 2px #f0cf7a, 0 0 8px #f0cf7a99; }
+.xd-show { align-items: center; }

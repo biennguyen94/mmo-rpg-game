@@ -27,6 +27,10 @@ defmodule HacLong.AdminAccountsTest do
     [c] = hd(r.rows).chars
     assert [%{id: ^id}] = Accounts.admin_accounts(c.name, 1).rows
 
+    assert hd(r.rows).last_login == nil
+    :ok = Accounts.touch_login(a.id)
+    assert %DateTime{} = hd(Accounts.admin_accounts(a.username, 1).rows).last_login
+
     assert {:error, _} = Accounts.admin_delete_account(admin.id, admin.id)
     assert {:ok, _, 1} = Accounts.admin_delete_account(a.id, admin.id)
     assert Accounts.get_user(a.id) == nil and Characters.load(a.id) == nil

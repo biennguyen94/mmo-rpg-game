@@ -334,6 +334,12 @@ defmodule HacLong.TienLen.Game do
       removed: game.removed,
       ranking: game.ranking,
       must_include: if(member? and game.current == seat, do: lead_card(game)),
+      # ván xong: lật bài còn lại của mọi người cho cả bàn xem (anh yêu cầu 2026-11-21)
+      revealed:
+        if(game.phase == :finished,
+          do: for({s, h} <- game.hands, h != [], into: %{}, do: {s, Card.sort(h)}),
+          else: %{}
+        ),
       instant_winners:
         Enum.map(game.instant_winners, fn {s, type} ->
           %{seat: s, type: type, hand: game.hands[s]}

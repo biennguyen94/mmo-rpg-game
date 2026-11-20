@@ -9,6 +9,7 @@ defmodule HacLong.Accounts.User do
     # "player" | "mod" (xử lý báo cáo, cấm chat) | "admin" (mọi lệnh quản trị)
     field :role, :string, default: "player"
     field :banned_until, :utc_datetime
+    field :last_login_at, :utc_datetime
     field :ban_reason, :string
     field :muted_until, :utc_datetime
 

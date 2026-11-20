@@ -2938,3 +2938,14 @@ mắn → nâng cánh → rèn):
 - Bài người khác chỉ gửi xuống khi đã lật (đã xét / bài đặc biệt / ván xong); nhà con thấy bài cái khi mình đã được xét.
   Quản trị ngồi bàn bấm 👁 xem bài cả bàn (chỉ mình thấy), ⛔ đóng bàn (ván đang chơi hủy, không trả tiền). Dùng chung mặt sau
   lá bài đã mua ở cửa hàng Tiến Lên và nút sáng / tối.
+
+## Lần đăng nhập gần nhất, Tiến Lên lật bài cuối ván, Xì Dách khoe bài (2026-11-21, anh yêu cầu)
+
+- **Tài khoản đã đăng ký** (quản trị): thêm "Đăng nhập gần nhất". Cột mới `users.last_login_at` (migration
+  `20261121000000_users_last_login`), ghi ở dòng tài khoản mỗi lần vào game (kết nối kênh, `Accounts.touch_login/1`).
+  Tài khoản chưa vào lại từ khi có cột hiện "chưa ghi nhận".
+- **Tiến Lên**: ván xong, bài còn lại của mọi người lật lên cho cả bàn (cả người xem), hiện ở ghế như ô 👁 của quản trị
+  (`Game.view/2` trả `revealed`).
+- **Xì Dách khoe bài**: trong ván, bấm chọn một hoặc vài lá của mình rồi bấm "👀 Khoe … lá cho cả bàn"; cả bàn thấy các lá
+  đó ngửa, lá còn lại vẫn úp (lệnh `show`). Khoe chỉ là để vui, không đổi kết quả. Ván mới thì hết khoe.
+- **Xì Dách quản trị xem bài**: đã có từ bản đầu (nút 👁 mờ ở góc trên khi quản trị ngồi bàn, như Tiến Lên).

@@ -573,9 +573,10 @@
   function viewAdmAccounts() {
     const a = admAcc, d = a.data;
     const day = (t) => { try { return new Date(t).toLocaleDateString('vi-VN'); } catch (e) { return ''; } };
+    const when = (t) => { try { return new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; } };
     const rows = d ? d.rows.map((u) => `<div class="item"><div class="grow">
         <div class="name">@${esc(u.username)}${u.role !== 'player' ? ` <span class="tag">${esc(u.role)}</span>` : ''}${u.banned ? ' <span class="tag" style="color:var(--bad)">đang khóa</span>' : ''}</div>
-        <div class="small muted">Đăng ký ${day(u.at)} · ${u.chars.length ? u.chars.map((c) => `${esc(c.name)} (${c.rebirths ? `CS ${c.rebirths} · ` : ''}cấp ${c.level})`).join(', ') : 'chưa có nhân vật'}</div>
+        <div class="small muted">Đăng ký ${day(u.at)} · Đăng nhập gần nhất ${u.last_login ? when(u.last_login) : 'chưa ghi nhận'} · ${u.chars.length ? u.chars.map((c) => `${esc(c.name)} (${c.rebirths ? `CS ${c.rebirths} · ` : ''}cấp ${c.level})`).join(', ') : 'chưa có nhân vật'}</div>
         ${a.del === u.id ? `<form class="chat-form adm-del-acc" data-uid="${u.id}"><input type="text" id="adm-del-confirm" placeholder="Gõ ${esc(u.username)} để xác nhận" autocomplete="off"><button class="btn danger" type="submit">Xóa hẳn</button></form>
           <p class="small" style="color:var(--bad)">Xóa tài khoản và mọi nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ). Không hoàn tác được.</p>` : ''}</div>
         <div class="btn-row"><button class="btn small-btn" data-adm="online-lookup" data-name="${esc(u.username)}">Tra cứu</button>${u.role === 'admin' ? '' : `<button class="btn small-btn danger" data-adm="acc-del" data-uid="${u.id}">🗑</button>`}</div></div>`).join('') : '';

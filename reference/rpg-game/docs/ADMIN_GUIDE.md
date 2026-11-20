@@ -409,6 +409,8 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   `tienlen_settlements` nên không trả hai lần.
 - Ván đã chơi ở bảng `tienlen_games` (người thật trong `player_ids`, `replay` để xem lại).
 
+- **Tài khoản đã đăng ký** hiện thêm "Đăng nhập gần nhất" (cột `users.last_login_at`, ghi mỗi lần vào game).
+
 ### Xì Dách
 
 - Mỗi bàn một tiến trình (`HacLong.XiDach.Room`), số ở `RULES.xidach` (`max_rooms`, `max_seats`, `stake_max`,

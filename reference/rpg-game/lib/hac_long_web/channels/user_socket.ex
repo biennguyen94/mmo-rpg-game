@@ -10,6 +10,8 @@ defmodule HacLongWeb.UserSocket do
       # `user_id`: mã người chơi của nhân vật đang vào; tên đăng nhập, vai trò lấy từ tài khoản (DECISIONS "Nhiều nhân
       # vật"). Mỗi tài khoản một nhân vật online: ngắt kết nối và tắt Session của các nhân vật khác.
       {:ok, user, acct} ->
+        HacLong.Accounts.touch_login(acct.id)
+
         for sib <- HacLong.Accounts.siblings(user.id) do
           Phoenix.PubSub.broadcast(HacLong.PubSub, HacLong.Game.Session.topic(sib), :kicked)
           HacLong.Game.Session.stop(sib)

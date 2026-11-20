@@ -416,6 +416,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   (cho vui, không đổi gì).
 - **Mời bạn**: lúc bàn đang chờ có ghế trống, bấm **👥 Mời bạn** → chọn bạn bè (🟢 đang online). Bạn nhận thông báo
   **🃏 Vào bàn** (và tin riêng có nút đó, kể cả khi đang offline); bấm là ngồi vào bàn.
+- Hết ván: bài còn lại của mọi người tự lật lên cho cả bàn xem.
 - **Xem trận**: bấm 👀 Xem ở sảnh (không thấy bài ai). **Xem lại ván**: 📜 Ván đã chơi → ▶ Xem lại (thấy hết bài).
 
 ![Tiến Lên](screenshots/e2e-tienlen.png)
@@ -432,6 +433,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   thêm sau không đổi.
 - Chủ phòng đổi cách làm cái giữa hai ván: **🔄 Cái xoay vòng** hoặc **🎩 Đề xuất làm cái** một người (người đó bấm Đồng ý).
 - Mỗi lượt 20 giây; rời bàn giữa ván là thua cược.
+- **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
 
 ![Xì Dách](screenshots/e2e-xidach.png)
 

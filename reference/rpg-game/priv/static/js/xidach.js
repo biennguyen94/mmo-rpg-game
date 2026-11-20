@@ -6,7 +6,7 @@
 
   const SUIT_SYM = { S: '♠', C: '♣', D: '♦', H: '♥' };
   const KIND = { xi_bang: 'Xì bàng', xi_dach: 'Xì dách', ngu_linh: 'Ngũ linh', quac: 'Quắc' };
-  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null };
+  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set() };
   let root = null;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,6 +79,7 @@
   }
 
   function setView(view) {
+    if (!view || !st.view || view.round !== st.view.round) st.sel.clear();
     st.view = view;
     st.deadline = view && view.turn_ms_left != null ? now() + view.turn_ms_left : null;
     const mine = myTurn(view);
@@ -136,6 +137,8 @@
     if (a === 'admin-close') { if (confirm('Đóng bàn này? Ván đang chơi bị hủy, không trả tiền.')) { await call('admin_close', { id: st.watching || st.roomId }); } return; }
     if (a === 'propose') { const sel = root.querySelector('#xd-propose'); if (sel && sel.value) act('propose', { target: parseTarget(sel.value) }); return; }
     if (a === 'check') { act('check', { target: parseTarget(t.dataset.id) }); return; }
+    if (a === 'pick') { const c = t.dataset.card; if (st.sel.has(c)) st.sel.delete(c); else st.sel.add(c); render(); return; }
+    if (a === 'show') { const r = await act('show', { cards: [...st.sel] }); if (r) st.sel.clear(); render(); return; }
     if (a === 'remove-bot') { act('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'yes' || a === 'no') { act('answer', { yes: a === 'yes' }); return; }
     if (['start', 'draw', 'stand', 'check_all', 'add_bot', 'rotate'].includes(a)) { act(a); }
@@ -194,9 +197,13 @@
     const cur = v.status === 'playing' && v.current === s.id;
     const me = s.id === v.me;
     const peek = st.peek && st.peekHands[String(s.id)];
-    const cards = s.cards ? s.cards.map((c) => cardImg(c, 'mid')).join('')
+    const shown = s.shown || [];
+    // bài mình: bấm chọn lá để khoe (đang chơi); lá đã khoe có viền vàng
+    const mineCard = (c) => `<span class="xd-pick ${st.sel.has(c) ? 'sel' : ''} ${shown.includes(c) ? 'shown' : ''}" ${v.status === 'playing' && !st.watching ? `data-xd="pick" data-card="${c}"` : ''}>${cardImg(c, 'mid')}</span>`;
+    const cards = me && s.cards ? s.cards.map(mineCard).join('')
+      : s.cards ? s.cards.map((c) => cardImg(c, 'mid')).join('')
       : peek ? peek.map((c) => cardImg(c, 'mid peek')).join('')
-      : s.in_game ? `<span class="tl-backs">${Array.from({ length: s.count || 0 }, () => backHtml(s.back)).join('')}</span>` : '';
+      : s.in_game ? `${shown.map((c) => `<span class="xd-pick shown">${cardImg(c, 'mid')}</span>`).join('')}<span class="tl-backs">${Array.from({ length: Math.max(0, (s.count || 0) - shown.length) }, () => backHtml(s.back)).join('')}</span>` : '';
     const pts = s.points != null ? `<span class="tag">${s.kind && s.kind !== 'normal' ? KIND[s.kind] + ' · ' : ''}${s.points} điểm</span>` : '';
     const r = s.result;
     const res = r ? `<span class="tag ${r.outcome === 'win' ? 'good' : r.outcome === 'lose' ? 'bad' : ''}">${r.outcome === 'win' ? 'Thắng' : r.outcome === 'lose' ? 'Thua' : 'Hòa'}${r.mult > 1 ? ' ×' + r.mult : ''} · ${esc(r.why)}</span>` : '';
@@ -213,9 +220,21 @@
     </div>`;
   }
 
+  // khoe bài: chọn lá ở tay mình rồi bấm (mọi lúc trong ván, kể cả chưa tới lượt)
+  function showBar(v, mine) {
+    if (v.status !== 'playing' || !mine || !mine.in_game || mine.result) return '';
+    const n = [...st.sel].filter((c) => (mine.cards || []).includes(c) && !(mine.shown || []).includes(c)).length;
+    return `<div class="tl-actions xd-show"><button class="btn" data-xd="show" ${n ? '' : 'disabled'}>👀 Khoe ${n || ''} lá cho cả bàn</button>
+      <span class="small muted">${n ? '' : 'Bấm vào lá bài của bạn để chọn lá muốn khoe.'}</span></div>`;
+  }
+
   function actions(v) {
     if (st.watching || v.me == null) return '';
     const mine = seatOf(v, v.me);
+    return turnActions(v, mine) + showBar(v, mine);
+  }
+
+  function turnActions(v, mine) {
     if (v.status === 'playing') {
       if (!myTurn(v)) {
         const c = seatOf(v, v.current);

@@ -10,6 +10,7 @@ defmodule HacLongWeb.XiDachHandler do
   | `start` | | chủ phòng chia bài |
   | `draw` / `stand` | | rút / dằn (nhà con tới lượt; nhà cái chỉ rút) |
   | `check` / `check_all` | `target` | nhà cái xét một người / xét hết |
+  | `show` | `cards` (mã lá) | khoe bài: lật các lá của mình cho cả bàn xem |
   | `add_bot` / `remove_bot` | `id` | chủ phòng, chỉ bàn cược 0 |
   | `rotate` / `propose` / `answer` | `target` / `yes` | đổi nhà cái xoay vòng / đề xuất người làm cái / trả lời |
   | `watch` / `unwatch` | `id` | xem bàn (không thấy bài ai chưa lật) |
@@ -90,6 +91,7 @@ defmodule HacLongWeb.XiDachHandler do
   defp op("stand", _p, uid, socket), do: room(socket, &Room.stand(&1, uid))
   defp op("check", p, uid, socket), do: room(socket, &Room.check(&1, uid, p["target"]))
   defp op("check_all", _p, uid, socket), do: room(socket, &Room.check_all(&1, uid))
+  defp op("show", p, uid, socket), do: room(socket, &Room.show(&1, uid, p["cards"]))
   defp op("add_bot", _p, uid, socket), do: room(socket, &Room.add_bot(&1, uid))
   defp op("remove_bot", p, uid, socket), do: room(socket, &Room.remove_bot(&1, uid, p["id"]))
   defp op("rotate", _p, uid, socket), do: room(socket, &Room.set_rotate(&1, uid))

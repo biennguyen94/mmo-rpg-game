@@ -51,6 +51,23 @@ defmodule HacLong.XiDach.RoomTest do
     end
   end
 
+  test "khoe bài: lá đã khoe ai cũng thấy, lá khác vẫn úp; không khoe lá của người khác" do
+    id = open(bot_ms: 60_000)
+    :ok = Room.join(id, 1, "A")
+    :ok = Room.join(id, 2, "B")
+    :ok = Room.start_game(id, 1)
+    v = Room.view(id, 2)
+
+    if v.status == "playing" do
+      [c1 | _] = Enum.find(v.seats, &(&1.id == 2)).cards
+      {:error, _} = Room.show(id, 1, [c1])
+      :ok = Room.show(id, 2, [c1])
+      b = Enum.find(Room.view(id, 1).seats, &(&1.id == 2))
+      assert b.shown == [c1]
+      assert b.cards == nil or b.result != nil
+    end
+  end
+
   test "người khác không thấy bài chưa lật" do
     id = open(bot_ms: 60_000)
     :ok = Room.join(id, 1, "A")
@@ -63,16 +80,19 @@ defmodule HacLong.XiDach.RoomTest do
     assert other.cards in [nil, false] or other.result != nil or v.status == "waiting"
   end
 
+  # nhà cái của ván vừa chia (ván có thể đã xong ngay nếu có xì dách / xì bàng)
+  defp game_dealer(id), do: Enum.find(Room.view(id, 1).seats, & &1.game_dealer).id
+
   test "xoay vòng: ván sau người kế làm cái; đề xuất phải đồng ý" do
     id = open(dealer_mode: :rotate)
     :ok = Room.join(id, 1, "A")
     :ok = Room.join(id, 2, "B")
     :ok = Room.join(id, 3, "C")
     :ok = Room.start_game(id, 1)
-    assert Room.view(id, 1).dealer == 1
+    assert game_dealer(id) == 1
     finish(id)
     :ok = Room.start_game(id, 1)
-    assert Room.view(id, 1).dealer == 2
+    assert game_dealer(id) == 2
     finish(id)
 
     :ok = Room.propose(id, 1, 3)
@@ -82,10 +102,10 @@ defmodule HacLong.XiDach.RoomTest do
     v = Room.view(id, 1)
     assert v.mode == :fixed and v.dealer == 3
     :ok = Room.start_game(id, 1)
-    assert Room.view(id, 1).dealer == 3
+    assert game_dealer(id) == 3
     finish(id)
     :ok = Room.start_game(id, 1)
-    assert Room.view(id, 1).dealer == 3
+    assert game_dealer(id) == 3
   end
 
   test "nhà con rời giữa ván thua; chỉ chủ phòng chia bài; bàn có máy không cược" do

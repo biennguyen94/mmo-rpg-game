@@ -292,10 +292,17 @@ defmodule HacLong.Accounts do
 
   @admin_page 30
 
+  @doc "Ghi lần vào game gần nhất của tài khoản (dòng tài khoản `acct_id`)."
+  def touch_login(acct_id) do
+    now = DateTime.truncate(DateTime.utc_now(), :second)
+    Repo.update_all(from(u in User, where: u.id == ^acct_id), set: [last_login_at: now])
+    :ok
+  end
+
   @doc """
   Quản trị: tài khoản đã đăng ký (không tính dòng nhân vật thêm), mới đăng ký trước. `q`: lọc theo tên đăng nhập hoặc
   tên nhân vật (không phân biệt hoa thường); `bots`: có tính tài khoản bot không. Trang `page` (từ 1), mỗi trang 30.
-  Trả `%{total, page, pages, rows: [%{id, username, role, at, banned, chars: [%{id, name, level, rebirths}]}]}`.
+  Trả `%{total, page, pages, rows: [%{id, username, role, at, last_login, banned, chars: [%{id, name, level, rebirths}]}]}`.
   """
   def admin_accounts(q, page, bots \\ false) do
     q = if is_binary(q), do: String.trim(q), else: ""
@@ -336,6 +343,7 @@ defmodule HacLong.Accounts do
             username: u.username,
             role: u.role,
             at: u.inserted_at,
+            last_login: u.last_login_at,
             banned_until: u.banned_until
           }
       )
@@ -362,6 +370,7 @@ defmodule HacLong.Accounts do
           username: u.username,
           role: u.role,
           at: u.at,
+          last_login: u.last_login,
           banned: u.banned_until != nil and DateTime.compare(u.banned_until, now) == :gt,
           chars: Map.get(chars, u.id, [])
         }

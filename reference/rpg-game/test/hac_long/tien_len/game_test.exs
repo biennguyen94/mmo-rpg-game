@@ -201,6 +201,8 @@ defmodule HacLong.TienLen.GameTest do
       assert Game.finished?(g)
       assert Game.winner(g) == :a
       assert Game.play(g, :c, cards("9C")) == {:error, :game_over}
+      # ván xong: bài còn lại lật cho cả bàn (người xem cũng thấy)
+      assert Game.view(g, nil).revealed == %{c: cards("9C")}
     end
   end
 

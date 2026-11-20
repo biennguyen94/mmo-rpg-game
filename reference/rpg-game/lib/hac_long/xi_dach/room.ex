@@ -90,6 +90,9 @@ defmodule HacLong.XiDach.Room do
   def propose(id, uid, target), do: call(id, {:propose, uid, target})
   def answer(id, uid, yes?), do: call(id, {:answer, uid, yes?})
   def view(id, uid), do: call(id, {:view, uid})
+
+  @doc "Khoe bài: lật các lá `codes` của mình cho cả bàn xem (trong ván đang chơi)."
+  def show(id, uid, codes), do: call(id, {:show, uid, codes})
   def peek(id, uid), do: call(id, {:peek, uid})
   def admin_close(id), do: call(id, :admin_close)
 
@@ -131,6 +134,7 @@ defmodule HacLong.XiDach.Room do
       dc_ms: Keyword.get(opts, :disconnect_ms, cfg().disconnect_ms),
       bot_ms: Keyword.get(opts, :bot_ms, cfg().bot_ms),
       note: nil,
+      shown: %{},
       born: System.system_time(:millisecond)
     }
 
@@ -310,6 +314,26 @@ defmodule HacLong.XiDach.Room do
 
   def handle_call({:view, uid}, _from, st), do: {:reply, render(st, uid), st}
 
+  def handle_call({:show, uid, codes}, _from, st) do
+    hand = st.game && st.game.hands[uid]
+    mine = if hand, do: codes(hand), else: []
+
+    cond do
+      not playing?(st) or hand == nil ->
+        {:reply, {:error, "Chỉ khoe bài khi đang có ván."}, st}
+
+      not is_list(codes) or codes == [] or not Enum.all?(codes, &(&1 in mine)) ->
+        {:reply, {:error, "Chọn lá bài của bạn để lật."}, st}
+
+      true ->
+        shown = Map.update(st.shown, uid, MapSet.new(codes), &MapSet.union(&1, MapSet.new(codes)))
+        n = MapSet.size(shown[uid])
+
+        {:reply, :ok,
+         changed(%{st | shown: shown, note: "#{name_of(st, uid)} khoe #{n} lá bài."})}
+    end
+  end
+
   def handle_call({:peek, uid}, _from, st) do
     hands =
       if st.game && Enum.any?(st.seats, &(&1.id == uid)),
@@ -415,7 +439,8 @@ defmodule HacLong.XiDach.Room do
             deltas: %{},
             seeds: seeds,
             note: note,
-            proposal: nil
+            proposal: nil,
+            shown: %{}
         }
 
         {:reply, :ok, after_move(st, g, true)}
@@ -638,6 +663,12 @@ defmodule HacLong.XiDach.Room do
           in_game: hand != nil,
           count: hand && length(hand),
           cards: if(show, do: codes(hand)),
+          # lá tự khoe (mọi người thấy; lá còn lại vẫn úp)
+          shown:
+            if(hand,
+              do: Enum.filter(codes(hand), &(&1 in Map.get(st.shown, s.id, MapSet.new()))),
+              else: []
+            ),
           points: val && val.points,
           kind: val && val.kind,
           stood: g != nil and MapSet.member?(g.stood, s.id),

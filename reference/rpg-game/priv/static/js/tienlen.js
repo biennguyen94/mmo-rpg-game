@@ -497,7 +497,8 @@
       ${bal != null ? `<div class="small num">💰 ${fmt(bal)}${delta ? ` <span class="tag ${delta > 0 ? 'good' : 'bad'}">${signed(delta)}</span>` : ''}</div>` : ''}
       ${p.bot && v.host === v.me && v.status === 'waiting' && !st.watching ? `<button class="btn small-btn" data-tl="remove-bot" data-seat="${seat}">Bỏ máy</button>` : ''}
       ${g && g.seats.includes(seat) ? `<div class="tl-seat-row">
-        ${st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs">${backHtml(p.card_back)}<b class="num">${g.card_counts[seat]}</b></span>`}
+        ${g.revealed && g.revealed[seat] && seat !== v.me ? `<span class="tl-peek-hand tl-revealed">${g.revealed[seat].map((c) => cardImg(c, 'peek')).join('')}</span>`
+          : st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs">${backHtml(p.card_back)}<b class="num">${g.card_counts[seat]}</b></span>`}
         ${g.passed.includes(seat) ? '<span class="tag">Bỏ lượt</span>' : ''}
         ${g.removed.includes(seat) ? '<span class="tag">Bị loại</span>' : ''}
         ${placeOf ? `<span>${MEDALS[placeOf.i] || ''} ${placeLbl}</span>` : ''}
