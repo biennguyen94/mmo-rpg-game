@@ -2835,3 +2835,6 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
 - 2026-11-16 (anh: "lag, rồng quá to; trong kỹ năng không hiện"): thân rồng vẽ bằng một ảnh đốm sáng dựng sẵn (`dragonGlow`, không
   tạo gradient / bóng mờ mỗi khung), 16 đốm thay 34, cỡ bằng ~60% cũ, ít tia lửa khi trúng. Tab Kỹ năng có mục "Kỹ năng thú"
   (đang dắt: dùng được; không: ghi "dắt Hắc Long Chân Thân để dùng").
+- 2026-11-17 (anh: "hiệu ứng rồng xấu, không cần rồng, tự nghĩ hiệu ứng đẹp"): bỏ rồng. Hiệu ứng mới (`fx.js` kiểu `seal` +
+  hiệu ứng có sẵn): ấn lửa vàng dưới đối thủ (2 vòng, 8 tia, 2 tam giác lồng xoay ngược), 3 chưởng lửa giáng từ trên xuống liên
+  tiếp (mỗi chưởng một đòn: nổ, vòng sóng), chưởng cuối dựng cột sáng + lưỡi lửa, chớp cam, rung. Chỉ vẽ nét, nhẹ máy.

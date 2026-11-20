@@ -432,7 +432,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
 
 - **🐉 Hắc Long Hỏa Chưởng** (kỹ năng thú): đang **dắt Hắc Long Chân Thân** thì mọi lớp có thêm kỹ năng này (tự vào bộ kỹ năng
-  nếu chưa tự chọn bộ). Chưởng ra 3 con rồng lửa, mỗi con một đòn, hệ Lửa, **không hồi chiêu** (chỉ tốn MP). Bỏ dắt thì kỹ năng
+  nếu chưa tự chọn bộ). Ấn lửa hiện dưới đối thủ, 3 chưởng lửa giáng xuống, mỗi chưởng một đòn, hệ Lửa, **không hồi chiêu** (chỉ tốn MP). Bỏ dắt thì kỹ năng
   mất khỏi bộ kỹ năng, combo ⚡ Đánh nhanh, Tự đánh; dắt lại thì có lại.
 
 ## 12. Bang hội và chiến bang
