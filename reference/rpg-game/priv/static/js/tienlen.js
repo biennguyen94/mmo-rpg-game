@@ -47,6 +47,22 @@
   }
 
   // ---------- mở / đóng ----------
+  // giao diện sáng / tối của sòng bài (như repo Tiến Lên: Theo máy → Sáng → Tối), lưu ở máy này
+  const THEMES = [['system', '🖥', 'Theo máy'], ['light', '☀️', 'Sáng'], ['dark', '🌙', 'Tối']];
+  const themeNow = () => { try { return localStorage.getItem('hl-tl-theme') || 'system'; } catch (e) { return 'system'; } };
+  function applyTheme() {
+    if (!root) return;
+    const t = themeNow(), light = t === 'light' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+    root.dataset.tlTheme = light ? 'light' : 'dark';
+  }
+  function cycleTheme() {
+    const i = THEMES.findIndex((x) => x[0] === themeNow());
+    try { localStorage.setItem('hl-tl-theme', THEMES[(i + 1) % THEMES.length][0]); } catch (e) { /* không lưu được */ }
+    applyTheme(); render();
+  }
+  const themeBtn = () => { const t = THEMES.find((x) => x[0] === themeNow()) || THEMES[0]; return `<button class="btn tl-theme" data-tl="theme" title="Giao diện: ${t[2]} (bấm để đổi)" aria-label="Giao diện: ${t[2]}">${t[1]}</button>`; };
+  if (window.matchMedia) try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme); } catch (e) { /* trình duyệt cũ */ }
+
   function ensureRoot() {
     if (root) return;
     root = document.createElement('div');
@@ -56,6 +72,7 @@
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
+    applyTheme();
   }
 
   async function open() {
@@ -82,23 +99,23 @@
     render();
   }
   const backHtml = (id) => (!id || id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`);
-  const myFelt = () => (st.shop && st.shop.equipped && st.shop.equipped.table) || 'felt';
+  // mặt bàn chung do quản trị đặt (không bán)
+  const myFelt = () => (st.shop && st.shop.table) || 'felt';
   function viewShop() {
     const s = st.shop, own = new Set(s.owned), eq = s.equipped || {};
     const row = (it) => {
       const on = eq[it.kind] === it.id, has = own.has(it.id);
       const prev = it.kind === 'card_back' ? backHtml(it.id) : `<span class="tl-shop-felt felt-${esc(it.id)} ${it.id !== 'felt' ? 'felt-custom' : ''}"></span>`;
-      return `<div class="item tl-shop-item">${prev}<div class="grow"><div class="name">${it.icon} ${esc(it.name)}</div><div class="small muted">${it.price ? `${fmt(it.price)} vàng` : 'Miễn phí'}</div></div>
+      return `<div class="item tl-shop-item">${prev}<div class="grow"><div class="name">${it.icon} ${esc(it.name)}</div><div class="small muted">${it.price ? `${fmt(it.price)} vàng` : 'Có sẵn, mặc định'}</div></div>
         ${on ? '<span class="tag good">Đang dùng</span>' : has ? `<button class="btn" data-tl="shop-equip" data-id="${esc(it.id)}">Dùng</button>` : `<button class="btn primary" data-tl="shop-buy" data-id="${esc(it.id)}">Mua</button>`}</div>`;
     };
     const sec = (kind, title, note) => `<div class="card"><h3>${title}</h3><p class="small muted">${note}</p><div class="list">${s.items.filter((i) => i.kind === kind).map(row).join('')}</div></div>`;
     return `${head('🛍 Cửa hàng Tiến Lên', '<button class="btn" data-tl="lobby">Sảnh</button>')}
-      ${sec('card_back', '🂠 Mặt sau lá bài', 'Người cùng bàn đều thấy mặt sau bài của bạn.')}
-      ${sec('table', '🟩 Bàn chơi', 'Chỉ mình bạn thấy. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
+      ${sec('card_back', '🂠 Mặt sau lá bài', 'Người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn mặt sau Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
   }
 
   async function loadLobby(resume) {
-    if (!st.shop) loadShop();
+    loadShop(); // mặt bàn chung quản trị có thể vừa đổi
     const r = await call('lobby');
     if (!r) { render(); return; }
     st.meta = r;
@@ -276,6 +293,7 @@
       case 'watch': watch(d.id); break;
       case 'back-table': loadLobby(true); break;
       case 'shop': openShop(); break;
+      case 'theme': cycleTheme(); break;
       case 'shop-buy': case 'shop-equip': shopAct(a === 'shop-buy' ? 'shop_buy' : 'shop_equip', d.id); break;
       case 'leave': st.peek = false; st.peekHands = {}; leave(); break;
       case 'peek': st.peek = !st.peek; st.peekHands = {}; if (st.peek) refreshPeek(); else render(); break;
@@ -415,7 +433,7 @@
   }
 
   function head(title, right) {
-    return `<div class="tl-head"><button class="btn" data-tl="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${right || ''}</div>`;
+    return `<div class="tl-head"><button class="btn" data-tl="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}${right || ''}</div>`;
   }
 
   function viewLobby() {

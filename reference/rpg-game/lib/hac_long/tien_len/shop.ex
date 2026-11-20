@@ -1,8 +1,9 @@
 defmodule HacLong.TienLen.Shop do
   @moduledoc """
-  Cửa hàng Tiến Lên (port `TienLen.Shop` của repo Tiến Lên Miền Nam, SH1; anh yêu cầu 2026-11-20): mặt sau lá bài
-  (người cùng bàn đều thấy) và bàn chơi (chỉ mình thấy). Hình chỉ là CSS (`back-<id>`, `felt-<id>` trong style.css),
-  không có tác dụng gì tới ván. Mỗi loại một món miễn phí ai cũng có.
+  Cửa hàng Tiến Lên (port `TienLen.Shop` của repo Tiến Lên Miền Nam, SH1; anh yêu cầu 2026-11-20): **mặt sau lá bài**
+  (người cùng bàn đều thấy; "Cổ điển" miễn phí, ai cũng có sẵn và dùng mặc định). **Mặt bàn** không bán: quản trị chọn
+  một mặt bàn chung cho mọi bàn (`table/0`, `set_table/1`, lưu dòng `admin_log` op `tienlen_table` mới nhất). Hình chỉ là
+  CSS (`back-<id>`, `felt-<id>` trong style.css), không có tác dụng gì tới ván.
 
   - Giá = giá xu repo gốc × `RULES.tienlen.shop_price_mult`, trả bằng vàng nhân vật (`HacLong.TienLen.Gold.spend/5`,
     nhật ký vàng `TIENLEN`); không hoàn, không tặng.
@@ -38,8 +39,46 @@ defmodule HacLong.TienLen.Shop do
   ]
   @defaults %{"card_back" => "classic", "table" => "felt"}
 
-  @doc "Mọi món (có `price` vàng)."
-  def items, do: Enum.map(@items, &Map.put(&1, :price, &1.base * @mult))
+  @doc "Món bán ở cửa hàng: mặt sau lá bài (có `price` vàng)."
+  def items, do: for(i <- @items, i.kind == "card_back", do: Map.put(i, :price, i.base * @mult))
+
+  @doc "Các mặt bàn quản trị chọn được."
+  def tables, do: for(i <- @items, i.kind == "table", do: Map.take(i, [:id, :name, :icon]))
+
+  @doc "Mặt bàn chung đang dùng (quản trị đặt; mặc định `felt`)."
+  def table do
+    case :persistent_term.get({__MODULE__, :table}, nil) do
+      nil ->
+        t = loaded_table()
+        :persistent_term.put({__MODULE__, :table}, t)
+        t
+
+      t ->
+        t
+    end
+  end
+
+  @doc "Quản trị đặt mặt bàn chung."
+  def set_table(id) do
+    if Enum.any?(tables(), &(&1.id == id)) do
+      :persistent_term.put({__MODULE__, :table}, id)
+      {:ok, id}
+    else
+      {:error, "Không có mặt bàn này."}
+    end
+  end
+
+  defp loaded_table do
+    case HacLong.Admin.recent_op("tienlen_table", 1) do
+      [%{params: %{"id" => id}}] ->
+        if Enum.any?(tables(), &(&1.id == id)), do: id, else: @defaults["table"]
+
+      _ ->
+        @defaults["table"]
+    end
+  rescue
+    _ -> @defaults["table"]
+  end
 
   @doc "Món theo id, hoặc nil."
   def item(id), do: Enum.find(items(), &(&1.id == id))
@@ -57,14 +96,15 @@ defmodule HacLong.TienLen.Shop do
     %{
       items: items(),
       owned: Enum.map(r, &elem(&1, 0)) ++ Map.values(@defaults),
-      equipped: equipped(uid, r)
+      equipped: equipped(uid, r),
+      table: table()
     }
   end
 
   @doc "Món đang dùng mỗi loại: `%{\"card_back\" => id, \"table\" => id}`."
   def equipped(uid, r \\ nil) do
     on = for {id, true} <- r || rows(uid), it = item(id), into: %{}, do: {it.kind, id}
-    Map.merge(@defaults, on)
+    @defaults |> Map.merge(on) |> Map.put("table", table())
   end
 
   @doc "Mua món `id` (trừ vàng, chưa dùng). `{:ok, view}` / `{:error, lý_do}`."

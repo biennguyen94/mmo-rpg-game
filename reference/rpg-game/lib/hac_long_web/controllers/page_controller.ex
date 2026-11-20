@@ -104,6 +104,8 @@ defmodule HacLongWeb.PageController do
         # thang vùng co giãn (thẻ quản trị)
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
         # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị
+        tlTables: HacLong.TienLen.Shop.tables(),
+        tlTable: HacLong.TienLen.Shop.table(),
         petSkill: HacLong.Game.PetSkill.skill(),
         petSkillMin: HacLong.Game.PetSkill.rules().mult_min,
         petSkillMax: HacLong.Game.PetSkill.rules().mult_max,

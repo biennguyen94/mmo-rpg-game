@@ -1,5 +1,5 @@
-// Cửa hàng Tiến Lên (port TienLen.Shop): Sảnh → 🛍 Cửa hàng, mua mặt sau lá bài + bàn chơi bằng vàng, Dùng;
-// bàn chơi đổi hình; mặt sau bài của mình hiện ở ghế khi người khác ngồi cùng bàn.
+// Cửa hàng Tiến Lên (port TienLen.Shop): Sảnh → 🛍 Cửa hàng, mua mặt sau lá bài bằng vàng, Dùng (Cổ điển có sẵn);
+// mặt bàn do quản trị đặt (không bán); mặt sau bài của mình hiện ở ghế khi người khác ngồi cùng bàn; nút sáng / tối.
 // Chạy: node e2e/tl_shop.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, adminSession, player, shot } from './lib.mjs';
 
@@ -17,16 +17,21 @@ await A.page.click('[data-menu="tienlen"]');
 await A.page.waitForSelector('[data-tl="shop"]', { timeout: 8000 });
 await A.page.click('[data-tl="shop"]');
 await A.page.waitForSelector('[data-tl="shop-buy"][data-id="rong_vang"]', { timeout: 8000 }).catch(() => null);
-R.check('cửa hàng: mặt sau lá bài + bàn chơi', (await A.page.$$('.tl-shop-item')).length >= 18);
+R.check('cửa hàng: chỉ mặt sau lá bài (9), Cổ điển có sẵn đang dùng', (await A.page.$$('.tl-shop-item')).length === 9 && !(await A.page.$('[data-tl="shop-buy"][data-id="classic"]')) && !(await A.page.$('[data-id="tet"]')));
 await A.page.click('[data-tl="shop-buy"][data-id="rong_vang"]');
 await A.page.waitForSelector('[data-tl="shop-equip"][data-id="rong_vang"]', { timeout: 8000 }).catch(() => null);
 await A.page.click('[data-tl="shop-equip"][data-id="rong_vang"]');
-await A.page.click('[data-tl="shop-buy"][data-id="tet"]');
-await A.page.waitForSelector('[data-tl="shop-equip"][data-id="tet"]', { timeout: 8000 }).catch(() => null);
-await A.page.click('[data-tl="shop-equip"][data-id="tet"]');
 await A.page.waitForTimeout(600);
 const gold1 = (await player(A.page)).gold;
-R.check('mua trừ vàng (1.500.000 + 800.000)', gold0 - gold1 === 2300000, JSON.stringify([gold0, gold1]));
+R.check('mua trừ vàng (1.500.000)', gold0 - gold1 === 1500000, JSON.stringify([gold0, gold1]));
+const t = await adm.page.evaluate(() => window.Net.admin('tienlen_table', { id: 'tet' }).catch((e) => ({ msg: 'ERR ' + e.msg })));
+R.check('quản trị đặt mặt bàn Tết', t.tienlen_table === 'tet', t.msg);
+// nút sáng / tối: Theo máy → Sáng → Tối
+await A.page.click('[data-tl="theme"]');
+const th = await A.page.evaluate(() => document.getElementById('tl-root').dataset.tlTheme);
+R.check('nút sáng / tối: bấm sang Sáng', th === 'light', th);
+await shot(A.page, 'tl-shop-light.png');
+await A.page.click('[data-tl="theme"]');
 await shot(A.page, 'tl-shop.png');
 
 // mở bàn, B ngồi cùng: B thấy mặt sau Rồng vàng ở ghế A; A thấy bàn Tết
@@ -46,7 +51,8 @@ await A.page.click('[data-tl="start"]');
 await B.page.waitForFunction(() => { const v = window.TL.state().view; return v && v.status === 'playing'; }, null, { timeout: 8000 });
 await B.page.waitForTimeout(600);
 R.check('B thấy mặt sau Rồng vàng ở ghế A', !!(await B.page.$('.tl-backs .back-rong_vang')));
-R.check('A thấy bàn Tết', !!(await A.page.$('.tl-felt.felt-tet')));
+R.check('A, B đều thấy bàn Tết (quản trị đặt)', !!(await A.page.$('.tl-felt.felt-tet')) && !!(await B.page.$('.tl-felt.felt-tet')));
+await adm.page.evaluate(() => window.Net.admin('tienlen_table', { id: 'felt' }).catch(() => null));
 await shot(A.page, 'tl-shop-table.png');
 R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
 await R.done(browser);

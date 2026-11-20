@@ -2891,3 +2891,17 @@ mắn → nâng cánh → rèn):
 4. **So đồ**: May mắn tính bằng 1 dòng cộng thêm (`Brain.power/1`).
 5. **Rèn đồ** ở Thợ Rèn (nghề Rèn): đủ quặng, vàng, túi còn ≥ 3 chỗ: vũ khí trước, rồi giáp, khiên; có Vảy Cổ Long thì giữ đủ Quặng
    Mithril làm Ngọc Hỗn Nguyên. Món rèn ra so như đồ nhặt được (`better_armor`).
+
+## Tiến Lên: mặt bàn do quản trị đặt, nút sáng / tối, đối chiếu luật với repo (2026-11-20, anh yêu cầu)
+
+- **Mặt bàn** không bán nữa: quản trị chọn một mặt bàn chung cho mọi bàn (tab Quản trị → thẻ "🃏 Tiến Lên: mặt bàn", op
+  `tienlen_table`, dòng `admin_log` mới nhất là trạng thái lưu; `Shop.table/0`). Ai vào sảnh cũng tải lại. Bàn đã mua trước đó
+  (`tienlen_items`) không còn dùng.
+- **Mặt sau lá bài**: giữ trong cửa hàng; "Cổ điển" ai cũng có sẵn, dùng mặc định (ghi "Có sẵn, mặc định").
+- **Nút sáng / tối** trong sòng bài như repo Tiến Lên (🖥 Theo máy → ☀️ Sáng → 🌙 Tối), lưu `localStorage` `hl-tl-theme`; chỉ đổi màu
+  trong màn Tiến Lên (`#tl-root[data-tl-theme=light]`).
+- **Đối chiếu luật** (so mã): `Card`, `Combination`, `Deck`, `Rules`, `InstantWin`, `Hint` giống hệt repo; `Game`, `Payout`, `Bot`
+  chỉ khác ở các chỗ đã cố ý đổi (người đã tới không trả tiền chặt, cóng, bot dễ biết chặt heo); `Room` khác ở hệ số vàng tối
+  thiểu (`min_balance_mult`) và ván có bot vẫn lưu xem lại. Không thiếu luật đánh bài nào (T1–T25). Phần **không mang sang** (không
+  phải luật): tiền thưởng hằng ngày / cứu trợ (T19, game dùng vàng Hắc Long), lì xì Tết / đèn Trung thu theo mùa, nhiệm vụ, mùa giải,
+  danh hiệu xấu hổ tuần, thống kê, bùa may.
