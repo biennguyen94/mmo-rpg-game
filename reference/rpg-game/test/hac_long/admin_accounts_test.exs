@@ -2,7 +2,8 @@ defmodule HacLong.AdminAccountsTest do
   @moduledoc "Quản trị: danh sách tài khoản đã đăng ký, xóa hẳn tài khoản (DECISIONS \"Quản trị: danh sách tài khoản, xóa tài khoản\")."
   use HacLong.DataCase, async: false
 
-  alias HacLong.Accounts
+  import Ecto.Query
+  alias HacLong.{Accounts, Repo}
   alias HacLong.Game.{Characters, Commands}
 
   defp user(name) do
@@ -30,5 +31,49 @@ defmodule HacLong.AdminAccountsTest do
     assert {:ok, _, 1} = Accounts.admin_delete_account(a.id, admin.id)
     assert Accounts.get_user(a.id) == nil and Characters.load(a.id) == nil
     assert Accounts.admin_accounts(a.username, 1).rows == []
+  end
+
+  test "xóa tài khoản chủ bang: tự nhường cho phó bang góp nhiều nhất; bang chỉ còn mình thì giải tán" do
+    admin = user("adm#{System.unique_integer([:positive])}")
+    now = DateTime.truncate(DateTime.utc_now(), :second)
+
+    guild = fn leader, members ->
+      k = "g#{System.unique_integer([:positive])}"
+
+      {1, [%{id: gid}]} =
+        Repo.insert_all(
+          "guilds",
+          [
+            %{
+              name: k,
+              name_key: k,
+              tag: String.slice(k, -4, 4),
+              leader_id: leader,
+              inserted_at: now
+            }
+          ],
+          returning: [:id]
+        )
+
+      rows =
+        for {uid, role, c} <- [{leader, "leader", 0} | members],
+            do: %{user_id: uid, guild_id: gid, role: role, contributed: c, inserted_at: now}
+
+      Repo.insert_all("guild_members", rows)
+      gid
+    end
+
+    lead = user("ld#{System.unique_integer([:positive])}")
+    char(lead.id, "Bang Chu #{rem(System.unique_integer([:positive]), 10_000)}")
+    m1 = user("m1#{System.unique_integer([:positive])}")
+    m2 = user("m2#{System.unique_integer([:positive])}")
+    gid = guild.(lead.id, [{m1.id, "member", 999}, {m2.id, "officer", 10}])
+    assert {:ok, _, 1} = Accounts.admin_delete_account(lead.id, admin.id)
+    assert Repo.one(from g in "guilds", where: g.id == ^gid, select: g.leader_id) == m2.id
+
+    solo = user("so#{System.unique_integer([:positive])}")
+    gid2 = guild.(solo.id, [])
+    assert {:ok, _, 0} = Accounts.admin_delete_account(solo.id, admin.id)
+    refute Repo.exists?(from g in "guilds", where: g.id == ^gid2)
   end
 end

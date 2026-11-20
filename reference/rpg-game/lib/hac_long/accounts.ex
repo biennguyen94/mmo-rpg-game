@@ -378,7 +378,7 @@ defmodule HacLong.Accounts do
   @doc """
   Quản trị xóa hẳn tài khoản `acct` (dòng tài khoản) cùng mọi nhân vật của nó: tắt Session, ngắt kết nối, ghi nhật ký
   vàng / đồ (`DELETE`) rồi xóa các dòng `users` (bạn bè, thư, chợ, bang… xóa dây chuyền theo khóa ngoại). Không xóa
-  quản trị viên, chính mình; nhân vật đang là chủ bang thì phải nhường / giải tán trước. `{:ok, username, số nhân vật}`.
+  quản trị viên, chính mình; nhân vật đang là chủ bang thì tự nhường chủ bang / giải tán bang (`Guilds.handover/1`). `{:ok, username, số nhân vật}`.
   """
   def admin_delete_account(acct, admin_uid) when is_integer(acct) do
     u = get_user(acct)
@@ -394,10 +394,10 @@ defmodule HacLong.Accounts do
       acct == account_id(admin_uid) ->
         {:error, "Không tự xóa tài khoản của mình."}
 
-      Repo.exists?(from g in "guilds", where: g.leader_id in ^rows) ->
-        {:error, "Có nhân vật đang là chủ bang: nhường chủ bang hoặc giải tán bang trước."}
-
       true ->
+        # chủ bang: tự nhường cho phó bang / thành viên góp nhiều nhất, bang chỉ còn mình thì giải tán
+        for uid <- rows, do: HacLong.Guilds.handover(uid)
+
         for uid <- rows do
           HacLong.Game.Session.stop(uid)
           HacLongWeb.Endpoint.broadcast("user_socket:#{uid}", "disconnect", %{})

@@ -2867,3 +2867,14 @@ Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở 
   (≤ 5 giây đỏ, nhấp nháy nhanh); tới lượt mình: dải "🎯 Tới lượt bạn!" trên tay bài, viền bàn chơi sáng, kêu + rung nhẹ (nếu máy
   cho); lượt người khác: "⏳ Lượt của X" trên tay bài. Chỉ là giao diện (`tienlen.js`, `style.css`); tắt chuyển động khi máy chọn
   giảm chuyển động.
+
+## Xóa tài khoản chủ bang; Bot pha Excellent (2026-11-20, anh duyệt)
+
+- **Xóa tài khoản có nhân vật là chủ bang** (`Guilds.handover/1`, gọi từ `Accounts.admin_delete_account/2`): không còn chặn. Tự
+  nhường chủ bang cho phó bang góp nhiều nhất (không có phó: thành viên góp nhiều nhất; bằng nhau: vào trước), bang ghi tin hệ
+  thống; bang chỉ còn mình người đó thì giải tán. Xóa nhân vật do người chơi tự làm vẫn phải nhường trước như cũ.
+- **Bot pha Excellent** (`Brain.exc_job/2`, `RULES.bots.forge.exc_line_worth`): sau ép đồ và thêm dòng cộng thêm, đủ nguyên liệu
+  (1 Ngọc Hỗn Nguyên + 2 Ngọc Sinh Mệnh) và vàng thì bot pha thêm 1 dòng Excellent (công thức `add_exc`) cho món đang mặc ép từ
+  +5, chưa đủ dòng: món đáng giá (vũ khí, giáp, cánh, khiên) trước, món ít dòng trước; luôn giữ đủ Ngọc Hỗn Nguyên cho lần ghép cánh
+  kế tiếp. **So đồ**: mỗi dòng Excellent tính bằng 3 dòng cộng thêm (`exc_line_worth`), nên bot không thay món Excellent bằng món
+  thường nhỉnh hơn chút.

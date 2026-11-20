@@ -587,7 +587,7 @@ defmodule HacLong.Bots.Brain do
 
       true ->
         spare_job(p, spare, opts) || upgrade_job(p, spare, opts) || life_job(p) ||
-          wing_job(p, spare)
+          exc_job(p, spare) || wing_job(p, spare)
     end
   end
 
@@ -726,6 +726,39 @@ defmodule HacLong.Bots.Brain do
 
         if id && lines < @life.max_lines,
           do: {"shop", %{"act" => "life", "slot" => slot}}
+      end)
+    end
+  end
+
+  # Pha Excellent (DECISIONS "Bot pha Excellent"): món đang mặc ép từ min_up, còn thiếu dòng; món đáng giá trước, ít dòng
+  # trước; giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp
+  defp exc_job(p, spare) do
+    r = Data.chaos("add_exc")
+    next = wing_recipe(wing_tier(p, p.equip[:wing]) + 1)
+
+    keep =
+      if next,
+        do: Enum.find_value(next.items, 0, fn {k, n} -> to_string(k) == "jewel_chaos" && n end),
+        else: 0
+
+    if r && r.gold <= spare && has?(p, r.items) &&
+         Map.get(p.inv, "jewel_chaos", 0) >= keep + 1 do
+      r.gear.slots
+      |> Enum.flat_map(fn slot ->
+        for k <- [String.to_atom(slot), String.to_atom(slot <> "1"), String.to_atom(slot <> "2")],
+            uid = p.equip[k],
+            uid && Gear.instance?(uid),
+            g = Gear.find(p, uid),
+            it = Gear.resolve(g),
+            g[:locked] != true,
+            Engine.upgrade_level(p, uid) >= r.gear.min_up,
+            length(g[:exc] || []) < length(Gear.exc_pool(it.slot)),
+            do: {if(slot in @forge.focus_slots, do: 0, else: 1), length(g[:exc] || []), uid}
+      end)
+      |> Enum.min(fn -> nil end)
+      |> then(fn
+        nil -> nil
+        {_, _, uid} -> {"chaos", %{"act" => "chaos", "id" => r.id, "gear" => uid}}
       end)
     end
   end
@@ -1338,11 +1371,16 @@ defmodule HacLong.Bots.Brain do
       %{"act" => "equip", "id" => it.uid}
       |> then(&if(hand, do: Map.put(&1, "hand", hand), else: &1))
 
-  @doc "Sức mạnh thô một món đồ (tấn công + phòng thủ + dòng cộng thêm), để so với món đang mặc."
+  @doc """
+  Sức mạnh thô một món đồ (tấn công + phòng thủ + dòng cộng thêm + dòng Excellent, mỗi dòng Excellent bằng
+  `bots.forge.exc_line_worth` dòng cộng thêm), để so với món đang mặc.
+  """
   def power(nil), do: 0
 
   def power(it),
-    do: (it[:atk] || 0) + (it[:def] || 0) + (it[:opt] || 0) * Engine.line_value(it)
+    do:
+      (it[:atk] || 0) + (it[:def] || 0) +
+        ((it[:opt] || 0) + length(it[:exc] || []) * @forge.exc_line_worth) * Engine.line_value(it)
 
   # sức mạnh kể cả cấp ép (DECISIONS "Bot dùng ngọc khôn hơn"): món +5 không bị thay bằng món +0 nhỉnh hơn chút,
   # trước đây mất trắng 5 Ngọc Ước Nguyện mỗi lần thay đồ

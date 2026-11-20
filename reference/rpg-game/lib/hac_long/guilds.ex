@@ -598,6 +598,31 @@ defmodule HacLong.Guilds do
     end
   end
 
+  @doc """
+  Quản trị xóa tài khoản (DECISIONS "Quản trị: danh sách tài khoản, xóa tài khoản"): `uid` đang là bang chủ thì nhường
+  cho phó bang góp nhiều nhất (không có phó: thành viên góp nhiều nhất; bằng nhau: vào trước); bang chỉ còn mình thì
+  giải tán. Không phải bang chủ thì không làm gì. Trả `:ok`.
+  """
+  def handover(uid) do
+    case leader(uid) do
+      {:ok, m} ->
+        succ =
+          Repo.one(
+            from x in "guild_members",
+              where: x.guild_id == ^m.id and x.user_id != ^uid,
+              order_by: [desc: x.role == "officer", desc: x.contributed, asc: x.inserted_at],
+              limit: 1,
+              select: x.user_id
+          )
+
+        if succ, do: transfer(uid, succ), else: disband(uid)
+        :ok
+
+      _ ->
+        :ok
+    end
+  end
+
   def disband(actor) do
     with {:ok, m} <- leader(actor) do
       ids = member_ids(m.id)

@@ -618,5 +618,6 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
 
 - Thẻ **Tài khoản đã đăng ký**: bấm **Xem** (ô trống: tất cả; hoặc gõ tên đăng nhập / tên nhân vật), 30 tài khoản / trang, tick
   "Hiện cả bot" nếu cần. **Tra cứu** mở thẻ tra cứu như thường. **🗑** → gõ đúng tên đăng nhập → **Xóa hẳn**: xóa tài khoản và mọi
-  nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ), không hoàn tác. Không xóa được tài khoản quản trị, chính mình, hay khi có nhân
-  vật đang là chủ bang.
+  nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ), không hoàn tác. Không xóa được tài khoản quản trị, chính mình. Nhân vật đang là
+  chủ bang thì tự nhường chủ bang cho phó bang góp nhiều nhất (không có phó: thành viên góp nhiều nhất); bang chỉ còn người đó thì
+  giải tán.

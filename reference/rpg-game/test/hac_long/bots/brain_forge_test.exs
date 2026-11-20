@@ -119,4 +119,27 @@ defmodule HacLong.Bots.BrainForgeTest do
     assert %{"act" => "rebirth"} =
              Brain.decide(Map.put(p, :pos, %{map: "village", x: x, y: y + 1}), nil)
   end
+
+  # DECISIONS "Bot pha Excellent"
+  test "pha Excellent cho món đang mặc ép từ +5 khi đủ ngọc, giữ Ngọc Hỗn Nguyên cho cánh kế tiếp; tính dòng Excellent khi so đồ" do
+    p = player(%{level: 50, inv: %{"jewel_chaos" => 1, "jewel_life" => 2}})
+    w = p.equip.weapon
+    p = up(p, w, 7)
+    # chưa có cánh: Ngọc Hỗn Nguyên để dành ghép cánh
+    p0 = Map.put(p, :life_free, true)
+    refute match?({"chaos", %{"id" => "add_exc"}}, Brain.forge_job(p0))
+
+    full = HacLong.Game.Gear.max_opt()
+    keep = [p.equip.weapon, p.equip.armor]
+    p = %{p | gear: Enum.map(p.gear, &if(&1.uid in keep, do: Map.put(&1, :opt, full), else: &1))}
+    rich = %{p | inv: %{"jewel_chaos" => 20, "jewel_life" => 2}}
+    wing = %{uid: "#WX1", base: "wing_dk_3", bonus: %{}, rarity: 0}
+    rich = %{rich | gear: [wing | rich.gear], equip: Map.put(rich.equip, :wing, "#WX1")}
+    assert {"chaos", %{"act" => "chaos", "id" => "add_exc", "gear" => _}} = Brain.forge_job(rich)
+
+    base = %{atk: 100, opt: 0}
+
+    assert Brain.power(Map.put(base, :exc, ["atk_pct", "crit"])) >
+             Brain.power(Map.put(base, :opt, 2))
+  end
 end
