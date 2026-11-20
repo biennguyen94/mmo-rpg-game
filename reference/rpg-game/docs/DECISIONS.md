@@ -2905,3 +2905,36 @@ mắn → nâng cánh → rèn):
   thiểu (`min_balance_mult`) và ván có bot vẫn lưu xem lại. Không thiếu luật đánh bài nào (T1–T25). Phần **không mang sang** (không
   phải luật): tiền thưởng hằng ngày / cứu trợ (T19, game dùng vàng Hắc Long), lì xì Tết / đèn Trung thu theo mùa, nhiệm vụ, mùa giải,
   danh hiệu xấu hổ tuần, thống kê, bùa may.
+
+## Xì Dách: luật (2026-11-20, anh chốt)
+
+Đặt ngang Tiến Lên trong sòng Bà Chủ Sòng (không thêm NPC; sảnh có tab 🃏 Tiến Lên / 🂡 Xì Dách). Luật thuần ở
+`HacLong.XiDach.Game` (test `test/hac_long/xi_dach/game_test.exs`):
+
+- 1 bộ 52 lá, 1 nhà cái + 1–14 nhà con (2–15 người), mỗi người 2 lá.
+- Điểm: 2–10 theo số, J/Q/K = 10; **Át = 1, 10 hoặc 11** (chọn có lợi nhất, không quá 21 nếu được); **từ 4 lá Át chỉ tính 1**.
+- Lật ngay lúc chia: **Xì bàng** (2 Át) ăn ×2 > **Xì dách** (Át + 10/J/Q/K) ăn ×1. Cái có bài đặc biệt thì xử cả bàn
+  ngay (cùng loại hòa, nhà con mạnh hơn thắng theo bài mình, còn lại thua theo bài cái).
+- Nhà con rút tối đa 5 lá; **non (< 16) mà dằn thì thua ×2**. **Ngũ linh** (5 lá ≤ 21) thắng ×1, không tự lật, chờ cái
+  xét; cái cũng ngũ linh thì **ít điểm hơn thắng**.
+- **Quắc** (> 21) của nhà con: thua ×1, **trên 27 thua ×2**; cái cũng quắc thì **hòa**. Quắc nặng chỉ áp cho nhà con.
+- Nhà cái được **xét bài** khi 2 lá đủ **15**, từ 3 lá đủ **16** (đã quắc / ngũ linh thì xét được luôn). Xét từng người hoặc
+  xét hết; **kết quả tính ngay lúc xét**, cái rút thêm sau đó (kể cả quắc) không đổi kết quả đã xét.
+- Bài thường so điểm, bằng nhau hòa; cái quắc thì nhà con chưa quắc thắng ×1.
+
+## Xì Dách: bàn, nhà cái, tiền (2026-11-20)
+
+- Mỗi bàn một tiến trình `HacLong.XiDach.Room` (Registry `HacLong.XiDach.Registry`, `HacLong.XiDach.RoomSupervisor`), kênh
+  `"xd"` (`HacLongWeb.XiDachHandler`), client `priv/static/js/xidach.js`. Số ở `RULES.xidach`.
+- Nhà cái: người mở bàn chọn **Tôi làm cái** (cố định) hoặc **Xoay vòng** (mỗi ván người ngồi sau cái ván trước làm cái).
+  Trong bàn, chủ phòng bấm **🔄 Cái xoay vòng** hoặc **🎩 Đề xuất làm cái** một người; người đó phải bấm Đồng ý (máy thì nhận
+  luôn). Chỉ đổi giữa hai ván.
+- Cược S mỗi nhà con, trả bằng vàng nhân vật qua `HacLong.TienLen.Gold.settle/3` một lần khi ván xong (khóa
+  `xd:<bàn>:<lúc mở>:<ván>`, nhật ký vàng lý do `TIENLEN`, ref `XIDACH <bàn>`). Nhà con cần `min_balance_mult`×S để ngồi và
+  được chia; nhà cái cần `min_balance_mult`×S×số nhà con (thiếu thì không chia). Nhà con thiếu vàng ngồi ngoài ván đó.
+- Thời gian lượt `turn_ms` (20 giây). Hết giờ: nhà con non thì rút, đủ thì dằn; nhà cái chưa đủ điểm thì rút, đủ thì xét hết.
+- Rời bàn / mất kết nối quá `disconnect_ms` giữa ván: nhà con thua ×1; nhà cái thì mọi nhà con chưa xét thắng ×1.
+- Máy chơi chỉ ở bàn cược 0 (nhà con rút dưới 16; nhà cái rút tới `bot_dealer_stop` rồi xét hết).
+- Bài người khác chỉ gửi xuống khi đã lật (đã xét / bài đặc biệt / ván xong); nhà con thấy bài cái khi mình đã được xét.
+  Quản trị ngồi bàn bấm 👁 xem bài cả bàn (chỉ mình thấy), ⛔ đóng bàn (ván đang chơi hủy, không trả tiền). Dùng chung mặt sau
+  lá bài đã mua ở cửa hàng Tiến Lên và nút sáng / tối.

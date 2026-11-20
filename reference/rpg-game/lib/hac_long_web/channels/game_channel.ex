@@ -324,6 +324,14 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # Xì Dách: bàn, nhà cái, xét bài (`HacLongWeb.XiDachHandler`)
+  def handle_in("xd", p, socket) do
+    case limit({:xd, socket.assigns.user_id}, 300, :timer.minutes(1)) do
+      :ok -> HacLongWeb.XiDachHandler.handle_in(p, socket)
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
   # Quảng Trường Quỷ (Phase 18 M1): bảng xếp hạng hôm nay
   def handle_in("ds_top", _p, socket) do
     top = HacLong.DevilSquareBoard.top()
@@ -1418,8 +1426,14 @@ defmodule HacLongWeb.GameChannel do
   # Tiến Lên (Phase 17): tin của phòng / sảnh; tin lạ khác thì bỏ qua
   def handle_info(msg, socket) do
     case HacLongWeb.TienLenHandler.handle_info(msg, socket) do
-      :skip -> {:noreply, socket}
-      other -> other
+      :skip ->
+        case HacLongWeb.XiDachHandler.handle_info(msg, socket) do
+          :skip -> {:noreply, socket}
+          other -> other
+        end
+
+      other ->
+        other
     end
   end
 

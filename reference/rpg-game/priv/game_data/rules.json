@@ -1396,6 +1396,17 @@
       "_shop_doc": "Cửa hàng Tiến Lên (port TienLen.Shop của repo Tiến Lên Miền Nam, SH1): mặt sau lá bài (mọi người cùng bàn thấy) và bàn chơi (chỉ mình thấy), chỉ là hình (CSS), không có tác dụng. Giá = giá xu repo gốc × shop_price_mult (vàng Hắc Long). Mua bằng vàng của nhân vật, không hoàn, không tặng.",
       "shop_price_mult": 1000
     },
+    "xidach": {
+      "_doc": "DECISIONS \"Xì Dách: luật\": 1 nhà cái + 1–14 nhà con, 1 bộ bài, cược bằng vàng Hắc Long (S mỗi nhà con). Nhà con cần min_balance_mult × S vàng; nhà cái cần min_balance_mult × S × số nhà con. Bàn có máy chơi chỉ cược 0. turn_ms mỗi lượt, rời / mất kết nối quá disconnect_ms thì thua cược.",
+      "max_rooms": 50,
+      "max_seats": 15,
+      "stake_max": 10000000,
+      "min_balance_mult": 2,
+      "turn_ms": 20000,
+      "disconnect_ms": 20000,
+      "bot_ms": 900,
+      "bot_dealer_stop": 17
+    },
     "account": {
       "max_characters": 5,
       "_characters_doc": "DECISIONS \"Nhiều nhân vật\": mỗi tài khoản tối đa max_characters nhân vật, một nhân vật online một lúc; thùng đồ ở Thủ Kho (đồ, vàng, mở rộng) chung cả tài khoản; Rương Gia Truyền và quà quản trị gửi mọi người mỗi tài khoản một phần.",

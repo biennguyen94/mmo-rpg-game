@@ -420,6 +420,21 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 ![Tiến Lên](screenshots/e2e-tienlen.png)
 
+### Xì Dách (cùng sòng Bà Chủ Sòng)
+
+- Ở sảnh Tiến Lên bấm tab **🂡 Xì Dách**. Mở bàn: mức cược mỗi nhà con, chọn **Tôi làm cái** hoặc **Xoay vòng**, bàn riêng.
+  2–15 người; bàn cược 0 thêm được máy chơi.
+- Mỗi người 2 lá. J/Q/K = 10, Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). **Xì bàng** (2 Át) ăn ×2, **Xì dách** (Át + 10/J/Q/K)
+  ăn ×1, lật ngay.
+- Tới lượt: **Rút bài** hoặc **Dằn**. Dưới 16 (non) mà dằn thì bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; nhà cái
+  cũng quắc thì hòa. **Ngũ linh** (5 lá ≤ 21) thắng ×1, gặp cái ngũ linh thì ai ít điểm hơn thắng.
+- Nhà cái rút sau; 2 lá đủ 15, từ 3 lá đủ 16 mới được **Xét** từng người hoặc **Xét hết**. Ai đã xét thì tính luôn, cái rút
+  thêm sau không đổi.
+- Chủ phòng đổi cách làm cái giữa hai ván: **🔄 Cái xoay vòng** hoặc **🎩 Đề xuất làm cái** một người (người đó bấm Đồng ý).
+- Mỗi lượt 20 giây; rời bàn giữa ván là thua cược.
+
+![Xì Dách](screenshots/e2e-xidach.png)
+
 - **🥋 Võ Đường** (Võ Sư ở Làng → **Vào Võ Đường**, từ cấp 20): phòng tập riêng của bạn, có 4 hình nhân **Kiếm Sĩ / Phù Thủy /
   Tiên Nữ / Đấu Sĩ** đứng như nhân vật mặc đồ và một **bao cát**. **Cài đặt ở Võ Sư trong phòng**: mỗi hình nhân một dòng (mốc
   chuyển sinh CS 0 tới mốc quản trị cho phép, mức **Điển hình** / **Chăm** / **Tối đa**, có đánh lại hay không), bao cát chọn mốc

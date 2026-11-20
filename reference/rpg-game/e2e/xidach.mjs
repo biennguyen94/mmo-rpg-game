@@ -1,0 +1,83 @@
+// Xì Dách: Sảnh Tiến Lên → tab 🂡 Xì Dách, mở bàn (A làm cái), B vào, thêm máy, chia; B không thấy bài máy;
+// B rút / dằn; A (cái) rút tới đủ điểm, xét B riêng rồi xét hết; ván xong thấy hết bài; đề xuất B làm cái, B đồng ý.
+// Chạy: node e2e/xidach.mjs [url] [thư_mục_ảnh]
+import { launch, reporter, newPlayer, shot } from './lib.mjs';
+
+const R = reporter('xidach');
+const browser = await launch();
+const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
+const B = await newPlayer(browser, { cls: 'elf' });
+for (const P of [A, B]) P.page.on('dialog', (d) => d.accept());
+const xd = (P) => P.page.evaluate(() => window.XD.state());
+
+await A.page.click('#tabs [data-tab="menu"]');
+await A.page.click('[data-menu="tienlen"]');
+await A.page.waitForSelector('[data-tl="to-xd"]', { timeout: 8000 });
+await A.page.click('[data-tl="to-xd"]');
+await A.page.waitForSelector('[data-xd-form="create"]', { timeout: 8000 });
+R.check('tab Xì Dách mở sảnh Xì Dách', !!(await A.page.$('[data-xd="to-tl"]')));
+await shot(A.page, 'xd-lobby.png');
+await A.page.click('[data-xd-form="create"] button');
+await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
+const id = (await xd(A)).roomId;
+
+await B.page.evaluate(() => window.XD.open());
+await B.page.waitForSelector(`[data-xd="join"][data-id="${id}"]`, { timeout: 8000 });
+await B.page.click(`[data-xd="join"][data-id="${id}"]`);
+await B.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
+await A.page.waitForSelector('[data-xd="add_bot"]', { timeout: 8000 });
+await A.page.click('[data-xd="add_bot"]');
+await A.page.waitForTimeout(300);
+await A.page.click('[data-xd="start"]');
+await B.page.waitForFunction(() => { const v = window.XD.state().view; return v && v.round === 1; }, null, { timeout: 8000 });
+let v = (await xd(B)).view;
+R.check('A làm cái (người mở bàn chọn)', v.dealer === v.host, JSON.stringify([v.dealer, v.host]));
+const bot = v.seats.find((s) => s.bot);
+R.check('B không thấy bài máy chưa lật', !bot.cards || !!bot.result, JSON.stringify(bot));
+R.check('B thấy bài mình', Array.isArray(v.seats.find((s) => s.id === v.me).cards));
+
+// lượt nhà con: B (nếu không bị xử lúc chia) rút tới ≥ 16 rồi dằn
+for (let i = 0; i < 8; i++) {
+  v = (await xd(B)).view;
+  if (v.status !== 'playing' || v.phase !== 'players') break;
+  if (v.current === v.me) {
+    const me = v.seats.find((s) => s.id === v.me);
+    await B.page.click(me.points < 16 ? '[data-xd="draw"]' : '[data-xd="stand"]');
+  }
+  await B.page.waitForTimeout(700);
+}
+await shot(B.page, 'xd-player.png');
+
+// lượt cái: A rút tới đủ điểm, xét B riêng, rồi xét hết
+await A.page.waitForFunction(() => { const v = window.XD.state().view; return v && (v.phase === 'dealer' || v.status !== 'playing'); }, null, { timeout: 15000 }).catch(() => null);
+v = (await xd(A)).view;
+if (v.status === 'playing') {
+  for (let i = 0; i < 4 && !(await xd(A)).view.dealer_ready; i++) { await A.page.click('[data-xd="draw"]'); await A.page.waitForTimeout(400); }
+  await shot(A.page, 'xd-dealer.png');
+  const bId = (await xd(B)).view.me;
+  const btn = await A.page.$(`[data-xd="check"][data-id="${bId}"]`);
+  if (btn) {
+    await btn.click();
+    await B.page.waitForFunction(() => { const v = window.XD.state().view; return !!v.seats.find((s) => s.id === v.me).result; }, null, { timeout: 8000 }).catch(() => null);
+    const bv = (await xd(B)).view;
+    R.check('xét riêng B: B có kết quả, thấy bài cái', !!bv.seats.find((s) => s.id === bv.me).result && Array.isArray(bv.seats.find((s) => s.game_dealer).cards));
+  }
+  if ((await xd(A)).view.status === 'playing') await A.page.click('[data-xd="check_all"]');
+}
+await A.page.waitForFunction(() => window.XD.state().view.status === 'waiting', null, { timeout: 8000 }).catch(() => null);
+v = (await xd(B)).view;
+R.check('ván xong: mọi nhà con có kết quả, thấy hết bài', v.status === 'waiting' && v.seats.every((s) => s.game_dealer || s.result) && v.seats.every((s) => Array.isArray(s.cards)), JSON.stringify(v.seats.map((s) => [s.name, s.result && s.result.outcome])));
+await shot(A.page, 'xd-done.png');
+
+// đề xuất B làm cái: B đồng ý
+await A.page.selectOption('#xd-propose', String((await xd(B)).view.me));
+await A.page.click('[data-xd="propose"]');
+await B.page.waitForSelector('[data-xd="yes"]', { timeout: 8000 });
+await B.page.click('[data-xd="yes"]');
+await A.page.waitForFunction(() => { const v = window.XD.state().view; return v.mode === 'fixed' && v.dealer !== v.host; }, null, { timeout: 8000 }).catch(() => null);
+v = (await xd(A)).view;
+R.check('đề xuất B làm cái, B đồng ý', v.dealer === (await xd(B)).view.me, JSON.stringify([v.dealer, v.note]));
+await A.page.click('[data-xd="theme"]');
+await shot(A.page, 'xd-light.png');
+R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
+await R.done(browser);

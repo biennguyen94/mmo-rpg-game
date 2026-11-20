@@ -294,6 +294,7 @@
       case 'back-table': loadLobby(true); break;
       case 'shop': openShop(); break;
       case 'theme': cycleTheme(); break;
+      case 'to-xd': close(); if (window.XD) window.XD.open(); break;
       case 'shop-buy': case 'shop-equip': shopAct(a === 'shop-buy' ? 'shop_buy' : 'shop_equip', d.id); break;
       case 'leave': st.peek = false; st.peekHands = {}; leave(); break;
       case 'peek': st.peek = !st.peek; st.peekHands = {}; if (st.peek) refreshPeek(); else render(); break;
@@ -444,6 +445,7 @@
         ${r.joinable ? `<button class="btn primary" data-tl="join" data-id="${esc(r.id)}">Vào</button>` : ''}
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
     return `${head('🃏 Tiến Lên Miền Nam', `<button class="btn" data-tl="shop">🛍 Cửa hàng</button><button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
+      <div class="xd-tabs"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button></div>
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-tl-form="create" class="tl-form">

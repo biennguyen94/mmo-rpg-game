@@ -147,6 +147,8 @@
         ch.on('tl_chat', (m) => cb.tlChat && cb.tlChat(m));
         ch.on('tl_fx', (m) => cb.tlFx && cb.tlFx(m));
         ch.on('tl_lobby', () => cb.tlLobby && cb.tlLobby());
+        ch.on('xd', (m) => cb.xd && cb.xd(m));
+        ch.on('xd_lobby', () => cb.xdLobby && cb.xdLobby());
         ch.onError(() => { if (channel === ch) lost(); });
         ch.join()
           .receive('ok', (r) => {
@@ -361,6 +363,7 @@
     slay(uid) { return push('slay', { uid }); },
     // Tiến Lên: tl('lobby'), tl('create', { stake, private }), tl('join', { id }), tl('play', { cards })…
     tl(op, payload) { return push('tl', Object.assign({ op }, payload || {})); },
+    xd(op, payload) { return push('xd', Object.assign({ op }, payload || {})); },
     // Bạn bè: friends('list'), friends('request', { uid } | { name }), accept/decline/remove { uid }.
     friends(op, payload) { return push('friends', Object.assign({ op }, payload || {})); },
     // tab "Đang online" ở Quanh đây
@@ -431,6 +434,8 @@
     onTlChat(f) { cb.tlChat = f; },
     onTlFx(f) { cb.tlFx = f; },
     onTlLobby(f) { cb.tlLobby = f; },
+    onXd(f) { cb.xd = f; },
+    onXdLobby(f) { cb.xdLobby = f; },
     // Danh sách bạn đổi (msg: thông báo hoặc null) / có tin riêng mới (của mình hoặc gửi cho mình).
     onFriends(f) { cb.friends = f; },
     onDm(f) { cb.dm = f; },

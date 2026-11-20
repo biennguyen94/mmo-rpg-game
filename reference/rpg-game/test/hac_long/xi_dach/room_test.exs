@@ -1,0 +1,132 @@
+defmodule HacLong.XiDach.RoomTest do
+  use ExUnit.Case, async: false
+  alias HacLong.XiDach.Room
+
+  defp open(opts \\ []) do
+    {:ok, id} = Room.open(Keyword.merge([stake: 0, bot_ms: 10, turn_ms: 5_000], opts))
+    id
+  end
+
+  defp wait(id, uid, fun, n \\ 200) do
+    v = Room.view(id, uid)
+
+    cond do
+      fun.(v) -> v
+      n == 0 -> flunk("hết giờ chờ: #{inspect(v, limit: 5)}")
+      true -> Process.sleep(10) && wait(id, uid, fun, n - 1)
+    end
+  end
+
+  test "mở bàn, máy chơi, ván tự chạy tới xong khi người làm cái xét hết" do
+    id = open()
+    :ok = Room.join(id, 1, "Chủ")
+    :ok = Room.add_bot(id, 1)
+    :ok = Room.add_bot(id, 1)
+    :ok = Room.start_game(id, 1)
+    v = Room.view(id, 1)
+    assert v.dealer == 1 and v.round == 1
+    # các máy (nhà con) đánh xong thì tới cái
+    v = wait(id, 1, &(&1.status == "waiting" or &1.phase == :dealer))
+
+    if v.status == "playing" do
+      # cái rút tới khi đủ điểm rồi xét hết
+      draw_until_ready(id, v)
+      :ok = Room.check_all(id, 1)
+      v = Room.view(id, 1)
+      assert v.status == "waiting"
+    end
+
+    v = Room.view(id, 1)
+    assert Enum.all?(v.seats, &(&1.dealer or &1.result != nil))
+    # ván xong: thấy hết bài
+    assert Enum.all?(v.seats, &is_list(&1.cards))
+  end
+
+  defp draw_until_ready(id, v) do
+    if v.dealer_ready or v.phase != :dealer do
+      v
+    else
+      Room.draw(id, 1)
+      draw_until_ready(id, Room.view(id, 1))
+    end
+  end
+
+  test "người khác không thấy bài chưa lật" do
+    id = open(bot_ms: 60_000)
+    :ok = Room.join(id, 1, "A")
+    :ok = Room.join(id, 2, "B")
+    :ok = Room.start_game(id, 1)
+    v = Room.view(id, 2)
+    me = Enum.find(v.seats, &(&1.id == 2))
+    other = Enum.find(v.seats, &(&1.id == 1))
+    assert is_list(me.cards)
+    assert other.cards in [nil, false] or other.result != nil or v.status == "waiting"
+  end
+
+  test "xoay vòng: ván sau người kế làm cái; đề xuất phải đồng ý" do
+    id = open(dealer_mode: :rotate)
+    :ok = Room.join(id, 1, "A")
+    :ok = Room.join(id, 2, "B")
+    :ok = Room.join(id, 3, "C")
+    :ok = Room.start_game(id, 1)
+    assert Room.view(id, 1).dealer == 1
+    finish(id)
+    :ok = Room.start_game(id, 1)
+    assert Room.view(id, 1).dealer == 2
+    finish(id)
+
+    :ok = Room.propose(id, 1, 3)
+    assert %{to: 3} = Room.view(id, 1).proposal
+    {:error, _} = Room.answer(id, 2, true)
+    :ok = Room.answer(id, 3, true)
+    v = Room.view(id, 1)
+    assert v.mode == :fixed and v.dealer == 3
+    :ok = Room.start_game(id, 1)
+    assert Room.view(id, 1).dealer == 3
+    finish(id)
+    :ok = Room.start_game(id, 1)
+    assert Room.view(id, 1).dealer == 3
+  end
+
+  test "nhà con rời giữa ván thua; chỉ chủ phòng chia bài; bàn có máy không cược" do
+    id = open(bot_ms: 60_000)
+    :ok = Room.join(id, 1, "A")
+    :ok = Room.join(id, 2, "B")
+    {:error, _} = Room.start_game(id, 2)
+    :ok = Room.start_game(id, 1)
+    v = Room.view(id, 1)
+
+    if v.status == "playing" do
+      :ok = Room.leave(id, 2)
+      v = Room.view(id, 1)
+      assert v.status == "waiting"
+    end
+
+    id2 = open(stake: 100)
+    assert {:error, _} = Room.add_bot(id2, 1)
+  end
+
+  # chơi hết ván: nhà con dằn, cái rút tới đủ rồi xét hết
+  defp finish(id) do
+    v = Room.view(id, 1)
+
+    cond do
+      v.status == "waiting" ->
+        :ok
+
+      v.phase == :players ->
+        Room.stand(id, v.current)
+        finish(id)
+
+      v.phase == :dealer ->
+        d = v.dealer
+
+        case Room.check_all(id, d) do
+          :ok -> :ok
+          _ -> Room.draw(id, d)
+        end
+
+        finish(id)
+    end
+  end
+end

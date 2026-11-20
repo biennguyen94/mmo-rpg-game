@@ -409,6 +409,13 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   `tienlen_settlements` nên không trả hai lần.
 - Ván đã chơi ở bảng `tienlen_games` (người thật trong `player_ids`, `replay` để xem lại).
 
+### Xì Dách
+
+- Mỗi bàn một tiến trình (`HacLong.XiDach.Room`), số ở `RULES.xidach` (`max_rooms`, `max_seats`, `stake_max`,
+  `min_balance_mult`, `turn_ms`, `disconnect_ms`). Vàng trả qua `HacLong.TienLen.Gold` một lần mỗi ván: nhật ký vàng lý do
+  `TIENLEN`, ref `XIDACH <mã bàn>`, khóa `xd:<mã>:…` ở bảng `tienlen_settlements`.
+- Quản trị: 👀 Xem bàn ở sảnh; ngồi bàn thì 👁 xem bài cả bàn (chỉ mình thấy); ⛔ đóng bàn (ván đang chơi bị hủy, không trả tiền).
+
 ### Xã hội, PK cược vàng (đã bỏ 2026-10-25), chiến bang (Phase 5)
 
 - **Đang online:** tab Quản trị → "Đang online" → Xem (tên, lớp, cấp, bản đồ; Tra để mở thông tin). Mod cũng xem được.

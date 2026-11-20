@@ -5209,7 +5209,7 @@
   }
 
   function onKey(e) {
-    if (window.TL && window.TL.isOpen()) return;
+    if ((window.TL && window.TL.isOpen()) || (window.XD && window.XD.isOpen())) return;
     if (!P || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === 'Escape') { if (hotkeyEscape()) e.preventDefault(); return; }
@@ -5837,6 +5837,7 @@
       if (P && !P.battle) render();
     });
     if (window.TL) window.TL.init();
+    if (window.XD) window.XD.init();
     Net.onDuelInvite((m) => {
       Sound.play('mail');
       dialog = { type: 'duel', from: m.from, name: m.name, level: m.level };

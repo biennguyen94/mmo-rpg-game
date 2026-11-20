@@ -1303,16 +1303,36 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 @media (prefers-reduced-motion: reduce) { .tl-seat.current, .tl-turn-arrow, .tl-myturn { animation: none; } }
 
 /* Tiến Lên: giao diện sáng (nút 🖥 / ☀️ / 🌙 như repo Tiến Lên; chỉ trong sòng bài) */
-#tl-root[data-tl-theme="light"] {
+:is(#tl-root, #xd-root)[data-tl-theme="light"] {
   --ink: #f5efe3; --ink-2: #fffaf1; --ink-3: #efe5d3; --line: #d8c9ae; --parch: #2b2117; --dim: #6f6255;
   --gold: #a87914; --good: #3f7d2a; --bad: #b8432f; color-scheme: light; color: var(--parch);
 }
-#tl-root[data-tl-theme="light"] .btn:hover { background: #e6d8bf; }
-#tl-root[data-tl-theme="light"] .btn.danger { background: #f6d9d2; border-color: #d99a8c; color: #7a2516; }
-#tl-root[data-tl-theme="light"] input, #tl-root[data-tl-theme="light"] select, #tl-root[data-tl-theme="light"] textarea { background: #fff; color: var(--parch); }
-#tl-root[data-tl-theme="light"] .tl-seat.current { background: #fbecc4; }
-#tl-root[data-tl-theme="light"] .tl-felt:not(.felt-custom) { background: radial-gradient(ellipse at center, #5fa86f 0%, #3f8a52 70%, #33764a 100%); border-color: #b99a6b; color: #f4fff5; }
-#tl-root[data-tl-theme="light"] .tl-felt:not(.felt-custom) .muted { color: #e6f6e8; }
-#tl-root[data-tl-theme="light"] .tl-card.back { box-shadow: 0 1px 3px #0004; }
-#tl-root[data-tl-theme="light"] .tl-msg { background: #fffaf1; color: var(--parch); }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .btn:hover { background: #e6d8bf; }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .btn.danger { background: #f6d9d2; border-color: #d99a8c; color: #7a2516; }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] input, :is(#tl-root, #xd-root)[data-tl-theme="light"] select, :is(#tl-root, #xd-root)[data-tl-theme="light"] textarea { background: #fff; color: var(--parch); }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .tl-seat.current { background: #fbecc4; }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .tl-felt:not(.felt-custom) { background: radial-gradient(ellipse at center, #5fa86f 0%, #3f8a52 70%, #33764a 100%); border-color: #b99a6b; color: #f4fff5; }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .tl-felt:not(.felt-custom) .muted { color: #e6f6e8; }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .tl-card.back { box-shadow: 0 1px 3px #0004; }
+:is(#tl-root, #xd-root)[data-tl-theme="light"] .tl-msg { background: #fffaf1; color: var(--parch); }
 .tl-theme { padding-inline: 10px; }
+
+/* Xì Dách (xidach.js): dùng lại khung Tiến Lên; tab đổi trò, ghế nhà cái ở trên, nhà con xếp lưới */
+.xd-tabs { display: flex; gap: 6px; }
+.xd-tabs .btn { flex: 1; }
+.xd-table { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.xd-table.my-turn .tl-felt { box-shadow: inset 0 0 24px #0008, 0 0 0 2px var(--gold), 0 0 18px #f0cf7a88; }
+.xd-felt .xd-seat { color: var(--parch); }
+.xd-felt .xd-seat .muted { color: var(--dim); }
+.xd-felt { align-items: stretch; justify-content: flex-start; gap: 10px; }
+.xd-dealer-row { display: flex; justify-content: center; }
+.xd-dealer-row .xd-seat { min-width: 180px; max-width: 100%; }
+.xd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.xd-cards { display: flex; justify-content: center; gap: 3px; min-height: 30px; margin-top: 4px; flex-wrap: wrap; }
+.xd-cards .tl-card.mid { width: 38px; }
+.xd-cards .tl-card.back { width: 22px; }
+.xd-cards .tl-card.peek { opacity: 0.75; outline: 2px dashed #f0cf7a; }
+.xd-host { flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.xd-host select { max-width: 160px; }
+.xd-proposal { border-color: var(--gold); }
+.xd-info { margin: 0 0 6px; }
