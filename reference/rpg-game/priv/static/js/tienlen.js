@@ -87,6 +87,7 @@
 
   function close() {
     st.open = false;
+    { const cl = document.getElementById('tl-chat-layer'); if (cl) cl.innerHTML = ''; }
     if (window.TetFx) { const dd = document.getElementById('tet-deco'); if (dd) dd.remove(); }
     if (root) root.hidden = true;
     document.body.classList.remove('tl-on');
@@ -547,6 +548,7 @@
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
     if (window.TetFx) window.TetFx.decorate(root);
+    syncChatPop();
     if (scr === 'table' || scr === 'watch') requestAnimationFrame(runFlights); else st.flights = [];
     const log = root.querySelector('.tl-chat-log');
     if (log) log.scrollTop = log.scrollHeight;
@@ -708,14 +710,41 @@
   }
 
   // chat như trên bản đồ: nút tròn 💬 ở góc, bấm mở khung (biểu cảm, câu có sẵn, ô gõ); tin hiện bong bóng trên ghế người nói
+  // khung chat ở lớp riêng gắn vào body: bàn vẽ lại (có người đánh / rút bài) không đụng tới ô đang gõ
+  function chatLayer() {
+    let l = document.getElementById('tl-chat-layer');
+    if (!l) {
+      l = document.createElement('div');
+      l.id = 'tl-chat-layer';
+      l.className = 'tl-chat-layer';
+      document.body.appendChild(l);
+      l.addEventListener('click', onClick);
+      l.addEventListener('submit', onSubmit);
+    }
+    return l;
+  }
+  function chatPopHtml() {
+    const meta = st.meta || { phrases: [], reactions: [] };
+    return `<div class="tl-chat-pop" role="dialog" aria-label="Chat bàn">
+        <div class="tl-reacts">${meta.reactions.map((e) => `<button class="btn" data-tl="react" data-emoji="${e}">${e}</button>`).join('')}</div>
+        <div class="tl-phrases">${meta.phrases.map((p) => `<button class="btn small-btn" data-tl="phrase" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+        <form data-tl-form="chat" class="chat-form"><input name="text" maxlength="200" placeholder="Nhắn cả bàn…" autocomplete="off" aria-label="Tin nhắn"><button class="btn">Gửi</button></form></div>`;
+  }
+  function syncChatPop() {
+    const l = chatLayer();
+    const want = st.open && st.chatOpen && (st.screen === 'table');
+    if (!want) { if (l.firstChild) l.innerHTML = ''; return; }
+    if (root) { l.dataset.tlTheme = root.dataset.tlTheme || ''; l.dataset.tet = root.dataset.tet || ''; }
+    if (l.firstChild) return;
+    l.innerHTML = chatPopHtml();
+    const inp = l.querySelector('input');
+    if (inp && !matchMedia('(pointer: coarse)').matches) inp.focus();
+  }
+
   function viewChat() {
     if (st.watching) return '';
     const meta = st.meta || { phrases: [], reactions: [] };
-    const pop = st.chatOpen ? `<div class="tl-chat-pop" role="dialog" aria-label="Chat bàn">
-        <div class="tl-reacts">${meta.reactions.map((e) => `<button class="btn" data-tl="react" data-emoji="${e}">${e}</button>`).join('')}</div>
-        <div class="tl-phrases">${meta.phrases.map((p) => `<button class="btn small-btn" data-tl="phrase" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-        <form data-tl-form="chat" class="chat-form"><input name="text" maxlength="200" placeholder="Nhắn cả bàn…" autocomplete="off" aria-label="Tin nhắn"><button class="btn">Gửi</button></form></div>` : '';
-    return `${pop}<button class="chat-btn tl-chat-btn" data-tl="chat-toggle" aria-label="${st.chatOpen ? 'Đóng chat' : 'Mở chat'}">${st.chatOpen ? '✕' : '💬'}</button>`;
+    return `<button class="chat-btn tl-chat-btn" data-tl="chat-toggle" aria-label="${st.chatOpen ? 'Đóng chat' : 'Mở chat'}">${st.chatOpen ? '✕' : '💬'}</button>`;
   }
 
   // khung ném đồ / lì xì (sinh trong ghế đang mở, vẽ ngoài bàn)

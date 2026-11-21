@@ -66,6 +66,17 @@ const bot = v.seats.find((s) => s.bot);
 R.check('B không thấy bài máy chưa lật', !bot.cards || !!bot.result, JSON.stringify(bot));
 R.check('B thấy bài mình', Array.isArray(v.seats.find((s) => s.id === v.me).cards));
 
+// đang gõ chat thì bàn vẽ lại (máy đánh, rút bài) không làm mất chữ / ô gõ
+await A.page.click('[data-xd="chat-toggle"]');
+await A.page.fill('.tl-chat-pop input', 'đang gõ dở');
+await A.page.evaluate(() => { window.__chatInput = document.querySelector('.tl-chat-pop input'); window.__wrap = document.querySelector('#xd-root .tl-wrap'); });
+await B.page.evaluate(() => window.Net.xd('react', { emoji: '😂' }).catch(() => null));
+await B.page.evaluate(() => window.Net.xd('draw', {}).catch(() => null));
+await A.page.waitForTimeout(1500);
+const keep = await A.page.evaluate(() => { const i = document.querySelector('.tl-chat-pop input'); return !!i && i === window.__chatInput && i.value === 'đang gõ dở' && document.querySelector('#xd-root .tl-wrap') !== window.__wrap; });
+R.check('đang gõ chat, bàn vẽ lại (có người rút / đánh) không mất chữ, không đổi ô gõ', keep);
+await A.page.click('[data-xd="chat-toggle"]');
+
 // mất kết nối giữa ván (tải lại trang, như ra app khác lâu): vào lại tự mở bàn, vẫn trong ván
 const bId0 = (await xd(B)).view.me;
 await B.page.reload();

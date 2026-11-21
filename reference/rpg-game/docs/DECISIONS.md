@@ -3095,3 +3095,6 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Mục "máy chơi nói câu Tết" áp cho Tiến Lên, **Xì Dách** (lúc chia, lúc bị xét, xì bàng / xì dách / ngũ linh; `bot_lines_xd`) và
   **Bầu Cua** (lúc đặt, lúc mở bát; `bot_lines_bc`), hiện bong bóng trên ghế.
 - Ô quản trị Tết sắp lại cho điện thoại: nút tự xuống dòng, chữ ngắn, không tràn ngang.
+
+- 2026-11-21: khung chat sòng bài (Tiến Lên, Xì Dách) nằm ở lớp riêng gắn vào body, chỉ tạo khi mở / xóa khi đóng: bàn vẽ lại (có người
+  đánh, rút bài) không còn làm mất ô đang gõ hay bật tắt bàn phím điện thoại.
