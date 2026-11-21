@@ -3018,3 +3018,10 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Bỏ nút Thổi bài (lệnh `blow` ở server vẫn còn nhưng không còn nút gọi).
 - Ném đồ: món bay theo đường cong (xoay vòng) từ ghế người ném tới ghế người nhận, tới nơi mới hiện dấu trên ghế (cả bàn thấy).
 - Ghế xòe tối đa 7 mặt sau + số lá (không lố khung ghế); ghế đang mở menu ném đồ nằm trên các ghế khác.
+
+## Xì Dách đồng bộ Tiến Lên: thanh trên, âm thanh, biểu cảm, ném đồ, chat bàn (2026-11-21, anh yêu cầu)
+
+- Tiêu đề bàn chỉ "🂡 Xì Dách"; mã bàn, ván, cược ở dòng thông tin bên dưới (như Tiến Lên). Nút: 👁 (quản trị), ⛔ (quản trị),
+  🔊 / 🔇 âm thanh, Sảnh / Rời bàn (đang xem: Thôi xem).
+- Hàng biểu cảm, 💬 Chat bàn (câu có sẵn + gõ chữ, cấm chat thì không gửi được), bấm ghế người khác để ném đồ: dùng chung
+  `HacLong.TienLen.Chat` / `Throws`, tốn vàng như Tiến Lên (`Gold.spend`, lý do `throw`); món bay từ ghế người ném tới ghế người nhận.

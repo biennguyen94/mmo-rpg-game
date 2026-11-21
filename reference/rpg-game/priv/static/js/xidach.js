@@ -6,7 +6,9 @@
 
   const SUIT_SYM = { S: '♠', C: '♣', D: '♦', H: '♥' };
   const KIND = { xi_bang: 'Xì bàng', xi_dach: 'Xì dách', ngu_linh: 'Ngũ linh', quac: 'Quắc' };
-  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null };
+  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null,
+    // như Tiến Lên: chat bàn, biểu cảm, ném đồ
+    chat: [], chatOpen: false, reactions: {}, marks: {}, throwMenu: null };
   let root = null;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,6 +149,12 @@
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'refresh') { loadLobby(); return; }
+    if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
+    if (a === 'react') { call('react', { emoji: t.dataset.emoji }); return; }
+    if (a === 'seat') { const id = parseTarget(t.dataset.id); st.throwMenu = st.throwMenu === id ? null : id; render(); return; }
+    if (a === 'throw') { const to = st.throwMenu; st.throwMenu = null; render(); call('throw', { to, item: t.dataset.item }); return; }
+    if (a === 'phrase') { call('chat', { text: t.dataset.text }); return; }
+    if (a === 'chat-toggle') { st.chatOpen = !st.chatOpen; if (st.chatOpen) await loadChat(); render(); return; }
     if (a === 'history') { const r = await call('history'); st.games = (r && r.games) || []; st.screen = 'history'; render(); return; }
     if (a === 'game') { const r = await call('game', { id: +t.dataset.id }); if (r) { st.game = r.game; st.screen = 'game'; render(); } return; }
     if (a === 'lobby') { if (st.watching) await call('unwatch'); st.watching = null; st.screen = 'lobby'; loadLobby(); return; }
@@ -187,6 +195,7 @@
       const r = await call('create', { stake: Number(d.get('stake') || 0), private: d.get('private') === 'on', dealer_mode: d.get('dealer_mode') || 'host' });
       if (r) { st.roomId = r.id; setView(r.view); st.screen = 'table'; render(); }
     } else if (f.dataset.xdForm === 'code') join(String(d.get('code') || '').trim());
+    else if (f.dataset.xdForm === 'chat') { const text = String(d.get('text') || '').trim(); if (text && await call('chat', { text })) { f.reset(); } }
     else if (f.dataset.xdForm === 'stake') { const r = await act('stake', { stake: Number(d.get('stake') || 0) }); if (r) say('Đã đổi mức cược.'); }
   }
 
@@ -195,6 +204,63 @@
     const r = await call('join', { id });
     if (r) { st.roomId = r.id; st.watching = null; setView(r.view); st.screen = 'table'; render(); }
   }
+
+  // ---------- chat bàn, biểu cảm, ném đồ (như Tiến Lên) ----------
+  function viewChat() {
+    if (st.watching || !st.view || st.view.me == null) return '';
+    const m = st.meta || {};
+    const lines = st.chat.map((c) => `<div class="tl-chat-line"><b>${esc(c.name)}</b>: ${esc(c.text)}</div>`).join('');
+    return `<div class="tl-reacts">${(m.reactions || []).map((e) => `<button class="btn" data-xd="react" data-emoji="${e}">${e}</button>`).join('')}
+        <button class="btn" data-xd="chat-toggle">💬 Chat${st.chatOpen ? ' ▲' : ' ▼'}</button></div>
+      ${st.chatOpen ? `<div class="card tl-chat"><div class="tl-chat-log">${lines || '<p class="small muted">Chưa có tin nào.</p>'}</div>
+        <div class="tl-phrases">${(m.phrases || []).map((p) => `<button class="btn small-btn" data-xd="phrase" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+        <form data-xd-form="chat" class="row"><input name="text" maxlength="200" class="grow" placeholder="Nhắn cả bàn…" autocomplete="off"><button class="btn">Gửi</button></form></div>` : ''}`;
+  }
+
+  function onFx(f) {
+    if (!st.open) return;
+    const t = now();
+    if (f.kind === 'reaction') { st.reactions[f.seat] = { emoji: f.emoji, until: t + 3000 }; render(); return; }
+    if (f.kind === 'throw') {
+      const item = ((st.meta && st.meta.throws) || []).find((i) => i.id === f.item) || { emoji: '❓', mark: '' };
+      const land = () => { st.marks[f.to] = { text: item.emoji + (item.mark || ''), until: now() + 3700 }; sound('hit'); render(); };
+      if (!flyThrow(f.from, f.to, item.emoji, land)) land();
+    }
+  }
+
+  function onChat(msg) {
+    st.chat = st.chat.concat([msg]).slice(-50);
+    if (st.open && st.screen === 'table') render();
+  }
+
+  // món ném bay theo đường cong từ ghế người ném tới ghế người nhận
+  function flyThrow(from, to, emoji, done) {
+    if (!root) return false;
+    const a = root.querySelector(`[data-pod="${CSS.escape(String(from))}"]`), b = root.querySelector(`[data-pod="${CSS.escape(String(to))}"]`);
+    if (!a || !b) return false;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const x0 = ra.left + ra.width / 2, y0 = ra.top + ra.height / 2, dx = rb.left + rb.width / 2 - x0, dy = rb.top + rb.height / 2 - y0;
+    const el = document.createElement('div');
+    el.className = 'tl-throw-fly';
+    el.textContent = emoji;
+    el.style.left = x0 + 'px';
+    el.style.top = y0 + 'px';
+    flyLayer().appendChild(el);
+    const lift = -Math.max(60, Math.hypot(dx, dy) * 0.35);
+    const anim = el.animate([
+      { transform: 'translate(-50%,-50%) scale(0.6) rotate(0deg)' },
+      { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 + lift}px)) scale(1.5) rotate(360deg)`, offset: 0.5 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.1) rotate(720deg)` },
+    ], { duration: 650, easing: 'ease-in-out' });
+    let fired = false;
+    const fin = () => { if (fired) return; fired = true; el.remove(); done(); };
+    anim.onfinish = fin;
+    setTimeout(fin, 900);
+    sound('card');
+    return true;
+  }
+
+  async function loadChat() { const r = await call('chat_history'); st.chat = (r && r.chat) || []; }
 
   // ---------- ván đã chơi ----------
   const outLabel = (p) => (p.dealer ? '🎩 Làm cái' : p.outcome === 'win' ? `Thắng${p.mult > 1 ? ' ×' + p.mult : ''}` : p.outcome === 'lose' ? `Thua${p.mult > 1 ? ' ×' + p.mult : ''}` : p.outcome === 'push' ? 'Hòa' : '—');
@@ -369,7 +435,13 @@
     const r = s.result;
     const fresh = r && st.freshRes.has(String(s.id));
     const canCheck = v.phase === 'dealer' && v.me === v.dealer && !s.game_dealer && s.in_game && !r && !st.watching;
-    return `<div class="tl-seat xd-pod ${cur ? 'current' : ''} ${dealer ? 'is-dealer' : ''} ${me ? 'is-me' : ''} ${dense ? 'dense' : ''}" data-pod="${esc(s.id)}" style="left:${pos.x}%;top:${pos.y}%">
+    const t = now();
+    const target = !me && v.me != null && !st.watching;
+    const menu = target && st.throwMenu === s.id && st.meta && st.meta.throws ? `<div class="tl-throw center">${st.meta.throws.map((i) => `<button class="btn" data-xd="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>` : '';
+    return `<div class="tl-seat xd-pod ${cur ? 'current' : ''} ${dealer ? 'is-dealer' : ''} ${me ? 'is-me' : ''} ${dense ? 'dense' : ''} ${target ? 'target' : ''} ${menu ? 'menu-open' : ''}" data-pod="${esc(s.id)}" ${target ? `data-xd="seat" data-id="${esc(s.id)}" title="Bấm để ném đồ"` : ''} style="left:${pos.x}%;top:${pos.y}%">
+      ${st.marks[s.id] && st.marks[s.id].until > t ? `<span class="tl-mark">${esc(st.marks[s.id].text)}</span>` : ''}
+      ${st.reactions[s.id] && st.reactions[s.id].until > t ? `<span class="tl-react">${esc(st.reactions[s.id].emoji)}</span>` : ''}
+      ${menu}
       ${dealer ? '<span class="xd-dealer-chip" title="Nhà cái">🎩 CÁI</span>' : ''}
       <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span>' : ''}${s.host ? '👑' : ''}${esc(s.name)}${s.bot ? ' 🤖' : ''}${s.connected ? '' : ' 📵'}</div>
       <div class="xd-fan">${cards}</div>
@@ -416,8 +488,8 @@
     const v = st.view;
     const next = v.status !== 'playing' && v.phase ? seatOf(v, v.dealer) : null;
     const admin = window.Net.role === 'admin';
-    const right = `${admin && !st.watching ? `<button class="btn tl-peek-btn" data-xd="peek" aria-pressed="${st.peek}" style="opacity:${st.peek ? 0.6 : 0.18}">👁</button>` : ''}${admin ? '<button class="btn danger" data-xd="admin-close" title="Quản trị: đóng bàn">⛔</button>' : ''}
-      ${st.watching ? '<button class="btn" data-xd="lobby">‹ Sảnh</button>' : '<button class="btn" data-xd="lobby">Sảnh</button><button class="btn danger" data-xd="leave">Rời bàn</button>'}`;
+    const right = `${admin && !st.watching ? `<button class="btn tl-peek-btn" data-xd="peek" aria-pressed="${st.peek}" style="opacity:${st.peek ? 0.6 : 0.18}">👁</button>` : ''}${admin ? '<button class="btn danger" data-xd="admin-close" title="Quản trị: đóng bàn">⛔</button>' : ''}<button class="btn" data-xd="sound" title="Âm thanh">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button>
+      ${st.watching ? '<button class="btn" data-xd="lobby">Thôi xem</button>' : '<button class="btn" data-xd="lobby">Sảnh</button><button class="btn danger" data-xd="leave">Rời bàn</button>'}`;
     const order = ringOrder(v);
     const n = order.length, dense = n > 7;
     // ghế trên viền bầu dục: mình ở dưới (90°), đi theo chiều kim đồng hồ
@@ -425,12 +497,14 @@
       const a = (Math.PI / 2) + (i * 2 * Math.PI) / Math.max(n, 2);
       return podHtml(v, s, { x: 50 + 41 * Math.cos(a), y: 50 + 41 * Math.sin(a) }, dense);
     }).join('');
-    return `${head(`🂡 Xì Dách <span class="tl-code">${esc(v.id)}</span>${st.watching ? ' <span class="tag">đang xem</span>' : ''}`, right)}
+    return `${head('🂡 Xì Dách', right)}
       <div class="xd-table ${myTurn(v) ? 'my-turn' : ''}">
-      <p class="small muted xd-info">${v.mode === 'rotate' ? 'Cái xoay vòng' : 'Cái cố định'} · Ván ${v.round}${v.note ? ` · ${esc(v.note)}` : ''}${next ? ` · Ván tới: <b>${esc(next.name)}</b> làm cái` : ''}</p>
+      <p class="small tl-info">Bàn <span class="tl-code">${esc(v.id)}</span> · ván ${v.round} · <span class="tag">${v.stake ? `Cược ${fmt(v.stake)}` : 'Chơi vui'}</span>${v.private ? ' <span class="tag">Riêng</span>' : ''}${st.watching ? ' · <b>Đang xem</b>' : ''}</p>
+      <p class="small muted xd-info">${v.mode === 'rotate' ? 'Cái xoay vòng' : 'Cái cố định'}${v.note ? ` · ${esc(v.note)}` : ''}${next ? ` · Ván tới: <b>${esc(next.name)}</b> làm cái` : ''}</p>
       <div class="xd-ring ${dense ? 'dense' : ''}"><div class="tl-felt xd-oval felt-${esc(st.felt || 'felt')} ${st.felt && st.felt !== 'felt' ? 'felt-custom' : ''}"></div>${centreHtml(v)}${pods}</div>
       ${myHandHtml(v)}
-      ${actions(v)}</div>`;
+      ${actions(v)}</div>
+      ${viewChat()}`;
   }
 
   // lớp chứa lá đang bay: gắn vào body, không nằm trong nội dung bàn (vẽ lại bàn không xóa lá đang bay)
@@ -487,12 +561,16 @@
     const t = now();
     root.querySelectorAll('[data-deadline]').forEach((el) => { el.textContent = Math.max(0, Math.ceil((+el.dataset.deadline - t) / 1000)) + 's'; });
     root.querySelectorAll('[data-bar]').forEach((el) => { const i = el.firstElementChild; if (i) i.style.width = turnPct(+el.dataset.bar) + '%'; el.classList.toggle('urgent', +el.dataset.bar - t <= 5000); });
-    if (st.msg && st.msg.until <= t) { st.msg = null; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }
+    const exp = (o) => Object.keys(o).filter((k) => o[k].until <= t);
+    const old = exp(st.reactions).concat(exp(st.marks));
+    if (old.length) { exp(st.reactions).forEach((k) => delete st.reactions[k]); exp(st.marks).forEach((k) => delete st.marks[k]); }
+    if ((st.msg && st.msg.until <= t) || old.length) { if (st.msg && st.msg.until <= t) st.msg = null; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }
   }, 500);
 
   function init() {
     if (!window.Net || !window.Net.onXd) return;
     window.Net.onXd(onXd);
+    if (window.Net.onXdFx) { window.Net.onXdFx(onFx); window.Net.onXdChat(onChat); }
     window.Net.onXdLobby(() => { if (st.open && st.screen === 'lobby') loadLobby(); });
   }
 

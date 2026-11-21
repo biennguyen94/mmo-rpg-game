@@ -96,6 +96,14 @@ defmodule HacLong.XiDach.Room do
   def answer(id, uid, yes?), do: call(id, {:answer, uid, yes?})
   def view(id, uid), do: call(id, {:view, uid})
 
+  @doc "Biểu cảm trên ghế mình (cả bàn thấy)."
+  def react(id, uid, emoji), do: call(id, {:react, uid, emoji})
+  @doc "Ném đồ vào ghế `to` (tốn vàng như Tiến Lên, `HacLong.TienLen.Throws`)."
+  def throw(id, uid, to, item), do: call(id, {:throw, uid, to, item})
+  @doc "Gửi tin đã dựng (`HacLong.TienLen.Chat.prepare/3`) vào chat bàn."
+  def chat(id, uid, msg), do: call(id, {:chat, uid, msg})
+  def chat_history(id, uid), do: call(id, {:chat_history, uid})
+
   @doc "Bàn `uid` đang ngồi (tải lại trang / mất kết nối rồi vào lại), hoặc nil."
   def room_of(uid) do
     Enum.find_value(DynamicSupervisor.which_children(@sup), fn {_, pid, _, _} ->
@@ -153,6 +161,7 @@ defmodule HacLong.XiDach.Room do
       bot_ms: Keyword.get(opts, :bot_ms, cfg().bot_ms),
       note: nil,
       shown: %{},
+      chat: [],
       born: System.system_time(:millisecond)
     }
 
@@ -370,6 +379,66 @@ defmodule HacLong.XiDach.Room do
   end
 
   def handle_call({:view, uid}, _from, st), do: {:reply, render(st, uid), st}
+
+  def handle_call({:react, uid, emoji}, _from, st) do
+    cond do
+      not seated?(st, uid) ->
+        {:reply, {:error, "Bạn chưa ngồi bàn này."}, st}
+
+      emoji not in HacLong.TienLen.Chat.reactions() ->
+        {:reply, {:error, "Biểu cảm không hợp lệ."}, st}
+
+      true ->
+        {:reply, :ok, fx(st, %{kind: "reaction", seat: uid, emoji: emoji})}
+    end
+  end
+
+  def handle_call({:throw, uid, to, item_id}, _from, st) do
+    item = HacLong.TienLen.Throws.item(item_id)
+
+    cond do
+      not seated?(st, uid) or not is_integer(uid) ->
+        {:reply, {:error, "Bạn chưa ngồi bàn này."}, st}
+
+      item == nil ->
+        {:reply, {:error, "Không có món này."}, st}
+
+      to == uid or not seated?(st, to) ->
+        {:reply, {:error, "Chọn người khác trong bàn."}, st}
+
+      HacLong.RateLimit.hit({:throw, uid}, 1, HacLong.TienLen.Throws.cooldown()) != :ok ->
+        {:reply, {:error, "Ném chậm thôi."}, st}
+
+      true ->
+        case Gold.spend(uid, item.price, "throw", "#{item.emoji} bàn Xì Dách #{st.id}") do
+          {:ok, _} ->
+            {:reply, :ok, fx(st, %{kind: "throw", from: uid, to: to, item: item.id})}
+
+          {:error, :insufficient_coins} ->
+            {:reply, {:error, "Không đủ vàng (cần #{item.price})."}, st}
+
+          _ ->
+            {:reply, {:error, "Chưa ném được, thử lại."}, st}
+        end
+    end
+  end
+
+  def handle_call({:chat, uid, msg}, _from, st) do
+    if seated?(st, uid) do
+      Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:xd_chat, st.id, msg})
+      {:reply, :ok, %{st | chat: Enum.take([msg | st.chat], 50)}}
+    else
+      {:reply, {:error, "Bạn chưa ngồi bàn này."}, st}
+    end
+  end
+
+  def handle_call({:chat_history, uid}, _from, st),
+    do:
+      {:reply,
+       if(seated?(st, uid),
+         do: {:ok, Enum.reverse(st.chat)},
+         else: {:error, "Bạn chưa ngồi bàn này."}
+       ), st}
 
   def handle_call({:seated?, uid}, _from, st),
     do: {:reply, if(Enum.any?(st.seats, &(&1.id == uid)), do: st.id), st}
@@ -708,6 +777,14 @@ defmodule HacLong.XiDach.Room do
     else
       st
     end
+  end
+
+  defp seated?(st, uid), do: Enum.any?(st.seats, &(&1.id == uid))
+
+  # hiệu ứng cho cả bàn (biểu cảm, ném đồ): không đổi trạng thái bàn
+  defp fx(st, payload) do
+    Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:xd_fx, st.id, payload})
+    st
   end
 
   defp update_seat(st, uid, fun),

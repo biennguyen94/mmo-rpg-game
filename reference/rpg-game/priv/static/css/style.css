@@ -1461,3 +1461,8 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .tl-throw-fly { position: fixed; z-index: 95; pointer-events: none; font-size: 2rem; line-height: 1; filter: drop-shadow(0 3px 4px #0009); }
 .tl-ring .tl-seat { overflow: visible; }
 .tl-ring .tl-fan { max-width: 100%; }
+
+/* Xì Dách: ghế bấm được để ném đồ; menu ném đồ nằm trên các ghế khác */
+.xd-pod.target { cursor: pointer; }
+.xd-ring .xd-pod.menu-open { z-index: 30; }
+.xd-pod .tl-throw { z-index: 31; }

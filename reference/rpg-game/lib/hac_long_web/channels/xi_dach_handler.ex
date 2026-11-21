@@ -59,7 +59,10 @@ defmodule HacLongWeb.XiDachHandler do
        room: socket.assigns[:xd_room],
        stake_max: c.stake_max,
        min_balance_mult: c.min_balance_mult,
-       max_seats: c.max_seats
+       max_seats: c.max_seats,
+       phrases: HacLong.TienLen.Chat.phrases(),
+       reactions: HacLong.TienLen.Chat.reactions(),
+       throws: HacLong.TienLen.Throws.items()
      }, socket}
   end
 
@@ -150,6 +153,33 @@ defmodule HacLongWeb.XiDachHandler do
     end
   end
 
+  defp op("react", p, uid, socket), do: room(socket, &Room.react(&1, uid, p["emoji"]))
+  defp op("throw", p, uid, socket), do: room(socket, &Room.throw(&1, uid, p["to"], p["item"]))
+
+  defp op("chat", p, uid, socket) do
+    with id when is_binary(id) <- socket.assigns[:xd_room] || {:error, "Bạn chưa ngồi bàn nào."},
+         :ok <-
+           if(HacLong.Accounts.muted?(HacLong.Accounts.get_user(uid)),
+             do: {:error, "Bạn đang bị cấm chat."},
+             else: :ok
+           ),
+         {:ok, msg} <- HacLong.TienLen.Chat.prepare(uid, name(uid), p["text"]),
+         :ok <- Room.chat(id, uid, msg) do
+      {:ok, %{}, socket}
+    else
+      {:error, msg} when is_binary(msg) -> {:error, msg, socket}
+      {:error, :chat_too_fast} -> {:error, "Nhắn chậm thôi.", socket}
+      _ -> {:error, "Tin nhắn không hợp lệ.", socket}
+    end
+  end
+
+  defp op("chat_history", _p, uid, socket) do
+    case socket.assigns[:xd_room] && Room.chat_history(socket.assigns[:xd_room], uid) do
+      {:ok, msgs} -> {:ok, %{chat: msgs}, socket}
+      _ -> {:ok, %{chat: []}, socket}
+    end
+  end
+
   defp op("peek", _p, uid, socket) do
     id = socket.assigns[:xd_room]
 
@@ -218,6 +248,18 @@ defmodule HacLongWeb.XiDachHandler do
     else
       {:noreply, socket}
     end
+  end
+
+  def handle_info({:xd_fx, id, payload}, socket) do
+    if id in [socket.assigns[:xd_room], socket.assigns[:xd_watch]],
+      do: push(socket, "xd_fx", payload)
+
+    {:noreply, socket}
+  end
+
+  def handle_info({:xd_chat, id, msg}, socket) do
+    if id == socket.assigns[:xd_room], do: push(socket, "xd_chat", msg)
+    {:noreply, socket}
   end
 
   def handle_info(:xd_lobby, socket) do

@@ -32,6 +32,26 @@ await B.page.waitForFunction(() => window.XD.state().screen === 'table', null, {
 await adm.page.evaluate(async (id) => { await window.XD.open(); await window.XD.join(id); }, id);
 await adm.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
 await A.page.waitForSelector('[data-xd="add_bot"]', { timeout: 8000 });
+// như Tiến Lên: tiêu đề không có mã bàn, có nút âm thanh; biểu cảm, ném đồ (bay sang ghế người nhận), chat bàn
+R.check('tiêu đề bàn chỉ "Xì Dách" (mã bàn ở dòng dưới), có nút 🔊', !(await A.page.$eval('.tl-head h2', (e) => e.textContent)).includes(id) && !!(await A.page.$('[data-xd="sound"]')) && (await A.page.$eval('.tl-info', (e) => e.textContent)).includes(id));
+await A.page.click('.tl-reacts [data-xd="react"]');
+await B.page.waitForSelector('#xd-root .tl-react', { timeout: 5000 }).catch(() => null);
+R.check('biểu cảm của A hiện ở ghế A trên máy B', !!(await B.page.$('#xd-root .tl-react')));
+const bIdT = (await xd(B)).view.me;
+await A.page.click(`[data-pod="${bIdT}"]`);
+await A.page.waitForSelector('#xd-root .tl-throw [data-item="tomato"]', { timeout: 5000 }).catch(() => null);
+await A.page.click('#xd-root .tl-throw [data-item="tomato"]');
+await B.page.waitForSelector('.tl-throw-fly', { timeout: 4000 }).catch(() => null);
+const flew = !!(await B.page.$('.tl-throw-fly'));
+await B.page.waitForSelector('#xd-root .tl-mark', { timeout: 4000 }).catch(() => null);
+R.check('ném cà chua: bay sang ghế B, B thấy dấu', flew && !!(await B.page.$('#xd-root .tl-mark')));
+await A.page.click('[data-xd="chat-toggle"]');
+await A.page.click('[data-xd="phrase"]');
+await B.page.click('[data-xd="chat-toggle"]');
+await B.page.waitForSelector('#xd-root .tl-chat-line', { timeout: 5000 }).catch(() => null);
+R.check('chat bàn: B thấy câu A gửi', !!(await B.page.$('#xd-root .tl-chat-line')));
+await A.page.click('[data-xd="chat-toggle"]');
+await B.page.click('[data-xd="chat-toggle"]');
 R.check('bàn chờ Xì Dách có Máy dễ / Máy thường / Ẩn khỏi sảnh / Mời bạn / Mức cược / mã bàn',
   !!(await A.page.$('[data-xd="add_bot"][data-level="easy"]')) && !!(await A.page.$('[data-xd="add_bot"][data-level="normal"]')) && !!(await A.page.$('[data-xd="private"]')) && !!(await A.page.$('[data-xd="invite-open"]')) && !!(await A.page.$('[data-xd-form="stake"]')));
 await A.page.click('[data-xd="invite-open"]');
