@@ -3074,3 +3074,24 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   hiện trên đầu màn hình (theo giờ server); 0h pháo hoa khắp màn hình `fireworks_seconds` giây + "Chúc mừng năm mới". Vào game lúc
   đang bắn vẫn xem phần còn lại. Quản trị có nút 🎆 Bắn pháo hoa thử (mọi người đang online thấy, lệnh `tet_fireworks`).
 - **Máy chơi Tiến Lên nói câu Tết** (`bots`): nửa số câu là câu Tết theo tình huống (`RULES.tet.bot_lines`).
+
+## Bầu Cua Tôm Cá (2026-11-21, anh yêu cầu)
+
+- Trò thứ ba trong sòng Bà Chủ Sòng (tab 🦀 Bầu Cua). Mở khi quản trị chọn **Mở**, hoặc **Tự động** theo lịch Tết (mặc định); **Đóng**
+  thì ẩn tab (lệnh `baucua_mode`, `Tet.baucua_open?/0`).
+- Luật (`HacLong.BauCua.Game`): nhà cái lắc 3 hột; đặt X vào ô, ô ra N hột ăn X × N, không ra mất X. Nhà cái là chủ bàn.
+- Bàn (`HacLong.BauCua.Room`, `RULES.baucua`): **cược vàng** (người thật; mỗi người đủ vàng cho tiền mình đặt; nhà cái đủ vàng cho
+  3 × tổng ô bị đặt nhiều nhất; trả một lần mỗi ván qua `Gold.settle`, ref `BAUCUA`) hoặc **chơi vui** (xu ảo 10.000 mỗi người,
+  hết xu xin lại; có máy chơi tự đặt). Đặt cược 20 giây từ chip đầu tiên, nhà cái bấm Lắc sớm được; lắc 2,6 giây; xem kết quả 6 giây.
+  Mỗi ván đặt tối đa 1.000.000. Chip vàng 1k / 5k / 10k / 50k / 100k; xu 10 / 50 / 100 / 500 / 1k.
+- Giao diện (`baucua.js`): chiếu đỏ viền vàng, 6 ô có hình vẽ SVG riêng (bầu, cua, tôm, cá, gà, nai), đĩa sứ men lam + bát úp,
+  chip theo mệnh giá; chip bay từ ghế lên ô, bát lắc lạch cạch, mở bát hột bật ra, ô ra hột sáng + ×N, ô trượt tối, tiền bay về ghế,
+  ba hột giống nhau bắn pháo hoa; dải các lần lắc gần đây; màu Tết + hoa rơi.
+
+## Tết: chọn ngày, máy chơi nói câu Tết cả ba trò, ô quản trị không tràn (2026-11-21, anh yêu cầu)
+
+- Ô quản trị Tết thêm **Từ ngày / Tới ngày** (chế độ Tự động) và **Mùng 1 Tết** (giao thừa = 0h ngày đó giờ Việt Nam), lưu cùng
+  lệnh `tet_mode` (`Tet.range/0`; chưa đặt thì theo `RULES.tet`).
+- Mục "máy chơi nói câu Tết" áp cho Tiến Lên, **Xì Dách** (lúc chia, lúc bị xét, xì bàng / xì dách / ngũ linh; `bot_lines_xd`) và
+  **Bầu Cua** (lúc đặt, lúc mở bát; `bot_lines_bc`), hiện bong bóng trên ghế.
+- Ô quản trị Tết sắp lại cho điện thoại: nút tự xuống dòng, chữ ngắn, không tràn ngang.

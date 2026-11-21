@@ -325,6 +325,14 @@ defmodule HacLongWeb.GameChannel do
   end
 
   # Xì Dách: bàn, nhà cái, xét bài (`HacLongWeb.XiDachHandler`)
+  # Bầu Cua Tôm Cá (`HacLongWeb.BauCuaHandler`)
+  def handle_in("bc", p, socket) do
+    case limit({:bc, socket.assigns.user_id}, 400, :timer.minutes(1)) do
+      :ok -> HacLongWeb.BauCuaHandler.handle_in(p, socket)
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
   def handle_in("xd", p, socket) do
     case limit({:xd, socket.assigns.user_id}, 300, :timer.minutes(1)) do
       :ok -> HacLongWeb.XiDachHandler.handle_in(p, socket)
@@ -1116,8 +1124,11 @@ defmodule HacLongWeb.GameChannel do
   # kỹ năng thú: hệ số sát thương (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"); dòng admin_log này là trạng thái lưu lại
   # Tiến Lên: mặt bàn chung cho mọi bàn (DECISIONS "Tiến Lên: mặt bàn do quản trị đặt"); dòng admin_log này là trạng thái
   # sòng bài: chế độ Tết (DECISIONS "Sòng bài: chế độ Tết"); dòng admin_log này là trạng thái lưu lại
-  defp admin("tet_mode", %{"mode" => m}, _s) do
-    case HacLong.TienLen.Tet.set_mode(m) do
+  defp admin("tet_mode", %{"mode" => m} = p, _s) do
+    with {:ok, _} <- HacLong.TienLen.Tet.set_range(p) do
+      HacLong.TienLen.Tet.set_mode(m)
+    end
+    |> case do
       {:ok, m} ->
         HacLong.TienLen.Tet.broadcast()
         {:ok, %{msg: "Đã đổi chế độ Tết.", tet: Map.put(HacLong.TienLen.Tet.client(), :mode, m)}}
@@ -1131,6 +1142,17 @@ defmodule HacLongWeb.GameChannel do
     {:ok, _} = HacLong.TienLen.Tet.set_features(p)
     HacLong.TienLen.Tet.broadcast()
     {:ok, %{msg: "Đã lưu các mục Tết.", tet: HacLong.TienLen.Tet.client()}}
+  end
+
+  defp admin("baucua_mode", %{"mode" => m}, _s) do
+    case HacLong.TienLen.Tet.set_baucua_mode(m) do
+      {:ok, _} ->
+        HacLong.TienLen.Tet.broadcast()
+        {:ok, %{msg: "Đã đổi chế độ Bầu Cua.", tet: HacLong.TienLen.Tet.client()}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
   end
 
   defp admin("tet_fireworks", _p, _s) do
@@ -1462,8 +1484,14 @@ defmodule HacLongWeb.GameChannel do
     case HacLongWeb.TienLenHandler.handle_info(msg, socket) do
       :skip ->
         case HacLongWeb.XiDachHandler.handle_info(msg, socket) do
-          :skip -> {:noreply, socket}
-          other -> other
+          :skip ->
+            case HacLongWeb.BauCuaHandler.handle_info(msg, socket) do
+              :skip -> {:noreply, socket}
+              other -> other
+            end
+
+          other ->
+            other
         end
 
       other ->

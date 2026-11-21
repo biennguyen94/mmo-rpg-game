@@ -105,6 +105,8 @@
   const backHtml = (id) => { id = id || 'heo_dat'; if (id === 'classic') return cardImg('1B', 'back'); const ic = ((window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.tlBackIcons) || {})[id] || ''; return `<span class="tl-card back card-back-custom back-${esc(id)}"><i>${esc(ic)}</i></span>`; };
   // mặt bàn chung do quản trị đặt (không bán)
   // lúc Tết, mặt bàn mặc định (nỉ xanh) tự thành Chiếu hoa ngày Tết; quản trị đã chọn mặt bàn khác thì giữ
+  // Bầu Cua đang mở (quản trị mở / theo lịch Tết): thêm tab
+  const bcOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.baucua);
   const myFelt = () => { const f = (st.shop && st.shop.table) || 'felt'; return f === 'felt' && window.TetFx && window.TetFx.on ? 'chieu_hoa' : f; };
   function viewShop() {
     const s = st.shop, own = new Set(s.owned), eq = s.equipped || {};
@@ -416,6 +418,7 @@
         break;
       }
       case 'to-xd': close(); if (window.XD) window.XD.open(); break;
+      case 'to-bc': close(); if (window.BC) window.BC.open(); break;
       case 'shop-buy': case 'shop-equip': shopAct(a === 'shop-buy' ? 'shop_buy' : 'shop_equip', d.id); break;
       case 'leave': st.peek = false; st.peekHands = {}; leave(); break;
       case 'peek': st.peek = !st.peek; st.peekHands = {}; if (st.peek) refreshPeek(); else render(); break;
@@ -568,7 +571,7 @@
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
     return `${head('🎴 Sòng bài', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
       ${window.TetFx ? window.TetFx.banner() : ''}
-      <div class="xd-tabs"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button><button class="btn" data-tl="shop">🛍 Cửa hàng</button></div>
+      <div class="xd-tabs ${bcOpen() ? 'four' : ''}"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-tl="to-bc">🦀 Bầu Cua</button><button class="btn" data-tl="shop">🛍</button>' : '<button class="btn" data-tl="shop">🛍 Cửa hàng</button>'}</div>
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-tl-form="create" class="tl-form">

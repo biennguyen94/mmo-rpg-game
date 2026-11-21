@@ -160,6 +160,7 @@
     if (a === 'theme') { cycleTheme(); return; }
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
+    if (a === 'to-bc') { close(); if (window.BC) window.BC.open(); return; }
     if (a === 'refresh') { loadLobby(); return; }
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
     if (a === 'lixi') {
@@ -316,7 +317,8 @@
   function head(title, right) {
     return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${window.TetFx ? window.TetFx.petalBtn('data-xd') : ''}${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
-  const tabs = () => '<div class="xd-tabs"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button><button class="btn" data-xd="shop">🛍 Cửa hàng</button></div>';
+  const bcOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.baucua);
+  const tabs = () => `<div class="xd-tabs ${bcOpen() ? 'four' : ''}"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-xd="to-bc">🦀 Bầu Cua</button><button class="btn" data-xd="shop">🛍</button>' : '<button class="btn" data-xd="shop">🛍 Cửa hàng</button>'}</div>`;
 
   function viewLobby() {
     const m = st.meta || {};

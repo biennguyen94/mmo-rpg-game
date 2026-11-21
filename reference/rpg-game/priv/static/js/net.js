@@ -158,6 +158,9 @@
         ch.on('xd_lobby', () => cb.xdLobby && cb.xdLobby());
         // chế độ Tết đổi (quản trị) / pháo hoa giao thừa thử
         ch.on('tet', (m) => cb.tet && cb.tet(m));
+        ch.on('bc', (m) => cb.bc && cb.bc(m));
+        ch.on('bc_fx', (m) => cb.bcFx && cb.bcFx(m));
+        ch.on('bc_lobby', () => cb.bcLobby && cb.bcLobby());
         ch.on('tet_fw', (m) => cb.tetFw && cb.tetFw(m));
         ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
         ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
@@ -376,6 +379,7 @@
     // Tiến Lên: tl('lobby'), tl('create', { stake, private }), tl('join', { id }), tl('play', { cards })…
     tl(op, payload) { return push('tl', Object.assign({ op }, payload || {})); },
     xd(op, payload) { return push('xd', Object.assign({ op }, payload || {})); },
+    bc(op, payload) { return push('bc', Object.assign({ op }, payload || {})); },
     // Bạn bè: friends('list'), friends('request', { uid } | { name }), accept/decline/remove { uid }.
     friends(op, payload) { return push('friends', Object.assign({ op }, payload || {})); },
     // tab "Đang online" ở Quanh đây
@@ -449,6 +453,9 @@
     onXd(f) { cb.xd = f; },
     onXdLobby(f) { cb.xdLobby = f; },
     onTet(f) { cb.tet = f; },
+    onBc(f) { cb.bc = f; },
+    onBcFx(f) { cb.bcFx = f; },
+    onBcLobby(f) { cb.bcLobby = f; },
     onTetFw(f) { cb.tetFw = f; },
     onXdFx(f) { cb.xdFx = f; },
     onXdChat(f) { cb.xdChat = f; },

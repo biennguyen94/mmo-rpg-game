@@ -51,9 +51,73 @@ defmodule HacLong.TienLen.Tet do
     end
   end
 
+  @doc """
+  Khoảng ngày tự động và giờ giao thừa: quản trị đặt (lệnh `tet_mode` có `from`, `to`, `new_year` = ngày mùng 1), không thì
+  `RULES.tet`. `%{from, to, giao_thua}` (giao thừa là 0h mùng 1 giờ Việt Nam, ghi theo UTC).
+  """
+  def range do
+    case :persistent_term.get({__MODULE__, :range}, nil) do
+      nil ->
+        r = loaded_range()
+        :persistent_term.put({__MODULE__, :range}, r)
+        r
+
+      r ->
+        r
+    end
+  end
+
+  defp default_range, do: %{from: cfg().auto_from, to: cfg().auto_to, giao_thua: cfg().giao_thua}
+
+  defp loaded_range do
+    case HacLong.Admin.recent_op("tet_mode", 1) do
+      [%{params: %{} = p}] -> merge_range(default_range(), p)
+      _ -> default_range()
+    end
+  rescue
+    _ -> default_range()
+  end
+
+  # ngày hợp lệ YYYY-MM-DD mới nhận; `new_year` (mùng 1) → giao thừa 0h giờ Việt Nam = 17:00 UTC hôm trước
+  defp merge_range(r, p) do
+    date = fn k ->
+      with s when is_binary(s) <- p[k],
+           {:ok, d} <- Date.from_iso8601(s),
+           do: Date.to_iso8601(d),
+           else: (_ -> nil)
+    end
+
+    r = if d = date.("from"), do: %{r | from: d}, else: r
+    r = if d = date.("to"), do: %{r | to: d}, else: r
+
+    case date.("new_year") do
+      nil ->
+        r
+
+      d ->
+        %{
+          r
+          | giao_thua:
+              (d |> Date.from_iso8601!() |> Date.add(-1) |> Date.to_iso8601()) <> "T17:00:00Z"
+        }
+    end
+  end
+
+  @doc "Quản trị đặt khoảng ngày / ngày mùng 1 (cùng lệnh `tet_mode`)."
+  def set_range(p) when is_map(p) do
+    r = merge_range(range(), p)
+
+    if Date.compare(Date.from_iso8601!(r.from), Date.from_iso8601!(r.to)) == :gt do
+      {:error, "Từ ngày phải trước tới ngày."}
+    else
+      :persistent_term.put({__MODULE__, :range}, r)
+      {:ok, r}
+    end
+  end
+
   defp in_range?(date) do
-    with {:ok, from} <- Date.from_iso8601(cfg().auto_from),
-         {:ok, to} <- Date.from_iso8601(cfg().auto_to) do
+    with {:ok, from} <- Date.from_iso8601(range().from),
+         {:ok, to} <- Date.from_iso8601(range().to) do
       Date.compare(date, from) != :lt and Date.compare(date, to) != :gt
     else
       _ -> false
@@ -96,6 +160,44 @@ defmodule HacLong.TienLen.Tet do
     {:ok, f}
   end
 
+  @doc "Bầu Cua: quản trị chọn `auto` (theo lịch Tết, mặc định) / `on` / `off`."
+  def baucua_mode do
+    case :persistent_term.get({__MODULE__, :baucua}, nil) do
+      nil ->
+        m =
+          try do
+            case HacLong.Admin.recent_op("baucua_mode", 1) do
+              [%{params: %{"mode" => m}}] when m in @modes -> m
+              _ -> "auto"
+            end
+          rescue
+            _ -> "auto"
+          end
+
+        :persistent_term.put({__MODULE__, :baucua}, m)
+        m
+
+      m ->
+        m
+    end
+  end
+
+  def set_baucua_mode(m) when m in @modes do
+    :persistent_term.put({__MODULE__, :baucua}, m)
+    {:ok, m}
+  end
+
+  def set_baucua_mode(_), do: {:error, "Chế độ không hợp lệ."}
+
+  @doc "Bầu Cua đang mở không (quản trị mở, hoặc tự động và đang Tết)."
+  def baucua_open? do
+    case baucua_mode() do
+      "on" -> true
+      "off" -> false
+      _ -> on?()
+    end
+  end
+
   @doc "Mục `name` đang chạy không (đang Tết và quản trị bật mục đó)."
   def feature?(name), do: on?() and Map.get(features(), to_string(name), true)
 
@@ -108,8 +210,17 @@ defmodule HacLong.TienLen.Tet do
     do: Phoenix.PubSub.broadcast(HacLong.PubSub, HacLong.Chat.topic(), {:tet_fireworks, seconds})
 
   @doc "Câu thoại Tết của máy chơi cho `trigger` (chỉ khi mục `bots` đang chạy)."
-  def bot_lines(trigger) do
-    if feature?(:bots), do: Map.get(cfg().bot_lines, trigger, []), else: []
+  def bot_lines(trigger, game \\ :tl) do
+    key = %{tl: :bot_lines, xd: :bot_lines_xd, bc: :bot_lines_bc}[game]
+    if feature?(:bots), do: Map.get(Map.get(cfg(), key, %{}), trigger, []), else: []
+  end
+
+  @doc "Một câu Tết ngẫu nhiên cho máy chơi (`nil` nếu mục tắt / không có câu)."
+  def bot_say(trigger, game) do
+    case bot_lines(trigger, game) do
+      [] -> nil
+      lines -> Enum.random(lines)
+    end
   end
 
   @doc "Dữ liệu cho client (sảnh / bàn): đang Tết không, chữ, mức lì xì."
@@ -117,8 +228,10 @@ defmodule HacLong.TienLen.Tet do
     c = cfg()
 
     %{
+      baucua: baucua_open?(),
+      baucua_mode: baucua_mode(),
       features: features(),
-      giao_thua: c.giao_thua,
+      giao_thua: range().giao_thua,
       countdown_hours: c.countdown_hours,
       fireworks_seconds: c.fireworks_seconds,
       village_decor: c.village_decor,
@@ -126,8 +239,8 @@ defmodule HacLong.TienLen.Tet do
       server_now: System.system_time(:millisecond),
       on: on?(),
       mode: mode(),
-      from: c.auto_from,
-      to: c.auto_to,
+      from: range().from,
+      to: range().to,
       year: c.year_name,
       couplet: c.couplet,
       greetings: c.greetings,

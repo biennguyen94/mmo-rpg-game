@@ -1,0 +1,563 @@
+defmodule HacLong.BauCua.Room do
+  @moduledoc """
+  Một bàn Bầu Cua Tôm Cá là một tiến trình (DECISIONS "Bầu Cua Tôm Cá").
+
+  - Chủ bàn là nhà cái. Bàn `:gold` (cược vàng, chỉ người thật) hoặc `:fun` (xu ảo `fun_start` mỗi người, có máy chơi).
+  - Vòng: `:betting` (đồng hồ `bet_ms` chạy từ chip đầu tiên; nhà cái bấm Lắc sớm được) → `:rolling` (`roll_ms`, hột
+    úp dưới bát, chưa ai biết) → `:result` (`result_ms`, mở bát, trả tiền) → `:betting` mới.
+  - Đặt cược: chip trong `chips` / `fun_chips`; mỗi người tối đa `max_bet_total` một ván; phải đủ vàng / xu cho tiền mình
+    đặt; nhà cái phải đủ cho 3 × tổng ô bị đặt nhiều nhất (`Game.max_liability/1`). Bàn vàng trả một lần mỗi ván
+    (`HacLong.TienLen.Gold.settle/3`, ref `BAUCUA`).
+  - Rời bàn giữa lúc đặt: tiền đặt của mình bị bỏ (chưa mất gì); rời lúc đang lắc: vẫn tính ván đó.
+  - Đẩy `{:bc_updated, id}` sau mỗi thay đổi, `{:bc_fx, id, payload}` cho hiệu ứng (chip bay, kết quả).
+  """
+  use GenServer, restart: :temporary
+  require Logger
+
+  alias HacLong.BauCua.Game
+  alias HacLong.TienLen.Gold
+
+  @registry HacLong.BauCua.Registry
+  @sup HacLong.BauCua.RoomSupervisor
+
+  defp cfg, do: HacLong.Game.Data.rules().baucua
+
+  # ---------- API ----------
+
+  def open(opts) do
+    cond do
+      DynamicSupervisor.count_children(@sup).active >= cfg().max_rooms ->
+        {:error, "Đã quá nhiều bàn, thử lại sau."}
+
+      true ->
+        id =
+          Keyword.get_lazy(opts, :id, fn ->
+            :crypto.strong_rand_bytes(3) |> Base.encode32(padding: false) |> binary_part(0, 5)
+          end)
+
+        case DynamicSupervisor.start_child(@sup, {__MODULE__, Keyword.put(opts, :id, id)}) do
+          {:ok, _} -> {:ok, id}
+          err -> err
+        end
+    end
+  end
+
+  @doc false
+  def start_link(opts),
+    do: GenServer.start_link(__MODULE__, opts, name: {:via, Registry, {@registry, opts[:id]}})
+
+  def topic(id), do: "bc:" <> id
+  def lobby_topic, do: "bc:lobby"
+
+  def whereis(id) do
+    case Registry.lookup(@registry, id) do
+      [{pid, _}] -> if Process.alive?(pid), do: pid
+      [] -> nil
+    end
+  end
+
+  def list do
+    for {_, pid, _, _} <- DynamicSupervisor.which_children(@sup),
+        is_pid(pid),
+        s = safe(pid, :summary),
+        s,
+        not s.private,
+        do: s
+  end
+
+  def room_of(uid) do
+    Enum.find_value(DynamicSupervisor.which_children(@sup), fn {_, pid, _, _} ->
+      safe(pid, {:seated?, uid})
+    end)
+  end
+
+  defp safe(pid, msg) do
+    GenServer.call(pid, msg, 1000)
+  catch
+    :exit, _ -> nil
+  end
+
+  def join(id, uid, name), do: call(id, {:join, uid, name, self()})
+  def leave(id, uid), do: call(id, {:leave, uid})
+  def bet(id, uid, sym, amount), do: call(id, {:bet, uid, sym, amount})
+  def clear_bets(id, uid), do: call(id, {:clear, uid})
+  def roll(id, uid), do: call(id, {:roll, uid})
+  def add_bot(id, uid), do: call(id, {:add_bot, uid})
+  def remove_bot(id, uid, bot), do: call(id, {:remove_bot, uid, bot})
+  def refill(id, uid), do: call(id, {:refill, uid})
+  def view(id, uid), do: call(id, {:view, uid})
+  def admin_close(id), do: call(id, :admin_close)
+
+  defp call(id, msg) do
+    case whereis(id) do
+      nil -> {:error, "Không tìm thấy bàn."}
+      pid -> GenServer.call(pid, msg)
+    end
+  catch
+    :exit, _ -> {:error, "Không tìm thấy bàn."}
+  end
+
+  # ---------- tiến trình ----------
+
+  @impl true
+  def init(opts) do
+    st = %{
+      id: opts[:id],
+      mode: if(opts[:mode] == :gold, do: :gold, else: :fun),
+      private: Keyword.get(opts, :private, false),
+      host: nil,
+      seats: [],
+      bets: %{},
+      fun: %{},
+      phase: :betting,
+      deadline: nil,
+      timer: nil,
+      dice: nil,
+      nets: %{},
+      round: 0,
+      history: [],
+      bot_n: 0,
+      seeds: Keyword.get(opts, :seeds, []),
+      bet_ms: Keyword.get(opts, :bet_ms, cfg().bet_ms),
+      roll_ms: Keyword.get(opts, :roll_ms, cfg().roll_ms),
+      result_ms: Keyword.get(opts, :result_ms, cfg().result_ms),
+      bot_ms: Keyword.get(opts, :bot_ms, cfg().bot_ms),
+      dc_ms: Keyword.get(opts, :disconnect_ms, cfg().disconnect_ms),
+      dc: %{},
+      born: System.system_time(:millisecond),
+      note: nil
+    }
+
+    Process.send_after(self(), :empty_check, st.dc_ms)
+    {:ok, st}
+  end
+
+  @impl true
+  def handle_call(:summary, _from, st) do
+    host = Enum.find(st.seats, &(&1.id == st.host))
+
+    {:reply,
+     %{
+       id: st.id,
+       private: st.private,
+       mode: st.mode,
+       players: length(st.seats),
+       max: cfg().max_seats,
+       host_name: host && host.name
+     }, st}
+  end
+
+  def handle_call({:seated?, uid}, _from, st), do: {:reply, if(seated?(st, uid), do: st.id), st}
+
+  def handle_call({:join, uid, name, pid}, _from, st) do
+    cond do
+      seated?(st, uid) ->
+        Process.monitor(pid)
+        st = update_seat(st, uid, &%{&1 | connected: true, pids: [pid | &1.pids]})
+        {:reply, :ok, changed(%{st | dc: Map.delete(st.dc, uid)})}
+
+      length(st.seats) >= cfg().max_seats ->
+        {:reply, {:error, "Bàn đã đủ người."}, st}
+
+      true ->
+        Process.monitor(pid)
+        seat = %{id: uid, name: name, bot: false, connected: true, pids: [pid]}
+        st = %{st | seats: st.seats ++ [seat], fun: Map.put_new(st.fun, uid, cfg().fun_start)}
+        st = if st.host == nil, do: %{st | host: uid}, else: st
+        {:reply, :ok, changed(st, true)}
+    end
+  end
+
+  def handle_call({:leave, uid}, _from, st), do: {:reply, :ok, remove_seat(st, uid)}
+
+  def handle_call({:bet, uid, sym, amount}, _from, st) do
+    case place(st, uid, sym, amount) do
+      {:ok, st} -> {:reply, :ok, st}
+      err -> {:reply, err, st}
+    end
+  end
+
+  def handle_call({:clear, uid}, _from, st) do
+    if st.phase == :betting and Map.has_key?(st.bets, uid),
+      do: {:reply, :ok, changed(%{st | bets: Map.delete(st.bets, uid)})},
+      else: {:reply, {:error, "Không có tiền đặt để bỏ."}, st}
+  end
+
+  def handle_call({:roll, uid}, _from, st) do
+    cond do
+      uid != st.host -> {:reply, {:error, "Chỉ nhà cái lắc."}, st}
+      st.phase != :betting -> {:reply, {:error, "Đang lắc rồi."}, st}
+      map_size(st.bets) == 0 -> {:reply, {:error, "Chưa ai đặt cược."}, st}
+      true -> {:reply, :ok, start_roll(st)}
+    end
+  end
+
+  def handle_call({:add_bot, uid}, _from, st) do
+    cond do
+      uid != st.host ->
+        {:reply, {:error, "Chỉ chủ bàn thêm máy."}, st}
+
+      st.mode != :fun ->
+        {:reply, {:error, "Máy chơi chỉ ở bàn chơi vui."}, st}
+
+      length(st.seats) >= cfg().max_seats ->
+        {:reply, {:error, "Bàn đã đủ người."}, st}
+
+      true ->
+        n = st.bot_n + 1
+
+        names = [
+          "Bà Tư bán cá",
+          "Chú Ba xe ôm",
+          "Cô Út",
+          "Ông Sáu",
+          "Thằng Tí",
+          "Bà Năm",
+          "Anh Hai",
+          "Chị Bảy"
+        ]
+
+        id = "bot:#{n}"
+
+        bot = %{
+          id: id,
+          name: Enum.at(names, rem(n - 1, length(names))) <> " 🤖",
+          bot: true,
+          connected: true,
+          pids: []
+        }
+
+        st = %{st | seats: st.seats ++ [bot], bot_n: n, fun: Map.put(st.fun, id, cfg().fun_start)}
+        {:reply, :ok, changed(schedule_bots(st), true)}
+    end
+  end
+
+  def handle_call({:remove_bot, uid, bot}, _from, st) do
+    if uid == st.host and is_binary(bot) and String.starts_with?(bot, "bot:"),
+      do: {:reply, :ok, remove_seat(st, bot)},
+      else: {:reply, {:error, "Không bỏ được."}, st}
+  end
+
+  # chơi vui hết xu: xin lại xu đầu (giữa hai lần lắc)
+  def handle_call({:refill, uid}, _from, st) do
+    if st.mode == :fun and seated?(st, uid) and
+         Map.get(st.fun, uid, 0) < Enum.min(cfg().fun_chips),
+       do:
+         {:reply, :ok,
+          changed(%{
+            st
+            | fun: Map.put(st.fun, uid, cfg().fun_start),
+              note: "#{name_of(st, uid)} xin thêm xu."
+          })},
+       else: {:reply, {:error, "Còn xu thì chơi tiếp nha."}, st}
+  end
+
+  def handle_call({:view, uid}, _from, st), do: {:reply, render(st, uid), st}
+
+  def handle_call(:admin_close, _from, st) do
+    Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:bc_closed, st.id})
+    lobby()
+    {:stop, :normal, :ok, st}
+  end
+
+  @impl true
+  def handle_info(:bet_over, st) do
+    if st.phase == :betting and map_size(st.bets) > 0,
+      do: {:noreply, start_roll(st)},
+      else: {:noreply, st}
+  end
+
+  def handle_info(:reveal, st), do: {:noreply, reveal(st)}
+
+  def handle_info({:say, id, text}, st) do
+    say(st, id, text)
+    {:noreply, st}
+  end
+
+  def handle_info(:next_round, st) do
+    st = %{st | phase: :betting, bets: %{}, dice: nil, nets: %{}, deadline: nil, timer: nil}
+    {:noreply, st |> schedule_bots() |> changed()}
+  end
+
+  def handle_info({:bot_bet, id}, st) do
+    if st.phase == :betting and seated?(st, id) do
+      chips = cfg().fun_chips
+      bal = Map.get(st.fun, id, 0) - (st.bets |> Map.get(id, %{}) |> Map.values() |> Enum.sum())
+
+      amt =
+        chips
+        |> Enum.filter(&(&1 <= bal))
+        |> Enum.take(3)
+        |> then(&if(&1 == [], do: nil, else: Enum.random(&1)))
+
+      case amt && place(st, id, Enum.random(Game.symbols()), amt) do
+        {:ok, st} ->
+          if :rand.uniform(4) == 1, do: say(st, id, HacLong.TienLen.Tet.bot_say(:bet, :bc))
+          {:noreply, st}
+
+        _ ->
+          {:noreply, st}
+      end
+    else
+      {:noreply, st}
+    end
+  end
+
+  def handle_info({:DOWN, _ref, :process, pid, _}, st) do
+    case Enum.find(st.seats, &(pid in &1.pids)) do
+      nil ->
+        {:noreply, st}
+
+      seat ->
+        pids = List.delete(seat.pids, pid)
+        st = update_seat(st, seat.id, &%{&1 | pids: pids, connected: pids != []})
+
+        if pids == [] do
+          ref = Process.send_after(self(), {:gone, seat.id}, st.dc_ms)
+          {:noreply, changed(%{st | dc: Map.put(st.dc, seat.id, ref)})}
+        else
+          {:noreply, st}
+        end
+    end
+  end
+
+  def handle_info({:gone, uid}, st) do
+    if Map.has_key?(st.dc, uid),
+      do: {:noreply, remove_seat(%{st | dc: Map.delete(st.dc, uid)}, uid)},
+      else: {:noreply, st}
+  end
+
+  def handle_info(:empty_check, st) do
+    if Enum.any?(st.seats, &(not &1.bot)), do: {:noreply, st}, else: {:stop, :normal, st}
+  end
+
+  def handle_info(_, st), do: {:noreply, st}
+
+  # ---------- vòng chơi ----------
+
+  defp place(st, uid, sym, amount) do
+    c = cfg()
+    chips = if st.mode == :gold, do: c.chips, else: c.fun_chips
+    mine = Map.get(st.bets, uid, %{})
+    total = mine |> Map.values() |> Enum.sum()
+
+    cond do
+      st.phase != :betting ->
+        {:error, "Đang lắc, chờ ván sau."}
+
+      not seated?(st, uid) ->
+        {:error, "Bạn chưa ngồi bàn này."}
+
+      uid == st.host ->
+        {:error, "Nhà cái không đặt cược."}
+
+      sym not in Game.symbols() ->
+        {:error, "Ô không hợp lệ."}
+
+      amount not in chips ->
+        {:error, "Chip không hợp lệ."}
+
+      total + amount > c.max_bet_total ->
+        {:error, "Mỗi ván đặt tối đa #{c.max_bet_total}."}
+
+      balance(st, uid) < total + amount ->
+        {:error, if(st.mode == :gold, do: "Không đủ vàng.", else: "Hết xu rồi.")}
+
+      dealer_short?(st, uid, sym, amount) ->
+        {:error,
+         "Nhà cái không đủ #{if st.mode == :gold, do: "vàng", else: "xu"} để nhận thêm cược ô này."}
+
+      true ->
+        bets = Map.put(st.bets, uid, Map.update(mine, sym, amount, &(&1 + amount)))
+        first? = map_size(st.bets) == 0
+        st = %{st | bets: bets}
+        st = if first?, do: arm(st, :bet_over, st.bet_ms), else: st
+        fx(st, %{kind: "bet", uid: uid, sym: sym, amount: amount})
+        {:ok, changed(st)}
+    end
+  end
+
+  defp balance(%{mode: :fun} = st, uid), do: Map.get(st.fun, uid, 0)
+  defp balance(_st, uid) when is_integer(uid), do: Map.get(Gold.balances([uid]), uid, 0)
+  defp balance(_st, _uid), do: 0
+
+  defp dealer_short?(st, uid, sym, amount) do
+    bets =
+      Map.update(
+        st.bets,
+        uid,
+        %{sym => amount},
+        &Map.update(&1, sym, amount, fn a -> a + amount end)
+      )
+
+    balance(st, st.host) < Game.max_liability(bets)
+  end
+
+  defp start_roll(st) do
+    {seed, seeds} =
+      case st.seeds do
+        [s | rest] -> {s, rest}
+        [] -> {:erlang.unique_integer([:positive]) + System.system_time(:microsecond), []}
+      end
+
+    dice = Game.roll(seed)
+    st = %{st | phase: :rolling, dice: dice, seeds: seeds, round: st.round + 1, note: nil}
+    fx(st, %{kind: "shake"})
+    st |> arm(:reveal, st.roll_ms) |> changed()
+  end
+
+  defp reveal(st) do
+    nets = Map.new(st.bets, fn {uid, b} -> {uid, Game.net(b, st.dice)} end)
+    dealer_net = -Enum.sum(Map.values(nets))
+    st = %{st | phase: :result, nets: Map.put(nets, st.host, dealer_net)}
+    st = settle(st, nets)
+    hist = Enum.take([st.dice | st.history], cfg().history)
+    st = %{st | history: hist}
+
+    fx(st, %{
+      kind: "result",
+      dice: st.dice,
+      nets: Map.to_list(st.nets) |> Enum.map(fn {k, v} -> [k, v] end)
+    })
+
+    for s <- st.seats, s.bot, n = nets[s.id], n != nil and n != 0, :rand.uniform(2) == 1 do
+      Process.send_after(
+        self(),
+        {:say, s.id, HacLong.TienLen.Tet.bot_say(if(n > 0, do: :win, else: :lose), :bc)},
+        900
+      )
+    end
+
+    st |> arm(:next_round, st.result_ms) |> changed()
+  end
+
+  defp settle(%{mode: :fun} = st, nets) do
+    fun =
+      Enum.reduce(nets, st.fun, fn {uid, n}, f ->
+        f |> Map.update(uid, n, &max(0, &1 + n)) |> Map.update(st.host, -n, &max(0, &1 - n))
+      end)
+
+    %{st | fun: fun}
+  end
+
+  defp settle(st, nets) do
+    debts =
+      for {uid, n} <- nets, n != 0, is_integer(uid) do
+        if n > 0,
+          do: %{from: st.host, to: uid, amount: n, reason: :baucua},
+          else: %{from: uid, to: st.host, amount: -n, reason: :baucua}
+      end
+
+    case Gold.settle("bc:#{st.id}:#{st.born}:#{st.round}", debts, "BAUCUA #{st.id}") do
+      {:ok, _} -> st
+      err -> Logger.error("Bầu cua: trả vàng lỗi #{inspect(err)}") && st
+    end
+  end
+
+  defp arm(st, msg, ms) do
+    if st.timer, do: Process.cancel_timer(st.timer)
+    %{st | timer: Process.send_after(self(), msg, ms), deadline: now() + ms}
+  end
+
+  defp schedule_bots(st) do
+    for s <- st.seats, s.bot, s.id != st.host, i <- 1..Enum.random(1..3) do
+      Process.send_after(self(), {:bot_bet, s.id}, st.bot_ms * i + :rand.uniform(st.bot_ms))
+    end
+
+    st
+  end
+
+  # ---------- ghế ----------
+
+  defp remove_seat(st, uid) do
+    if seated?(st, uid) do
+      st = if st.phase == :betting, do: %{st | bets: Map.delete(st.bets, uid)}, else: st
+      seats = Enum.reject(st.seats, &(&1.id == uid))
+      host = if st.host == uid, do: Enum.find_value(seats, &(not &1.bot && &1.id)), else: st.host
+      # nhà cái rời giữa lúc đặt: bỏ hết tiền đặt (chưa ai mất gì)
+      st = if st.host == uid and st.phase == :betting, do: %{st | bets: %{}}, else: st
+      st = %{st | seats: seats, host: host}
+
+      if Enum.any?(seats, &(not &1.bot)) do
+        changed(st, true)
+      else
+        lobby()
+        send(self(), :empty_check)
+        st
+      end
+    else
+      st
+    end
+  end
+
+  defp seated?(st, uid), do: Enum.any?(st.seats, &(&1.id == uid))
+
+  defp update_seat(st, uid, fun),
+    do: %{st | seats: Enum.map(st.seats, &if(&1.id == uid, do: fun.(&1), else: &1))}
+
+  defp name_of(st, uid), do: Enum.find_value(st.seats, "?", &(&1.id == uid && &1.name))
+
+  defp changed(st, lobby? \\ false) do
+    Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:bc_updated, st.id})
+    if lobby?, do: lobby()
+    st
+  end
+
+  # máy chơi nói câu Tết (mục "bots"): bong bóng trên ghế
+  defp say(_st, _id, nil), do: :ok
+  defp say(st, id, text), do: fx(st, %{kind: "say", uid: id, text: text})
+
+  defp fx(st, payload),
+    do: Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:bc_fx, st.id, payload})
+
+  defp lobby, do: Phoenix.PubSub.broadcast(HacLong.PubSub, lobby_topic(), :bc_lobby)
+  defp now, do: System.monotonic_time(:millisecond)
+
+  # ---------- hiển thị ----------
+
+  @doc false
+  def render(st, uid) do
+    gold =
+      if st.mode == :gold,
+        do: Gold.balances(Enum.filter(Enum.map(st.seats, & &1.id), &is_integer/1)),
+        else: %{}
+
+    totals = Game.totals(st.bets)
+    mine = Map.get(st.bets, uid, %{})
+    c = cfg()
+
+    %{
+      id: st.id,
+      mode: st.mode,
+      private: st.private,
+      host: st.host,
+      me: if(seated?(st, uid), do: uid),
+      phase: st.phase,
+      round: st.round,
+      ms_left: st.deadline && max(0, st.deadline - now()),
+      dice: if(st.phase == :result, do: st.dice),
+      chips: if(st.mode == :gold, do: c.chips, else: c.fun_chips),
+      max_bet: c.max_bet_total,
+      board:
+        Map.new(
+          Game.symbols(),
+          &{&1, %{total: Map.get(totals, &1, 0), mine: Map.get(mine, &1, 0)}}
+        ),
+      history: st.history,
+      note: st.note,
+      seats:
+        for s <- st.seats do
+          %{
+            id: s.id,
+            name: s.name,
+            bot: s.bot,
+            connected: s.connected,
+            host: s.id == st.host,
+            balance: if(st.mode == :fun, do: Map.get(st.fun, s.id, 0), else: Map.get(gold, s.id)),
+            bet: st.bets |> Map.get(s.id, %{}) |> Map.values() |> Enum.sum(),
+            net: if(st.phase == :result, do: Map.get(st.nets, s.id))
+          }
+        end
+    }
+  end
+end

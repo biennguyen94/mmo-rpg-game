@@ -436,6 +436,9 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 - **Dịp Tết** (quản trị bật, hoặc tự bật 23 tháng Chạp → mùng 10): sòng đổi màu Tết, hoa mai rơi (nút 🌸 tắt được), pháo hoa
   khi tới trắng / ăn lớn, heo đất vỡ khi chặt heo, bao lì xì bung khi xì bàng / xì dách, đồ ném Tết (🧨 pháo tép, 🍊 quýt, 🧧 bao
   rỗng). **Lì xì thật**: bấm ghế người khác → 🧧 Lì xì 10.000 / 50.000 / 200.000 (mỗi ngày gửi tối đa 500.000, nhận tối đa 1.000.000).
+- **🦀 Bầu Cua Tôm Cá** (dịp Tết hoặc khi quản trị mở; tab ở sảnh sòng): mở bàn là làm cái. Chạm chip chọn mệnh giá, chạm ô để
+  đặt; nhà cái lắc, mở bát: ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần, không ra mất tiền đặt. Bàn chơi vui dùng xu ảo (có máy chơi), bàn
+  cược vàng chỉ người thật.
 - **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
 
 ![Xì Dách](screenshots/e2e-xidach.png)

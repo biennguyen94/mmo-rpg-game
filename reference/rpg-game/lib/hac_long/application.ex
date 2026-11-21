@@ -33,6 +33,8 @@ defmodule HacLong.Application do
       {DynamicSupervisor, name: HacLong.TienLen.RoomSupervisor, strategy: :one_for_one},
       {Registry, keys: :unique, name: HacLong.XiDach.Registry},
       {DynamicSupervisor, name: HacLong.XiDach.RoomSupervisor, strategy: :one_for_one},
+      {Registry, keys: :unique, name: HacLong.BauCua.Registry},
+      {DynamicSupervisor, name: HacLong.BauCua.RoomSupervisor, strategy: :one_for_one},
       HacLong.GuildWars,
       HacLong.Invasion,
       # Rồng Đỏ / Phù Thủy Trắng xâm lăng (B-20)

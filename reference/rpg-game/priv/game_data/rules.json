@@ -1432,7 +1432,35 @@
         "chops": ["Heo đất đầu năm, cảm ơn nha!", "Chặt cho lộc vào nhà!"],
         "win": ["Khai xuân thắng lớn! Lì xì đi mọi người!", "Năm nay hên quá trời!"],
         "lose": ["Thua đầu năm, cả năm thắng lại!", "Thôi coi như lì xì cho mấy đứa!"]
+      },
+      "_bot_lines_xd_doc": "Máy chơi Xì Dách (mục bots): start lúc chia, win / lose khi bị xét, special khi xì bàng / xì dách / ngũ linh.",
+      "bot_lines_xd": {
+        "start": ["Đầu năm rút bài hên nha!", "Xuân sang bài đẹp, cái ơi coi chừng!", "Tết mà, ăn nhỏ thôi!"],
+        "win": ["Phát tài rồi! Năm nay hên quá!", "Cái lì xì cho con rồi nè!"],
+        "lose": ["Thua đầu năm, cả năm thắng lại!", "Coi như mừng tuổi cái!"],
+        "special": ["Xì dách đầu xuân! Lộc vào nhà!", "Trời ơi hên dữ thần!"]
+      },
+      "_bot_lines_bc_doc": "Máy chơi Bầu Cua (mục bots): bet lúc đặt, win / lose khi mở bát.",
+      "bot_lines_bc": {
+        "bet": ["Tết này dồn hết vô con cua!", "Đặt con nai cho lộc!", "Bầu ơi về đi bầu!", "Gà gáy đầu năm, ăn chắc!"],
+        "win": ["Trúng rồi! Lì xì cả xóm!", "Ăn ba con, phát tài!", "Đầu năm hên quá trời!"],
+        "lose": ["Mất đầu năm, coi như cúng ông Táo!", "Cái lắc gì mà ác vậy!", "Thôi để ván sau gỡ!"]
       }
+    },
+    "baucua": {
+      "_doc": "DECISIONS \"Bầu Cua Tôm Cá\": trò Tết, quản trị mở (Tự động theo lịch Tết / Mở / Đóng). Bàn cược vàng (người thật, nhà cái = chủ bàn, đủ vàng cho 3 × ô bị đặt nhiều nhất) hoặc chơi vui (xu ảo fun_start mỗi người, có máy). Đặt cược bet_ms (đếm từ chip đầu tiên), lắc roll_ms, xem kết quả result_ms.",
+      "max_rooms": 30,
+      "max_seats": 10,
+      "chips": [1000, 5000, 10000, 50000, 100000],
+      "fun_chips": [10, 50, 100, 500, 1000],
+      "max_bet_total": 1000000,
+      "fun_start": 10000,
+      "bet_ms": 20000,
+      "roll_ms": 2600,
+      "result_ms": 6000,
+      "bot_ms": 1500,
+      "disconnect_ms": 60000,
+      "history": 12
     },
     "xidach": {
       "_doc": "DECISIONS \"Xì Dách: luật\": 1 nhà cái + 1–14 nhà con, 1 bộ bài, cược bằng vàng Hắc Long (S mỗi nhà con). Nhà con cần min_balance_mult × S vàng; nhà cái cần min_balance_mult × S × số nhà con. Bàn có máy chơi chỉ cược 0. turn_ms mỗi lượt, rời / mất kết nối quá disconnect_ms thì thua cược.",

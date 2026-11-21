@@ -231,6 +231,8 @@
     feature, giaoThua, decorate, banner, petalBtn, togglePetals,
   });
   // on / info đọc trực tiếp trạng thái (Object.assign chỉ chép giá trị lúc gán, nên dùng defineProperty)
+  // hiệu ứng thô, không phụ thuộc chế độ Tết (Bầu Cua dùng quanh năm khi mở)
+  fx.raw = { burst, text, confetti, fireworks, centreOf };
   Object.defineProperty(fx, 'on', { get: () => T.on });
   Object.defineProperty(fx, 'info', { get: () => T.info });
   window.TetFx = fx;

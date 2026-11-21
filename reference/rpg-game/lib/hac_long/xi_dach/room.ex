@@ -634,10 +634,58 @@ defmodule HacLong.XiDach.Room do
 
   # sau mỗi nước: xong ván thì trả vàng; đặt lại đồng hồ; máy chơi tới lượt thì hẹn giờ đánh
   defp after_move(st, g, lobby? \\ false) do
+    bot_talk(st, g)
     st = %{st | game: g}
     st = if g.phase == :done, do: settle(st), else: st
     st = st |> reset_timer() |> schedule_bot()
     changed(st, lobby? or g.phase == :done)
+  end
+
+  # máy chơi nói câu Tết (HacLong.TienLen.Tet, mục "bots"): lúc chia, lúc bị xét; hiện bong bóng trên ghế
+  defp bot_talk(st, g) do
+    old = (st.game && st.game.results) || %{}
+    new_game? = st.game == nil or (st.game.phase == :done and g.phase != :done)
+
+    lines =
+      if new_game? do
+        for s <- st.seats,
+            s.bot,
+            :rand.uniform(3) == 1,
+            t = HacLong.TienLen.Tet.bot_say(:start, :xd),
+            do: {s, t}
+      else
+        for s <- st.seats,
+            s.bot,
+            r = g.results[s.id],
+            not Map.has_key?(old, s.id),
+            :rand.uniform(2) == 1 do
+          kind = Game.value(g.hands[s.id]).kind
+
+          trig =
+            cond do
+              r.outcome == :win and kind in [:xi_bang, :xi_dach, :ngu_linh] -> :special
+              r.outcome == :win -> :win
+              r.outcome == :lose -> :lose
+              true -> nil
+            end
+
+          {s, trig && HacLong.TienLen.Tet.bot_say(trig, :xd)}
+        end
+      end
+
+    for {s, text} <- lines, text do
+      msg = %{
+        id: System.unique_integer([:positive, :monotonic]),
+        user_id: nil,
+        name: s.name,
+        text: text,
+        seat: s.id,
+        bot: true,
+        at: DateTime.utc_now(:second)
+      }
+
+      Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:xd_chat, st.id, msg})
+    end
   end
 
   defp settle(st) do

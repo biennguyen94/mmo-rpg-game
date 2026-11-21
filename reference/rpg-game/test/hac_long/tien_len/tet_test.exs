@@ -61,6 +61,26 @@ defmodule HacLong.TienLen.TetTest do
     assert %{features: %{"bots" => false}, giao_thua: _, village_decor: [_ | _]} = Tet.client()
   end
 
+  test "quản trị chọn từ ngày / tới ngày / mùng 1; Bầu Cua mở theo lịch Tết hoặc quản trị" do
+    on_exit(fn ->
+      Tet.set_range(%{"from" => "2027-01-30", "to" => "2027-02-15", "new_year" => "2027-02-06"})
+      Tet.set_baucua_mode("auto")
+    end)
+
+    {:ok, r} =
+      Tet.set_range(%{"from" => "2026-11-01", "to" => "2026-11-30", "new_year" => "2027-02-06"})
+
+    assert r.giao_thua == "2027-02-05T17:00:00Z"
+    assert Tet.on?(~D[2026-11-21])
+    refute Tet.on?(~D[2027-02-06])
+    assert {:error, _} = Tet.set_range(%{"from" => "2026-12-31", "to" => "2026-12-01"})
+    Tet.set_mode("off")
+    Tet.set_baucua_mode("auto")
+    refute Tet.baucua_open?()
+    Tet.set_baucua_mode("on")
+    assert Tet.baucua_open?()
+  end
+
   test "lì xì: chuyển vàng thật, chỉ lúc Tết, mức hợp lệ, đủ vàng, giới hạn mỗi ngày" do
     a = player!(2_000_000)
     b = player!(0)

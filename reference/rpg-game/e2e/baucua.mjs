@@ -1,0 +1,97 @@
+// Bầu Cua Tôm Cá: quản trị mở → tab 🦀 Bầu Cua ở sảnh; bàn chơi vui có máy: chọn chip, đặt ô (chip bay), nhà cái lắc
+// (bát lắc), mở bát (hột bật ra, ô thắng sáng), xu cộng / trừ đúng; bàn cược vàng 2 người thật trả vàng đúng; đóng thì ẩn tab.
+// Ô quản trị Tết không tràn trên điện thoại, chọn được từ ngày / tới ngày.
+// Chạy: node e2e/baucua.mjs [url] [thư_mục_ảnh]
+import { launch, reporter, newPlayer, adminSession, player, shot } from './lib.mjs';
+
+const R = reporter('baucua');
+const browser = await launch();
+const adm = await adminSession(browser);
+const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
+const B = await newPlayer(browser, { cls: 'elf', viewport: { width: 390, height: 844 } });
+await adm.admin('add_gold', A.name, { amount: 2000000 });
+await adm.admin('add_gold', B.name, { amount: 500000 });
+const bc = (P) => P.page.evaluate(() => window.BC.state());
+
+// đóng → không có tab; mở → có tab
+await adm.page.evaluate(() => window.Net.admin('baucua_mode', { mode: 'off' }));
+await A.page.click('#tabs [data-tab="menu"]');
+await A.page.click('[data-menu="tienlen"]');
+await A.page.waitForSelector('[data-tl="to-xd"]', { timeout: 8000 });
+R.check('Bầu Cua đóng: sảnh không có tab Bầu Cua', !(await A.page.$('[data-tl="to-bc"]')));
+await adm.page.evaluate(() => window.Net.admin('baucua_mode', { mode: 'on' }));
+await A.page.waitForFunction(() => window.TetFx.info && window.TetFx.info.baucua, null, { timeout: 8000 }).catch(() => null);
+await A.page.click('[data-tl="refresh"]');
+await A.page.waitForSelector('[data-tl="to-bc"]', { timeout: 8000 }).catch(() => null);
+R.check('quản trị mở: có tab 🦀 Bầu Cua, không tràn ngang', !!(await A.page.$('[data-tl="to-bc"]')) && await A.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+await A.page.click('[data-tl="to-bc"]');
+await A.page.waitForSelector('[data-bc-form="create"]', { timeout: 8000 });
+R.check('sảnh Bầu Cua có 6 hình bầu cua tôm cá gà nai', (await A.page.$$('.bc-hero-art .bc-art')).length === 6);
+await shot(A.page, 'bc-lobby.png');
+
+// bàn chơi vui: A làm cái + 2 máy; B vào đặt
+await A.page.click('[data-bc-form="create"] button');
+await A.page.waitForFunction(() => window.BC.state().screen === 'table', null, { timeout: 8000 });
+const id = (await bc(A)).roomId;
+await A.page.click('[data-bc="add_bot"]'); await A.page.waitForTimeout(200); await A.page.click('[data-bc="add_bot"]');
+await B.page.evaluate(async (id) => { await window.BC.open(); await window.BC.join(id); }, id);
+await B.page.waitForFunction(() => window.BC.state().screen === 'table', null, { timeout: 8000 });
+await B.page.click('.bc-chip.c2');
+await B.page.click('.bc-cell[data-sym="cua"]');
+await B.page.click('.bc-cell[data-sym="ga"]');
+await B.page.waitForTimeout(400);
+let v = (await bc(B)).view;
+R.check('B đặt 100 xu vào Cua và Gà (chip mệnh giá 100)', v.board.cua.mine === 100 && v.board.ga.mine === 100, JSON.stringify(v.board));
+await shot(B.page, 'bc-bet.png');
+await A.page.waitForTimeout(3500); // máy đặt cược
+await A.page.click('[data-bc="roll"]');
+await A.page.waitForSelector('.bc-bowl.shaking', { timeout: 3000 }).catch(() => null);
+R.check('nhà cái lắc: bát úp lắc', !!(await A.page.$('.bc-bowl.shaking')));
+await shot(A.page, 'bc-shake.png');
+await B.page.waitForFunction(() => window.BC.state().view.phase === 'result', null, { timeout: 8000 });
+await B.page.waitForTimeout(900);
+v = (await bc(B)).view;
+const dice = v.dice, me = v.seats.find((s) => s.id === v.me);
+const want = ['cua', 'ga'].reduce((a, s) => { const n = dice.filter((d) => d === s).length; return a + (n ? 100 * n : -100); }, 0);
+R.check('mở bát: 3 hột, ô thắng sáng, xu của B đúng luật', dice.length === 3 && me.balance === 10000 + want && (await B.page.$$('.bc-die.pop')).length === 3, JSON.stringify([dice, me.balance, want]));
+R.check('ô ra hột sáng, có ×N', (await B.page.$$('.bc-cell.hit')).length === new Set(dice).size);
+await shot(B.page, 'bc-result.png');
+
+// bàn cược vàng: A làm cái, B đặt 10.000 vào Nai
+await A.page.click('[data-bc="leave"]');
+await B.page.click('[data-bc="leave"]');
+await A.page.waitForSelector('[data-bc-form="create"]', { timeout: 8000 });
+await A.page.selectOption('[data-bc-form="create"] select[name="mode"]', 'gold');
+await A.page.click('[data-bc-form="create"] button');
+await A.page.waitForFunction(() => window.BC.state().screen === 'table', null, { timeout: 8000 });
+const gid = (await bc(A)).roomId;
+await B.page.evaluate((id) => window.BC.join(id), gid);
+await B.page.waitForFunction(() => window.BC.state().view && window.BC.state().view.mode === 'gold', null, { timeout: 8000 });
+const ga0 = (await player(A.page)).gold, gb0 = (await player(B.page)).gold;
+await B.page.click('.bc-chip.c2');
+await B.page.click('.bc-cell[data-sym="nai"]');
+await A.page.waitForTimeout(500);
+await A.page.click('[data-bc="roll"]');
+await B.page.waitForFunction(() => window.BC.state().view.phase === 'result', null, { timeout: 8000 });
+const gd = (await bc(B)).view.dice;
+const gn = gd.filter((d) => d === 'nai').length;
+const gwant = gn ? 10000 * gn : -10000;
+await B.page.waitForFunction((g) => window.__hl.player().gold === g, gb0 + gwant, { timeout: 8000 }).catch(() => null);
+const ga1 = (await player(A.page)).gold, gb1 = (await player(B.page)).gold;
+R.check('cược vàng: B ' + (gwant > 0 ? 'ăn' : 'mất') + ' đúng, nhà cái A ngược lại', gb1 - gb0 === gwant && ga0 - ga1 === gwant, JSON.stringify([ga0, ga1, gb0, gb1, gd]));
+
+// ô quản trị Tết trên điện thoại: không tràn, có chọn ngày
+await adm.page.setViewportSize({ width: 390, height: 844 });
+await adm.page.click('#tabs [data-tab="menu"]');
+await adm.page.click('[data-menu="admin"]');
+await adm.page.waitForSelector('#adm-tet', { timeout: 8000 }).catch(() => null);
+if (await adm.page.$('#adm-tet')) await (await adm.page.$('#adm-tet')).scrollIntoViewIfNeeded();
+const ov = await adm.page.evaluate(() => { const e = document.getElementById('adm-tet'); return !!e && e.getBoundingClientRect().right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
+R.check('ô quản trị Tết không tràn trên điện thoại, có Từ ngày / Tới ngày / Mùng 1', ov && !!(await adm.page.$('#adm-tet-from')) && !!(await adm.page.$('#adm-tet-to')) && !!(await adm.page.$('#adm-tet-newyear')));
+await shot(adm.page, 'bc-admin-tet.png');
+const rr = await adm.page.evaluate(() => window.Net.admin('tet_mode', { mode: 'auto', from: '2026-11-01', to: '2026-12-31', new_year: '2027-02-06' }).catch((e) => ({ msg: 'ERR ' + e.msg })));
+R.check('quản trị đặt từ ngày / tới ngày: hôm nay nằm trong khoảng → Tết bật', rr.tet && rr.tet.on === true && rr.tet.from === '2026-11-01', JSON.stringify(rr.tet && [rr.tet.on, rr.tet.from, rr.tet.to]));
+await adm.page.evaluate(() => window.Net.admin('tet_mode', { mode: 'auto', from: '2027-01-30', to: '2027-02-15', new_year: '2027-02-06' }).catch(() => null));
+await adm.page.evaluate(() => window.Net.admin('baucua_mode', { mode: 'auto' }).catch(() => null));
+R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
+await R.done(browser);

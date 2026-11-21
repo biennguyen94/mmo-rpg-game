@@ -547,13 +547,20 @@
         <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên (người chơi không mua được). Chỉ là hình.</p>
         <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
         <button class="btn primary" data-adm="tienlen_table">💾 Lưu</button></div>` : ''}
-      ${isAdminRole() && RULES.tet ? `<div class="card" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
-        <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (mức ${(RULES.tet.lixi || []).map((a) => fmt(a)).join(' / ')}). Tự động: ${esc(RULES.tet.from)} → ${esc(RULES.tet.to)} (giờ Việt Nam). Hiện: <b>${RULES.tet.on ? 'đang bật' : 'đang tắt'}</b>.</p>
-        <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === RULES.tet.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-        <button class="btn primary" data-adm="tet_mode">💾 Lưu</button>
-        <h4 style="margin:10px 0 4px">Các mục (chạy khi đang Tết)</h4>
-        <div class="adm-lines small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', `🧨 Đếm ngược + pháo hoa giao thừa (${esc((RULES.tet.giao_thua || '').replace('T', ' ').replace(':00Z', ' UTC'))})`], ['bots', '🤖 Máy chơi Tiến Lên nói câu Tết']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(RULES.tet.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('<br>')}</div>
-        <div class="row" style="gap:6px;margin-top:6px"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử (mọi người đang online)</button></div></div>` : ''}
+      ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
+        <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (${(T.lixi || []).map((a) => fmt(a)).join(' / ')}). Hiện: <b>${T.on ? 'đang bật' : 'đang tắt'}</b>.</p>
+        <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === T.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <div class="kv"><span>Từ ngày</span><span><input type="date" id="adm-tet-from" value="${esc(T.from || '')}"></span></div>
+        <div class="kv"><span>Tới ngày</span><span><input type="date" id="adm-tet-to" value="${esc(T.to || '')}"></span></div>
+        <div class="kv"><span>Mùng 1 Tết (giao thừa 0h)</span><span><input type="date" id="adm-tet-newyear" value="${esc(gtDay)}"></span></div>
+        <button class="btn primary block" data-adm="tet_mode">💾 Lưu chế độ, ngày</button>
+        <h4>Các mục (chạy khi đang Tết)</h4>
+        <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa'], ['bots', '🤖 Máy chơi nói câu Tết (Tiến Lên, Xì Dách, Bầu Cua)']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div>
+        <h4>🦀 Bầu Cua Tôm Cá</h4>
+        <p class="small muted">Hiện: <b>${T.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết ở trên.</p>
+        <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === T.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="baucua_mode">💾 Lưu Bầu Cua</button></div>`; })() : ''}
       ${isAdminRole() && RULES.petSkill ? `<div class="card" id="adm-pet-skill"><h3>🐉 Kỹ năng thú: ${esc(RULES.petSkill.name)}</h3>
         <p class="small muted">Người đang dắt Hắc Long Chân Thân có thêm kỹ năng này (mọi lớp, ${RULES.petSkill.hits} con rồng, ${RULES.petSkill.mp} MP, không hồi chiêu). Hệ số sát thương tổng (chia đều cho các con rồng), ${RULES.petSkillMin}–${RULES.petSkillMax}.</p>
         <div class="kv"><span>Hệ số sát thương</span><span><input type="number" id="adm-ps-mult" step="0.1" min="${RULES.petSkillMin}" max="${RULES.petSkillMax}" value="${RULES.petSkill.mult}" style="width:5em"></span></div>
@@ -1007,7 +1014,8 @@
       payload.rewards = (R.topRewards || []).map((_, i) => Object.fromEntries(R.jewels.map((id) => [id, Math.max(0, Math.floor(+(($(`#adm-bm-rw-${i}-${id}`) || {}).value || 0)))])));
     }
     if (op === 'tienlen_table') payload.id = ($('#adm-tl-table-id') || {}).value;
-    if (op === 'tet_mode') payload.mode = ($('#adm-tet-mode') || {}).value;
+    if (op === 'tet_mode') { payload.mode = ($('#adm-tet-mode') || {}).value; payload.from = ($('#adm-tet-from') || {}).value; payload.to = ($('#adm-tet-to') || {}).value; payload.new_year = ($('#adm-tet-newyear') || {}).value; }
+    if (op === 'baucua_mode') payload.mode = ($('#adm-bc-mode') || {}).value;
     if (op === 'tet_features') document.querySelectorAll('#adm-tet input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
     if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
@@ -1030,7 +1038,7 @@
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
       if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
-      if (op === 'tet_mode' || op === 'tet_features') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
       if (op === 'tet_fireworks') { toast(r.msg); return; }
       if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
@@ -5233,7 +5241,7 @@
   }
 
   function onKey(e) {
-    if ((window.TL && window.TL.isOpen()) || (window.XD && window.XD.isOpen())) return;
+    if ((window.TL && window.TL.isOpen()) || (window.XD && window.XD.isOpen()) || (window.BC && window.BC.isOpen())) return;
     if (!P || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === 'Escape') { if (hotkeyEscape()) e.preventDefault(); return; }
@@ -5301,7 +5309,7 @@
     loading = false;
     render();
     // đang ngồi bàn bài (tải lại trang / ra app khác lâu): tự mở lại bàn, không cần bấm
-    if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); }
+    if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); if (window.BC && BC.resume) BC.resume(); }
   }
 
   function resetPerUser() {
@@ -5866,6 +5874,7 @@
     });
     if (window.TL) window.TL.init();
     if (window.XD) window.XD.init();
+    if (window.BC) window.BC.init();
     // chế độ Tết đổi (quản trị): Làng, giao thừa, sòng đổi ngay; pháo hoa thử
     Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); });
     Net.onTetFw((m) => { if (window.TetFx) window.TetFx.giaoThua((m && m.seconds) || 12); });
@@ -5954,6 +5963,7 @@
       // mất kết nối / ra app khác rồi vào lại: tự ngồi lại bàn Tiến Lên / Xì Dách (còn trong 30 giây thì vẫn trong ván)
       if (window.TL && window.TL.rejoin) window.TL.rejoin();
       if (window.XD && window.XD.rejoin) window.XD.rejoin();
+      if (window.BC && window.BC.rejoin) window.BC.rejoin();
     });
     Net.onKicked((msg) => {
       $('#netbar').hidden = true;
