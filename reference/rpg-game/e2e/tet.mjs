@@ -1,0 +1,64 @@
+// Sòng bài chế độ Tết: quản trị bật Tết → sảnh / bàn màu Tết, dải chúc, đèn lồng, hoa rơi; biểu cảm, đồ ném Tết;
+// lì xì thật trong ván (A lì xì B 10.000: A trừ, B cộng, bao lì xì bay); Bà Chủ Sòng chào Tết; tắt Tết thì hết.
+// Chạy: node e2e/tet.mjs [url] [thư_mục_ảnh]
+import { launch, reporter, newPlayer, adminSession, player, shot } from './lib.mjs';
+
+const R = reporter('tet');
+const browser = await launch();
+const adm = await adminSession(browser);
+const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
+const B = await newPlayer(browser, { cls: 'elf', viewport: { width: 390, height: 844 } });
+await adm.admin('add_gold', A.name, { amount: 1000000 });
+const t = await adm.page.evaluate(() => window.Net.admin('tet_mode', { mode: 'on' }).catch((e) => ({ msg: 'ERR ' + e.msg })));
+R.check('quản trị bật chế độ Tết', t.tet && t.tet.on === true, t.msg);
+const xd = (P) => P.page.evaluate(() => window.XD.state());
+
+// sảnh Tết
+await A.page.click('#tabs [data-tab="menu"]');
+await A.page.click('[data-menu="tienlen"]');
+await A.page.waitForSelector('#tl-root[data-tet="1"]', { timeout: 8000 }).catch(() => null);
+R.check('sảnh Tiến Lên màu Tết, dải chúc chạy chữ, đèn lồng', !!(await A.page.$('#tl-root[data-tet="1"]')) && !!(await A.page.$('.tet-banner')) && !!(await A.page.$('#tet-deco .tet-lantern')));
+await shot(A.page, 'tet-lobby.png');
+await A.page.click('[data-tl="to-xd"]');
+await A.page.waitForSelector('#xd-root[data-tet="1"]', { timeout: 8000 }).catch(() => null);
+R.check('sảnh Xì Dách cũng màu Tết', !!(await A.page.$('#xd-root[data-tet="1"] .tet-banner')));
+await A.page.click('[data-xd-form="create"] button');
+await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
+const id = (await xd(A)).roomId;
+await B.page.evaluate(async (id) => { await window.XD.open(); await window.XD.join(id); }, id);
+await B.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
+await A.page.waitForTimeout(500);
+
+// biểu cảm + đồ ném Tết
+R.check('biểu cảm Tết 🧧 có trong hàng biểu cảm', !!(await A.page.$('.tl-reacts [data-emoji="🧧"]')));
+const bId = (await xd(B)).view.me;
+await A.page.click(`[data-pod="${bId}"]`);
+await A.page.waitForSelector('#xd-root .tl-throw', { timeout: 5000 }).catch(() => null);
+R.check('menu ném đồ có pháo tép 🧨 và hàng 🧧 Lì xì', !!(await A.page.$('#xd-root .tl-throw [data-item="phao_tep"]')) && !!(await A.page.$('#xd-root .tl-lixi-row [data-xd="lixi"]')));
+await shot(A.page, 'tet-throw-menu.png');
+
+// lì xì 10.000 thật
+const ga0 = (await player(A.page)).gold, gb0 = (await player(B.page)).gold;
+await A.page.click('#xd-root .tl-lixi-row [data-amount="10000"]');
+await B.page.waitForSelector('.tet-lixi', { timeout: 5000 }).catch(() => null);
+const flew = !!(await B.page.$('.tet-lixi'));
+await A.page.waitForTimeout(1500);
+await B.page.waitForFunction((g) => window.__hl.player().gold >= g + 10000, gb0, { timeout: 8000 }).catch(() => null);
+const ga1 = (await player(A.page)).gold, gb1 = (await player(B.page)).gold;
+R.check('lì xì 10.000: bao lì xì bay sang B, A trừ 10.000, B cộng 10.000', flew && ga0 - ga1 === 10000 && gb1 - gb0 === 10000, JSON.stringify([ga0, ga1, gb0, gb1]));
+await shot(B.page, 'tet-lixi.png');
+
+// chia bài: pháo hoa / hoa mai không lỗi; Bà Chủ Sòng chào Tết
+await A.page.click('[data-xd="add_bot"]').catch(() => null);
+await A.page.click('[data-xd="start"]');
+await A.page.waitForTimeout(2500);
+await shot(A.page, 'tet-table.png');
+
+// tắt Tết → hết màu Tết
+await adm.page.evaluate(() => window.Net.admin('tet_mode', { mode: 'auto' }).catch(() => null));
+await A.page.click('[data-xd="lobby"]');
+await A.page.waitForSelector('[data-xd-form="create"], [data-xd="back-table"]', { timeout: 8000 });
+await A.page.waitForTimeout(500);
+R.check('trả về Tự động (chưa tới Tết): sảnh hết màu Tết', !(await A.page.$('#xd-root[data-tet="1"]')) && !(await A.page.$('#xd-root .tet-banner')) && !(await A.page.$('#tet-deco')));
+R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
+await R.done(browser);

@@ -547,6 +547,10 @@
         <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên (người chơi không mua được). Chỉ là hình.</p>
         <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
         <button class="btn primary" data-adm="tienlen_table">💾 Lưu</button></div>` : ''}
+      ${isAdminRole() && RULES.tet ? `<div class="card" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
+        <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (mức ${(RULES.tet.lixi || []).map((a) => fmt(a)).join(' / ')}). Tự động: ${esc(RULES.tet.from)} → ${esc(RULES.tet.to)} (giờ Việt Nam). Hiện: <b>${RULES.tet.on ? 'đang bật' : 'đang tắt'}</b>.</p>
+        <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === RULES.tet.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn primary" data-adm="tet_mode">💾 Lưu</button></div>` : ''}
       ${isAdminRole() && RULES.petSkill ? `<div class="card" id="adm-pet-skill"><h3>🐉 Kỹ năng thú: ${esc(RULES.petSkill.name)}</h3>
         <p class="small muted">Người đang dắt Hắc Long Chân Thân có thêm kỹ năng này (mọi lớp, ${RULES.petSkill.hits} con rồng, ${RULES.petSkill.mp} MP, không hồi chiêu). Hệ số sát thương tổng (chia đều cho các con rồng), ${RULES.petSkillMin}–${RULES.petSkillMax}.</p>
         <div class="kv"><span>Hệ số sát thương</span><span><input type="number" id="adm-ps-mult" step="0.1" min="${RULES.petSkillMin}" max="${RULES.petSkillMax}" value="${RULES.petSkill.mult}" style="width:5em"></span></div>
@@ -1000,6 +1004,7 @@
       payload.rewards = (R.topRewards || []).map((_, i) => Object.fromEntries(R.jewels.map((id) => [id, Math.max(0, Math.floor(+(($(`#adm-bm-rw-${i}-${id}`) || {}).value || 0)))])));
     }
     if (op === 'tienlen_table') payload.id = ($('#adm-tl-table-id') || {}).value;
+    if (op === 'tet_mode') payload.mode = ($('#adm-tet-mode') || {}).value;
     if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
     if (op === 'training_rr') Object.assign(payload, { k: +(($('#adm-tr-k') || {}).value || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });
@@ -1021,6 +1026,7 @@
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
       if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
       if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
@@ -4523,7 +4529,8 @@
       sections.push(hacCombineCard());
     }
     if (n.role === 'tienlen') {
-      sections.push(`<div class="card">${n.lines.map((l) => `<p>“${esc(l)}”</p>`).join('')}
+      const tet = window.TetFx && window.TetFx.on && window.TetFx.info;
+      sections.push(`<div class="card ${tet ? 'tet-npc' : ''}">${tet ? `<p class="tet-npc-line">🧧 “Chúc mừng năm mới! ${esc(tet.year || '')}. ${esc((tet.greetings || [])[1] || '')}, vô sòng hên bài nha!” 🏮</p>` : ''}${n.lines.map((l) => `<p>“${esc(l)}”</p>`).join('')}
         <button class="btn primary block" data-act="tl-open">${icon('card-fan')} Vào sòng</button>
         <button class="btn block" data-act="tl-shop">🛍 Cửa hàng (mặt sau lá bài)</button>
         <p class="small muted">Trong sòng có 🃏 Tiến Lên và 🂡 Xì Dách.</p></div>`);

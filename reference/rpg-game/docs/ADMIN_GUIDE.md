@@ -411,6 +411,12 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
 
 - **Tài khoản đã đăng ký** hiện thêm "Đăng nhập gần nhất" (cột `users.last_login_at`, ghi mỗi lần vào game).
 
+### Sòng bài: chế độ Tết
+
+- Tab Quản trị → "🧧 Sòng bài: chế độ Tết": Tự động (theo `RULES.tet.auto_from`–`auto_to`, giờ Việt Nam) / Bật ngay / Tắt.
+- Lì xì thật trong ván: bảng `lixi_log` (from_id, to_id, amount, inserted_at); nhật ký vàng lý do `TIENLEN`, ref `LIXI …`. Giới hạn
+  mỗi ngày ở `RULES.tet.lixi` (gửi 500.000, nhận 1.000.000). Nghi chuyển vàng giữa nick thì tra `lixi_log` theo người.
+
 ### Xì Dách
 
 - Mỗi bàn một tiến trình (`HacLong.XiDach.Room`), số ở `RULES.xidach` (`max_rooms`, `max_seats`, `stake_max`,

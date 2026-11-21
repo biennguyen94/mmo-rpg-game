@@ -64,6 +64,7 @@
 
   function close() {
     st.open = false;
+    { const dd = document.getElementById('tet-deco'); if (dd) dd.remove(); }
     const l = document.getElementById('xd-fly-layer');
     if (l) l.innerHTML = '';
     if (root) root.hidden = true;
@@ -75,6 +76,7 @@
     const r = await call('lobby');
     if (!r) { render(); return; }
     st.meta = r;
+    if (r.tet && window.TetFx) window.TetFx.set(r.tet);
     st.rooms = r.rooms || [];
     st.roomId = r.room || null;
     if (r.room && resume) {
@@ -106,6 +108,14 @@
       const me = view.seats.find((s) => s.id === view.me);
       if (me) st.myBack = me.back;
       if (st.freshRes.size) sound(view.status === 'playing' ? 'notice' : 'coin');
+      if (window.TetFx && window.TetFx.on && st.freshRes.size) {
+        const lucky = view.seats.filter((s) => st.freshRes.has(String(s.id)) && ['xi_bang', 'xi_dach', 'ngu_linh'].includes(s.kind) && s.result && s.result.outcome === 'win');
+        const me = view.seats.find((s) => s.id === view.me);
+        setTimeout(() => {
+          lucky.forEach((s) => window.TetFx.lucky(root.querySelector(`[data-pod="${CSS.escape(String(s.id))}"]`), s.kind === 'xi_bang' ? 'Xì bàng! Phát tài!' : s.kind === 'xi_dach' ? 'Xì dách! Phát tài!' : 'Ngũ linh!'));
+          if (me && me.result && me.result.outcome === 'win' && (me.result.mult > 1 || lucky.includes(me))) window.TetFx.bigWin(root.querySelector('.xd-ring'), 'Chúc mừng năm mới!');
+        }, 120);
+      }
     }
     const invitedNow = view && view.proposal && view.proposal.to === view.me && !(old && old.proposal && old.proposal.to === view.me);
     if (invitedNow) { sound('mail'); try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) { /* không rung được */ } }
@@ -151,6 +161,13 @@
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'refresh') { loadLobby(); return; }
+    if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
+    if (a === 'lixi') {
+      const to = st.throwMenu, amt = +t.dataset.amount, nm = (seatOf(st.view, to) || {}).name;
+      st.throwMenu = null; render();
+      if (confirm(`Lì xì ${fmt(amt)} vàng cho ${nm}? Vàng trừ thật từ nhân vật của bạn.`)) { const r = await call('lixi', { to, amount: amt }); if (r) say(`Đã lì xì ${nm} ${fmt(amt)} vàng 🧧`); }
+      return;
+    }
     if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
     if (a === 'react') { call('react', { emoji: t.dataset.emoji }); return; }
     if (a === 'seat') { const id = parseTarget(t.dataset.id); st.throwMenu = st.throwMenu === id ? null : id; render(); return; }
@@ -223,9 +240,15 @@
     if (!st.open) return;
     const t = now();
     if (f.kind === 'reaction') { st.reactions[f.seat] = { emoji: f.emoji, until: t + 3000 }; render(); return; }
+    if (f.kind === 'lixi' && window.TetFx) {
+      const pod = (id) => root.querySelector(`[data-pod="${CSS.escape(String(id))}"]`);
+      const v = st.view, nm = (id) => ((v && seatOf(v, id)) || {}).name || '';
+      window.TetFx.lixi(pod(f.from), pod(f.to), f.amount, () => { if (v && f.to === v.me) say(`🧧 ${nm(f.from)} lì xì bạn ${fmt(f.amount)} vàng!`); });
+      return;
+    }
     if (f.kind === 'throw') {
       const item = ((st.meta && st.meta.throws) || []).find((i) => i.id === f.item) || { emoji: '❓', mark: '' };
-      const land = () => { st.marks[f.to] = { text: item.emoji + (item.mark || ''), until: now() + 3700 }; sound('hit'); render(); };
+      const land = () => { st.marks[f.to] = { text: item.emoji + (item.mark || ''), until: now() + 3700 }; sound('hit'); render(); if (window.TetFx) window.TetFx.landed(root.querySelector(`[data-pod="${CSS.escape(String(f.to))}"]`), f.item); };
       if (!flyThrow(f.from, f.to, item.emoji, land)) land();
     }
   }
@@ -290,7 +313,7 @@
 
   // ---------- vẽ ----------
   function head(title, right) {
-    return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
+    return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${window.TetFx ? window.TetFx.petalBtn('data-xd') : ''}${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
   const tabs = () => '<div class="xd-tabs"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button><button class="btn" data-xd="shop">🛍 Cửa hàng</button></div>';
 
@@ -299,7 +322,7 @@
     const rooms = st.rooms.map((r) => `<div class="item tl-room"><div class="grow"><div class="name">Bàn <span class="tl-code">${esc(r.id)}</span></div>
       <div class="small muted">${esc(r.host_name || '—')} · ${r.players}/${r.max} người · ${r.playing ? 'đang chơi' : 'đang chờ'} · ${r.stake ? `cược ${fmt(r.stake)} vàng` : 'chơi vui'} · ${r.mode === 'rotate' ? 'cái xoay vòng' : 'cái cố định'}</div></div>
       ${r.players < r.max ? `<button class="btn primary" data-xd="join" data-id="${esc(r.id)}">Vào</button>` : ''}<button class="btn" data-xd="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
-    return `${head('🎴 Sòng bài', '<button class="btn" data-xd="history">📜 Ván đã chơi</button>')}${tabs()}
+    return `${head('🎴 Sòng bài', '<button class="btn" data-xd="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-xd="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-xd-form="create" class="tl-form">
@@ -437,7 +460,9 @@ ${code}</div>${viewInvite()}`;
     const canCheck = v.phase === 'dealer' && v.me === v.dealer && !s.game_dealer && s.in_game && !r && !st.watching;
     const t = now();
     const target = !me && v.me != null && !st.watching;
-    const menu = target && st.throwMenu === s.id && st.meta && st.meta.throws ? `<div class="tl-throw center">${st.meta.throws.map((i) => `<button class="btn" data-xd="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>` : '';
+    const tet = window.TetFx && window.TetFx.on && window.TetFx.info;
+    const lixiRow = tet && !s.bot && (tet.lixi || []).length ? `<div class="tl-lixi-row"><span>🧧 Lì xì</span>${tet.lixi.map((a) => `<button class="btn" data-xd="lixi" data-amount="${a}">${fmt(a)}</button>`).join('')}</div>` : '';
+    const menu = target && st.throwMenu === s.id && st.meta && st.meta.throws ? `<div class="tl-throw center"><div class="tl-throw-items">${st.meta.throws.map((i) => `<button class="btn" data-xd="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>${lixiRow}</div>` : '';
     return `<div class="tl-seat xd-pod ${cur ? 'current' : ''} ${dealer ? 'is-dealer' : ''} ${me ? 'is-me' : ''} ${dense ? 'dense' : ''} ${target ? 'target' : ''} ${menu ? 'menu-open' : ''}" data-pod="${esc(s.id)}" ${target ? `data-xd="seat" data-id="${esc(s.id)}" title="Bấm để ném đồ"` : ''} style="left:${pos.x}%;top:${pos.y}%">
       ${st.marks[s.id] && st.marks[s.id].until > t ? `<span class="tl-mark">${esc(st.marks[s.id].text)}</span>` : ''}
       ${st.reactions[s.id] && st.reactions[s.id].until > t ? `<span class="tl-react">${esc(st.reactions[s.id].emoji)}</span>` : ''}
@@ -490,6 +515,8 @@ ${code}</div>${viewInvite()}`;
     const admin = window.Net.role === 'admin';
     const right = `${admin && !st.watching ? `<button class="btn tl-peek-btn" data-xd="peek" aria-pressed="${st.peek}" style="opacity:${st.peek ? 0.6 : 0.18}">👁</button>` : ''}${admin ? '<button class="btn danger" data-xd="admin-close" title="Quản trị: đóng bàn">⛔</button>' : ''}<button class="btn" data-xd="sound" title="Âm thanh">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button>
       ${st.watching ? '<button class="btn" data-xd="lobby">Thôi xem</button>' : '<button class="btn" data-xd="lobby">Sảnh</button><button class="btn danger" data-xd="leave">Rời bàn</button>'}`;
+    // lúc Tết, mặt bàn mặc định (nỉ xanh) tự thành Chiếu hoa ngày Tết
+    const felt = (st.felt || 'felt') === 'felt' && window.TetFx && window.TetFx.on ? 'chieu_hoa' : (st.felt || 'felt');
     const order = ringOrder(v);
     const n = order.length, dense = n > 7;
     // ghế trên viền bầu dục: mình ở dưới (90°), đi theo chiều kim đồng hồ
@@ -506,7 +533,7 @@ ${code}</div>${viewInvite()}`;
       <div class="xd-table ${myTurn(v) ? 'my-turn' : ''}">
       <p class="small tl-info">Bàn <span class="tl-code">${esc(v.id)}</span> · ván ${v.round} · <span class="tag">${v.stake ? `Cược ${fmt(v.stake)}` : 'Chơi vui'}</span>${v.private ? ' <span class="tag">Riêng</span>' : ''}${st.watching ? ' · <b>Đang xem</b>' : ''}</p>
       <p class="small muted xd-info">${v.mode === 'rotate' ? 'Cái xoay vòng' : 'Cái cố định'}${v.note ? ` · ${esc(v.note)}` : ''}${next ? ` · Ván tới: <b>${esc(next.name)}</b> làm cái` : ''}</p>
-      <div class="xd-ring ${dense ? 'dense' : ''}"><div class="tl-felt xd-oval felt-${esc(st.felt || 'felt')} ${st.felt && st.felt !== 'felt' ? 'felt-custom' : ''}"></div>${centreHtml(v)}${pods}</div>
+      <div class="xd-ring ${dense ? 'dense' : ''}"><div class="tl-felt xd-oval felt-${esc(felt)} ${felt !== 'felt' ? 'felt-custom' : ''}"></div>${centreHtml(v)}${pods}</div>
       ${myHandHtml(v)}
       ${actions(v)}</div>
       ${viewChat()}`;
@@ -544,6 +571,7 @@ ${code}</div>${viewInvite()}`;
           { duration: 360, delay: k * 90, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
         anim.onfinish = () => el.remove();
         setTimeout(() => el.remove(), 360 + k * 90 + 300);
+        if (window.TetFx && k % 2 === 0) setTimeout(() => window.TetFx.petal(from.left + from.width / 2 + dx / 2, from.top + from.height / 2 + dy / 2), k * 90 + 180);
         k++;
       }
     });
@@ -558,6 +586,7 @@ ${code}</div>${viewInvite()}`;
       : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
+    if (window.TetFx) window.TetFx.decorate(root);
     if (st.screen === 'table') requestAnimationFrame(runFlights); else st.flights = [];
   }
 

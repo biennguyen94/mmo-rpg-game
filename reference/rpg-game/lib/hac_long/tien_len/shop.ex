@@ -28,6 +28,11 @@ defmodule HacLong.TienLen.Shop do
     %{id: "hoa_mai", kind: "card_back", name: "Hoa mai", icon: "🌼", base: 600},
     %{id: "ngan_ha", kind: "card_back", name: "Dải ngân hà", icon: "✨", base: 1_000},
     %{id: "rong_vang", kind: "card_back", name: "Rồng vàng", icon: "🐉", base: 1_500},
+    # Tết (DECISIONS "Sòng bài: chế độ Tết")
+    %{id: "de_vang", kind: "card_back", name: "Dê vàng Đinh Mùi", icon: "🐐", base: 800},
+    %{id: "banh_chung", kind: "card_back", name: "Bánh chưng", icon: "🎍", base: 500},
+    %{id: "cau_doi", kind: "card_back", name: "Câu đối đỏ", icon: "🧧", base: 500},
+    %{id: "phao_tep", kind: "card_back", name: "Pháo tép", icon: "🧨", base: 500},
     %{id: "felt", kind: "table", name: "Nỉ xanh cổ điển", icon: "🟩", base: 0},
     %{id: "quan_coc", kind: "table", name: "Quán cóc vỉa hè", icon: "🪑", base: 500},
     %{id: "ca_phe", kind: "table", name: "Cà phê sữa đá", icon: "☕", base: 500},
@@ -36,7 +41,9 @@ defmodule HacLong.TienLen.Shop do
     %{id: "tet", kind: "table", name: "Tết đỏ vàng", icon: "🧧", base: 800},
     %{id: "trung_thu", kind: "table", name: "Đêm Trung thu", icon: "🏮", base: 800},
     %{id: "vu_tru", kind: "table", name: "Vũ trụ bao la", icon: "🌌", base: 1_200},
-    %{id: "song_bai", kind: "table", name: "Sòng bài Las Vegas", icon: "🎰", base: 1_500}
+    %{id: "song_bai", kind: "table", name: "Sòng bài Las Vegas", icon: "🎰", base: 1_500},
+    %{id: "chieu_hoa", kind: "table", name: "Chiếu hoa ngày Tết", icon: "🎋", base: 800},
+    %{id: "mam_ngu_qua", kind: "table", name: "Mâm ngũ quả", icon: "🍊", base: 800}
   ]
   @defaults %{"card_back" => "heo_dat", "table" => "felt"}
 

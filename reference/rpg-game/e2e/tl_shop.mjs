@@ -17,7 +17,7 @@ await A.page.click('[data-menu="tienlen"]');
 await A.page.waitForSelector('[data-tl="shop"]', { timeout: 8000 });
 await A.page.click('[data-tl="shop"]');
 await A.page.waitForSelector('[data-tl="shop-buy"][data-id="rong_vang"]', { timeout: 8000 }).catch(() => null);
-R.check('cửa hàng: chỉ mặt sau lá bài (9), Heo đất có sẵn đang dùng, Cổ điển có sẵn', (await A.page.$$('.tl-shop-item')).length === 9 && !(await A.page.$('[data-tl="shop-buy"][data-id="classic"]')) && !(await A.page.$('[data-tl="shop-buy"][data-id="heo_dat"]')) && !(await A.page.$('[data-tl="shop-equip"][data-id="heo_dat"]')) && !(await A.page.$('[data-id="tet"]')));
+R.check('cửa hàng: chỉ mặt sau lá bài (13, có 4 mặt sau Tết), Heo đất có sẵn đang dùng, Cổ điển có sẵn', (await A.page.$$('.tl-shop-item')).length === 13 && !(await A.page.$('[data-tl="shop-buy"][data-id="classic"]')) && !(await A.page.$('[data-tl="shop-buy"][data-id="heo_dat"]')) && !(await A.page.$('[data-tl="shop-equip"][data-id="heo_dat"]')) && !(await A.page.$('[data-id="tet"]')));
 await A.page.click('[data-tl="shop-buy"][data-id="rong_vang"]');
 await A.page.waitForSelector('[data-tl="shop-equip"][data-id="rong_vang"]', { timeout: 8000 }).catch(() => null);
 await A.page.click('[data-tl="shop-equip"][data-id="rong_vang"]');

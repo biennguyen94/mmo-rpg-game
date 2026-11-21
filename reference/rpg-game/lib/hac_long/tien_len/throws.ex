@@ -17,10 +17,10 @@ defmodule HacLong.TienLen.Throws do
   @cooldown 3_000
 
   @doc "The items, cheapest first."
-  def items, do: @items
+  def items, do: @items ++ HacLong.TienLen.Tet.throws()
 
-  @doc "An item by id, or `nil`."
-  def item(id), do: Enum.find(@items, &(&1.id == id))
+  @doc "An item by id, or `nil` (Tết items only while Tết is on)."
+  def item(id), do: Enum.find(items(), &(&1.id == id))
 
   @doc "Minimum time between two throws of one player (ms, TH3)."
   def cooldown, do: @cooldown

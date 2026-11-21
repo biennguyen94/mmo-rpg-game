@@ -1398,6 +1398,23 @@
       "_shop_doc": "Cửa hàng Tiến Lên (port TienLen.Shop của repo Tiến Lên Miền Nam, SH1): mặt sau lá bài (mọi người cùng bàn thấy) và bàn chơi (chỉ mình thấy), chỉ là hình (CSS), không có tác dụng. Giá = giá xu repo gốc × shop_price_mult (vàng Hắc Long). Mua bằng vàng của nhân vật, không hoàn, không tặng.",
       "shop_price_mult": 1000
     },
+    "tet": {
+      "_doc": "DECISIONS \"Sòng bài: chế độ Tết\" (anh duyệt 2026-11-21, A + B + C2). Quản trị chọn Tự động / Bật / Tắt; Tự động bật từ auto_from tới auto_to (giờ Việt Nam, 23 tháng Chạp → mùng 10). Lúc Tết: giao diện sảnh / bàn Tết, hiệu ứng, câu chat / biểu cảm / đồ ném Tết, lì xì thật trong ván.",
+      "auto_from": "2027-01-30",
+      "auto_to": "2027-02-15",
+      "year_name": "Xuân Đinh Mùi 2027",
+      "couplet": ["Xuân sang phát tài phát lộc", "Tết về an khang thịnh vượng"],
+      "greetings": ["Chúc mừng năm mới!", "An khang thịnh vượng", "Vạn sự như ý", "Tiền vô như nước", "Năm mới phát tài", "Đầu xuân hên bài"],
+      "reactions": ["🧧", "🎆", "🐐", "🌸"],
+      "phrases": ["Chúc mừng năm mới!", "An khang thịnh vượng!", "Lì xì đi bạn ơi 🧧", "Đầu năm hên quá!", "Năm mới thua nhẹ thôi 😅"],
+      "throws": [
+        {"id": "phao_tep", "emoji": "🧨", "name": "Pháo tép", "price": 3, "mark": "💥"},
+        {"id": "quyt", "emoji": "🍊", "name": "Quýt Tết", "price": 2, "mark": "✨"},
+        {"id": "bao_rong", "emoji": "🧧", "name": "Bao lì xì rỗng (chọc)", "price": 1, "mark": "😜"}
+      ],
+      "_lixi_doc": "Lì xì thật trong ván (C2): người lì xì mất vàng, người nhận được vàng, ghi sổ lixi_log. Chỉ lúc Tết, chỉ người thật cùng bàn. Giới hạn mỗi ngày (giờ Việt Nam) để không thành đường chuyển vàng giữa các nick.",
+      "lixi": {"amounts": [10000, 50000, 200000], "daily_send_max": 500000, "daily_receive_max": 1000000, "cooldown_ms": 3000}
+    },
     "xidach": {
       "_doc": "DECISIONS \"Xì Dách: luật\": 1 nhà cái + 1–14 nhà con, 1 bộ bài, cược bằng vàng Hắc Long (S mỗi nhà con). Nhà con cần min_balance_mult × S vàng; nhà cái cần min_balance_mult × S × số nhà con. Bàn có máy chơi chỉ cược 0. turn_ms mỗi lượt, rời / mất kết nối quá disconnect_ms thì thua cược.",
       "max_rooms": 50,

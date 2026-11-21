@@ -87,6 +87,7 @@
 
   function close() {
     st.open = false;
+    if (window.TetFx) { const dd = document.getElementById('tet-deco'); if (dd) dd.remove(); }
     if (root) root.hidden = true;
     document.body.classList.remove('tl-on');
   }
@@ -103,7 +104,8 @@
   // chưa chọn (máy chơi, người cũ) = Heo đất, mặt sau mặc định
   const backHtml = (id) => { id = id || 'heo_dat'; if (id === 'classic') return cardImg('1B', 'back'); const ic = ((window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.tlBackIcons) || {})[id] || ''; return `<span class="tl-card back card-back-custom back-${esc(id)}"><i>${esc(ic)}</i></span>`; };
   // mặt bàn chung do quản trị đặt (không bán)
-  const myFelt = () => (st.shop && st.shop.table) || 'felt';
+  // lúc Tết, mặt bàn mặc định (nỉ xanh) tự thành Chiếu hoa ngày Tết; quản trị đã chọn mặt bàn khác thì giữ
+  const myFelt = () => { const f = (st.shop && st.shop.table) || 'felt'; return f === 'felt' && window.TetFx && window.TetFx.on ? 'chieu_hoa' : f; };
   function viewShop() {
     const s = st.shop, own = new Set(s.owned), eq = s.equipped || {};
     const row = (it) => {
@@ -122,6 +124,7 @@
     const r = await call('lobby');
     if (!r) { render(); return; }
     st.meta = r;
+    if (r.tet && window.TetFx) window.TetFx.set(r.tet);
     st.rooms = r.rooms || [];
     st.roomId = r.room || null;
     if (r.room && resume) {
@@ -154,6 +157,10 @@
     });
     if (ev.some((e) => e[0] === 'game_started')) sound('encounter');
     trackTable(was, view, ev);
+    if (ev.some((e) => e[0] === 'game_over') && g && window.TetFx && window.TetFx.on) {
+      const inst = (g.instant_winners || []).length;
+      setTimeout(() => window.TetFx.bigWin(root && root.querySelector('.tl-ring'), inst ? 'Tới trắng! 🧧' : 'Chúc mừng năm mới!'), 300);
+    }
     if (ev.some((e) => e[0] === 'game_over') && view.me != null && g) {
       const first = (g.ranking[0] || []).includes(view.me);
       sound(first ? 'win' : 'lose');
@@ -212,6 +219,7 @@
           { duration: 300, delay: k * 38, easing: 'ease-out', fill: 'backwards' });
         a.onfinish = () => el.remove();
         setTimeout(() => el.remove(), 300 + k * 38 + 300);
+        if (window.TetFx && k % 3 === 0) setTimeout(() => window.TetFx.petal((cx + sx) / 2, (cy + sy) / 2), k * 38 + 150);
         k++;
       } else {
         // đánh: các lá ngửa bay từ ghế (hoặc tay mình) vào giữa; chặt thì xoay mạnh hơn
@@ -264,14 +272,21 @@
     if (f.kind === 'reaction') st.reactions[f.seat] = { emoji: f.emoji, until: t + 3000 };
     if (f.kind === 'throw') {
       const item = (st.meta && st.meta.throws.find((i) => i.id === f.item)) || { emoji: '❓', mark: '' };
-      const land = () => { st.marks[f.to] = { text: item.emoji + item.mark, until: now() + 3700 }; sound('hit'); if (st.open) render(); };
+      const land = () => { st.marks[f.to] = { text: item.emoji + item.mark, until: now() + 3700 }; sound('hit'); if (st.open) render(); if (window.TetFx) window.TetFx.landed(root && root.querySelector(`#tl-seat-${f.to}`), f.item); };
       if (!flyThrow(f.from, f.to, item.emoji, land)) land();
       return;
     }
     if (f.kind === 'blow') st.puffs[f.seat] = t + 2000;
+    if (f.kind === 'lixi' && window.TetFx && root) {
+      const me = st.view && st.view.me;
+      window.TetFx.lixi(root.querySelector(`#tl-seat-${f.from}`), root.querySelector(`#tl-seat-${f.to}`), f.amount, () => {
+        if (f.to === me) say(`🧧 ${nameOf(f.from)} lì xì bạn ${fmt(f.amount)} vàng!`);
+      });
+      return;
+    }
     if (f.kind === 'effects') {
       (f.effects || []).forEach((k) => sound({ chop: 'crit', pig: 'coin', confetti: 'achieve' }[k] || 'notice'));
-      if ((f.effects || []).includes('chop')) shake();
+      if ((f.effects || []).includes('chop')) { shake(); if (window.TetFx) setTimeout(() => window.TetFx.piggy(root && root.querySelector('.tl-oval-centre')), 60); }
     }
     if (st.open) render();
   }
@@ -392,6 +407,13 @@
       case 'back-table': loadLobby(true); break;
       case 'shop': openShop(); break;
       case 'theme': cycleTheme(); break;
+      case 'petals': if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); break;
+      case 'lixi': {
+        const to = st.throwMenu, amt = +d.amount, nm = nameOf(to);
+        st.throwMenu = null; render();
+        if (confirm(`Lì xì ${fmt(amt)} vàng cho ${nm}? Vàng trừ thật từ nhân vật của bạn.`)) call('lixi', { to, amount: amt }).then((r) => { if (r) say(`Đã lì xì ${nm} ${fmt(amt)} vàng 🧧`); });
+        break;
+      }
       case 'to-xd': close(); if (window.XD) window.XD.open(); break;
       case 'shop-buy': case 'shop-equip': shopAct(a === 'shop-buy' ? 'shop_buy' : 'shop_equip', d.id); break;
       case 'leave': st.peek = false; st.peekHands = {}; leave(); break;
@@ -520,6 +542,7 @@
       : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
+    if (window.TetFx) window.TetFx.decorate(root);
     if (scr === 'table' || scr === 'watch') requestAnimationFrame(runFlights); else st.flights = [];
     const log = root.querySelector('.tl-chat-log');
     if (log) log.scrollTop = log.scrollHeight;
@@ -532,7 +555,7 @@
   }
 
   function head(title, right) {
-    return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-tl="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
+    return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-tl="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${window.TetFx ? window.TetFx.petalBtn('data-tl') : ''}${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
 
   function viewLobby() {
@@ -543,6 +566,7 @@
         ${r.joinable ? `<button class="btn primary" data-tl="join" data-id="${esc(r.id)}">Vào</button>` : ''}
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
     return `${head('🎴 Sòng bài', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
+      ${window.TetFx ? window.TetFx.banner() : ''}
       <div class="xd-tabs"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button><button class="btn" data-tl="shop">🛍 Cửa hàng</button></div>
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
@@ -585,7 +609,9 @@
       return i < 0 ? null : { i: i + 1, n };
     })() : null;
     const placeLbl = placeOf ? (placeOf.i === placeOf.n && placeOf.n > 1 ? 'Bét' : PLACES[placeOf.i]) : '';
-    const menu = target && st.throwMenu === seat && st.meta ? `<div class="tl-throw ${align}">${st.meta.throws.map((i) => `<button class="btn" data-tl="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>` : '';
+    const tet = window.TetFx && window.TetFx.on && window.TetFx.info;
+    const lixiRow = tet && !p.bot && (tet.lixi || []).length ? `<div class="tl-lixi-row"><span>🧧 Lì xì</span>${tet.lixi.map((a) => `<button class="btn" data-tl="lixi" data-amount="${a}">${fmt(a)}</button>`).join('')}</div>` : '';
+    const menu = target && st.throwMenu === seat && st.meta ? `<div class="tl-throw ${align}"><div class="tl-throw-items">${st.meta.throws.map((i) => `<button class="btn" data-tl="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>${lixiRow}</div>` : '';
     return `<div class="tl-seat ${current ? 'current' : ''} ${target ? 'target' : ''}" id="tl-seat-${seat}" data-tl="seat" data-seat="${seat}" ${target ? 'data-target="1" title="Bấm để ném đồ"' : ''}>
       ${st.marks[seat] && st.marks[seat].until > t ? `<span class="tl-mark">${esc(st.marks[seat].text)}</span>` : ''}
       ${st.reactions[seat] && st.reactions[seat].until > t ? `<span class="tl-react">${esc(st.reactions[seat].emoji)}</span>` : ''}
@@ -826,7 +852,7 @@
     await loadChat();
     loadShop();
     const l = await call('lobby');
-    if (l) st.meta = l;
+    if (l) { st.meta = l; if (l.tet && window.TetFx) window.TetFx.set(l.tet); }
     render();
   }
 

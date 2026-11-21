@@ -63,6 +63,10 @@
     miss() { noise(0.18, { freq: 500, to: 3000, vol: 0.18, q: 2 }); },
     hurt() { tone(110, 0.18, { type: 'sawtooth', to: 55, vol: 0.3 }); noise(0.08, { freq: 400, vol: 0.3, type: 'lowpass' }); },
     skill() { tone(330, 0.25, { type: 'sawtooth', to: 990, vol: 0.18 }); noise(0.2, { freq: 3000, vol: 0.2, at: 0.05 }); },
+    // sòng bài chế độ Tết: pháo hoa (rít lên rồi nổ), pháo tép (lép bép), trống lân (tùng tùng cắc)
+    firework() { tone(500, 0.35, { type: 'sine', to: 1800, vol: 0.05 }); noise(0.5, { at: 0.35, freq: 600, vol: 0.45, type: 'lowpass' }); noise(0.25, { at: 0.4, freq: 3000, vol: 0.15 }); },
+    firecracker() { for (let i = 0; i < 9; i++) noise(0.03, { at: i * 0.06 + Math.random() * 0.03, freq: 1800 + Math.random() * 1500, vol: 0.45 }); },
+    drum() { tone(110, 0.22, { type: 'sine', to: 55, vol: 0.5 }); tone(110, 0.22, { type: 'sine', to: 55, vol: 0.5, at: 0.22 }); noise(0.05, { at: 0.44, freq: 2500, vol: 0.3 }); tone(150, 0.3, { type: 'sine', to: 60, vol: 0.55, at: 0.55 }); },
     potion() { notes([520, 660, 780], 0.06, { type: 'sine', vol: 0.2, dur: 0.12 }); },
     win() { notes([523, 659, 784, 1047], 0.09, { type: 'square', vol: 0.14, dur: 0.16 }); },
     lose() { notes([392, 330, 262, 196], 0.16, { type: 'triangle', vol: 0.25, dur: 0.3 }); },

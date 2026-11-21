@@ -3034,3 +3034,22 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Mặt sau mua ở cửa hàng có biểu tượng của món nằm giữa lá như repo (🐷 Heo đất, 🐱 Mèo ú, 🧧 Bao lì xì, 🐉 Rồng vàng…; `RULES.tlBackIcons`
   lấy từ `TienLen.Shop.items/0`), co theo cỡ lá. Mặt bàn quản trị đặt: hình trang trí (🧧 🌸, 🏮 🐇…) nằm trong bàn bầu dục (trước
   bị đẩy ra góc ngoài bàn), ở cả Tiến Lên và Xì Dách.
+
+## Sòng bài: chế độ Tết (2026-11-21, anh duyệt A + B + C2)
+
+- **Bật / tắt** (`HacLong.TienLen.Tet`, `RULES.tet`): quản trị → "🧧 Sòng bài: chế độ Tết" chọn Tự động / Bật ngay / Tắt (lệnh
+  `tet_mode`, dòng `admin_log` cuối là trạng thái lưu lại). Tự động: `auto_from`–`auto_to` theo ngày Việt Nam (2027-01-30 → 2027-02-15,
+  23 tháng Chạp → mùng 10 Tết Đinh Mùi). Năm sau chỉ cần sửa hai ngày này.
+- **A. Giao diện** (chỉ lúc Tết): sảnh / bàn đổi màu Tết (tối: đỏ son viền vàng; sáng: hồng điều nhạt), dải chúc chạy chữ ở sảnh,
+  câu đối hai bên (màn rộng), đèn lồng lắc lư (màn rộng), hoa mai / đào rơi (nút 🌸 bật tắt, lưu ở máy; máy chọn giảm chuyển động thì
+  không rơi). Mặt bàn mặc định (nỉ xanh) tự thành **Chiếu hoa ngày Tết**; quản trị chọn mặt bàn khác thì giữ. Cửa hàng thêm mặt bàn
+  Chiếu hoa, Mâm ngũ quả và mặt sau 🐐 Dê vàng Đinh Mùi, 🎍 Bánh chưng, 🧧 Câu đối đỏ, 🧨 Pháo tép (bán quanh năm). Bà Chủ Sòng chào
+  Tết. Biểu cảm thêm 🧧 🎆 🐐 🌸, câu chat có sẵn thêm câu chúc Tết.
+- **B. Hiệu ứng** (`priv/static/js/tetfx.js`, chỉ hình / tiếng, không đụng vàng, chỉ lúc Tết): hết ván Tiến Lên / tới trắng → pháo
+  hoa + pháo giấy + trống lân; chặt heo → heo đất vỡ, xu văng; Xì Dách xì bàng / xì dách / ngũ linh thắng → bao lì xì bung + "Phát
+  tài!", mình thắng lớn → pháo hoa; chia bài có vệt hoa mai; đồ ném Tết 🧨 Pháo tép (nổ lép bép), 🍊 Quýt Tết, 🧧 Bao rỗng (chọc). Tiếng
+  pháo hoa / pháo tép / trống lân tự tổng hợp bằng Web Audio (`sound.js`), không dùng file nhạc.
+- **C2. Lì xì thật trong ván** (`HacLong.TienLen.Lixi`, bảng `lixi_log`): bấm ghế người thật trong bàn → hàng 🧧 Lì xì 10.000 /
+  50.000 / 200.000 → xác nhận → người gửi mất, người nhận được (một lần, `Gold.settle`, ref `LIXI`), cả bàn thấy bao lì xì bay sang
+  và "+số vàng"; người nhận có thông báo. Chỉ lúc Tết, không lì xì máy / chính mình. Mỗi ngày (giờ Việt Nam) gửi tối đa 500.000, nhận
+  tối đa 1.000.000; 3 giây một lần. Các số ở `RULES.tet.lixi`.

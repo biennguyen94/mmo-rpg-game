@@ -102,6 +102,8 @@ defmodule HacLong.XiDach.Room do
   def throw(id, uid, to, item), do: call(id, {:throw, uid, to, item})
   @doc "Gửi tin đã dựng (`HacLong.TienLen.Chat.prepare/3`) vào chat bàn."
   def chat(id, uid, msg), do: call(id, {:chat, uid, msg})
+  @doc "Lì xì thật cho người cùng bàn (Tết, `HacLong.TienLen.Lixi`)."
+  def lixi(id, uid, to, amount), do: call(id, {:lixi, uid, to, amount})
   def chat_history(id, uid), do: call(id, {:chat_history, uid})
 
   @doc "Bàn `uid` đang ngồi (tải lại trang / mất kết nối rồi vào lại), hoặc nil."
@@ -420,6 +422,17 @@ defmodule HacLong.XiDach.Room do
           _ ->
             {:reply, {:error, "Chưa ném được, thử lại."}, st}
         end
+    end
+  end
+
+  def handle_call({:lixi, uid, to, amount}, _from, st) do
+    if seated?(st, uid) and seated?(st, to) and is_integer(to) do
+      case HacLong.TienLen.Lixi.give(uid, to, amount, "Xì Dách #{st.id}") do
+        {:ok, a} -> {:reply, :ok, fx(st, %{kind: "lixi", from: uid, to: to, amount: a})}
+        err -> {:reply, err, st}
+      end
+    else
+      {:reply, {:error, "Chỉ lì xì cho người chơi khác trong bàn."}, st}
     end
   end
 

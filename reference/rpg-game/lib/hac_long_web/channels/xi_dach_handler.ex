@@ -62,7 +62,8 @@ defmodule HacLongWeb.XiDachHandler do
        max_seats: c.max_seats,
        phrases: HacLong.TienLen.Chat.phrases(),
        reactions: HacLong.TienLen.Chat.reactions(),
-       throws: HacLong.TienLen.Throws.items()
+       throws: HacLong.TienLen.Throws.items(),
+       tet: HacLong.TienLen.Tet.client()
      }, socket}
   end
 
@@ -155,6 +156,9 @@ defmodule HacLongWeb.XiDachHandler do
 
   defp op("react", p, uid, socket), do: room(socket, &Room.react(&1, uid, p["emoji"]))
   defp op("throw", p, uid, socket), do: room(socket, &Room.throw(&1, uid, p["to"], p["item"]))
+
+  defp op("lixi", p, uid, socket),
+    do: room(socket, &Room.lixi(&1, uid, p["to"], int(p["amount"])))
 
   defp op("chat", p, uid, socket) do
     with id when is_binary(id) <- socket.assigns[:xd_room] || {:error, "Bạn chưa ngồi bàn nào."},

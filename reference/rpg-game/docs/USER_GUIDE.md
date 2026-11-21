@@ -433,6 +433,9 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   thêm sau không đổi.
 - Chủ phòng đổi cách làm cái giữa hai ván: **🔄 Cái xoay vòng** hoặc **🎩 Đề xuất làm cái** một người (người đó bấm Đồng ý).
 - Mỗi lượt 20 giây; rời bàn giữa ván là thua cược.
+- **Dịp Tết** (quản trị bật, hoặc tự bật 23 tháng Chạp → mùng 10): sòng đổi màu Tết, hoa mai rơi (nút 🌸 tắt được), pháo hoa
+  khi tới trắng / ăn lớn, heo đất vỡ khi chặt heo, bao lì xì bung khi xì bàng / xì dách, đồ ném Tết (🧨 pháo tép, 🍊 quýt, 🧧 bao
+  rỗng). **Lì xì thật**: bấm ghế người khác → 🧧 Lì xì 10.000 / 50.000 / 200.000 (mỗi ngày gửi tối đa 500.000, nhận tối đa 1.000.000).
 - **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
 
 ![Xì Dách](screenshots/e2e-xidach.png)

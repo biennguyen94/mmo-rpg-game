@@ -206,6 +206,9 @@ defmodule HacLong.TienLen.RoomServer do
   @doc "Public summary for the lobby list (no player ids, no cards)."
   def summary(room_id), do: call(room_id, :summary)
 
+  @doc "Lì xì: `{:ok, ghế_gửi, người_nhận}` nếu cả hai cùng ngồi bàn (người nhận là người thật)."
+  def lixi_pair(room_id, player_id, to_seat), do: call(room_id, {:lixi_pair, player_id, to_seat})
+
   # Any exit of the room process during a call (gone, stopped, crashed, killed, timed out)
   # becomes {:error, :room_not_found}: a dying room must never take down the caller (e.g. the
   # lobby listing every room, found by a flaky test).
@@ -536,6 +539,26 @@ defmodule HacLong.TienLen.RoomServer do
 
       {:reply, view, state}
     end
+  end
+
+  # lì xì (HacLong.TienLen.Lixi): ghế người gửi + người nhận (người thật) cùng bàn
+  def handle_call({:lixi_pair, player_id, to_seat}, _from, state) do
+    from_seat = Room.seat_of(state.room, player_id)
+    to = state.room.seats[to_seat]
+
+    reply =
+      cond do
+        from_seat == nil ->
+          {:error, "Bạn chưa ngồi bàn này."}
+
+        to == nil or to_seat == from_seat or not is_integer(to.player_id) ->
+          {:error, "Chỉ lì xì cho người chơi khác trong bàn."}
+
+        true ->
+          {:ok, from_seat, to.player_id}
+      end
+
+    {:reply, reply, state}
   end
 
   def handle_call(:summary, _from, state) do

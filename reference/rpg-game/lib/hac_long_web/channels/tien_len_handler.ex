@@ -78,6 +78,7 @@ defmodule HacLongWeb.TienLenHandler do
        types: Text.types(),
        instants: Text.instants(),
        stake_max: HacLong.Game.Data.rules().tienlen.stake_max,
+       tet: HacLong.TienLen.Tet.client(),
        min_balance_mult: HacLong.Game.Data.rules().tienlen.min_balance_mult
      }, socket}
   end
@@ -199,6 +200,24 @@ defmodule HacLongWeb.TienLenHandler do
     do: room_call(socket, &RoomServer.throw(&1, uid, int(p["to"], -1), p["item"]))
 
   defp op("blow", _p, uid, socket), do: room_call(socket, &RoomServer.blow(&1, uid))
+
+  # lì xì thật cho người cùng bàn (Tết): trừ vàng người gửi, cộng người nhận, cả bàn thấy bao lì xì bay
+  defp op("lixi", p, uid, socket) do
+    with id when is_binary(id) <- socket.assigns[:tl_room] || {:error, :not_in_room},
+         {:ok, from_seat, to_uid} <- RoomServer.lixi_pair(id, uid, int(p["to"], -1)),
+         {:ok, amount} <-
+           HacLong.TienLen.Lixi.give(uid, to_uid, int(p["amount"], 0), "Tiến Lên #{id}") do
+      Phoenix.PubSub.broadcast(
+        HacLong.PubSub,
+        RoomServer.topic(id),
+        {:lixi, id, from_seat, int(p["to"], -1), amount}
+      )
+
+      {:ok, %{}, socket}
+    else
+      {:error, reason} -> {:error, reason, socket}
+    end
+  end
 
   # cửa hàng: mặt sau lá bài, bàn chơi (HacLong.TienLen.Shop)
   defp op("shop", _p, uid, socket), do: {:ok, %{shop: Shop.view(uid)}, socket}
@@ -328,6 +347,9 @@ defmodule HacLongWeb.TienLenHandler do
     do: fx(socket, %{kind: "throw", from: from, to: to, item: item})
 
   def handle_info({:blow, _id, seat}, socket), do: fx(socket, %{kind: "blow", seat: seat})
+
+  def handle_info({:lixi, _id, from, to, amount}, socket),
+    do: fx(socket, %{kind: "lixi", from: from, to: to, amount: amount})
 
   def handle_info({:effects, _id, kinds}, socket),
     do: fx(socket, %{kind: "effects", effects: Wire.encode(kinds)})

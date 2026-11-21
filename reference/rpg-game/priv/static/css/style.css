@@ -1480,3 +1480,61 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .tl-ring .tl-felt.tl-oval.felt-custom::after, .xd-ring .tl-felt.xd-oval.felt-custom::after {
   right: auto; left: 50%; bottom: 9%; transform: translateX(-50%); font-size: 1.6rem; opacity: 0.6; letter-spacing: 0.4em; white-space: nowrap; }
 .tl-ring .tl-felt.tl-oval.felt-custom::after, .xd-ring .tl-felt.xd-oval.felt-custom::after { left: 20%; bottom: 20%; transform: none; }
+
+/* ===== Sòng bài chế độ Tết (DECISIONS "Sòng bài: chế độ Tết") ===== */
+/* màu Tết: tối = đỏ son thẫm viền vàng; sáng = giấy hồng điều nhạt */
+:is(#tl-root, #xd-root)[data-tet="1"] {
+  --ink: #3d0a0a; --ink-2: #561212; --ink-3: #6b1a1a; --line: #b8862b; --gold: #ffd35a; --parch: #fff1d6; --dim: #e9c79a;
+  background: radial-gradient(ellipse at top, #6b1414 0%, #3d0a0a 60%, #2a0606 100%);
+}
+:is(#tl-root, #xd-root)[data-tet="1"][data-tl-theme="light"] {
+  --ink: #fff3e6; --ink-2: #fffaf3; --ink-3: #ffe9d2; --line: #e0a65a; --gold: #b3261e; --parch: #4a1410; --dim: #8a4b3a;
+  background: radial-gradient(ellipse at top, #ffe3cc 0%, #fff3e6 60%);
+}
+:is(#tl-root, #xd-root)[data-tet="1"] .card { border-color: var(--line); }
+.tet-deco { position: fixed; inset: 0; z-index: 81; pointer-events: none; overflow: hidden; }
+body:not(.tl-on) .tet-deco { display: none; }
+.tet-couplet { position: absolute; top: 90px; width: 44px; padding: 14px 6px; writing-mode: vertical-rl; text-orientation: upright; font-weight: 800;
+  font-size: 1.05rem; letter-spacing: 0.15em; color: #ffd35a; background: linear-gradient(#c1121f, #8b0000); border: 2px solid #ffd35a;
+  border-radius: 6px; box-shadow: 0 4px 14px #0008; display: none; }
+.tet-couplet.left { left: 14px; } .tet-couplet.right { right: 14px; }
+@media (min-width: 1040px) { .tet-couplet { display: block; } }
+.tet-lantern { position: absolute; top: -6px; font-size: 2.1rem; transform-origin: 50% 0; animation: tet-swing 2.6s ease-in-out infinite; filter: drop-shadow(0 4px 6px #0008); }
+.tet-lantern.l { left: 8px; } .tet-lantern.r { right: 8px; animation-delay: -1.3s; }
+@keyframes tet-swing { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+.tet-petal { position: absolute; top: -30px; font-size: 1.1rem; opacity: 0.85; animation: tet-fall linear infinite; }
+@keyframes tet-fall { 0% { transform: translate(0, -20px) rotate(0); } 50% { transform: translate(30px, 50vh) rotate(180deg); } 100% { transform: translate(-20px, 105vh) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tet-petal, .tet-lantern { animation: none; } }
+.tet-banner { overflow: hidden; white-space: nowrap; border-radius: var(--r); border: 1px solid #ffd35a; background: linear-gradient(90deg, #8b0000, #c1121f, #8b0000);
+  color: #ffe8a3; font-weight: 700; padding: 6px 0; }
+.tet-banner-run { display: inline-block; padding-left: 12px; animation: tet-run 26s linear infinite alternate; }
+@keyframes tet-run { 0%, 8% { transform: translateX(0); } 100% { transform: translateX(calc(-100% + 60vw)); } }
+#tet-fx-layer { position: fixed; inset: 0; z-index: 96; pointer-events: none; }
+.tet-p { position: fixed; line-height: 1; pointer-events: none; }
+.tet-p.dot { width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+.tet-confetti { position: fixed; width: 7px; height: 12px; border-radius: 2px; pointer-events: none; }
+.tet-text { position: fixed; font-size: 1.7rem; font-weight: 900; white-space: nowrap; pointer-events: none; color: #ffd35a;
+  text-shadow: 0 0 2px #8b0000, 0 2px 0 #8b0000, 0 0 14px #ff9f1c; }
+.tet-text.red { color: #fff; text-shadow: 0 0 2px #8b0000, 0 2px 0 #c1121f, 0 0 12px #ff4d4d; }
+.tet-text.gold { font-size: 1.3rem; }
+.tet-lixi { position: fixed; font-size: 2rem; line-height: 1; pointer-events: none; filter: drop-shadow(0 4px 6px #0009); }
+.tl-throw { flex-direction: column; }
+.tl-throw-items { display: flex; gap: 4px; }
+.tl-lixi-row { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; padding-top: 4px; border-top: 1px dashed var(--line); margin-top: 4px; }
+.tl-lixi-row > span { font-size: 0.75rem; font-weight: 700; color: #ff6b6b; white-space: nowrap; }
+.tl-lixi-row .btn { padding: 3px 7px; font-size: 0.75rem; background: linear-gradient(#c1121f, #8b0000); color: #ffe8a3; border-color: #ffd35a; }
+.tet-npc { border-color: #c1121f; background: linear-gradient(180deg, #5a1010, var(--ink-2)); }
+.tet-npc-line { color: #ffd35a; font-weight: 700; }
+/* mặt sau Tết */
+.back-de_vang { background: radial-gradient(circle at 50% 40%, #ffe28a, #d4a017 70%, #8a6508); border-color: #fff4c2; }
+.back-banh_chung { background: repeating-linear-gradient(0deg, #2f7d32 0 6px, #3c9a40 6px 7px), #2f7d32; border-color: #f3e2b3; box-shadow: inset 0 0 0 3px #f3e2b3; }
+.back-cau_doi { background: linear-gradient(#c1121f, #8b0000); border-color: #ffd35a; box-shadow: inset 0 0 0 2px #ffd35a; }
+.back-phao_tep { background: repeating-linear-gradient(90deg, #d62828 0 5px, #a4161a 5px 6px); border-color: #ffd35a; }
+/* mặt bàn Tết */
+.felt-chieu_hoa { color: #fff3d6; background: repeating-linear-gradient(0deg, #b3261e 0 6px, #c1352c 6px 12px), #b3261e;
+  box-shadow: inset 0 0 0 8px #e6b35a, inset 0 0 0 11px #8b0000; }
+.felt-chieu_hoa::after { content: "🎋 🌸 🧧"; }
+.felt-mam_ngu_qua { color: #fff3d6; background: radial-gradient(circle at 50% 45%, #a8321f, #6b1414 70%); box-shadow: inset 0 0 0 4px #ffd35a; }
+.felt-mam_ngu_qua::after { content: "🍊 🍌 🍉 🥭 🍇"; }
+.tet-lantern { display: none; }
+@media (min-width: 700px) { .tet-lantern { display: block; top: -10px; font-size: 1.7rem; } .tet-lantern.l { left: 2px; } .tet-lantern.r { right: 2px; } }

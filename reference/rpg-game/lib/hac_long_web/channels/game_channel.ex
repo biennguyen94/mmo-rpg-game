@@ -1115,6 +1115,17 @@ defmodule HacLongWeb.GameChannel do
   # thái lưu lại
   # kỹ năng thú: hệ số sát thương (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"); dòng admin_log này là trạng thái lưu lại
   # Tiến Lên: mặt bàn chung cho mọi bàn (DECISIONS "Tiến Lên: mặt bàn do quản trị đặt"); dòng admin_log này là trạng thái
+  # sòng bài: chế độ Tết (DECISIONS "Sòng bài: chế độ Tết"); dòng admin_log này là trạng thái lưu lại
+  defp admin("tet_mode", %{"mode" => m}, _s) do
+    case HacLong.TienLen.Tet.set_mode(m) do
+      {:ok, m} ->
+        {:ok, %{msg: "Đã đổi chế độ Tết.", tet: Map.put(HacLong.TienLen.Tet.client(), :mode, m)}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
   defp admin("tienlen_table", %{"id" => id}, _s) do
     case HacLong.TienLen.Shop.set_table(id) do
       {:ok, t} -> {:ok, %{msg: "Đã đổi mặt bàn Tiến Lên.", tienlen_table: t}}
