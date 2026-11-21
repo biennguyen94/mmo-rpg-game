@@ -139,6 +139,17 @@ defmodule HacLongWeb.XiDachHandler do
   defp op("propose", p, uid, socket), do: room(socket, &Room.propose(&1, uid, p["target"]))
   defp op("answer", p, uid, socket), do: room(socket, &Room.answer(&1, uid, p["yes"] == true))
 
+  # ván đã chơi (HacLong.XiDach.Records): danh sách / một ván (chỉ người đã ngồi trong ván)
+  defp op("history", _p, uid, socket),
+    do: {:ok, %{games: HacLong.XiDach.Records.list(uid)}, socket}
+
+  defp op("game", p, uid, socket) do
+    case HacLong.XiDach.Records.get(int(p["id"]), uid) do
+      nil -> {:error, "Không tìm thấy ván này.", socket}
+      g -> {:ok, %{game: g}, socket}
+    end
+  end
+
   defp op("peek", _p, uid, socket) do
     id = socket.assigns[:xd_room]
 

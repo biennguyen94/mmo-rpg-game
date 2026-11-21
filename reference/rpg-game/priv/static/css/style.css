@@ -1438,3 +1438,19 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .tl-fan > .tl-card.back, .tl-fan > .card-back-custom { margin-left: -11px; width: 18px; }
 /* ghế đang tới lượt: luật .tl-seat.current (position: relative) không được kéo ghế Xì Dách khỏi chỗ ngồi quanh bàn */
 .xd-ring .xd-pod.tl-seat { position: absolute; }
+
+/* thanh trên cùng sòng bài (anh yêu cầu 2026-11-21): hàng 1 luôn một dòng, hàng 2 các nút canh phải; màn rộng gộp một dòng */
+.tl-head { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex-wrap: nowrap; }
+.tl-head-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tl-head-top h2 { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-head-top .btn, .tl-head-actions .btn { flex: 0 0 auto; padding: 6px 10px; }
+.tl-head-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (min-width: 700px) {
+  .tl-head { flex-direction: row; align-items: center; }
+  .tl-head-top { flex: 1 1 auto; }
+}
+.xd-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.xd-tabs .btn { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 8px 6px; }
+.xd-game-row.me { border-left: 3px solid var(--gold); padding-left: 6px; }
+.xd-game-row .xd-cards { justify-content: flex-start; }
+.xd-game-res { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }

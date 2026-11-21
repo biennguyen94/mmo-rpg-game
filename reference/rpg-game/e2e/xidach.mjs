@@ -109,6 +109,22 @@ v = (await xd(B)).view;
 R.check('ván xong: mọi nhà con có kết quả, thấy hết bài', v.status === 'waiting' && v.seats.every((s) => s.game_dealer || s.result) && v.seats.every((s) => Array.isArray(s.cards)), JSON.stringify(v.seats.map((s) => [s.name, s.result && s.result.outcome])));
 await shot(A.page, 'xd-done.png');
 
+// ván đã chơi: A (đang ở bàn) về sảnh mở 📜 rồi quay lại bàn
+await A.page.click('[data-xd="lobby"]');
+await A.page.waitForSelector('[data-xd="history"]', { timeout: 8000 });
+await A.page.click('[data-xd="history"]');
+await A.page.waitForSelector('[data-xd="game"]', { timeout: 8000 }).catch(() => null);
+await A.page.click('[data-xd="game"]');
+await A.page.waitForSelector('.xd-game-row', { timeout: 8000 }).catch(() => null);
+R.check('📜 Ván đã chơi: thấy ván vừa xong, đủ bài cả bàn', (await A.page.$$('.xd-game-row')).length >= 3 && (await A.page.$$('.xd-game-row .tl-card')).length >= 6);
+await shot(A.page, 'xd-history.png');
+await A.page.click('[data-xd="history"]');
+await A.page.click('[data-xd="lobby"]');
+await A.page.waitForSelector('[data-xd="back-table"]', { timeout: 8000 });
+await shot(A.page, 'xd-lobby-head.png');
+await A.page.click('[data-xd="back-table"]');
+await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
+
 // đề xuất B làm cái: B đồng ý
 await A.page.selectOption('#xd-propose', String((await xd(B)).view.me));
 await A.page.click('[data-xd="propose"]');

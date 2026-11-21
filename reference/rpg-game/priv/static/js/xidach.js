@@ -147,6 +147,8 @@
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'refresh') { loadLobby(); return; }
+    if (a === 'history') { const r = await call('history'); st.games = (r && r.games) || []; st.screen = 'history'; render(); return; }
+    if (a === 'game') { const r = await call('game', { id: +t.dataset.id }); if (r) { st.game = r.game; st.screen = 'game'; render(); } return; }
     if (a === 'lobby') { if (st.watching) await call('unwatch'); st.watching = null; st.screen = 'lobby'; loadLobby(); return; }
     if (a === 'back-table') { const v = await call('view'); if (v) { setView(v.view); st.screen = 'table'; render(); } return; }
     if (a === 'join') { join(t.dataset.id); return; }
@@ -194,9 +196,33 @@
     if (r) { st.roomId = r.id; st.watching = null; setView(r.view); st.screen = 'table'; render(); }
   }
 
+  // ---------- ván đã chơi ----------
+  const outLabel = (p) => (p.dealer ? '🎩 Làm cái' : p.outcome === 'win' ? `Thắng${p.mult > 1 ? ' ×' + p.mult : ''}` : p.outcome === 'lose' ? `Thua${p.mult > 1 ? ' ×' + p.mult : ''}` : p.outcome === 'push' ? 'Hòa' : '—');
+  const outCls = (p) => (p.dealer ? '' : p.outcome === 'win' ? 'good' : p.outcome === 'lose' ? 'bad' : '');
+  const when = (t) => { try { return new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); } catch (e) { return ''; } };
+  function viewHistory() {
+    const rows = (st.games || []).map((g) => `<div class="item"><div class="grow">
+        <div class="name"><span class="tag ${outCls(g.me)}">${outLabel(g.me)}</span> ${g.me.delta ? `<b class="${g.me.delta > 0 ? 'up' : 'down'}">${signed(g.me.delta)}</b>` : ''}</div>
+        <div class="small muted">${when(g.at)} · ${g.players.length} người · cái ${esc(g.dealer || '—')} · ${g.stake ? `cược ${fmt(g.stake)}` : 'chơi vui'}</div></div>
+        <button class="btn" data-xd="game" data-id="${g.id}">Xem</button></div>`).join('');
+    return `${head('📜 Ván Xì Dách đã chơi', '<button class="btn" data-xd="lobby">‹ Sảnh</button>')}
+      <div class="card"><div class="list">${rows || '<p class="small muted">Chưa có ván nào.</p>'}</div></div>`;
+  }
+  function viewGame() {
+    const g = st.game;
+    const ps = g.players.slice().sort((a, b) => (b.dealer ? 1 : 0) - (a.dealer ? 1 : 0));
+    const rows = ps.map((p) => `<div class="item xd-game-row ${p.id === g.me.id ? 'me' : ''}"><div class="grow">
+        <div class="name">${p.dealer ? '🎩 ' : ''}${esc(p.name)}${p.bot ? ' 🤖' : ''}${p.id === g.me.id ? ' <small class="muted">(bạn)</small>' : ''}</div>
+        <div class="xd-cards">${(p.cards || []).map((c) => cardImg(c, 'xd-mini')).join('')}</div>
+        <div class="small">${p.points != null ? `${p.points} điểm${p.kind && p.kind !== 'normal' ? ' · ' + (KIND[p.kind] || p.kind) : ''}` : ''}${p.why ? ` · ${esc(p.why)}` : ''}</div></div>
+        <div class="xd-game-res"><span class="tag ${outCls(p)}">${outLabel(p)}</span>${p.delta ? `<b class="${p.delta > 0 ? 'up' : 'down'}">${signed(p.delta)}</b>` : ''}</div></div>`).join('');
+    return `${head(`Ván ${g.round} · ${when(g.at)}`, '<button class="btn" data-xd="history">‹ Danh sách</button>')}
+      <div class="card"><p class="small muted">${g.stake ? `Cược ${fmt(g.stake)} vàng mỗi nhà con` : 'Chơi vui'} · cái ${esc(g.dealer || '—')}</p><div class="list">${rows}</div></div>`;
+  }
+
   // ---------- vẽ ----------
   function head(title, right) {
-    return `<div class="tl-head"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}${right || ''}</div>`;
+    return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
   const tabs = () => '<div class="xd-tabs"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button><button class="btn" data-xd="shop">🛍 Cửa hàng</button></div>';
 
@@ -205,7 +231,7 @@
     const rooms = st.rooms.map((r) => `<div class="item tl-room"><div class="grow"><div class="name">Bàn <span class="tl-code">${esc(r.id)}</span></div>
       <div class="small muted">${esc(r.host_name || '—')} · ${r.players}/${r.max} người · ${r.playing ? 'đang chơi' : 'đang chờ'} · ${r.stake ? `cược ${fmt(r.stake)} vàng` : 'chơi vui'} · ${r.mode === 'rotate' ? 'cái xoay vòng' : 'cái cố định'}</div></div>
       ${r.players < r.max ? `<button class="btn primary" data-xd="join" data-id="${esc(r.id)}">Vào</button>` : ''}<button class="btn" data-xd="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
-    return `${head('🂡 Xì Dách')}${tabs()}
+    return `${head('🎴 Sòng bài', '<button class="btn" data-xd="history">📜 Ván đã chơi</button>')}${tabs()}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-xd="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-xd-form="create" class="tl-form">
@@ -447,7 +473,10 @@
 
   function render() {
     if (!root || !st.open) return;
-    const body = (st.screen === 'table' && st.view) ? viewTable() : viewLobby();
+    const body = (st.screen === 'table' && st.view) ? viewTable()
+      : st.screen === 'history' ? viewHistory()
+      : st.screen === 'game' && st.game ? viewGame()
+      : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
     if (st.screen === 'table') requestAnimationFrame(runFlights); else st.flights = [];

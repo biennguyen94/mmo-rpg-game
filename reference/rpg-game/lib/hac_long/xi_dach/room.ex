@@ -582,7 +582,26 @@ defmodule HacLong.XiDach.Room do
         |> Map.update(d.to, d.amount, &(&1 + d.amount))
       end)
 
-    %{st | deltas: deltas}
+    st = %{st | deltas: deltas}
+    record(st)
+    st
+  end
+
+  # lưu ván để xem lại (HacLong.XiDach.Records): bài cả bàn đã lật, kết quả, tiền +/-
+  defp record(st) do
+    seats =
+      for s <- render(st, nil).seats, s.in_game do
+        %{s | dealer: s.game_dealer}
+      end
+
+    HacLong.XiDach.Records.record(%{
+      room_id: st.id,
+      ref: "xd:#{st.id}:#{st.born}:#{st.round}",
+      stake: st.stake,
+      round: st.round,
+      dealer: st.game.dealer,
+      players: seats
+    })
   end
 
   defp reset_timer(st) do

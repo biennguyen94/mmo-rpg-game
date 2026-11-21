@@ -3004,3 +3004,11 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   👥 Mời bạn (tin riêng `🂡 … [mã]`, người nhận có nút 🂡 Vào bàn), đổi mức cược (bàn có máy chỉ cược 0), mã bàn.
 
 Đổi 2026-11-21 (anh yêu cầu): thời gian chờ vào lại bàn bài tăng từ 30 lên **60 giây** (`disconnect_ms` = 60000 ở `RULES.tienlen`, `RULES.xidach`).
+
+## Xì Dách: ván đã chơi; thanh trên cùng sòng bài gọn trên điện thoại (2026-11-21, anh yêu cầu)
+
+- Mỗi ván Xì Dách xong (có người thật) lưu ở bảng `xidach_games` (migration `20261121010000_xidach_games`, `HacLong.XiDach.Records`):
+  bài cả bàn, điểm, kết quả, tiền +/-. Sảnh → 📜 Ván đã chơi (30 ván gần nhất) → Xem: đủ bài và kết quả cả bàn. Chỉ người đã ngồi
+  trong ván xem được. Không có xem lại từng bước như Tiến Lên (Xì Dách ít nước, xem bài cuối là đủ).
+- Thanh trên cùng (cả hai trò, mọi màn): hàng 1 luôn một dòng (‹ Bản đồ, tên, nút sáng / tối), hàng 2 các nút (📜 Ván đã chơi,
+  Sảnh, Rời bàn…) canh phải; màn rộng gộp một dòng. Sảnh chung tên "🎴 Sòng bài"; tab Tiến Lên / Xì Dách / Cửa hàng chia đều.

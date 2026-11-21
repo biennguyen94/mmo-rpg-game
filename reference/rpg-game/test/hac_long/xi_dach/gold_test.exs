@@ -57,6 +57,13 @@ defmodule HacLong.XiDach.GoldTest do
     assert v.status == "waiting"
     assert gold(a) + gold(b) + gold(c) == 3000
 
+    # ván đã chơi: mỗi người thật thấy ván này, đủ bài cả bàn
+    assert [g] = HacLong.XiDach.Records.list(b)
+    assert length(g.players) == 3 and Enum.all?(g.players, &(length(&1["cards"]) >= 2))
+    assert HacLong.XiDach.Records.get(g.id, b).id == g.id
+    {o, _} = player!(10)
+    assert HacLong.XiDach.Records.get(g.id, o) == nil
+
     for s <- v.seats, s.id != a do
       want = %{win: s.result.mult * 100, lose: -s.result.mult * 100, push: 0}[s.result.outcome]
       assert gold(s.id) - 1000 == want

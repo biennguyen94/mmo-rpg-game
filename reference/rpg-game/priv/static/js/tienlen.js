@@ -505,7 +505,7 @@
   }
 
   function head(title, right) {
-    return `<div class="tl-head"><button class="btn" data-tl="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}${right || ''}</div>`;
+    return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-tl="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
 
   function viewLobby() {
@@ -515,7 +515,7 @@
         <div class="small muted">${esc(r.host_name || '—')} · ${r.players}/${r.max_players} người · ${r.status === 'playing' ? 'đang chơi' : 'đang chờ'} · ${r.stake ? `cược ${fmt(r.stake)} vàng` : 'chơi vui'}</div></div>
         ${r.joinable ? `<button class="btn primary" data-tl="join" data-id="${esc(r.id)}">Vào</button>` : ''}
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
-    return `${head('🃏 Tiến Lên Miền Nam', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
+    return `${head('🎴 Sòng bài', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
       <div class="xd-tabs"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button><button class="btn" data-tl="shop">🛍 Cửa hàng</button></div>
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
