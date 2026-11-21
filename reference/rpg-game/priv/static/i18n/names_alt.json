@@ -388,7 +388,7 @@
    ],
    "Nỏ Xà": [
     "Nỏ Rắn",
-    "Serpent Crossbow"
+    "Viper Crossbow"
    ],
    "Nỏ Cánh Lam": [
     "Nỏ Lam Vũ",
@@ -440,7 +440,7 @@
    ],
    "Cung Hổ": [
     "Cung Mãnh Hổ",
-    "Tiger Bow"
+    "Fierce Tiger Bow"
    ],
    "Cung Bạc": [
     "Cung Ngân Nguyệt",
@@ -546,7 +546,7 @@
   "Khiên": {
    "Khiên Xà": [
     "Khiên Rắn",
-    "Serpent Shield"
+    "Viper Shield"
    ],
    "Khiên Huyền Thoại": [
     "Khiên Truyền Kỳ",
@@ -586,7 +586,7 @@
    ],
    "Khiên Đầu Lâu": [
     "Khiên Sọ",
-    "Skull Shield"
+    "Bonehead Shield"
    ]
   },
   "Bộ giáp": {
@@ -1531,6 +1531,13 @@
   "Lost Map": "Netherdeep Chart",
   "Sign of Kundun": "Faceless Lord Sigil",
   "White Wizard": "Pale Sorcerer",
-  "Red Dragon": "Flame Wyrm"
+  "Red Dragon": "Flame Wyrm",
+  "Dark Knight": "Swordsman",
+  "Dark Wizard": "Sorcerer",
+  "Fairy Elf": "Fairy",
+  "Magic Gladiator": "Gladiator",
+  "Dark Raven": "Black Crow",
+  "Berdysh": "Long-hafted Axe",
+  "Guardian Spirit": "Ward Spirit"
  }
 }

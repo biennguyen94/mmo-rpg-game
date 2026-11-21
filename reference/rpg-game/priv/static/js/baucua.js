@@ -1,4 +1,4 @@
-/* Bầu Cua Tôm Cá (DECISIONS "Bầu Cua Tôm Cá"): trò Tết trong sòng Bà Chủ Sòng (tab 🦀 Bầu Cua), quản trị mở hoặc theo lịch Tết.
+/* Bầu Cua Tôm Cá (DECISIONS "Bầu Cua Tôm Cá"): trò Tết trong sòng bài (Menu → Sòng bài, tab 🦀 Bầu Cua), quản trị mở hoặc theo lịch Tết.
  * Chiếu đỏ 6 ô (hình vẽ SVG), đĩa sứ men lam + bát úp, 3 hột, chip theo mệnh giá. Server quyết hết: client chỉ gửi ý định
  * (đặt chip, bỏ cược, lắc) và vẽ hiệu ứng: chip bay từ ghế lên ô, bát lắc lạch cạch, mở bát hột bật ra, ô thắng sáng, tiền bay. */
 (function () {

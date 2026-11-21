@@ -2,7 +2,7 @@
  * Viết lại bằng JS thuần từ các LiveView của repo Tien-Len-Mien-Nam (table_live, lobby_live,
  * spectate_live, replay_live). Client không có luật: nút Đánh / Bỏ lượt / Chặt hiện theo
  * kết quả thử của server (lệnh "check"); bài người khác không bao giờ tới đây.
- * Mở bằng TL.open() (NPC Chủ Sòng ở Làng hoặc Menu → 🃏). */
+ * Mở bằng TL.open() (Menu → Sòng bài, chỉ hiện khi quản trị mở). */
 (function () {
   'use strict';
 
@@ -859,7 +859,7 @@
     window.Net.onTlLobby(() => { if (st.open && st.screen === 'lobby') loadLobby(); });
   }
 
-  // mở thẳng cửa hàng (Bà Chủ Sòng → 🛍 Cửa hàng, tab Cửa hàng ở sảnh Xì Dách)
+  // mở thẳng cửa hàng (tab 🛍 Cửa hàng ở sảnh)
   async function shop() {
     ensureRoot();
     st.open = true;

@@ -1424,7 +1424,7 @@
         [2, 3, "🧧", ""], [4, 3, "🧧", ""], [20, 3, "🧧", ""], [22, 3, "🧧", ""], [2, 8, "🧧", ""], [4, 8, "🧧", ""],
         [2, 14, "🧧", ""], [4, 14, "🧧", ""], [20, 14, "🧧", ""], [22, 14, "🧧", ""], [12, 14, "🍊", "Mâm ngũ quả"]
       ],
-      "npc_greetings": ["Chúc mừng năm mới! An khang thịnh vượng nhé!", "Năm mới vạn sự như ý, đánh quái rớt đồ xịn!", "Xuân Đinh Mùi, chúc cậu tiền vô như nước!", "Tết rồi, ghé sòng Bà Chủ Sòng thử vận đi!"],
+      "npc_greetings": ["Chúc mừng năm mới! An khang thịnh vượng nhé!", "Năm mới vạn sự như ý, đánh quái rớt đồ xịn!", "Xuân Đinh Mùi, chúc cậu tiền vô như nước!", "Tết rồi, vào Menu → Sòng bài thử vận đi!"],
       "bot_lines": {
         "start": ["Đầu năm hên bài nha bà con!", "Năm mới bài đẹp, ai cũng thắng!", "Tết mà, chơi vui là chính!"],
         "play": ["Lì xì cho bà lá này nè!", "Đánh cho phát tài phát lộc!"],
