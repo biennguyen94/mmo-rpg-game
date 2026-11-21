@@ -3012,3 +3012,9 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   trong ván xem được. Không có xem lại từng bước như Tiến Lên (Xì Dách ít nước, xem bài cuối là đủ).
 - Thanh trên cùng (cả hai trò, mọi màn): hàng 1 luôn một dòng (‹ Bản đồ, tên, nút sáng / tối), hàng 2 các nút (📜 Ván đã chơi,
   Sảnh, Rời bàn…) canh phải; màn rộng gộp một dòng. Sảnh chung tên "🎴 Sòng bài"; tab Tiến Lên / Xì Dách / Cửa hàng chia đều.
+
+## Tiến Lên: bỏ thổi bài, ném đồ bay giữa hai ghế, sửa lố khung trên điện thoại (2026-11-21, anh yêu cầu)
+
+- Bỏ nút Thổi bài (lệnh `blow` ở server vẫn còn nhưng không còn nút gọi).
+- Ném đồ: món bay theo đường cong (xoay vòng) từ ghế người ném tới ghế người nhận, tới nơi mới hiện dấu trên ghế (cả bàn thấy).
+- Ghế xòe tối đa 7 mặt sau + số lá (không lố khung ghế); ghế đang mở menu ném đồ nằm trên các ghế khác.

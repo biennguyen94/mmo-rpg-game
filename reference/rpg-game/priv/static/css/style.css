@@ -1454,3 +1454,10 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .xd-game-row.me { border-left: 3px solid var(--gold); padding-left: 6px; }
 .xd-game-row .xd-cards { justify-content: flex-start; }
 .xd-game-res { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+/* Tiến Lên trên điện thoại: menu ném đồ nằm trên các ghế khác; món ném bay giữa hai ghế; mặt sau xòe gọn trong ghế */
+.tl-ring .tl-pos.menu-open { z-index: 30; }
+.tl-ring .tl-throw { z-index: 31; }
+.tl-throw-fly { position: fixed; z-index: 95; pointer-events: none; font-size: 2rem; line-height: 1; filter: drop-shadow(0 3px 4px #0009); }
+.tl-ring .tl-seat { overflow: visible; }
+.tl-ring .tl-fan { max-width: 100%; }

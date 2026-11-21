@@ -80,8 +80,18 @@ await A.page.waitForSelector('.tl-react', { timeout: 4000 }).catch(() => null);
 R.check('biểu cảm hiện trên ghế mình', !!(await A.page.$('.tl-react')));
 const target = await A.page.$('.tl-seat.target .tl-name');
 await target.click();
+R.check('menu ném đồ nằm trên các ghế khác (bấm được)', await A.page.evaluate(() => { const b = document.querySelector('.tl-throw [data-item="tomato"]'); if (!b) return false; const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && b.contains(hit); }));
+await A.page.setViewportSize({ width: 390, height: 844 });
+await A.page.waitForTimeout(300);
+await shot(A.page, 'tienlen-throw-menu.png');
 await A.page.click('.tl-throw [data-item="tomato"]');
+await A.page.waitForSelector('.tl-throw-fly', { timeout: 3000 }).catch(() => null);
+R.check('ném đồ: món bay từ ghế mình sang ghế người nhận', !!(await A.page.$('.tl-throw-fly')));
 await A.page.waitForSelector('.tl-mark', { timeout: 4000 }).catch(() => null);
+const fanOver = await A.page.evaluate(() => [...document.querySelectorAll('.tl-ring .tl-seat')].filter((s) => { const f = s.querySelector('.tl-fan'); if (!f) return false; const a = s.getBoundingClientRect(), b = f.getBoundingClientRect(); return b.left < a.left - 1 || b.right > a.right + 1; }).length);
+R.check('mặt sau bài xòe gọn trong khung ghế (điện thoại)', fanOver === 0, 'lố ' + fanOver);
+R.check('không còn nút Thổi bài', !(await A.page.$('[data-tl="blow"]')));
+await A.page.setViewportSize({ width: 1280, height: 900 });
 await A.page.waitForTimeout(300);
 R.check('ném cà chua: dấu hiện trên ghế, trừ 1 vàng', !!(await A.page.$('.tl-mark')) && (await player(A.page)).gold === gold0 - 1, `${gold0} → ${(await player(A.page)).gold}`);
 

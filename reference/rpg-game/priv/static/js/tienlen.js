@@ -264,8 +264,9 @@
     if (f.kind === 'reaction') st.reactions[f.seat] = { emoji: f.emoji, until: t + 3000 };
     if (f.kind === 'throw') {
       const item = (st.meta && st.meta.throws.find((i) => i.id === f.item)) || { emoji: '❓', mark: '' };
-      st.marks[f.to] = { text: item.emoji + item.mark, until: t + 3700 };
-      sound('hit');
+      const land = () => { st.marks[f.to] = { text: item.emoji + item.mark, until: now() + 3700 }; sound('hit'); if (st.open) render(); };
+      if (!flyThrow(f.from, f.to, item.emoji, land)) land();
+      return;
     }
     if (f.kind === 'blow') st.puffs[f.seat] = t + 2000;
     if (f.kind === 'effects') {
@@ -273,6 +274,33 @@
       if ((f.effects || []).includes('chop')) shake();
     }
     if (st.open) render();
+  }
+
+  // món ném bay theo đường cong từ ghế người ném tới ghế người nhận (xoay vòng), tới nơi thì `done`
+  function flyThrow(from, to, emoji, done) {
+    if (!root || !st.open) return false;
+    const a = root.querySelector(`#tl-seat-${from}`), b = root.querySelector(`#tl-seat-${to}`);
+    if (!a || !b) return false;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const x0 = ra.left + ra.width / 2, y0 = ra.top + ra.height / 2, dx = rb.left + rb.width / 2 - x0, dy = rb.top + rb.height / 2 - y0;
+    const el = document.createElement('div');
+    el.className = 'tl-throw-fly';
+    el.textContent = emoji;
+    el.style.left = x0 + 'px';
+    el.style.top = y0 + 'px';
+    flyLayer().appendChild(el);
+    const lift = -Math.max(60, Math.hypot(dx, dy) * 0.35);
+    const anim = el.animate([
+      { transform: 'translate(-50%,-50%) scale(0.6) rotate(0deg)' },
+      { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 + lift}px)) scale(1.5) rotate(360deg)`, offset: 0.5 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.1) rotate(720deg)` },
+    ], { duration: 650, easing: 'ease-in-out' });
+    let fired = false;
+    const fin = () => { if (fired) return; fired = true; el.remove(); done(); };
+    anim.onfinish = fin;
+    setTimeout(fin, 900);
+    sound('card');
+    return true;
   }
 
   function shake() {
@@ -386,7 +414,6 @@
       case 'react': call('react', { emoji: d.emoji }); break;
       case 'seat': if (d.target) { st.throwMenu = st.throwMenu === +d.seat ? null : +d.seat; render(); } break;
       case 'throw': { const to = st.throwMenu; st.throwMenu = null; call('throw', { to, item: d.item }); render(); break; }
-      case 'blow': call('blow'); break;
       case 'phrase': call('chat', { text: d.text }); break;
       case 'chat-toggle': st.chatOpen = !st.chatOpen; render(); break;
       case 'history': history(); break;
@@ -569,7 +596,7 @@
       ${p.bot && v.host === v.me && v.status === 'waiting' && !st.watching ? `<button class="btn small-btn" data-tl="remove-bot" data-seat="${seat}">Bỏ máy</button>` : ''}
       ${g && g.seats.includes(seat) ? `<div class="tl-seat-row">
         ${g.revealed && g.revealed[seat] && seat !== v.me ? `<span class="tl-peek-hand tl-revealed">${g.revealed[seat].map((c) => cardImg(c, 'peek')).join('')}</span>`
-          : st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs tl-fan">${Array.from({ length: Math.min(g.card_counts[seat], 13) }, () => backHtml(p.card_back)).join('')}<b class="num">${g.card_counts[seat]}</b></span>`}
+          : st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs tl-fan">${Array.from({ length: Math.min(g.card_counts[seat], 7) }, () => backHtml(p.card_back)).join('')}<b class="num">${g.card_counts[seat]}</b></span>`}
         ${g.passed.includes(seat) ? '<span class="tag">Bỏ lượt</span>' : ''}
         ${g.removed.includes(seat) ? '<span class="tag">Bị loại</span>' : ''}
         ${placeOf ? `<span>${MEDALS[placeOf.i] || ''} ${placeLbl}</span>` : ''}
@@ -646,7 +673,6 @@
         ${v.players.some((p) => p.bot) ? '' : `<form data-tl-form="stake" class="tl-form row"><label class="small grow">Mức cược (tối đa ${fmt((st.meta && st.meta.stake_max) || 10000000)})<input type="number" name="stake" min="0" max="${(st.meta && st.meta.stake_max) || 100000}" step="10" value="${v.stake}"></label><button class="btn">Đổi</button></form>`}`
         : `<p class="muted">Chờ chủ phòng chia bài…</p>${free ? '<button class="btn" data-tl="invite-open">👥 Mời bạn</button>' : ''}`}
       <p class="small muted">${v.stake ? `Cược ${fmt(v.stake)} vàng · cần ít nhất ${fmt(v.min_balance)} vàng để được chia bài.` : 'Chơi vui, không mất vàng.'} Mã phòng: <span class="tl-code">${esc(v.id)}</span> (gửi cho bạn để vào cùng).</p>
-      <button class="btn" data-tl="blow" title="Thổi bài cho hên (không ảnh hưởng gì)">😮‍💨 Thổi bài</button>
     </div>`;
   }
 
@@ -676,10 +702,10 @@
       <div class="tl-table tl-ring ${myTurn(v) ? 'my-turn' : ''}">
         <div class="tl-felt tl-oval felt-${esc(myFelt())} ${myFelt() !== 'felt' ? 'felt-custom' : ''}"></div>
         <div class="tl-oval-centre">${viewCentre(v)}</div>
-        <div class="tl-pos top">${viewSeat(v, seatAt(v, 2), 'center')}</div>
-        <div class="tl-pos left">${viewSeat(v, seatAt(v, 3), 'left')}</div>
-        <div class="tl-pos right">${viewSeat(v, seatAt(v, 1), 'right')}</div>
-        <div class="tl-pos me">${viewSeat(v, seatAt(v, 0), 'center')}</div>
+        <div class="tl-pos top ${st.throwMenu === seatAt(v, 2) ? 'menu-open' : ''}">${viewSeat(v, seatAt(v, 2), 'center')}</div>
+        <div class="tl-pos left ${st.throwMenu === seatAt(v, 3) ? 'menu-open' : ''}">${viewSeat(v, seatAt(v, 3), 'left')}</div>
+        <div class="tl-pos right ${st.throwMenu === seatAt(v, 1) ? 'menu-open' : ''}">${viewSeat(v, seatAt(v, 1), 'right')}</div>
+        <div class="tl-pos me ${st.throwMenu === seatAt(v, 0) ? 'menu-open' : ''}">${viewSeat(v, seatAt(v, 0), 'center')}</div>
       </div>
       ${st.ticker && st.ticker.until > t ? `<p class="tl-ticker" aria-live="polite">${esc(st.ticker.text)}</p>` : ''}
       ${v.status === 'waiting' && g ? viewResults(v) : ''}
