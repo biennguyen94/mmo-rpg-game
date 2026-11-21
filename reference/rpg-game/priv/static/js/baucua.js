@@ -273,10 +273,12 @@
     const show = v.phase === 'result' && d;
     const pk = peeking(v), n = pk ? peekN() : 3;
     const last = !show && (v.phase === 'idle' || v.phase === 'result') && v.history && v.history[0];
-    const faces = show ? d : last || null;
+    // quản trị 👁 xem ẩn: hột hiện ngay trên đĩa, bát úp mờ đi (chỉ máy quản trị thấy)
+    const xray = !!(st.peek && st.peekDice && (v.phase === 'rolling' || v.phase === 'betting'));
+    const faces = show ? d : xray ? st.peekDice : last || null;
     const dice = faces ? faces.map((s, i) => (show && i >= n ? '<div class="bc-die hidden"></div>'
-      : `<div class="bc-die ${show ? (pk ? (i === n - 1 ? 'pop now' : '') : st.popped === v.round ? '' : 'pop') : 'old'}" style="--i:${i};--r:${[-12, 8, -4][i]}deg">${art(s)}</div>`)).join('') : '';
-    const bowl = v.phase === 'rolling' ? 'shaking' : v.phase === 'betting' ? 'covered' : pk ? `peek p${n}` : show ? 'lifted' : 'aside';
+      : `<div class="bc-die ${show ? (pk ? (i === n - 1 ? 'pop now' : '') : st.popped === v.round ? '' : 'pop') : xray ? 'xray' : 'old'}" style="--i:${i};--r:${[-12, 8, -4][i]}deg">${art(s)}</div>`)).join('') : '';
+    const bowl = (v.phase === 'rolling' ? 'shaking' : v.phase === 'betting' ? 'covered' : pk ? `peek p${n}` : show ? 'lifted' : 'aside') + (xray ? ' ghost' : '');
     // hột chỉ bật lên một lần; vẽ lại sau đó (chat, lời mời…) không phát lại hiệu ứng
     if (show && !pk) setTimeout(() => { st.popped = v.round; }, 1200);
     return `<div class="bc-plate-wrap"><div class="bc-plate"><div class="bc-dice">${dice}</div></div>
@@ -345,7 +347,6 @@
       <div class="bc-board ${v.phase}">
         <div class="bc-top">${diceHtml(v)}<div class="bc-status"><div class="bc-phase">${phaseTxt}</div>
           ${left != null ? `<div class="bc-timer ${left <= 10 ? 'urgent' : ''}"><b data-bcdl="${st.deadline}">${left}</b>s</div><div class="bc-bar ${left <= 10 ? 'urgent' : ''}"><i data-bcbar="${st.deadline}" style="width:${barPct(st.deadline)}%"></i></div>` : ''}
-          ${st.peek && st.peekDice && (v.phase === 'rolling' || v.phase === 'betting') ? `<div class="bc-peek" title="Chỉ quản trị thấy">👁 ${st.peekDice.map((s) => art(s, 'mini')).join('')}</div>` : ''}
           ${hist ? `<div class="bc-history" title="Các lần lắc gần đây">${hist}</div>` : ''}</div></div>
         <div class="bc-grid">${SYMS.map((s) => cellHtml(v, s)).join('')}</div>
       </div>

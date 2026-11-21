@@ -1737,3 +1737,7 @@ body:not(.tl-on) .tet-deco { display: none; }
 @media (max-height: 520px) { .tet-couplet { display: none !important; } }
 .bc-peek { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #0006; border: 1px dashed #ffd35a88; font-size: 0.75rem; opacity: 0.85; }
 .bc-peek .bc-art.mini { width: 22px; height: 22px; }
+
+/* Bầu Cua: quản trị 👁 xem ẩn — bát mờ, hột thấy ngay trên đĩa */
+.bc-bowl.ghost { opacity: 0.28; filter: drop-shadow(0 0 6px #ffd35a); }
+.bc-die.xray { box-shadow: 0 0 0 2px #ffd35a, 0 0 10px #ffd35aaa; }

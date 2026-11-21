@@ -38,8 +38,10 @@ R.check('quản trị có nút 👁 mờ (xem ẩn) như Tiến Lên / Xì Dách
 await adm.page.click('[data-bc="roll"]');
 await adm.page.waitForFunction(() => window.BC.state().view.phase === 'betting', null, { timeout: 8000 });
 await adm.page.click('[data-bc="peek"]');
-await adm.page.waitForSelector('.bc-peek', { timeout: 5000 }).catch(() => null);
-const seen = await adm.page.evaluate(() => [...document.querySelectorAll('.bc-peek .bc-art')].map((e) => e.getAttribute('aria-label')));
+await adm.page.waitForSelector('.bc-die.xray', { timeout: 5000 }).catch(() => null);
+const seen = await adm.page.evaluate(() => [...document.querySelectorAll('.bc-die.xray .bc-art')].map((e) => e.getAttribute('aria-label')));
+R.check('bấm 👁: bát úp mờ đi, hột hiện trên đĩa', !!(await adm.page.$('.bc-bowl.covered.ghost')));
+await shot(adm.page, 'bc-xray.png');
 R.check('bấm 👁: thấy 3 hột dưới bát lúc còn úp', seen.length === 3, JSON.stringify(seen));
 await adm.page.click('[data-bc="open"]');
 await adm.page.waitForFunction(() => window.BC.state().view.phase === 'result', null, { timeout: 8000 });
