@@ -340,7 +340,7 @@ code{font-size:13px}
 <script>
 // Bộ tên: tick "Tên mới" đổi mọi chữ khớp tên MU (khóa dài trước, không khớp giữa chữ); bỏ tick trả lại chữ gốc
 (function(){
-  var MAP = {{NAMESALT}};
+  var MAP = {{NAMESALT}}, SETS = {{SETSALT}};
   var keys = Object.keys(MAP).sort(function(a, b){ return b.length - a.length; }).map(function(k){ return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
   var re = new RegExp('(?<![\\p{L}\\p{N}])(' + keys.join('|') + ')(?![\\p{L}\\p{N}])', 'gu');
   var box = document.getElementById('name-swap'), KEY = 'kho-do-names';
@@ -362,8 +362,12 @@ code{font-size:13px}
     });
   }
   var swap = function(s){ return s.replace(re, function(x){ return MAP[x] || x; }); };
+  // ô tên bộ ngắn trong bảng bậc ([data-set]): đổi nguyên ô theo SETS
+  var setEls = [].slice.call(document.querySelectorAll('.wrap [data-set]')).filter(function(el){ return SETS[el.textContent.trim()]; })
+    .map(function(el){ return [el, el.textContent]; });
   function apply(on){
     if (!nodes) collect();
+    setEls.forEach(function(e){ e[0].textContent = on ? SETS[e[1].trim()] : e[1]; });
     nodes.forEach(function(e){ e[0].nodeValue = on ? swap(e[1]) : e[1]; });
     attrs.forEach(function(e){ if (e[0] !== box.parentNode) e[0].setAttribute(e[1], on ? swap(e[2]) : e[2]); });
   }

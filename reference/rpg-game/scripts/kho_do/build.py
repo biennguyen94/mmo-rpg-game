@@ -98,7 +98,8 @@ def class_table(c):
         set_cells, main_def = [], None
         for (alt, sname), pieces in sorted(by_set.items()):
             body = next((p for p in pieces if p["slot"] == "armor"), pieces[0])
-            label = f'{ic(body["id"])}' + (f"<b>{E(sname)}</b>" if not alt else f'<span class="alt">{E(sname)}</span>')
+            # data-set: tên bộ ngắn ("Rồng"), chỉ ô này đổi theo bộ tên mới (từ thường như "Rồng" không đổi bừa cả trang)
+            label = f'{ic(body["id"])}' + (f"<b data-set>{E(sname)}</b>" if not alt else f'<span class="alt" data-set>{E(sname)}</span>')
             set_cells.append(f'<span class="it">{label}</span>')
             if not alt and main_def is None:
                 main_def = sum(p.get("def", 0) for p in pieces)
@@ -957,6 +958,9 @@ smith_note = (f"<b>Rèn đồ ở Thợ Rèn</b>: ra một món đúng cấp, đ
 # bộ tên thay cho tên MU (DECISIONS "Bộ tên thay cho tên MU"): ô tick "Tên mới" trên trang đổi chữ theo bảng này
 _alt = json.load(open(os.path.join(os.path.dirname(__file__), "../../priv/static/i18n/names_alt.json"), encoding="utf-8"))
 names_alt = json.dumps({k: v[0] for g in _alt["groups"].values() for k, v in g.items()}, ensure_ascii=False).replace("</", "<\\/")
+# tên bộ giáp dạng ngắn cho ô [data-set]: "Bộ Rồng" → "Bộ Giao Long" thành "Rồng" → "Giao Long"
+sets_alt = json.dumps({k[3:]: v[0][3:] for k, v in _alt["groups"].get("Tên bộ giáp", {}).items() if k.startswith("Bộ ") and v[0].startswith("Bộ ")},
+                      ensure_ascii=False).replace("</", "<\\/")
 # ---------- Thế giới (DECISIONS "Bản đồ đẹp hơn", "Động Bí Ẩn"): thời tiết, bản đồ mới, Thương Nhân, Động Bí Ẩn ----------
 WX = R["weather"]
 WXN = {"clear": "☀️ Quang", "rain": "🌧️ Mưa", "storm": "⛈️ Giông", "fog": "🌫️ Sương", "snow": "❄️ Tuyết", "blizzard": "🌨️ Bão tuyết",
@@ -1161,7 +1165,7 @@ for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jro
                  ANCDEF=pct(anc['piece_def_pct']), ANCPRICE=n(anc['price_mult']), PERLINE=f"{pct(life['per_line_pct'])} công / thủ gốc của món (ít nhất +{life['per_line']})",
                  STRONG=pct(EL['strong']), WEAK=pct(EL['weak']), LOADOUT=str(R['tower_skills']['loadout']), MASTERY=mastery_note(),
                  RMIN=str(rl['min_level']), REBIRTH=f"Tối đa {R['character']['rebirth_per_day']} lần chuyển sinh mỗi ngày. Trùm vùng và trùm đêm Động Bí Ẩn mạnh lên theo số lần chuyển sinh của người đánh (như quái sự kiện). Chuyển sinh lần n: +{R['character']['rebirth_points']} × n điểm tiềm năng, máu tối đa × (1 + {pct(R['character']['rebirth_hp_pct'])} × n) (quá {R['character']['max_rebirths']} lần mỗi lần thêm {pct(R['character']['endless_hp_pct'])}), kinh nghiệm lên cấp × (1 + {pct(R['character']['rebirth_xp_pct'])} × n); từ lần {R['character']['rebirth_lord_from'] + 1}, muốn chuyển sinh lần k + 1 phải từng hạ chúa tể vùng k. Không giới hạn: quá {R['character']['max_rebirths']} lần mỗi lần chỉ +{R['character']['endless_points']} điểm, kinh nghiệm như lần {R['character']['max_rebirths']}, phải hạ lại chúa tể vùng {R['character']['max_rebirths']} (tổng n − {R['character']['max_rebirths'] - 1} lần).", RSTAT=str(rl['stat_level']), RMULT=n(rl['mult_per_realm']), RXP=n(rl['xp_mult_per_realm']), RBOSS=n(rl['boss_mult']), RATK=n(rl['atk_mult_per_realm']), RLATK=n(rl['lord_atk_mult']), RMAPS=str(rl['maps_per_realm']), RSTEP=n(rl['depth_step']),
-                 SELL=pct(R['shop']['sell_ratio']), NAMESALT=names_alt, WORLD=WORLD_HTML, NAMESN=str(len(json.loads(names_alt)))).items():
+                 SELL=pct(R['shop']['sell_ratio']), NAMESALT=names_alt, SETSALT=sets_alt, WORLD=WORLD_HTML, NAMESN=str(len(json.loads(names_alt)))).items():
     page = page.replace("{{" + k + "}}", v)
 assert "{{" not in page, page[page.index("{{"):page.index("{{") + 40]
 open(OUT, "w", encoding="utf-8").write(page)
