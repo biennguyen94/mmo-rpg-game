@@ -7,7 +7,9 @@ defmodule HacLong.BauCua.Room do
     chưa ai biết) → `:betting` (đặt cược rồi bấm Sẵn sàng; hết `bet_ms` thì cả bàn tự sẵn sàng, chốt cược) → cả bàn sẵn sàng
     thì nhà cái bấm Mở bát (quá `open_ms` mà chưa bấm thì tự mở, tránh nhà cái treo máy) → `:result` (trả tiền) → nhà cái
     bấm Lắc ván mới.
-  - Đặt cược: chip trong `chips` / `fun_chips`; mỗi người tối đa `max_bet_total` một ván; phải đủ vàng / xu cho tiền mình
+  - Nhà cái (= chủ bàn): `:fixed` hoặc `:rotate` (mở bát xong chuyển cái cho người thật kế tiếp theo thứ tự ngồi). Giữa hai
+    ván nhà cái mời người khác làm cái ("bán cái"); người đó đồng ý mới đổi (cái cố định).
+  - Đặt cược: chip trong `chips` / `fun_chips`; mỗi người mỗi ô trong `cell_min`..`cell_max` (`fun_cell_*`); phải đủ vàng / xu cho tiền mình
     đặt; nhà cái phải đủ cho 3 × tổng ô bị đặt nhiều nhất (`Game.max_liability/1`). Bàn vàng trả một lần mỗi ván
     (`HacLong.TienLen.Gold.settle/3`, ref `BAUCUA`).
   - Rời bàn giữa lúc đặt: tiền đặt của mình bị bỏ (chưa mất gì). Nhà cái rời trước khi mở bát: bỏ ván, chờ nhà cái mới lắc.
@@ -89,6 +91,11 @@ defmodule HacLong.BauCua.Room do
   def ready(id, uid), do: call(id, {:ready, uid})
   @doc "Nhà cái mở bát khi cả bàn đã sẵn sàng."
   def open_bowl(id, uid), do: call(id, {:open, uid})
+  @doc "Nhà cái đổi cách làm cái: `:rotate` | `:fixed` (giữa hai ván)."
+  def set_mode(id, uid, mode), do: call(id, {:dealer_mode, uid, mode})
+  @doc "Nhà cái mời `target` làm cái (bán cái); `answer/3` để nhận / từ chối."
+  def propose(id, uid, target), do: call(id, {:propose, uid, target})
+  def answer(id, uid, yes?), do: call(id, {:answer, uid, yes?})
   def add_bot(id, uid), do: call(id, {:add_bot, uid})
   def remove_bot(id, uid, bot), do: call(id, {:remove_bot, uid, bot})
   def refill(id, uid), do: call(id, {:refill, uid})
@@ -117,6 +124,8 @@ defmodule HacLong.BauCua.Room do
       bets: %{},
       fun: %{},
       phase: :idle,
+      dealer_mode: if(opts[:dealer_mode] == :rotate, do: :rotate, else: :fixed),
+      proposal: nil,
       ready: MapSet.new(),
       locked: false,
       deadline: nil,
@@ -198,6 +207,72 @@ defmodule HacLong.BauCua.Room do
       uid != st.host -> {:reply, {:error, "Chỉ nhà cái lắc."}, st}
       st.phase not in [:idle, :result] -> {:reply, {:error, "Ván này chưa mở bát."}, st}
       true -> {:reply, :ok, start_roll(st)}
+    end
+  end
+
+  def handle_call({:dealer_mode, uid, mode}, _from, st) do
+    cond do
+      uid != st.host ->
+        {:reply, {:error, "Chỉ nhà cái đổi cách làm cái."}, st}
+
+      st.phase not in [:idle, :result] ->
+        {:reply, {:error, "Đổi sau khi mở bát."}, st}
+
+      mode in [:rotate, :fixed] ->
+        note = if mode == :rotate, do: "Nhà cái xoay vòng mỗi ván.", else: "Nhà cái cố định."
+        {:reply, :ok, changed(%{st | dealer_mode: mode, note: note})}
+
+      true ->
+        {:reply, {:error, "Không hợp lệ."}, st}
+    end
+  end
+
+  def handle_call({:propose, uid, target}, _from, st) do
+    seat = Enum.find(st.seats, &(&1.id == target))
+
+    cond do
+      uid != st.host ->
+        {:reply, {:error, "Chỉ nhà cái mời người khác làm cái."}, st}
+
+      st.phase not in [:idle, :result] ->
+        {:reply, {:error, "Mời sau khi mở bát."}, st}
+
+      seat == nil or target == uid ->
+        {:reply, {:error, "Người này không ngồi bàn."}, st}
+
+      seat.bot ->
+        {:reply, {:error, "Máy không làm cái được."}, st}
+
+      true ->
+        {:reply, :ok,
+         changed(%{
+           st
+           | proposal: %{to: target, from: uid},
+             note: "Đang chờ #{seat.name} đồng ý làm cái."
+         })}
+    end
+  end
+
+  def handle_call({:answer, uid, yes?}, _from, st) do
+    case st.proposal do
+      %{to: ^uid} ->
+        name = name_of(st, uid)
+
+        st =
+          if yes? and st.phase in [:idle, :result],
+            do: %{
+              st
+              | host: uid,
+                dealer_mode: :fixed,
+                proposal: nil,
+                note: "#{name} nhận làm nhà cái."
+            },
+            else: %{st | proposal: nil, note: "#{name} không nhận làm cái."}
+
+        {:reply, :ok, changed(st, true)}
+
+      _ ->
+        {:reply, {:error, "Không có lời mời nào cho bạn."}, st}
     end
   end
 
@@ -390,9 +465,15 @@ defmodule HacLong.BauCua.Room do
 
   defp place(st, uid, sym, amount) do
     c = cfg()
-    chips = if st.mode == :gold, do: c.chips, else: c.fun_chips
+
+    {chips, cmin, cmax} =
+      if st.mode == :gold,
+        do: {c.chips, c.cell_min, c.cell_max},
+        else: {c.fun_chips, c.fun_cell_min, c.fun_cell_max}
+
     mine = Map.get(st.bets, uid, %{})
     total = mine |> Map.values() |> Enum.sum()
+    cell = Map.get(mine, sym, 0) + amount
 
     cond do
       st.phase != :betting ->
@@ -416,8 +497,8 @@ defmodule HacLong.BauCua.Room do
       amount not in chips ->
         {:error, "Chip không hợp lệ."}
 
-      total + amount > c.max_bet_total ->
-        {:error, "Mỗi ván đặt tối đa #{c.max_bet_total}."}
+      cell > cmax or cell < cmin ->
+        {:error, "Mỗi ô đặt từ #{cmin} đến #{cmax}."}
 
       balance(st, uid) < total + amount ->
         {:error, if(st.mode == :gold, do: "Không đủ vàng.", else: "Hết xu rồi.")}
@@ -469,7 +550,8 @@ defmodule HacLong.BauCua.Room do
         bets: %{},
         nets: %{},
         ready: MapSet.new(),
-        locked: false
+        locked: false,
+        proposal: nil
     }
 
     fx(st, %{kind: "shake"})
@@ -500,7 +582,16 @@ defmodule HacLong.BauCua.Room do
     end
 
     if st.timer, do: Process.cancel_timer(st.timer)
-    %{st | timer: nil, deadline: nil} |> changed()
+    st = %{st | timer: nil, deadline: nil}
+
+    # cái xoay vòng: mở bát xong chuyển cái cho người thật kế tiếp
+    case st.dealer_mode == :rotate && next_dealer(st) do
+      nd when nd not in [nil, false] and nd != st.host ->
+        %{st | host: nd, note: "Ván tới: #{name_of(st, nd)} làm cái."} |> changed(true)
+
+      _ ->
+        changed(st)
+    end
   end
 
   defp settle(%{mode: :fun} = st, nets) do
@@ -598,7 +689,10 @@ defmodule HacLong.BauCua.Room do
           st
         end
 
-      st = %{st | seats: seats, host: host}
+      proposal =
+        if st.proposal && uid in [st.proposal.to, st.proposal.from], do: nil, else: st.proposal
+
+      st = %{st | seats: seats, host: host, proposal: proposal}
 
       st =
         if st.phase == :betting and not st.locked and seats != [] and players_ready?(st),
@@ -618,6 +712,16 @@ defmodule HacLong.BauCua.Room do
   end
 
   defp seated?(st, uid), do: Enum.any?(st.seats, &(&1.id == uid))
+
+  # người thật ngồi sau nhà cái hiện tại (vòng lại đầu); không có ai khác thì giữ nguyên
+  defp next_dealer(st) do
+    humans = for s <- st.seats, not s.bot, do: s.id
+
+    case Enum.find_index(humans, &(&1 == st.host)) do
+      nil -> List.first(humans)
+      i -> Enum.at(humans, rem(i + 1, length(humans)))
+    end
+  end
 
   defp update_seat(st, uid, fun),
     do: %{st | seats: Enum.map(st.seats, &if(&1.id == uid, do: fun.(&1), else: &1))}
@@ -666,7 +770,11 @@ defmodule HacLong.BauCua.Room do
       all_ready: st.phase == :betting and all_ready?(st),
       dice: if(st.phase == :result, do: st.dice),
       chips: if(st.mode == :gold, do: c.chips, else: c.fun_chips),
-      max_bet: c.max_bet_total,
+      cell_min: if(st.mode == :gold, do: c.cell_min, else: c.fun_cell_min),
+      cell_max: if(st.mode == :gold, do: c.cell_max, else: c.fun_cell_max),
+      dealer_mode: st.dealer_mode,
+      proposal: st.proposal,
+      next_dealer: if(st.dealer_mode == :rotate, do: next_dealer(st)),
       board:
         Map.new(
           Game.symbols(),

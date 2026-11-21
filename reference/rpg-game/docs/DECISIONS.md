@@ -3108,6 +3108,16 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   2026-11-21) thì tự mở bát, tránh bàn đứng khi nhà cái treo máy. Nhà cái rời trước khi mở bát: bỏ ván, chưa ai
   mất gì. Máy chơi đặt rồi tự sẵn sàng. Bỏ `result_ms` và `Room.next_round/2`.
 
+- 2026-11-21 (anh chọn 2, 3, 5 trong đề xuất):
+  - **Giới hạn từng ô** thay mức trần 1M mỗi ván: mỗi người mỗi ô `cell_min`..`cell_max` = **1k–1M vàng** (chơi vui
+    `fun_cell_*` = 10–10.000 xu, em tự chọn theo xu đầu 10.000). Bỏ `max_bet_total`.
+  - **Nhà cái cố định / xoay vòng** (chọn lúc mở bàn, nhà cái đổi giữa hai ván). Xoay vòng: mở bát xong chuyển cái (và chủ bàn)
+    cho người thật kế tiếp theo thứ tự ngồi; máy không làm cái. **Bán cái / 🎩 Đề xuất làm cái** như Xì Dách: giữa hai ván nhà cái
+    mời một người thật, người đó **Đồng ý** mới thành nhà cái (cố định); dải mời nằm trên cùng, có chuông + rung. Lắc ván mới hay
+    người mời / được mời rời bàn thì bỏ lời mời.
+  - **Mở hé bát** (chỉ hiển thị, server không đổi): bát hé dần, hột lộ từng con mỗi 0,8 giây ("lên lên!"); lộ đủ 3 hột mới sáng ô,
+    hiện ăn / thua và lịch sử.
+
 ## Bầu Cua: ván đã chơi; cửa hàng có tab Bầu Cua (2026-11-21, anh yêu cầu)
 
 - Mỗi lần mở bát (có người thật) lưu ở bảng `baucua_games` (migration `20261121030000_baucua_games`, `HacLong.BauCua.Records`): 3 hột,

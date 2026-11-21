@@ -2,7 +2,8 @@ defmodule HacLongWeb.BauCuaHandler do
   @moduledoc """
   Bàn Bầu Cua Tôm Cá qua kênh `game` (DECISIONS "Bầu Cua Tôm Cá"). Client gửi `"bc"` với `op`:
   `lobby`, `create` (`mode` gold / fun, `private`), `join` / `leave` / `view` / `resume`, `bet` (`sym`, `amount`), `clear`,
-  `roll` (nhà cái), `add_bot` / `remove_bot`, `refill` (chơi vui hết xu), `admin_close`.
+  `roll` / `open` (nhà cái), `ready`, `dealer_mode` (`rotate` / `fixed`), `propose` (`target`) / `answer` (`yes`),
+  `add_bot` / `remove_bot`, `refill` (chơi vui hết xu), `admin_close`.
   Chỉ mở khi `HacLong.TienLen.Tet.baucua_open?/0` (quản trị mở, hoặc theo lịch Tết).
   Đẩy xuống: `"bc"` (`%{id, view}`; `closed: true` khi bàn bị đóng), `"bc_fx"` (chip bay, lắc, kết quả), `"bc_lobby"`.
   """
@@ -47,7 +48,8 @@ defmodule HacLongWeb.BauCuaHandler do
     if Tet.baucua_open?() do
       case Room.open(
              mode: if(p["mode"] == "gold", do: :gold, else: :fun),
-             private: p["private"] == true
+             private: p["private"] == true,
+             dealer_mode: if(p["dealer_mode"] == "rotate", do: :rotate, else: :fixed)
            ) do
         {:ok, id} -> sit(id, uid, socket)
         {:error, msg} when is_binary(msg) -> {:error, msg, socket}
@@ -95,6 +97,13 @@ defmodule HacLongWeb.BauCuaHandler do
   defp op("roll", _p, uid, socket), do: room(socket, &Room.roll(&1, uid))
   defp op("ready", _p, uid, socket), do: room(socket, &Room.ready(&1, uid))
   defp op("open", _p, uid, socket), do: room(socket, &Room.open_bowl(&1, uid))
+
+  defp op("dealer_mode", p, uid, socket),
+    do:
+      room(socket, &Room.set_mode(&1, uid, if(p["mode"] == "rotate", do: :rotate, else: :fixed)))
+
+  defp op("propose", p, uid, socket), do: room(socket, &Room.propose(&1, uid, p["target"]))
+  defp op("answer", p, uid, socket), do: room(socket, &Room.answer(&1, uid, p["yes"] == true))
 
   # ván đã chơi (HacLong.BauCua.Records)
   defp op("history", _p, uid, socket),

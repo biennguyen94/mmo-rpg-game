@@ -143,4 +143,53 @@ defmodule HacLong.BauCua.BauCuaTest do
     v = wait_phase(id, 2, :result)
     assert v.dice == Game.roll(5)
   end
+
+  test "giới hạn từng ô: cược vàng 1k–1M mỗi người mỗi ô (ô khác tính riêng)" do
+    {c, cn} = player!(10_000_000)
+    {p, pn} = player!(3_000_000)
+    {:ok, id} = Room.open(mode: :gold, bet_ms: 60_000, roll_ms: 30, seeds: [1])
+    on_exit(fn -> if pid = Room.whereis(id), do: Process.exit(pid, :kill) end)
+    :ok = Room.join(id, c, cn)
+    :ok = Room.join(id, p, pn)
+    :ok = Room.roll(id, c)
+    wait_phase(id, p, :betting)
+    for _ <- 1..10, do: :ok = Room.bet(id, p, "cua", 100_000)
+    assert {:error, "Mỗi ô đặt từ 1000 đến 1000000."} = Room.bet(id, p, "cua", 1000)
+    :ok = Room.bet(id, p, "ga", 1000)
+    v = Room.view(id, p)
+    assert v.board["cua"].mine == 1_000_000 and v.cell_min == 1000 and v.cell_max == 1_000_000
+  end
+
+  test "bán cái: nhà cái mời, người kia đồng ý thì làm cái (cố định); xoay vòng: mở bát xong chuyển cái cho người thật kế tiếp" do
+    {:ok, id} = Room.open(mode: :fun, bet_ms: 60_000, roll_ms: 30, seeds: [1, 2, 3])
+    :ok = Room.join(id, 1, "A")
+    :ok = Room.join(id, 2, "B")
+    :ok = Room.join(id, 3, "C")
+    :ok = Room.add_bot(id, 1)
+    assert {:error, _} = Room.propose(id, 2, 3)
+    assert {:error, _} = Room.propose(id, 1, "bot:1")
+    :ok = Room.propose(id, 1, 2)
+    assert Room.view(id, 2).proposal == %{to: 2, from: 1}
+    assert {:error, _} = Room.answer(id, 3, true)
+    :ok = Room.answer(id, 2, true)
+    v = Room.view(id, 1)
+    assert v.host == 2 and v.proposal == nil and v.dealer_mode == :fixed
+    # từ chối thì giữ nguyên
+    :ok = Room.propose(id, 2, 3)
+    :ok = Room.answer(id, 3, false)
+    assert Room.view(id, 1).host == 2
+    # xoay vòng
+    assert {:error, _} = Room.set_mode(id, 1, :rotate)
+    :ok = Room.set_mode(id, 2, :rotate)
+    assert Room.view(id, 1).next_dealer == 3
+    :ok = Room.roll(id, 2)
+    assert {:error, _} = Room.set_mode(id, 2, :fixed)
+    wait_phase(id, 1, :betting)
+    :ok = Room.ready(id, 1)
+    :ok = Room.ready(id, 3)
+    :ok = Room.ready(id, "bot:1")
+    :ok = Room.open_bowl(id, 2)
+    v = Room.view(id, 1)
+    assert v.phase == :result and v.host == 3 and v.next_dealer == 1
+  end
 end

@@ -1708,3 +1708,15 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-ready { position: absolute; top: -6px; left: -4px; font-size: 0.9rem; filter: drop-shadow(0 1px 2px #0008); }
 .bc-seat { min-width: 92px; }
 .bc-seat .money-line { overflow: visible; text-overflow: clip; }
+
+/* Bầu Cua: mở hé bát (hột lộ từng con), điều khiển nhà cái */
+.bc-die.hidden { visibility: hidden; }
+.bc-die.pop.now { animation-delay: 0s; }
+.bc-bowl.peek { transition: transform 0.7s ease-out; }
+.bc-bowl.peek.p0 { transform: translate(6px, 8px) rotate(-8deg); }
+.bc-bowl.peek.p1 { transform: translate(14px, -6px) rotate(-16deg) scale(0.9); }
+.bc-bowl.peek.p2 { transform: translate(24px, -22px) rotate(-24deg) scale(0.75); }
+.bc-bowl.peek.p3 { transform: translate(-30px, -56px) rotate(-34deg) scale(0.55); }
+.bc-info { margin: -4px 0 6px; }
+.bc-dealer { justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.bc-dealer select { max-width: 150px; }
