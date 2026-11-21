@@ -10,7 +10,7 @@ const I = require(path.join(root, 'priv/static/js/i18n.js'));
 I.load(JSON.parse(fs.readFileSync(path.join(root, 'priv/static/i18n/en.json'), 'utf8')));
 const list = JSON.parse(fs.readFileSync(process.argv[2] || path.join(root, 'tmp/e2e/i18n_vi_strings.json'), 'utf8'));
 // tên riêng cố ý giữ tiếng Việt trong bản tiếng Anh (tên trò chơi, dịp Tết, địa danh)
-const KEEP = /Bầu Cua Tôm Cá|Bầu Cua|Tiến Lên|Xì Dách|Tết|Đinh Mùi|Vũng Tàu|Sài Gòn|bánh mì|Chưng/g;
+const KEEP = /Bầu Cua Tôm Cá|Bầu Cua|Tiến Lên|Xì Dách|Tết|Đinh Mùi|Vũng Tàu|Sài Gòn|bánh mì|Chưng|Tư/g;
 const VI = /[À-ÖØ-öø-ỹĐđ]/;
 let left = 0;
 for (const raw of list) {

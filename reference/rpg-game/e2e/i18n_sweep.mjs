@@ -118,7 +118,9 @@ await adm.page.evaluate(() => { try { localStorage.setItem('hl-lang', 'en'); } c
 await adm.page.reload();
 await adm.page.waitForFunction(() => window.__hl && window.__hl.player(), null, { timeout: 15000 }).catch(() => null);
 for (const m of ['admin', 'settings']) { await adm.page.evaluate((m) => window.__hl.menu(m), m); await adm.page.waitForTimeout(600); note(`EN-admin menu:${m}`, await collect(adm.page, VI)); }
-const leftEn = [...found.entries()].map(([t, s]) => ({ text: t, screens: [...s].slice(0, 4) }));
+// tên riêng cố ý giữ tiếng Việt trong bản tiếng Anh (tên trò chơi, dịp Tết, địa danh, tên người) — như scripts/i18n_check.cjs
+const KEEP = /Bầu Cua Tôm Cá|Bầu Cua|Tiến Lên|Xì Dách|Tết|Đinh Mùi|Vũng Tàu|Sài Gòn|Tư/g;
+const leftEn = [...found.entries()].filter(([t]) => new RegExp(VI, 'u').test(t.replace(KEEP, ''))).map(([t, s]) => ({ text: t, screens: [...s].slice(0, 4) }));
 R.check(`tiếng Anh: quét ${n} màn + Quản trị, không còn chữ tiếng Việt`, leftEn.length === 0, `${leftEn.length} đoạn, vd: ${leftEn.slice(0, 15).map((x) => x.text).join(' | ')}`);
 
 // 2) bộ tên alt: tên MU gốc không còn lộ (tiếng Anh + tiếng Việt)
