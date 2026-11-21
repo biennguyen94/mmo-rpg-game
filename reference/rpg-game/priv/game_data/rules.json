@@ -1448,7 +1448,7 @@
       }
     },
     "baucua": {
-      "_doc": "DECISIONS \"Bầu Cua Tôm Cá\": trò Tết, quản trị mở (Tự động theo lịch Tết / Mở / Đóng). Bàn cược vàng (người thật, nhà cái = chủ bàn, đủ vàng cho 3 × ô bị đặt nhiều nhất) hoặc chơi vui (xu ảo fun_start mỗi người, có máy). Nhà cái lắc trước (roll_ms) rồi mới cho đặt; đặt xong bấm Sẵn sàng, hết bet_ms (30 giây) cả bàn tự sẵn sàng; cả bàn sẵn sàng thì nhà cái bấm Mở bát; mở bát xong nhà cái bấm Lắc ván mới (anh yêu cầu 2026-11-21).",
+      "_doc": "DECISIONS \"Bầu Cua Tôm Cá\": trò Tết, quản trị mở (Tự động theo lịch Tết / Mở / Đóng). Bàn cược vàng (người thật, nhà cái = chủ bàn, đủ vàng cho 3 × ô bị đặt nhiều nhất) hoặc chơi vui (xu ảo fun_start mỗi người, có máy). Nhà cái lắc trước (roll_ms) rồi mới cho đặt; đặt xong bấm Sẵn sàng, hết bet_ms (30 giây) cả bàn tự sẵn sàng; cả bàn sẵn sàng thì nhà cái bấm Mở bát (quá open_ms 20 giây chưa bấm thì tự mở); mở bát xong nhà cái bấm Lắc ván mới (anh yêu cầu 2026-11-21).",
       "max_rooms": 30,
       "max_seats": 10,
       "chips": [1000, 5000, 10000, 50000, 100000],
@@ -1457,6 +1457,7 @@
       "fun_start": 10000,
       "bet_ms": 30000,
       "roll_ms": 2600,
+      "open_ms": 20000,
       "bot_ms": 1500,
       "disconnect_ms": 60000,
       "history": 12

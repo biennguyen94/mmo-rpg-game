@@ -81,7 +81,7 @@ defmodule HacLong.BauCua.BauCuaTest do
   end
 
   test "hết giờ đặt: ai chưa bấm cũng tự sẵn sàng (kể cả chưa đặt), chốt cược; nhà cái rời trước khi mở bát thì bỏ ván" do
-    {:ok, id} = Room.open(mode: :fun, bet_ms: 150, roll_ms: 30, seeds: [3])
+    {:ok, id} = Room.open(mode: :fun, bet_ms: 150, roll_ms: 30, open_ms: 60_000, seeds: [3])
     :ok = Room.join(id, 1, "Cái")
     :ok = Room.join(id, 2, "Con")
     :ok = Room.join(id, 3, "Ngó")
@@ -128,5 +128,19 @@ defmodule HacLong.BauCua.BauCuaTest do
     assert [_] = HacLong.BauCua.Records.list(c)
     {o, _} = player!(0)
     assert HacLong.BauCua.Records.get(g.id, o) == nil
+  end
+
+  test "cả bàn sẵn sàng mà nhà cái treo máy: quá open_ms thì tự mở bát" do
+    {:ok, id} = Room.open(mode: :fun, bet_ms: 60_000, roll_ms: 30, open_ms: 150, seeds: [5])
+    :ok = Room.join(id, 1, "Cái")
+    :ok = Room.join(id, 2, "Con")
+    :ok = Room.roll(id, 1)
+    wait_phase(id, 2, :betting)
+    :ok = Room.bet(id, 2, "bau", 100)
+    :ok = Room.ready(id, 2)
+    v = Room.view(id, 1)
+    assert v.locked and v.ms_left > 0
+    v = wait_phase(id, 2, :result)
+    assert v.dice == Game.roll(5)
   end
 end

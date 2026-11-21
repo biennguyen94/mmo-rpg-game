@@ -438,7 +438,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   rỗng). **Lì xì thật**: bấm ghế người khác → 🧧 Lì xì 10.000 / 50.000 / 200.000 (mỗi ngày gửi tối đa 500.000, nhận tối đa 1.000.000).
 - **🦀 Bầu Cua Tôm Cá** (dịp Tết hoặc khi quản trị mở; tab ở sảnh sòng): mở bàn là làm cái. Chạm chip chọn mệnh giá, chạm ô để
   đặt. Nhà cái lắc trước (úp bát), mọi người đặt rồi bấm **✅ Sẵn sàng** (hết 30 giây tự sẵn sàng); cả bàn sẵn sàng thì nhà cái
-  **Mở bát**: ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần, không ra mất tiền đặt. Bàn chơi vui dùng xu ảo (có máy chơi), bàn
+  **Mở bát** (20 giây không bấm thì tự mở): ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần, không ra mất tiền đặt. Bàn chơi vui dùng xu ảo (có máy chơi), bàn
   cược vàng chỉ người thật.
 - **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
 

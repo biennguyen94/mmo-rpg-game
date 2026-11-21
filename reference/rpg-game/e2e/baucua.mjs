@@ -58,6 +58,7 @@ R.check('B bấm Sẵn sàng: ô khóa, có dấu ✅ trên ghế', (await B.pag
 await A.page.waitForFunction(() => window.BC.state().view.all_ready, null, { timeout: 15000 }).catch(() => null); // máy đặt rồi tự sẵn sàng
 R.check('cả bàn (kể cả máy) sẵn sàng: nhà cái bấm được Mở bát', await A.page.$eval('[data-bc="open"]', (b) => !b.disabled));
 await shot(A.page, 'bc-ready.png');
+R.check('cả bàn sẵn sàng: hiện đếm ngược tự mở bát 20 giây', /Tự mở bát sau \d+s/.test(await A.page.textContent('.bc-phase')) && +(await A.page.textContent('.bc-phase [data-bcdl]')) <= 20);
 await A.page.click('[data-bc="open"]');
 await B.page.waitForFunction(() => window.BC.state().view.phase === 'result', null, { timeout: 8000 });
 await B.page.waitForTimeout(900);

@@ -3104,7 +3104,8 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 
 - 2026-11-21 (anh yêu cầu, thay luật trên): **nhà cái lắc trước** (úp bát) rồi mới cho đặt. Đặt xong bấm **✅ Sẵn sàng** (không đặt
   thêm / bỏ cược được nữa); hết `bet_ms` (**30 giây**) thì ai chưa bấm cũng tự sẵn sàng, kể cả chưa đặt. Cả bàn sẵn sàng thì nhà cái
-  bấm **🔓 Mở bát**; xong nhà cái bấm **Lắc ván mới**. Không tự mở bát (nhà cái quyết). Nhà cái rời trước khi mở bát: bỏ ván, chưa ai
+  bấm **🔓 Mở bát**; xong nhà cái bấm **Lắc ván mới**. Cả bàn sẵn sàng mà nhà cái không bấm sau `open_ms` (**20 giây**, anh chốt
+  2026-11-21) thì tự mở bát, tránh bàn đứng khi nhà cái treo máy. Nhà cái rời trước khi mở bát: bỏ ván, chưa ai
   mất gì. Máy chơi đặt rồi tự sẵn sàng. Bỏ `result_ms` và `Room.next_round/2`.
 
 ## Bầu Cua: ván đã chơi; cửa hàng có tab Bầu Cua (2026-11-21, anh yêu cầu)

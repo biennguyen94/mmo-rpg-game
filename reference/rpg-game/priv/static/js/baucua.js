@@ -295,7 +295,7 @@
     const phaseTxt = v.phase === 'idle' ? (dealer ? 'Bấm 🥣 Lắc để bắt đầu' : 'Chờ nhà cái lắc…')
       : v.phase === 'rolling' ? '🥣 Nhà cái đang lắc…'
       : v.phase === 'result' ? `Mở bát: ${v.dice.map((d) => NAME[d]).join(' · ')}${dealer ? '' : '<br><small>Chờ nhà cái lắc ván mới…</small>'}`
-      : v.all_ready ? (dealer ? 'Cả bàn sẵn sàng — mở bát!' : 'Chờ nhà cái mở bát…')
+      : v.all_ready ? `${dealer ? 'Cả bàn sẵn sàng — mở bát!' : 'Chờ nhà cái mở bát…'}${v.locked && st.deadline ? `<br><small>Tự mở bát sau <b data-bcdl="${st.deadline}">${Math.max(0, Math.ceil((st.deadline - now()) / 1000))}</b>s</small>` : ''}`
       : `Đặt cược đi bà con!<br><small>Sẵn sàng ${nReady}/${players.length}</small>`;
     const left = st.deadline != null && v.phase === 'betting' && !v.locked ? Math.max(0, Math.ceil((st.deadline - now()) / 1000)) : null;
     const hist = (v.history || []).map((h) => `<span class="bc-hist">${h.map((s) => art(s, 'mini')).join('')}</span>`).join('');
@@ -320,7 +320,7 @@
           ${dealer && v.mode === 'fun' && v.phase !== 'rolling' ? '<button class="btn" data-bc="add_bot">🤖 Thêm máy</button>' : ''}
           ${broke ? '<button class="btn primary" data-bc="refill">🪙 Xin thêm xu</button>' : ''}
         </div>
-        <p class="small muted">${dealer ? 'Bạn là nhà cái: lắc trước, chờ cả bàn sẵn sàng (hết giờ tự sẵn sàng) rồi bấm Mở bát.' : 'Chạm chip chọn mệnh giá, chạm ô để đặt, xong bấm Sẵn sàng. Ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần.'}</p>
+        <p class="small muted">${dealer ? 'Bạn là nhà cái: lắc trước, chờ cả bàn sẵn sàng (hết giờ tự sẵn sàng) rồi bấm Mở bát (20 giây không bấm thì tự mở).' : 'Chạm chip chọn mệnh giá, chạm ô để đặt, xong bấm Sẵn sàng. Ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần.'}</p>
       </div>`;
   }
 

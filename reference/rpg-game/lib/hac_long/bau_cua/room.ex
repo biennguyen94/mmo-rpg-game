@@ -5,7 +5,8 @@ defmodule HacLong.BauCua.Room do
   - Chủ bàn là nhà cái. Bàn `:gold` (cược vàng, chỉ người thật) hoặc `:fun` (xu ảo `fun_start` mỗi người, có máy chơi).
   - Vòng (anh yêu cầu 2026-11-21, như bầu cua thật): `:idle` → nhà cái bấm Lắc → `:rolling` (`roll_ms`, hột úp dưới bát,
     chưa ai biết) → `:betting` (đặt cược rồi bấm Sẵn sàng; hết `bet_ms` thì cả bàn tự sẵn sàng, chốt cược) → cả bàn sẵn sàng
-    thì nhà cái bấm Mở bát → `:result` (trả tiền) → nhà cái bấm Lắc ván mới.
+    thì nhà cái bấm Mở bát (quá `open_ms` mà chưa bấm thì tự mở, tránh nhà cái treo máy) → `:result` (trả tiền) → nhà cái
+    bấm Lắc ván mới.
   - Đặt cược: chip trong `chips` / `fun_chips`; mỗi người tối đa `max_bet_total` một ván; phải đủ vàng / xu cho tiền mình
     đặt; nhà cái phải đủ cho 3 × tổng ô bị đặt nhiều nhất (`Game.max_liability/1`). Bàn vàng trả một lần mỗi ván
     (`HacLong.TienLen.Gold.settle/3`, ref `BAUCUA`).
@@ -128,6 +129,7 @@ defmodule HacLong.BauCua.Room do
       seeds: Keyword.get(opts, :seeds, []),
       bet_ms: Keyword.get(opts, :bet_ms, cfg().bet_ms),
       roll_ms: Keyword.get(opts, :roll_ms, cfg().roll_ms),
+      open_ms: Keyword.get(opts, :open_ms, cfg().open_ms),
       bot_ms: Keyword.get(opts, :bot_ms, cfg().bot_ms),
       dc_ms: Keyword.get(opts, :disconnect_ms, cfg().disconnect_ms),
       dc: %{},
@@ -302,6 +304,11 @@ defmodule HacLong.BauCua.Room do
       else: {:noreply, st}
   end
 
+  # cả bàn sẵn sàng mà nhà cái chưa mở bát sau open_ms: tự mở
+  def handle_info(:auto_open, st) do
+    if st.phase == :betting and st.locked, do: {:noreply, reveal(st)}, else: {:noreply, st}
+  end
+
   def handle_info({:bot_ready, id}, st) do
     if st.phase == :betting and not st.locked and seated?(st, id),
       do: {:noreply, mark_ready(st, id)},
@@ -379,10 +386,7 @@ defmodule HacLong.BauCua.Room do
 
   defp all_ready?(st), do: st.locked or players_ready?(st)
 
-  defp lock(st) do
-    if st.timer, do: Process.cancel_timer(st.timer)
-    %{st | locked: true, timer: nil, deadline: nil}
-  end
+  defp lock(st), do: %{st | locked: true} |> arm(:auto_open, st.open_ms)
 
   defp place(st, uid, sym, amount) do
     c = cfg()
