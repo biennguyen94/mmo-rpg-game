@@ -131,6 +131,8 @@ defmodule HacLong.XiDach.Room do
       bot_n: 0,
       seeds: Keyword.get(opts, :seeds, []),
       turn_ms: Keyword.get(opts, :turn_ms, cfg().turn_ms),
+      dealer_ms: Keyword.get(opts, :dealer_ms),
+      turn_total: nil,
       dc_ms: Keyword.get(opts, :disconnect_ms, cfg().disconnect_ms),
       bot_ms: Keyword.get(opts, :bot_ms, cfg().bot_ms),
       note: nil,
@@ -528,14 +530,24 @@ defmodule HacLong.XiDach.Room do
   defp reset_timer(st) do
     if st.timer, do: Process.cancel_timer(st.timer)
 
-    if playing?(st),
-      do: %{
-        st
-        | timer: Process.send_after(self(), :turn, st.turn_ms),
-          deadline: now() + st.turn_ms
-      },
-      else: %{st | timer: nil, deadline: nil}
+    if playing?(st) do
+      ms = turn_length(st)
+      %{st | timer: Process.send_after(self(), :turn, ms), deadline: now() + ms, turn_total: ms}
+    else
+      %{st | timer: nil, deadline: nil}
+    end
   end
+
+  @doc false
+  # lượt nhà cái dài hơn, theo số nhà con chưa xét (RULES.xidach.dealer_*); nhà con giữ turn_ms
+  def turn_length(%{game: %{phase: :dealer} = g} = st) do
+    c = cfg()
+    pending = Enum.count(g.players, &(not Map.has_key?(g.results, &1)))
+    base = Map.get(st, :dealer_ms) || c.dealer_turn_ms
+    min(base + c.dealer_per_player_ms * pending, max(base, c.dealer_turn_max_ms))
+  end
+
+  def turn_length(st), do: st.turn_ms
 
   defp schedule_bot(st) do
     if st.bot_timer, do: Process.cancel_timer(st.bot_timer)
@@ -691,6 +703,7 @@ defmodule HacLong.XiDach.Room do
       phase: g && g.phase,
       current: playing?(st) && g.current,
       turn_ms_left: st.deadline && max(0, st.deadline - now()),
+      turn_ms_total: st.deadline && st.turn_total,
       proposal: st.proposal,
       note: st.note,
       dealer_ready: dealer_view && Game.dealer_ready?(g),

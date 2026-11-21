@@ -68,6 +68,14 @@ defmodule HacLong.XiDach.RoomTest do
     end
   end
 
+  test "lượt nhà cái: 30 giây + 3 giây mỗi nhà con chưa xét, tối đa 60; nhà con 20 giây" do
+    g = %HacLong.XiDach.Game{phase: :dealer, players: Enum.to_list(1..3), results: %{1 => %{}}}
+    assert Room.turn_length(%{game: g, turn_ms: 20_000}) == 36_000
+    g14 = %{g | players: Enum.to_list(1..14), results: %{}}
+    assert Room.turn_length(%{game: g14, turn_ms: 20_000}) == 60_000
+    assert Room.turn_length(%{game: %{g | phase: :players}, turn_ms: 20_000}) == 20_000
+  end
+
   test "người khác không thấy bài chưa lật" do
     id = open(bot_ms: 60_000)
     :ok = Room.join(id, 1, "A")

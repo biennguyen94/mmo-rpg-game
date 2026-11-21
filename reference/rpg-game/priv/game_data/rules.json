@@ -1403,6 +1403,10 @@
       "stake_max": 10000000,
       "min_balance_mult": 2,
       "turn_ms": 20000,
+      "_dealer_doc": "Lượt nhà cái (anh chọn A 2026-11-21): dealer_turn_ms + dealer_per_player_ms × số nhà con chưa xét, tối đa dealer_turn_max_ms; đặt lại sau mỗi lần cái rút / xét.",
+      "dealer_turn_ms": 30000,
+      "dealer_per_player_ms": 3000,
+      "dealer_turn_max_ms": 60000,
       "disconnect_ms": 20000,
       "bot_ms": 900,
       "bot_dealer_stop": 17

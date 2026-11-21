@@ -132,7 +132,8 @@
   const myTurn = (v) => !!(v && v.status === 'playing' && v.me != null && v.current === v.me && !st.watching);
   const seatOf = (v, id) => v && v.seats.find((s) => s.id === id);
   const secsLeft = () => (st.deadline == null ? null : Math.max(0, Math.ceil((st.deadline - now()) / 1000)));
-  const turnPct = (d) => Math.max(0, Math.min(100, (((d != null ? d : st.deadline) - now()) / TURN_MS) * 100));
+  // thanh thời gian theo độ dài lượt server gửi (lượt cái dài hơn lượt nhà con)
+  const turnPct = (d) => Math.max(0, Math.min(100, (((d != null ? d : st.deadline) - now()) / ((st.view && st.view.turn_ms_total) || TURN_MS)) * 100));
 
   // ---------- thao tác ----------
   async function act(op, payload) { const r = await call(op, payload); if (r) sound('card'); return r; }
@@ -216,7 +217,7 @@
       <div class="card small muted"><h3>Luật chính</h3>
         <p>Mỗi người 2 lá. J/Q/K = 10; Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). Xì bàng (2 Át) ăn ×2, Xì dách (Át + 10/J/Q/K) ăn ×1, lật ngay lúc chia.</p>
         <p>Nhà con dưới 16 (non) phải rút; dằn (2 lá) / dừng (từ 3 lá) khi còn non bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; cái cũng quắc thì hòa. Ngũ linh (5 lá ≤ 21) thắng ×1, không tự lật; gặp cái ngũ linh thì ít điểm hơn thắng.</p>
-        <p>Nhà cái 2 lá đủ 15, từ 3 lá đủ 16 mới được xét bài; xét ai thì tính ngay lúc đó, cái rút thêm sau không đổi. Mỗi lượt ${Math.round(TURN_MS / 1000)} giây; rời bàn giữa ván là thua.</p></div>`;
+        <p>Nhà cái 2 lá đủ 15, từ 3 lá đủ 16 mới được xét bài; xét ai thì tính ngay lúc đó, cái rút thêm sau không đổi. Nhà con mỗi lượt ${Math.round(TURN_MS / 1000)} giây; nhà cái 30 giây + 3 giây mỗi nhà con chưa xét (tối đa 60), tính lại sau mỗi lần rút / xét. Rời bàn giữa ván là thua.</p></div>`;
   }
 
   // khoe bài: chọn lá ở tay mình rồi bấm (mọi lúc trong ván, kể cả chưa tới lượt)

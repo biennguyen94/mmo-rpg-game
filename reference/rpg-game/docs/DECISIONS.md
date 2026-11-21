@@ -2969,3 +2969,9 @@ hiện Heo đất. Ai đã mua và đang dùng mặt sau khác thì giữ nguyê
 - 2 lá gọi **Dằn**, từ 3 lá gọi **Dừng** (nút, nhãn ghế, lý do phạt "Dằn non" / "Dừng non").
 - Chia bài: lá bay theo vòng như chia thật (mỗi người 1 lá, 2 vòng, bắt đầu từ người ngồi sau nhà cái). Lớp lá bay nằm
   ngoài nội dung bàn nên máy chơi đánh nhanh (bàn vẽ lại) cũng không cắt ngang hiệu ứng.
+
+## Xì Dách: giờ lượt nhà cái (2026-11-21, anh chọn A)
+
+Lượt nhà cái = `dealer_turn_ms` (30 giây) + `dealer_per_player_ms` (3 giây) × số nhà con chưa xét, tối đa
+`dealer_turn_max_ms` (60 giây); đặt lại sau mỗi lần cái rút / xét (`Room.turn_length/1`). Nhà con vẫn 20 giây. Hết giờ như cũ:
+cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời gian theo độ dài lượt server gửi (`turn_ms_total`).
