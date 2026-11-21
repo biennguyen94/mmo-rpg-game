@@ -77,13 +77,14 @@ defmodule HacLongWeb.GameChannel do
   # mod: xử lý báo cáo, tra cứu, cấm chat, thông báo (không khóa tài khoản, không sửa nhân vật)
   @mod_ops ~w(reports lookup resolve mute unmute announce online)
   # chỉ đọc: không ghi admin_log
-  @read_ops ~w(reports lookup audit gold_log admin_log online gift_count gift_log pw_requests flags)
+  @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
   def join("game", params, socket) do
     if params["v"] == HacLongWeb.ClientVersion.current(),
-      do: join_game(socket),
+      # client mới xin nhận nhân vật theo phần đổi (`patch/2`); test, công cụ khác nhận bản đầy đủ
+      do: join_game(assign(socket, :patch, params["patch"] == true)),
       else: {:error, %{reason: "version", msg: "Đã có bản cập nhật, đang tải lại trang..."}}
   end
 
@@ -94,6 +95,7 @@ defmodule HacLongWeb.GameChannel do
     Phoenix.PubSub.subscribe(HacLong.PubSub, WorldBoss.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.LakeEvent.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.SkyEvent.topic())
+    Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.BloodMoon.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.NamePack.topic())
     player = Session.attach(uid, self())
     send(self(), :push_map)
@@ -117,6 +119,8 @@ defmodule HacLongWeb.GameChannel do
 
     {:ok, reply,
      socket
+     # bản nhân vật đã gửi lần cuối: trả lời lệnh / đẩy "player" sau đó chỉ gửi phần đổi (`patch/2`)
+     |> assign(:sent, reply.player)
      |> assign(:map, nil)
      |> assign(:guild_id, gid)
      |> assign(:blocked, Moderation.blocked_ids(uid))}
@@ -126,7 +130,8 @@ defmodule HacLongWeb.GameChannel do
   def handle_in("cmd", %{} = cmd, socket) do
     {result, player} = Session.command(socket.assigns.user_id, cmd)
     socket = follow_map(socket, player)
-    {:reply, {:ok, Map.put(result, :player, present(player))}, socket}
+    {payload, socket} = patch(socket, present(player))
+    {:reply, {:ok, Map.merge(result, payload)}, socket}
   end
 
   def handle_in("chat", %{"text" => text} = payload, socket) do
@@ -233,6 +238,23 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # xóa một tin / cả cuộc trò chuyện (DECISIONS "Quản trị là bạn mặc định")
+  def handle_in("dm", %{"op" => op} = p, socket) when op in ["delete", "clear"] do
+    uid = socket.assigns.user_id
+
+    result =
+      if op == "delete",
+        do: Friends.delete_message(uid, p["id"]),
+        else: Friends.clear(uid, p["uid"])
+
+    with :ok <- limit({:dm_del, uid}, 60, :timer.minutes(1)),
+         {:ok, msg} <- result do
+      {:reply, {:ok, %{msg: msg, unread: Friends.unread(uid)}}, socket}
+    else
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
   def handle_in("dm", %{"op" => "send", "uid" => to, "text" => text}, socket)
       when is_integer(to) do
     uid = socket.assigns.user_id
@@ -295,9 +317,31 @@ defmodule HacLongWeb.GameChannel do
   end
 
   # Tiến Lên (Phase 17): sảnh, bàn bài, xem trận, xem lại ván (`HacLongWeb.TienLenHandler`)
+  def handle_in(ev, p, socket) when ev in ~w(tl xd bc) and not is_map_key(p, "__casino_ok") do
+    if casino_ok?(ev, p, socket),
+      do: handle_in(ev, Map.put(p, "__casino_ok", true), socket),
+      else: {:reply, {:error, %{msg: "Sòng bài đang đóng."}}, socket}
+  end
+
   def handle_in("tl", p, socket) do
     case limit({:tl, socket.assigns.user_id}, 300, :timer.minutes(1)) do
       :ok -> HacLongWeb.TienLenHandler.handle_in(p, socket)
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
+  # Xì Dách: bàn, nhà cái, xét bài (`HacLongWeb.XiDachHandler`)
+  # Bầu Cua Tôm Cá (`HacLongWeb.BauCuaHandler`)
+  def handle_in("bc", p, socket) do
+    case limit({:bc, socket.assigns.user_id}, 400, :timer.minutes(1)) do
+      :ok -> HacLongWeb.BauCuaHandler.handle_in(p, socket)
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
+  def handle_in("xd", p, socket) do
+    case limit({:xd, socket.assigns.user_id}, 300, :timer.minutes(1)) do
+      :ok -> HacLongWeb.XiDachHandler.handle_in(p, socket)
       {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
     end
   end
@@ -484,6 +528,15 @@ defmodule HacLongWeb.GameChannel do
   def handle_in("admin", _p, socket), do: {:reply, {:error, %{msg: "Không có quyền."}}, socket}
 
   def handle_in(_event, _payload, socket), do: {:reply, {:error, %{msg: "Sai cú pháp."}}, socket}
+
+  defp adaptive_info do
+    s = HacLong.Adaptive.settings()
+
+    Map.merge(s, %{
+      defaults: HacLong.Adaptive.defaults(),
+      limits: Map.new(HacLong.Adaptive.limits(), fn {k, {lo, hi}} -> {k, [lo, hi]} end)
+    })
+  end
 
   # Động Bí Ẩn: đang mở không, quản trị ép gì, đêm nay theo lịch có mở không
   defp secret_flags do
@@ -717,6 +770,22 @@ defmodule HacLongWeb.GameChannel do
   # người đang online (Phase 5, K10)
   defp admin("online", _p, _s), do: {:ok, %{online: Session.online()}}
 
+  # tài khoản đã đăng ký (tìm theo tên đăng nhập / tên nhân vật, có trang), xóa hẳn tài khoản
+  defp admin("accounts", p, _s),
+    do: {:ok, %{accounts: HacLong.Accounts.admin_accounts(p["q"], p["page"], p["bots"] == true)}}
+
+  defp admin("delete_account", %{"uid" => uid, "confirm" => confirm}, s) when is_integer(uid) do
+    u = HacLong.Accounts.get_user(uid)
+
+    cond do
+      u == nil -> {:error, "Không có tài khoản này."}
+      confirm != u.username -> {:error, "Gõ đúng tên đăng nhập \"#{u.username}\" để xác nhận."}
+      true -> deleted(HacLong.Accounts.admin_delete_account(uid, s.assigns.user_id))
+    end
+  end
+
+  defp admin("delete_account", _p, _s), do: {:error, "Thiếu tài khoản cần xóa."}
+
   defp admin("lookup", %{"name" => name}, _s) do
     case Moderation.find_user(name) do
       nil -> {:error, "Không tìm thấy \"#{name}\"."}
@@ -910,7 +979,19 @@ defmodule HacLongWeb.GameChannel do
      }}
   end
 
-  defp admin("world_boss", _p, _s), do: {:ok, %{status: WorldBoss.spawn_now()}}
+  defp admin("world_boss", _p, _s) do
+    was = WorldBoss.status().alive
+    st = WorldBoss.spawn_now()
+    left = div(max(0, (st[:endsAt] || 0) - st.now), 60_000)
+
+    msg =
+      if was,
+        do: "#{st.name} đang ở Tế Đàn rồi (còn #{left} phút).",
+        else: "Đã gọi #{st.name}: xuất hiện ở Tế Đàn, đã báo cả server (#{left} phút)."
+
+    {:ok, %{status: st, msg: msg}}
+  end
+
   # cho trùm thế giới bay đi ngay (không ai được thưởng)
   defp admin("world_boss_off", _p, _s) do
     :ok = WorldBoss.despawn()
@@ -923,13 +1004,13 @@ defmodule HacLongWeb.GameChannel do
     {:ok,
      %{
        msg:
-         "Đàn Cá Vàng đã hiện ở ô #{Enum.join(st.school, ", ")} Hồ Long Vương (#{div(st.schoolLeft, 1000)} giây).",
+         "Đàn Cá Vàng đã hiện ở ô #{Enum.join(st.school, ", ")} Biển Long Vương (#{div(st.schoolLeft, 1000)} giây).",
        lake: st
      }}
   end
 
-  # Đồi Sáo Diều (DECISIONS "Đồi Sáo Diều, Chim Lạc, Hắc Long"): gọi Chim Lạc / Đàn Hạc / mưa sao băng / Long Phượng Hội
-  defp admin("sky_" <> kind, _p, _s) when kind in ["bird", "flock", "meteor", "hoi"] do
+  # Đồi Sáo Diều (DECISIONS "Đồi Sáo Diều, Chim Lạc, Hắc Long"): gọi Chim Lạc / Đàn Hạc / mưa sao băng
+  defp admin("sky_" <> kind, _p, _s) when kind in ["bird", "flock", "meteor"] do
     st = HacLong.SkyEvent.summon(String.to_existing_atom(kind))
 
     msg =
@@ -942,9 +1023,6 @@ defmodule HacLongWeb.GameChannel do
 
         "meteor" ->
           "Mưa sao băng: #{length(st.stars)} Mảnh Sao trên Đồi Sáo Diều."
-
-        "hoi" ->
-          "Long Phượng Hội mở ở Tế Đàn (#{div(st.hoi.left, 1000)} giây)."
       end
 
     {:ok, %{msg: msg, sky: st}}
@@ -956,9 +1034,214 @@ defmodule HacLongWeb.GameChannel do
     {:ok,
      %{
        msg:
-         "Long Vương đã nổi ở ô #{Enum.join(st.tile, ", ")} Hồ Long Vương (#{div(st.left, 1000)} giây).",
+         "Long Vương đã nổi ở ô #{Enum.join(st.tile, ", ")} Biển Long Vương (#{div(st.left, 1000)} giây).",
        lake: st
      }}
+  end
+
+  # Huyết Nguyệt ở Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): trạng thái, mở / đóng, lịch hằng ngày, gọi / rút bot
+  defp admin("blood_moon", _p, _s), do: {:ok, %{blood_moon: HacLong.BloodMoon.public()}}
+
+  defp admin("blood_moon_open", p, _s) do
+    mins = p["minutes"]
+    mins = if is_binary(mins), do: String.to_integer(mins), else: mins
+
+    with {:ok, st} <- HacLong.BloodMoon.open_now(mins) do
+      {:ok,
+       %{
+         msg: "Huyết Nguyệt đã mọc ở Pháp Trường (#{div(st.left + 59_999, 60_000)} phút).",
+         blood_moon: st
+       }}
+    end
+  rescue
+    ArgumentError -> {:error, "Số phút không hợp lệ."}
+  end
+
+  defp admin("blood_moon_close", _p, _s) do
+    with {:ok, st} <- HacLong.BloodMoon.close_now() do
+      {:ok, %{msg: "Đã đóng Huyết Nguyệt, quà top đã gửi.", blood_moon: st}}
+    end
+  end
+
+  defp admin("blood_moon_daily", p, _s) do
+    at = if p["at"] in [nil, ""], do: nil, else: p["at"]
+
+    with {:ok, st} <- HacLong.BloodMoon.set_daily(at) do
+      {:ok,
+       %{
+         msg:
+           if(at,
+             do: "Huyết Nguyệt tự mọc lúc #{at} mỗi ngày.",
+             else: "Đã tắt lịch Huyết Nguyệt hằng ngày."
+           ),
+         blood_moon: st
+       }}
+    end
+  end
+
+  # quà top 1, 2, 3 (`rewards`: [%{mã ngọc => số}]; `reset`: về mặc định RULES). Dòng admin_log này là mức đang dùng.
+  defp admin("blood_moon_rewards", p, _s) do
+    with {:ok, st} <- HacLong.BloodMoon.set_rewards(if(p["reset"], do: nil, else: p["rewards"])) do
+      {:ok,
+       %{
+         msg: if(p["reset"], do: "Quà top về mặc định.", else: "Đã lưu quà top 1, 2, 3."),
+         blood_moon: st
+       }}
+    end
+  end
+
+  defp admin("blood_moon_altar", _p, _s) do
+    if HacLong.BloodMoon.open?() do
+      HacLong.BloodMoon.altar_now()
+      {:ok, %{msg: "Đã thắp Bàn thờ Huyết Ngọc."}}
+    else
+      {:error, "Mở Huyết Nguyệt trước rồi mới thắp Bàn thờ."}
+    end
+  end
+
+  defp admin("blood_moon_bots", _p, _s) do
+    with {:ok, n} <- HacLong.BloodMoon.summon_bots() do
+      {:ok, %{msg: "Đã gọi #{n} bot vào Pháp Trường.", blood_moon: HacLong.BloodMoon.public()}}
+    end
+  end
+
+  defp admin("blood_moon_recall", _p, _s) do
+    {:ok, n} = HacLong.BloodMoon.recall_bots()
+    {:ok, %{msg: "Đã cho #{n} bot về Làng.", blood_moon: HacLong.BloodMoon.public()}}
+  end
+
+  # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): quản trị đặt bản sao nhân vật bất kỳ làm đối thủ riêng (rồi vào
+  # Võ Đường chọn "Nhân vật đã chọn"); chạy vòng tròn 4 hình nhân
+  defp admin("training_vs", %{"uid" => uid}, s) when is_integer(uid) do
+    case HacLong.Game.Characters.load(uid) do
+      %{} = p ->
+        d = Engine.derived(p)
+        p = %{p | hp: d.maxHp} |> Map.put(:mp, d.maxMp)
+        HacLong.Game.Training.put_custom(s.assigns.user_id, %{p | name: "Bản Sao #{p.name}"})
+        {:ok, %{msg: "Đã chọn #{p.name} làm đối thủ ở Võ Đường (mục \"Nhân vật đã chọn\")."}}
+
+      _ ->
+        {:error, "Không tìm thấy nhân vật."}
+    end
+  end
+
+  # mốc chuyển sinh cao nhất của hình nhân (DECISIONS "Võ Đường: phòng riêng, luật đồ sát"); dòng admin_log này là trạng
+  # thái lưu lại
+  # kỹ năng thú: hệ số sát thương (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"); dòng admin_log này là trạng thái lưu lại
+  # Tiến Lên: mặt bàn chung cho mọi bàn (DECISIONS "Tiến Lên: mặt bàn do quản trị đặt"); dòng admin_log này là trạng thái
+  # sòng bài: chế độ Tết (DECISIONS "Sòng bài: chế độ Tết"); dòng admin_log này là trạng thái lưu lại
+  defp admin("tet_mode", %{"mode" => m} = p, _s) do
+    with {:ok, _} <- HacLong.TienLen.Tet.set_range(p) do
+      HacLong.TienLen.Tet.set_mode(m)
+    end
+    |> case do
+      {:ok, m} ->
+        HacLong.TienLen.Tet.broadcast()
+        {:ok, %{msg: "Đã đổi chế độ Tết.", tet: Map.put(HacLong.TienLen.Tet.client(), :mode, m)}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
+  defp admin("tet_features", p, _s) when is_map(p) do
+    {:ok, _} = HacLong.TienLen.Tet.set_features(p)
+    HacLong.TienLen.Tet.broadcast()
+    {:ok, %{msg: "Đã lưu các mục Tết.", tet: HacLong.TienLen.Tet.client()}}
+  end
+
+  defp admin("casino_mode", %{"mode" => m}, _s) do
+    case HacLong.TienLen.Tet.set_casino_mode(m) do
+      {:ok, m} ->
+        HacLong.TienLen.Tet.broadcast()
+
+        {:ok,
+         %{
+           msg: if(m == "on", do: "Đã mở sòng bài.", else: "Đã đóng sòng bài."),
+           tet: HacLong.TienLen.Tet.client()
+         }}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
+  defp admin("baucua_mode", %{"mode" => m}, _s) do
+    case HacLong.TienLen.Tet.set_baucua_mode(m) do
+      {:ok, _} ->
+        HacLong.TienLen.Tet.broadcast()
+        {:ok, %{msg: "Đã đổi chế độ Bầu Cua.", tet: HacLong.TienLen.Tet.client()}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
+  defp admin("tet_fireworks", _p, _s) do
+    HacLong.TienLen.Tet.fireworks_now()
+    {:ok, %{msg: "Đã bắn pháo hoa cho mọi người đang online."}}
+  end
+
+  defp admin("tienlen_table", %{"id" => id}, _s) do
+    case HacLong.TienLen.Shop.set_table(id) do
+      {:ok, t} -> {:ok, %{msg: "Đã đổi mặt bàn Tiến Lên.", tienlen_table: t}}
+      {:error, msg} -> {:error, msg}
+    end
+  end
+
+  defp admin("pet_skill_set", p, _s) do
+    case HacLong.Game.PetSkill.set_mult(p["mult"]) do
+      {:ok, m} ->
+        {:ok, %{msg: "Đã lưu: #{HacLong.Game.PetSkill.skill().name} hệ số ×#{m}.", mult: m}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
+  defp admin("training_cfg", p, _s) do
+    case HacLong.Game.Training.set_max_k(p["max_k"]) do
+      {:ok, k} -> {:ok, %{msg: "Võ Đường: hình nhân chọn được tới CS #{k}.", max_k: k}}
+      {:error, msg} -> {:error, msg}
+    end
+  end
+
+  defp admin("training_rr", p, _s) do
+    alias HacLong.Game.Training
+    k = if is_integer(p["k"]), do: min(max(p["k"], 0), Training.max_k()), else: 10
+    mode = if p["mode"] in Training.modes(), do: p["mode"], else: "typical"
+    n = if is_integer(p["n"]), do: min(max(p["n"], 1), 20), else: 6
+    rates = Training.round_robin(k, mode, n)
+
+    {:ok,
+     %{
+       msg:
+         "Vòng tròn CS #{k} (#{Training.mode_name(mode)}, #{n} trận mỗi chiều): " <>
+           Enum.map_join(
+             Training.classes(),
+             " · ",
+             &"#{Data.class(&1).name} #{round(rates[&1] * 100)}%"
+           )
+     }}
+  end
+
+  # Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): xem, đặt mục tiêu số lượt / trần máu / trần công
+  defp admin("adaptive", _p, _s), do: {:ok, %{adaptive: adaptive_info()}}
+
+  defp admin("adaptive_set", p, _s) do
+    case HacLong.Adaptive.set(Map.drop(p, ["op"])) do
+      {:ok, st} ->
+        msg =
+          if st.target > 0,
+            do:
+              "Đã lưu: mục tiêu #{st.target} lượt, trần máu ×#{st.hp_cap}, trần công ×#{st.atk_cap}.",
+            else: "Đã tắt quái thích ứng."
+
+        {:ok, %{msg: msg, adaptive: adaptive_info()}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
   end
 
   # Golden Invasion ngay (Phase 7)
@@ -1051,6 +1334,16 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # sòng bài đóng (Tet.casino_open?/0): quản trị vẫn vào; người đang ngồi bàn vẫn chơi / rời / xem lại ván được
+  defp casino_ok?(ev, p, socket) do
+    a = socket.assigns
+
+    HacLong.TienLen.Tet.casino_open?() or a[:role] in ~w(mod admin) or
+      p["op"] in ~w(resume view leave history game replay) or
+      a[%{"tl" => :tl_room, "xd" => :xd_room, "bc" => :bc_room}[ev]] != nil or a[:tl_watch] != nil or
+      a[:xd_watch] != nil
+  end
+
   @impl true
   def handle_info(:push_map, socket) do
     push(socket, "chat_history", %{
@@ -1061,6 +1354,7 @@ defmodule HacLongWeb.GameChannel do
     push(socket, "invasion", HacLong.Invasion.status())
     push(socket, "lake", HacLong.LakeEvent.public())
     push(socket, "sky", HacLong.SkyEvent.public())
+    push(socket, "blood_moon", HacLong.BloodMoon.public())
     {:noreply, follow_map(socket, Session.get(socket.assigns.user_id))}
   end
 
@@ -1077,6 +1371,11 @@ defmodule HacLongWeb.GameChannel do
 
   def handle_info({:sky, st}, socket) do
     push(socket, "sky", st)
+    {:noreply, socket}
+  end
+
+  def handle_info({:blood_moon, st}, socket) do
+    push(socket, "blood_moon", st)
     {:noreply, socket}
   end
 
@@ -1156,8 +1455,8 @@ defmodule HacLongWeb.GameChannel do
     {:noreply, socket}
   end
 
-  def handle_info({:shared_hp, key, hp, n}, socket) do
-    push(socket, "shared", %{key: key, hp: hp, n: n})
+  def handle_info({:shared_hp, key, hp, n, max}, socket) do
+    push(socket, "shared", %{key: key, hp: hp, n: n, max: max})
     {:noreply, socket}
   end
 
@@ -1178,13 +1477,32 @@ defmodule HacLongWeb.GameChannel do
     {:noreply, socket}
   end
 
+  # chế độ Tết đổi (quản trị) / pháo hoa thử: đẩy xuống mọi người đang online
+  def handle_info({:tet, info}, socket) do
+    push(socket, "tet", info)
+    {:noreply, socket}
+  end
+
+  def handle_info({:tet_fireworks, seconds}, socket) do
+    push(socket, "tet_fw", %{seconds: seconds})
+    {:noreply, socket}
+  end
+
   def handle_info({:chat, msg}, socket) do
     unless msg.uid in socket.assigns.blocked, do: push(socket, "chat", msg)
     {:noreply, socket}
   end
 
   def handle_info({:player, player, origin}, socket) do
-    if origin != self(), do: push(socket, "player", %{player: present(player)})
+    socket =
+      if origin != self() do
+        {payload, socket} = patch(socket, present(player))
+        push(socket, "player", payload)
+        socket
+      else
+        socket
+      end
+
     {:noreply, follow_map(socket, player)}
   end
 
@@ -1196,8 +1514,20 @@ defmodule HacLongWeb.GameChannel do
   # Tiến Lên (Phase 17): tin của phòng / sảnh; tin lạ khác thì bỏ qua
   def handle_info(msg, socket) do
     case HacLongWeb.TienLenHandler.handle_info(msg, socket) do
-      :skip -> {:noreply, socket}
-      other -> other
+      :skip ->
+        case HacLongWeb.XiDachHandler.handle_info(msg, socket) do
+          :skip ->
+            case HacLongWeb.BauCuaHandler.handle_info(msg, socket) do
+              :skip -> {:noreply, socket}
+              other -> other
+            end
+
+          other ->
+            other
+        end
+
+      other ->
+        other
     end
   end
 
@@ -1293,6 +1623,32 @@ defmodule HacLongWeb.GameChannel do
 
   defp slay_left(_), do: nil
 
+  # Gửi nhân vật theo phần đổi (DECISIONS "Gửi nhân vật theo phần đổi"): so với bản đã gửi lần cuối trên kết nối này
+  # (`socket.assigns.sent`), chỉ gửi khóa cấp 1 đã đổi và, với `view`, khóa cấp 2 đã đổi; `gone` / `view_gone`: khóa đã
+  # bỏ. Client (net.js) ghép vào bản đầy đủ theo đúng thứ tự nhận. Chưa có bản cũ (hoặc nil) thì gửi đủ.
+  defp patch(socket, nil), do: {%{player: nil}, assign(socket, :sent, nil)}
+
+  defp patch(%{assigns: %{patch: true, sent: %{} = old}} = socket, new) do
+    changed = for {k, v} <- new, Map.get(old, k, :__none) != v, into: %{}, do: {k, v}
+    gone = for k <- Map.keys(old), not Map.has_key?(new, k), do: k
+
+    {changed, view_extra} =
+      case {old[:view], changed[:view]} do
+        {%{} = ov, %{} = nv} ->
+          vc = for {k, v} <- nv, Map.get(ov, k, :__none) != v, into: %{}, do: {k, v}
+          vg = for k <- Map.keys(ov), not Map.has_key?(nv, k), do: k
+          {Map.put(changed, :view, vc), %{view_patch: true, view_gone: vg}}
+
+        _ ->
+          {changed, %{}}
+      end
+
+    {Map.merge(%{player: changed, patch: true, gone: gone}, view_extra),
+     assign(socket, :sent, new)}
+  end
+
+  defp patch(socket, new), do: {%{player: new}, assign(socket, :sent, new)}
+
   defp present(nil), do: nil
 
   # không gửi đối thủ đấu trường chạy như người (đồ đạc của người khác) xuống client
@@ -1315,7 +1671,7 @@ defmodule HacLongWeb.GameChannel do
         # đồ sát: số mili giây còn lại của lượt (client tự đếm theo đồng hồ máy mình, không lệch giờ)
         slayLeft: slay_left(player),
         tutorial: Tutorial.view(player),
-        # việc của Ông Lão Câu Cá (Hồ Long Vương)
+        # việc của Ông Lão Câu Cá (Biển Long Vương)
         elder: HacLong.Game.Fishing.elder(player),
         # Đồi Sáo Diều / Hắc Long: việc Ông Lão Làm Diều, Phong Khí, trứng đang ấp, điều kiện làm lễ còn thiếu
         kite:
@@ -1325,7 +1681,7 @@ defmodule HacLongWeb.GameChannel do
             HacLong.Game.Kite.phong_khi(player)
           ),
         egg: HacLong.Game.DragonEgg.progress(player, System.os_time(:second)),
-        hacMissing: HacLong.Game.DragonEgg.missing(player),
+        hacMissing: HacLong.Game.DragonEgg.combine_missing(player),
         # Thương Nhân Chợ Nổi: món hôm nay, đã mua mấy lần
         trader: HacLong.Game.Trader.view(player, Daily.today()),
         # Động Bí Ẩn: cửa đêm nay có mở không (Lão Từ nói, cổng hiện khe đá phát sáng)
@@ -1365,4 +1721,9 @@ defmodule HacLongWeb.GameChannel do
     if uid = socket.assigns[:user_id], do: Trade.cancel(uid)
     :ok
   end
+
+  defp deleted({:ok, name, n}),
+    do: {:ok, %{msg: "Đã xóa tài khoản @#{name} (#{n} nhân vật).", deleted: true}}
+
+  defp deleted({:error, msg}), do: {:error, msg}
 end

@@ -1,6 +1,6 @@
 {
   "id": "side_45",
-  "name": "Đỉnh Khổng Lồ 5",
+  "name": "Đỉnh Khổng Lồ 2",
   "zone": null,
   "side": true,
   "theme": "mountain",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_44",
+      "to": "side_41",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "fire_giant",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "swamp_dragon",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "quicksilver_dragon",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "hell_hound",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "red_devil",
       "max": 4,
       "respawn": 25
     }

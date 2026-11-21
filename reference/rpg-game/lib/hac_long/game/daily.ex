@@ -33,7 +33,9 @@ defmodule HacLong.Game.Daily do
   @doc "Đổi sang việc của ngày `date` nếu đang giữ việc của ngày khác."
   def ensure(nil, _date), do: nil
   def ensure(%{daily: %{date: date}} = p, date), do: p
-  def ensure(p, date), do: Map.put(p, :daily, %{date: date, tasks: generate(p, date), bosses: []})
+
+  def ensure(p, date),
+    do: Map.put(p, :daily, %{date: date, tasks: generate(p, date), bosses: [], rebirths: 0})
 
   def generate(p, date) do
     <<a::32, b::32, c::32, _::binary>> = :crypto.hash(:sha256, "#{p.name}|#{date}")
@@ -150,7 +152,7 @@ defmodule HacLong.Game.Daily do
     end)
   end
 
-  @doc "Vừa câu được một con cá ở Hồ Long Vương (việc của Ông Lão, đếm tới `max`)."
+  @doc "Vừa câu được một con cá ở Biển Long Vương (việc của Ông Lão, đếm tới `max`)."
   def on_lake_fish(%{daily: %{} = d} = p, max),
     do: %{p | daily: Map.put(d, :lake_n, min((d[:lake_n] || 0) + 1, max))}
 

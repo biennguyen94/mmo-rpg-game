@@ -318,7 +318,12 @@ defmodule HacLong.Game.AutoHunt do
 
   defp keep(p, %{target: "level"}) do
     map = Maps.get(p.pos.map)
-    fit = for k <- kinds(map.id), k.level <= p.level + 1, do: k.id
+    # vùng tự do: cấp quái theo cấp người đánh
+    fit =
+      for k <- kinds(map.id),
+          HacLong.Game.CsScale.free_level(k.level, map, p.level) <= p.level + 1,
+          do: k.id
+
     fit = if fit == [], do: Enum.map(kinds(map.id), & &1.id), else: fit
     fn m, _map -> m.kind in fit end
   end

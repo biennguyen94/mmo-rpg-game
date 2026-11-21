@@ -1,6 +1,6 @@
 {
   "id": "side_10",
-  "name": "Rừng Thưa 5",
+  "name": "Rừng Thưa 2",
   "zone": null,
   "side": true,
   "theme": "forest",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_09",
+      "to": "side_06",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "yellow_wasp",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "iguana",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "soldier_ant",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "wild_hound",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "killer_bee",
       "max": 4,
       "respawn": 25
     }

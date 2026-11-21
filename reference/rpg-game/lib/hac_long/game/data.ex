@@ -32,8 +32,8 @@ defmodule HacLong.Game.Data do
   - `BOSS_DROPS`: đồ trùm rơi ra lần đầu bị hạ. `SHOP`: những món cửa hàng bán.
   - `ITEMS` có `slot: "material"`: nguyên liệu (thu thập trên bản đồ), `sprite` là hình của nó.
   - `RECIPES`: công thức pha chế ở NPC `npc`: `needs` (nguyên liệu → số lượng) ra một `out`.
-  - `ITEMS` vũ khí/giáp/khiên có `doll`: lớp hình (trong `priv/static/assets/doll`) vẽ lên
-    nhân vật khi mặc món đó; `CLASSES` có `hair` (lớp tóc).
+  - `LPC` (`lpc.json`, sinh bằng `scripts/lpc/build.py`): hình nhân vật theo lớp / bộ / mã vũ khí, khiên
+    (`Engine.look`); trường `doll` cũ của món không còn dùng.
   - `PETS`: thú cưng bán ở Người Nuôi Thú; `bonus` là phần trăm cộng thêm (`atk`, `def`, `crit`, `reduce`,
     `gold` từ quái, `xp`); `flat` là máu / MP cộng số mỗi cấp thú (`hp`, `mp`).
   - `ITEMS` có `slot: "wing"`: cánh (ô trang bị thứ tư) của lớp `cls`, cấp `tier`; `dmg` / `absorb`
@@ -92,10 +92,16 @@ defmodule HacLong.Game.Data do
   # Phase 6 (B-30): quái 10 vùng đất chuyển sinh (`realms.json`, scripts/gen_realms.py) đánh như quái bản đồ phụ
   @side_monsters atomize.(atomize, (raw["SIDE_MONSTERS"] || []) ++ (raw["REALM_MONSTERS"] || []))
   @side_by_id Map.new(@side_monsters, &{&1.id, &1})
+  # mã bản đồ đã gộp → mã bản đồ mới (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"; scripts/gen_side_maps.py)
+  @map_moved (raw["SIDE_MAP_MOVED"] || %{})
+             |> Map.merge(raw["REALM_MAP_MOVED"] || %{})
+             |> Map.merge(raw["BOSS_ROOM_MOVED"] || %{})
   # Phase 15b (`docs/ITEMS_PHASE15B.md`): đồ dựng từ Item.txt (`items_mu.json`, khóa `ITEMS_MU`,
   # `mix hac_long.items.build`) gộp vào ITEMS. Khi có đồ mới, đồ cũ trong `ITEM_PICK.legacy` mang
   # `legacy: %{kind, tier}`: thôi bán / rơi, nhân vật nạp lên thì đổi sang đồ mới cùng ô, cùng bậc.
   @pick raw["ITEM_PICK"] || %{}
+  # hình nhân vật theo đồ (`lpc.json`, scripts/lpc/build.py; khóa chuỗi: tên bộ là tiếng Việt)
+  @lpc raw["LPC"] || %{}
   @mu_items by_id.(raw["ITEMS_MU"] || %{})
   @legacy if @mu_items == %{},
             do: %{},
@@ -224,12 +230,18 @@ defmodule HacLong.Game.Data do
   def chaos, do: @chaos
   def chaos(id), do: Enum.find(@chaos, &(&1.id == id))
 
+  @doc "Bảng gán đồ → hình nhân vật LPC (`LPC`, khóa chuỗi; DECISIONS \"Hình nhân vật LPC\")."
+  def lpc, do: @lpc
+
   def classes, do: @classes
   def class(id), do: Map.get(@classes, id)
   def zones, do: @zones
   @doc "Quái bản đồ phụ (Phase 15a)."
   def side_monsters, do: @side_monsters
   def side_monster(id), do: Map.get(@side_by_id, id)
+
+  @doc "Bản đồ đã gộp: mã cũ → mã mới (nil nếu `id` không phải mã cũ đã bỏ)."
+  def map_moved(id), do: Map.get(@map_moved, id)
   def zone(i) when is_integer(i) and i >= 0, do: Enum.at(@zones, i)
   def zone(_), do: nil
   def zone_count, do: length(@zones)

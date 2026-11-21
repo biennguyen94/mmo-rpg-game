@@ -2,7 +2,7 @@
 # mỗi lớp × SEEDS seed chạy một hành trình 10 lần chuyển sinh, lấy nhân vật ở mỗi mốc (vừa đạt cấp tối đa, trước khi
 # chuyển sinh), rồi tính chung cho cả 4 lớp ở mốc đó: cấp đồ (trung vị) của vũ khí / giáp / trang sức, ép +N, dòng
 # cộng thêm, May mắn, Excellent, cánh, tháp, thông thạo kỹ năng, thú cưng. Các số không giảm theo mốc (lấy max dồn).
-# Ghi scripts/pvp/tier_profile.json (vào git; sửa tay được). Max.tier/2 dựng 4 lớp cùng một hồ sơ: mỗi lớp mặc món
+# Ghi priv/game_data/profiles/tier_profile.json (vào git; sửa tay được). Max.tier/2 dựng 4 lớp cùng một hồ sơ: mỗi lớp mặc món
 # tốt nhất CỦA LỚP có cấp đồ ≤ cấp trong hồ sơ.
 #
 #   mix run --no-start scripts/pvp/profile.exs            dùng hành trình đã lưu ở tmp/journey_tiers (nếu có)
@@ -126,7 +126,7 @@ out = %{
     |> then(&if(System.get_env("MAX_LAST") == "0", do: &1, else: put_in(&1, ["10", "max"], true)))
 }
 
-File.write!(Path.join(__DIR__, "tier_profile.json"), Jason.encode!(out, pretty: true) <> "\n")
+File.write!(Path.join(__DIR__, "../../priv/game_data/profiles/tier_profile.json"), Jason.encode!(out, pretty: true) <> "\n")
 
 IO.puts(
   "mốc | vũ khí / giáp / trang sức (cấp đồ) | +N dòng May Exc | cánh | tháp TT | thú | số nhân vật"
@@ -139,4 +139,4 @@ for {k, r} <- Enum.sort_by(rows, fn {k, _} -> String.to_integer(k) end) do
   )
 end
 
-IO.puts("\nĐã ghi scripts/pvp/tier_profile.json")
+IO.puts("\nĐã ghi priv/game_data/profiles/tier_profile.json")

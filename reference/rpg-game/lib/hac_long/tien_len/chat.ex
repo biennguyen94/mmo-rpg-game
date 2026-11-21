@@ -24,8 +24,9 @@ defmodule HacLong.TienLen.Chat do
     "Hẹn gặp lại!"
   ]
 
-  def reactions, do: @reactions
-  def phrases, do: @phrases
+  # lúc Tết thêm biểu cảm / câu chúc Tết (HacLong.TienLen.Tet)
+  def reactions, do: @reactions ++ HacLong.TienLen.Tet.reactions()
+  def phrases, do: @phrases ++ HacLong.TienLen.Tet.phrases()
 
   @doc "Chuẩn hóa chữ: bỏ ký tự điều khiển, gộp khoảng trắng, 1–#{@max_length} ký tự."
   def normalize(text) when is_binary(text) do

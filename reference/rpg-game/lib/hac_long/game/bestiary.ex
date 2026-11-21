@@ -15,9 +15,13 @@ defmodule HacLong.Game.Bestiary do
 
   def marks, do: @marks
 
-  @doc "Mọi loài có trong sổ: quái thường và trùm của các vùng, quái bản đồ phụ (`SIDE_MONSTERS`)."
+  @doc """
+  Mọi loài có trong sổ: quái thường và trùm của các vùng, quái bản đồ thường khác (`SIDE_MONSTERS`); bỏ quái bản đồ sâu
+  vùng chuyển sinh cũ (`depth`, không còn xuất hiện, DECISIONS "Bỏ bản đồ chuyển sinh").
+  """
   def species do
     (Enum.flat_map(Data.zones(), fn z -> z.monsters ++ [z.boss] end) ++ Data.side_monsters())
+    |> Enum.reject(&(&1[:depth] != nil))
     |> Enum.map(& &1.id)
     |> Enum.uniq()
   end

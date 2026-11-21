@@ -34,7 +34,8 @@ defmodule HacLong.TienLen.RoomServer do
 
   @max_rooms HacLong.Game.Data.rules().tienlen.max_rooms
   @turn_timeout 20_000
-  @disconnect_timeout 20_000
+  # mất kết nối bao lâu thì bị loại (RULES.tienlen.disconnect_ms, 60 giây)
+  @disconnect_timeout HacLong.Game.Data.rules().tienlen.disconnect_ms
   # events after which the (possibly same) current player gets a fresh turn timer
   @turn_events [:played, :chopped, :passed, :timed_out, :round_ended, :lead_moved, :game_started]
   # events that change the lobby summary (player count, status, host)
@@ -196,8 +197,17 @@ defmodule HacLong.TienLen.RoomServer do
   """
   def view(room_id, player_id), do: call(room_id, {:view, player_id})
 
+  @doc """
+  Chỉ cho quản trị (handler kiểm vai trò): bài trên tay của các ghế khác trong ván đang chơi `%{"ghế" => [mã bài]}`.
+  Không đổi trạng thái phòng, người khác không biết (DECISIONS "Tiến Lên: quản trị xem bài").
+  """
+  def peek(room_id, player_id), do: call(room_id, {:peek, player_id})
+
   @doc "Public summary for the lobby list (no player ids, no cards)."
   def summary(room_id), do: call(room_id, :summary)
+
+  @doc "Lì xì: `{:ok, ghế_gửi, người_nhận}` nếu cả hai cùng ngồi bàn (người nhận là người thật)."
+  def lixi_pair(room_id, player_id, to_seat), do: call(room_id, {:lixi_pair, player_id, to_seat})
 
   # Any exit of the room process during a call (gone, stopped, crashed, killed, timed out)
   # becomes {:error, :room_not_found}: a dying room must never take down the caller (e.g. the
@@ -454,9 +464,14 @@ defmodule HacLong.TienLen.RoomServer do
     do: {:reply, Room.seat_of(state.room, player_id) != nil, state}
 
   def handle_call({:chat, player_id, msg}, _from, state) do
-    if Room.seat_of(state.room, player_id) == nil do
+    seat = Room.seat_of(state.room, player_id)
+
+    if seat == nil do
       {:reply, {:error, :not_in_room}, state}
     else
+      # ghế người gửi: client hiện tin thành bong bóng trên ghế (như máy chơi nói)
+      msg = Map.put(msg, :seat, seat)
+
       Phoenix.PubSub.broadcast(HacLong.PubSub, topic(state.id), {:room_chat, state.id, msg})
       {:reply, :ok, %{state | chat: Enum.take([msg | state.chat], @chat_keep)}}
     end
@@ -496,6 +511,25 @@ defmodule HacLong.TienLen.RoomServer do
     {:reply, Room.check(state.room, player_id, cmd), state}
   end
 
+  def handle_call({:peek, player_id}, _from, state) do
+    room = state.room
+    me = Room.seat_of(room, player_id)
+    game = room.game
+
+    hands =
+      if me != nil and game,
+        do:
+          for(
+            {seat, cards} <- game.hands,
+            seat != me,
+            into: %{},
+            do: {to_string(seat), codes(cards)}
+          ),
+        else: %{}
+
+    {:reply, hands, state}
+  end
+
   def handle_call({:view, player_id}, _from, state) do
     if Room.seat_of(state.room, player_id) == nil do
       {:reply, {:error, :not_in_room}, state}
@@ -510,6 +544,26 @@ defmodule HacLong.TienLen.RoomServer do
 
       {:reply, view, state}
     end
+  end
+
+  # lì xì (HacLong.TienLen.Lixi): ghế người gửi + người nhận (người thật) cùng bàn
+  def handle_call({:lixi_pair, player_id, to_seat}, _from, state) do
+    from_seat = Room.seat_of(state.room, player_id)
+    to = state.room.seats[to_seat]
+
+    reply =
+      cond do
+        from_seat == nil ->
+          {:error, "Bạn chưa ngồi bàn này."}
+
+        to == nil or to_seat == from_seat or not is_integer(to.player_id) ->
+          {:error, "Chỉ lì xì cho người chơi khác trong bàn."}
+
+        true ->
+          {:ok, from_seat, to.player_id}
+      end
+
+    {:reply, reply, state}
   end
 
   def handle_call(:summary, _from, state) do

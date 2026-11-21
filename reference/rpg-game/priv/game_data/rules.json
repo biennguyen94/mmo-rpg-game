@@ -7,10 +7,15 @@
         "potion_s": 3
       },
       "max_rebirths": 10,
+      "rebirth_per_day": 2,
+      "_rebirth_per_day_doc": "DECISIONS \"Chuyển sinh tối đa mỗi ngày\": mỗi nhân vật chuyển sinh tối đa rebirth_per_day lần một ngày (giờ Việt Nam, như việc hằng ngày).",
       "rebirth_points": 25,
       "rebirth_xp_pct": 0.25,
       "rebirth_lord_from": 1,
       "endless_points": 10,
+      "rebirth_hp_pct": 0.08,
+      "endless_hp_pct": 0.02,
+      "_rebirth_hp_doc": "DECISIONS \"Máu theo chuyển sinh\": máu tối đa × (1 + rebirth_hp_pct × n) sau lần chuyển sinh n (tới max_rebirths), mỗi lần sau mốc thêm endless_hp_pct.",
       "_endless_doc": "Chuyển sinh vô hạn (DECISIONS \"Chuyển sinh vô hạn\"): quá max_rebirths (10) vẫn chuyển sinh được; mỗi lần sau mốc 10 chỉ thêm endless_points điểm (điểm sau lần n = max_rebirths × rebirth_points + (n − max_rebirths) × endless_points), kinh nghiệm lên cấp như mốc 10; muốn chuyển sinh lần n + 1 (n ≥ max_rebirths) phải đã hạ chúa tể vùng chuyển sinh max_rebirths tổng cộng n − max_rebirths + 1 lần. Quái sự kiện, đồ sát, đấu trường tính như mốc max_rebirths.",
       "_rebirth_doc": "Chuyển sinh (DECISIONS \"Chuyển sinh: thêm kinh nghiệm, điểm, điều kiện chúa tể\"): sau lần chuyển sinh n được n × rebirth_points điểm tiềm năng (trước 15); kinh nghiệm lên cấp × (1 + rebirth_xp_pct × n); từ n ≥ rebirth_lord_from muốn chuyển sinh lần n + 1 phải từng hạ chúa tể vùng chuyển sinh n.",
       "rest_per_level": 4,
@@ -44,7 +49,7 @@
         "max": 0.4,
         "max_total": 0.6,
         "_doc_max_total": "Phase 8 (B-28): trần né sau khi nhân Excellent def_rate",
-        "max_with_buff": 0.85,
+        "max_with_buff": 0.85, "monster_acc_per_cs": 0.03, "monster_acc_max": 0.5, "_doc_monster_acc": "DECISIONS \"Quái chính xác theo chuyển sinh\": khi bị quái đánh (không PvP), né × (1 − monster_acc_per_cs × mức CS của quái, không có thì CS người đánh), không dưới 1 − monster_acc_max.",
         "_doc_max_with_buff": "Trần né khi cộng thêm buff né (ảnh bộ, Tinh Linh Hộ Vệ…); trước đây không có trần nên buff +100% là né chắc chắn (DECISIONS \"Cân bằng cuối game\")"
       },
       "damage_spread": [
@@ -122,6 +127,8 @@
       }
     },
     "monster": {
+      "_low_atk_doc": "DECISIONS \"Quái thường: công cao hơn ở cấp thấp\" (HacLong.Game.CsScale.low_atk): quái thường bản đồ thường công × max ở cấp ≤ from, giảm dần tới ×1 ở cấp until (máu, thủ, thưởng giữ). Chỉnh bằng scripts/balance/cs_scale.exs (FULL=1).",
+      "low_atk": {"max": 1.6, "from": 5, "until": 16},
       "_flee_regen_doc": "Quái bị bỏ dở (người chơi bỏ chạy / thua) giữ % máu còn lại, hồi flee_regen_pct_s % máu tối đa mỗi giây cho tới đầy.",
       "flee_regen_pct_s": 0.5,
       "hp": {
@@ -252,8 +259,9 @@
         { "count": 2, "add_level": 4, "boss": true }
       ],
       "monster_mult": 1.0,
-      "boss_mult": 1.4,
-      "boss_hp": 3,
+      "boss_mult": 0.9,
+      "boss_hp": 4.5,
+      "_boss_doc": "2026-11-14 (DECISIONS \"Cân bằng trùm sự kiện theo trận thật\"): trước ×1,4 máu ×3 — người chơi thường (Journey, uống bình dưới 50% máu) thắng 0–22% ở mọi mốc chuyển sinh, gục sau 6–12 lượt (chiêu trùm vùng + kỹ năng hệ). Nay ×1,0 máu ×4: thắng 78–97%, 21–33 lượt (đo bằng scripts/balance/event_bosses.exs).",
       "score": { "monster": 1, "boss": 10 },
       "reward": { "gold_per_point": 5, "xp_per_point": 0.15, "jewel_every": 8, "clear_exc_chance": 0.3, "clear_anc_chance": 0.15 },
       "top": [
@@ -310,12 +318,13 @@
     },
     "event_scale": {
       "_doc": "Quái sự kiện mạnh theo mốc chuyển sinh k (DECISIONS \"Sự kiện đánh chung theo phòng\", version 2): k là mốc của PHÒNG (event_rooms) ở Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành; của TỔ ĐỘI ở Kalima (người chuyển sinh nhiều nhất); crown_rebirths cố định ở Vương Miện Công Thành Chiến. Quái vàng Golden Invasion mạnh theo vùng như quái thường (không nhân). Máu và thủ × (1 + hp_per_rebirth × k), công × (1 + atk_per_rebirth × k) — như vùng chuyển sinh; kinh nghiệm và vàng × (1 + reward_per_rebirth × k). Trùm thế giới và tháp không áp. Version 1: k của người đánh.",
-      "hp_per_rebirth": 0.4,
-      "atk_per_rebirth": 0.15,
+      "hp_per_rebirth": 0.28,
+      "atk_per_rebirth": 0.2,
       "reward_per_rebirth": 0.2,
       "crown_rebirths": 10,
+      "_v3_doc": "Version 3 (DECISIONS \"Review sự kiện theo chuyển sinh\"): máu / thủ 0.4 → 0.28, công 0.15 → 0.2 mỗi mốc: ở CS cao trùm sự kiện bớt trâu (CS9 cần ~2/3 số đòn), đánh đau hơn một chút.",
       "sourceType": "DESIGN",
-      "version": 2,
+      "version": 3,
       "verified": false
     },
     "event_rooms": {
@@ -535,20 +544,58 @@
       "version": 2,
       "verified": false
     },
+    "elite": {
+      "_doc": "DECISIONS \"Quái tinh anh trên bản đồ thường\": quái mọc ở bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do; không phòng trùm / sự kiện / Động Bí Ẩn — Động Bí Ẩn theo RULES.secret) có chance là Tinh Anh: máu / thủ / công × elite_mult, thưởng × elite_reward, ngọc × elite_jewel_mult; tên \"… Tinh Anh\", viền tím.",
+      "chance": 0.07,
+      "elite_mult": 1.6,
+      "elite_reward": 2,
+      "elite_jewel_mult": 1.5,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "pet_skill": {"_doc": "DECISIONS \"Kỹ năng thú: Hắc Long Hỏa Chưởng\" (HacLong.Game.PetSkill): đang dắt thú pet thì mọi lớp có thêm kỹ năng skill (như kỹ năng tháp, mọi trường theo RULES.tower_skills._doc; cooldown 0: dùng được mọi lượt; hits: số con rồng, chia đều hệ số). Bỏ dắt thì mất khỏi danh sách, bộ kỹ năng, combo, tự đánh. mult: mặc định, quản trị chỉnh trong mult_min..mult_max (lưu admin_log op pet_skill_set).", "pet": "hac_long_chan", "mult_min": 0.5, "mult_max": 5.0, "skill": {"id": "p_hac_long_hoa_chuong", "name": "Hắc Long Hỏa Chưởng", "floor": 0, "element": "fire", "mult": 2.5, "mp": 45, "cooldown": 0, "hits": 3, "fx": "dragons", "icon": "dragon-breath", "desc": "Chưởng ra 3 con rồng lửa lao tới đối thủ, mỗi con một đòn. Không hồi chiêu. Chỉ có khi đang dắt Hắc Long Chân Thân."}, "sourceType": "DESIGN", "version": 1, "verified": false},
+    "training": {"_doc": "DECISIONS \"Võ Đường: phòng riêng, luật đồ sát\" (HacLong.Game.Training): mở từ min_level; phòng riêng room (mỗi người một phòng) có 4 hình nhân theo lớp, chạm vào để đồ sát (luật đồ sát, không mất không được). Mốc chuyển sinh hình nhân 0..max_k (quản trị đổi được tới max_k_limit, lưu admin_log op training_cfg). Mức Tối đa dắt thú max_pet cấp tối đa. spawn: chỗ đứng khi vào phòng.", "min_level": 20, "room": "vo_duong", "spawn": [7, 8], "max_k": 10, "max_k_limit": 100, "max_pet": "hac_long_chan", "sourceType": "DESIGN", "version": 2, "verified": false},
+    "adaptive": {"_doc": "DECISIONS \"Bỏ thang vùng, thay bằng quái thích ứng\": quái thường trên bản đồ thường, người đánh cần t < target lượt (ước tính Awaken.turns) thì máu × f = min(target / t, hp_cap), công × min(√f, atk_cap), kinh nghiệm, vàng × f. target 0: tắt. Quản trị chỉnh tại tab Quản trị (lưu admin_log op adaptive_set).", "target": 5, "hp_cap": 2.0, "atk_cap": 1.3, "min_rebirths": 1, "_min_rebirths_doc": "chỉ người đã chuyển sinh ít nhất min_rebirths lần (người mới: ước tính số lượt lạc quan vì ít MP, kỹ năng hồi chiêu; hành trình mô phỏng chết gấp 4 lần).", "sourceType": "DESIGN", "version": 1, "verified": false},
+      "cs_scale": {
+      "_doc": "DECISIONS \"Quái co giãn theo chuyển sinh người đánh\" (HacLong.Game.CsScale): quái bản đồ thường đánh với người chuyển sinh k: mức e = k_hl(k) (thang vùng theo server) × min(1, cấp quái / full_level); máu / thủ / công / kinh nghiệm × đường cong thang vùng (realms.mult_per_realm…, ladder.*_after) ở mức e, rơi đồ / ngọc như vùng chuyển sinh mức e. Chỉnh bằng scripts/balance/cs_scale.exs.",
+      "full_level": 1,
+      "_free_doc": "DECISIONS \"Vùng tự do: quái theo cấp người đánh\": 10 bản đồ cuối game (endgame) không yêu cầu cấp; loài cấp dữ liệu d gặp ở cấp người đánh + (d − free_mid) (1..cấp tối đa); quái xâm lăng lấy loài mạnh nhất (free_mid + free_spread).",
+      "free_mid": 48,
+      "hp_extra": 0.05, "skill_chance": 0.3, "skill_two_from": 40, "_skill_doc": "quái co giãn theo CS (mức ≥ 1) dùng kỹ năng skill_chance mỗi lượt (thường 0,2), từ cấp skill_two_from có 2 kỹ năng (DECISIONS \"Quái chính xác theo chuyển sinh\").", "_hp_extra_doc": "DECISIONS \"Quái theo chuyển sinh: thêm máu\": quái thường (CsScale) máu × (1 + hp_extra × mức e) ngoài đường cong thang vùng; công, thủ giữ (đánh lâu hơn đã làm mất máu nhiều hơn). Mô phỏng scripts/balance/cs_scale.exs (có kỹ năng Tháp theo hồ sơ): CS 10 cấp 50 có đồ ~6 lượt / con.", "free_spread": 2,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
     "realms": {
       "_doc": "Phase 6 (B-30): 10 vùng đất chuyển sinh (scripts/gen_realms.py). Vùng k cần chuyển sinh ≥ k và cấp ≥ min_level. Phương án (a): giữ cấp tối đa 50; chỉ số quái tính ở cấp stat_level × mult (1 + mult_per_realm × k, chúa tể × boss_mult), riêng công × (1 + atk_mult_per_realm × k) (× boss_mult) cho phòng thủ còn ý nghĩa (version 2, DECISIONS \"Cân bằng cuối game\"), cấp hiện trên quái 50+10k−8 … 50+10k (vàng theo cấp hiện); kinh nghiệm tính ở stat_level × (1 + xp_mult_per_realm × k) (× boss_mult), trước tính theo cấp hiện nên cấp 40 → 50 chỉ vài con (version 3, DECISIONS \"Cân bằng ngọc, cánh, kinh nghiệm vùng chuyển sinh\"). Rơi đồ nhiều hơn: tỉ lệ ra đồ × (1 + loot_per_realm × rich), tối đa loot_max (Excellent / May mắn / đồ Thần trên món đã rơi giữ tỉ lệ gốc, version 2); ngọc jewel_base + jewel_per_realm × k mỗi quái (chúa tể × 5). Mỗi vùng maps_per_realm bản đồ (version 4, DECISIONS \"Vùng chuyển sinh 5 bản đồ\"): bản đồ thứ n đánh như vùng k + depth_step × (n − 1) (máu, công, kinh nghiệm, rơi đồ, ngọc, cấp hiện +10 × depth_step mỗi bản đồ); chúa tể (lord) ở bản đồ cuối, sức vùng k. Sửa số rồi chạy python3 scripts/gen_realms.py và node e2e/tint_sprites.mjs realm (hình).",
       "min_level": 40,
       "stat_level": 50,
-      "mult_per_realm": 0.4,
-      "atk_mult_per_realm": 0.15,
+      "mult_per_realm": 0.28,
+      "atk_mult_per_realm": 0.25,
       "xp_mult_per_realm": 0.2,
-      "boss_mult": 1.8,
+      "boss_mult": 1.8, "lord_atk_mult": 1.5, "_lord_atk_doc": "DECISIONS \"Quái vùng chuyển sinh: bớt máu, đánh đau hơn\": công chúa tể × lord_atk_mult (máu, thủ, kinh nghiệm vẫn × boss_mult) — giữ tỉ lệ thắng chúa tể gần như trước khi tăng atk_mult_per_realm (scripts/pvp/lords.exs).",
       "maps_per_realm": 5,
       "depth_step": 0.2,
       "loot_per_realm": 0.1,
       "loot_max": 0.9,
       "jewel_base": 0.02,
       "jewel_per_realm": 0.01,
+      "ladder": {
+        "_doc": "DECISIONS \"Thang vùng co giãn theo server\": mỗi ngày recompute_at (giờ Việt Nam) lấy mẫu nhân vật chơi trong sample_days ngày, cấp ≥ min_level, không bot / quản trị, mỗi tài khoản nhân vật nhiều chuyển sinh nhất; vùng r nhận mức k_hl(r) = max(r, CS ở phân vị percentiles[r−1], k_hl(r−1) + 1), mỗi lần đổi tối đa ±max_step so với lần trước, không dưới r. Mẫu dưới min_sample thì giữ thang gốc. Quái vùng chuyển sinh đánh như mức ke + (k_hl − r) (ke: mức bản đồ đã có, k + depth_step × (n − 1)); máu, thủ × (1 + mult_per_realm × min(ke, 10) + hp_after × max(0, ke − 10)), công tương tự atk_mult_per_realm / atk_after, kinh nghiệm xp_mult_per_realm / xp_after; rơi đồ, ngọc theo ke (ngọc tối đa jewel_max). Người đánh chuyển sinh thấp hơn mức của bản đồ: công quái chỉ tính tới CS người đánh + underdog_margin (máu quái giữ nguyên).",
+        "percentiles": [0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.97],
+        "sample_days": 7,
+        "min_level": 40,
+        "min_sample": 20, "min_sample_bots": 1, "_bots_doc": "DECISIONS \"Thang vùng: tính cả bot\": quản trị bật tính cả bot thì mẫu gồm cả nhân vật bot (mỗi bot một tài khoản), chỉ cần min_sample_bots nhân vật thay vì min_sample người thật.",
+        "max_step": 2,
+        "recompute_at": "05:00",
+        "hp_after": 0.025,
+        "atk_after": 0.05,
+        "xp_after": 0.05,
+        "jewel_max": 0.25,
+        "underdog_margin": 2,
+        "_tune_doc": "hp_after / atk_after chỉnh bằng scripts/realm_ladder/tune.exs (SEARCH=1): người chơi sau chuyển sinh 10 mạnh lên rất chậm (endless_points, endless_hp_pct), nên dốc nhỏ giữ độ khó gần như không đổi (CS 10 → 30: ~5 đòn thường, ~5% máu / đòn quái với đồ tối đa, lệch ≤ 1%; dò lại 2026-11-13 sau khi đổi mult_per_realm 0.28, atk_mult_per_realm 0.25); thang dời chủ yếu kéo vùng thấp lên ngang mức người chơi."
+      },
       "sourceType": "DESIGN",
       "version": 4,
       "verified": false
@@ -812,7 +859,7 @@
         "verified": false
       },
       "school": {
-        "_doc": "DECISIONS \"Đàn Cá Vàng, việc của Ông Lão\": mỗi `every` giây, vào lúc ngẫu nhiên, Đàn Cá Vàng hiện ở một ô nước ngẫu nhiên của Hồ Long Vương (như ô Long Vương) trong `stay` giây. Thả câu trúng ô đó: cá câu được là `gold_fish` với tỉ lệ `gold_chance` (còn lại theo bảng cá hồ), mỗi con +`long_khi` Long Khí thay cho +1.",
+        "_doc": "DECISIONS \"Đàn Cá Vàng, việc của Ông Lão\": mỗi `every` giây, vào lúc ngẫu nhiên, Đàn Cá Vàng hiện ở một ô nước ngẫu nhiên của Biển Long Vương (như ô Long Vương) trong `stay` giây. Thả câu trúng ô đó: cá câu được là `gold_fish` với tỉ lệ `gold_chance` (còn lại theo bảng cá hồ), mỗi con +`long_khi` Long Khí thay cho +1.",
         "every": 900,
         "stay": 120,
         "gold_fish": "fish_gold",
@@ -823,7 +870,7 @@
         "verified": false
       },
       "elder": {
-        "_doc": "Việc mỗi ngày của Ông Lão Câu Cá: câu `count` con cá ở Hồ Long Vương (ủng cũ không tính) rồi gặp Ông Lão nhận thưởng: vàng / kinh nghiệm tính như việc câu cá ở Bảng Tin (`daily.reward.fish`, theo cấp nhân vật) và +`long_khi` Long Khí (không quá tối đa).",
+        "_doc": "Việc mỗi ngày của Ông Lão Câu Cá: câu `count` con cá ở Biển Long Vương (ủng cũ không tính) rồi gặp Ông Lão nhận thưởng: vàng / kinh nghiệm tính như việc câu cá ở Bảng Tin (`daily.reward.fish`, theo cấp nhân vật) và +`long_khi` Long Khí (không quá tối đa).",
         "count": 30,
         "long_khi": 20,
         "sourceType": "DESIGN",
@@ -856,7 +903,7 @@
       "request_days": 7
     },
     "sky": {
-      "_doc": "DECISIONS \"Đồi Sáo Diều, Chim Lạc, Hắc Long\": thả diều ở Đồi Sáo Diều (map, ô trời '^'), đối xứng câu cá ở Hồ Long Vương. Đứng chỗ thoáng trên đồi (không sát cây), thả diều vào ô trời bất kỳ (dây không giới hạn, aim: mặc định lên giữa trời); Chim Lạc / Đàn Hạc hiện ở ô trời trong spot_depth hàng trên mép đồi (thấy được); gió giật sau wait_ms ngẫu nhiên, giữ dây trong window_ms thì được quà gió (pool), +1 Phong Khí (tối đa bird.phong_khi_max). Chim Lạc (bird.pet) lượn ở một ô trời mỗi bird.every giây, ở bird.stay giây: thả trúng ô đó có bird.chance cơ hội × (1 + Phong Khí / phong_khi_div) × bait_mult nếu có Sáo Đồng (chỉ tốn khi thả trúng). Đàn Hạc (flock) mỗi flock.every giây ở flock.stay giây: thả trúng thì quà gió theo flock.pool, +flock.phong_khi Phong Khí. Ông Lão Làm Diều: thả thành công elder.count lần ở đồi trong ngày thì nhận thưởng + elder.phong_khi; ghép Sáo Đồng (craft). Mưa sao băng (meteor): ban đêm mỗi meteor.every giây rơi meteor.count Mảnh Sao ở ô đi được của đồi, ở meteor.stay giây, đứng lên / cạnh ô đó nhặt được.",
+      "_doc": "DECISIONS \"Đồi Sáo Diều, Chim Lạc, Hắc Long\": thả diều ở Đồi Sáo Diều (map, ô trời '^'), đối xứng câu cá ở Biển Long Vương. Đứng chỗ thoáng trên đồi (không sát cây), thả diều vào ô trời bất kỳ (dây không giới hạn, aim: mặc định lên giữa trời); Chim Lạc / Đàn Hạc hiện ở ô trời trong spot_depth hàng trên mép đồi (thấy được); gió giật sau wait_ms ngẫu nhiên, giữ dây trong window_ms thì được quà gió (pool), +1 Phong Khí (tối đa bird.phong_khi_max). Chim Lạc (bird.pet) lượn ở một ô trời mỗi bird.every giây, ở bird.stay giây: thả trúng ô đó có bird.chance cơ hội × (1 + Phong Khí / phong_khi_div) × bait_mult nếu có Sáo Đồng (chỉ tốn khi thả trúng). Đàn Hạc (flock) mỗi flock.every giây ở flock.stay giây: thả trúng thì quà gió theo flock.pool, +flock.phong_khi Phong Khí. Ông Lão Làm Diều: thả thành công elder.count lần ở đồi trong ngày thì nhận thưởng + elder.phong_khi; ghép Sáo Đồng (craft). Mưa sao băng (meteor): ban đêm mỗi meteor.every giây rơi meteor.count Mảnh Sao ở ô đi được của đồi, ở meteor.stay giây, đứng lên / cạnh ô đó nhặt được.",
       "map": "doi_sao_dieu",
       "aim": {"_doc": "bấm 🪁 Thả diều không chạm ô: diều lên giữa trời, cột lệch ngẫu nhiên trong spread ô, cao hơn mép trời rise ô, không cách người quá view hàng; dây diều không giới hạn (chạm ô trời nào cũng được)", "spread": 2, "rise": [2, 4], "view": 8},
       "spot_depth": 5,
@@ -868,7 +915,6 @@
       "elder": {"count": 20, "phong_khi": 20},
       "craft": {"sao_dong": {"manh_sao": 2, "long_hac": 5}},
       "meteor": {"every": 600, "count": 4, "stay": 120, "item": "manh_sao", "night": true},
-      "hoi": {"_doc": "Long Phượng Hội: Long Vương đang nổi ở hồ và Chim Lạc đang lượn ở đồi cùng lúc thì vòng sáng hiện ở Tế Đàn (map, at, radius ô) trong stay giây; sau đó chờ cooldown giây mới có lần sau. Người đủ điều kiện (có cả hai thú cấp tối đa, Long Khí và Phong Khí đầy, đã hạ Hắc Long) đứng trong vòng làm lễ: mất hết Long Khí, Phong Khí, nhận egg.item. Người khác đứng trong vòng được lucky_qi Long Khí và Phong Khí (một lần mỗi hội).", "map": "altar", "at": [10, 10], "radius": 2, "stay": 300, "cooldown": 1800, "lucky_qi": 10},
       "egg": {"_doc": "Bọc Trăm Trứng nở khi đủ một trong: hạ kills quái kể từ lúc nhận trứng, qua days ngày, hoặc hạ trùm cuối Hắc Long thêm một lần. Nở ra pet (rare_chance thì rare_pet: Hắc Long Chân Thân). Mỗi nhân vật một con Hắc Long.", "item": "boc_tram_trung", "kills": 500, "days": 3, "pet": "hac_long", "rare_pet": "hac_long_chan", "rare_chance": 0.1},
       "sourceType": "DESIGN",
       "version": 1,
@@ -926,30 +972,30 @@
       "_potion_doc": "DECISIONS \"Đánh người: bình theo % máu / MP tối đa\": bình máu hồi × potion_mult nhưng mỗi bình tối đa potion_cap_pct máu tối đa, mỗi potion_cd lượt một bình, tối đa potion_max bình mỗi trận; bình mana như vậy với mana_mult / mana_cap_pct / mana_cd / mana_max (đếm riêng).",
       "heal_mult": 0.5,
       "class_taken_by_rebirth": {
-        "0": {"dk": 0.96, "dw": 0.88, "elf": 0.97, "mg": 0.88},
-        "1": {"dk": 0.95, "dw": 0.76, "elf": 1.08, "mg": 0.94},
-        "2": {"dk": 1.16, "dw": 0.76, "elf": 1.05, "mg": 0.8},
-        "3": {"dk": 1.03, "dw": 0.72, "elf": 0.89, "mg": 1.11},
-        "4": {"dk": 1.03, "dw": 0.72, "elf": 0.92, "mg": 1.1},
-        "5": {"dk": 1.02, "dw": 0.72, "elf": 0.91, "mg": 1.11},
-        "6": {"dk": 1.05, "dw": 0.75, "elf": 0.95, "mg": 0.97},
-        "7": {"dk": 1.06, "dw": 0.77, "elf": 0.93, "mg": 0.97},
-        "8": {"dk": 1.03, "dw": 0.76, "elf": 0.99, "mg": 0.95},
-        "9": {"dk": 1.04, "dw": 0.77, "elf": 0.96, "mg": 0.96},
-        "10": {"dk": 0.96, "dw": 0.88, "elf": 1.0, "mg": 0.88}
+        "0": {"dk": 0.9, "dw": 0.79, "elf": 1.17, "mg": 0.87},
+        "1": {"dk": 1.14, "dw": 0.73, "elf": 1.1, "mg": 0.8},
+        "2": {"dk": 1.08, "dw": 0.67, "elf": 0.93, "mg": 1.07},
+        "3": {"dk": 1.07, "dw": 0.67, "elf": 0.95, "mg": 1.03},
+        "4": {"dk": 1.06, "dw": 0.69, "elf": 0.99, "mg": 1.04},
+        "5": {"dk": 1.02, "dw": 0.75, "elf": 0.97, "mg": 0.99},
+        "6": {"dk": 1.0, "dw": 0.75, "elf": 1.01, "mg": 0.97},
+        "7": {"dk": 1.07, "dw": 0.77, "elf": 1.04, "mg": 0.87},
+        "8": {"dk": 1.04, "dw": 0.76, "elf": 1.1, "mg": 0.84},
+        "9": {"dk": 1.06, "dw": 0.76, "elf": 1.12, "mg": 0.82},
+        "10": {"dk": 1.05, "dw": 0.79, "elf": 1.21, "mg": 0.75}
       },
       "class_taken_arena_by_rebirth": {
-        "0": {"dk": 0.97, "dw": 0.9, "elf": 0.97, "mg": 0.87},
-        "1": {"dk": 0.96, "dw": 0.8, "elf": 1.05, "mg": 0.91},
-        "2": {"dk": 1.37, "dw": 0.72, "elf": 1.01, "mg": 0.74},
-        "3": {"dk": 1.12, "dw": 0.67, "elf": 0.87, "mg": 1.14},
-        "4": {"dk": 1.11, "dw": 0.68, "elf": 0.89, "mg": 1.12},
-        "5": {"dk": 1.13, "dw": 0.67, "elf": 0.91, "mg": 1.1},
-        "6": {"dk": 1.17, "dw": 0.7, "elf": 0.9, "mg": 1.0},
-        "7": {"dk": 1.16, "dw": 0.71, "elf": 0.91, "mg": 0.98},
-        "8": {"dk": 1.14, "dw": 0.66, "elf": 0.96, "mg": 1.02},
-        "9": {"dk": 1.16, "dw": 0.71, "elf": 0.95, "mg": 0.95},
-        "10": {"dk": 1.4, "dw": 0.81, "elf": 0.93, "mg": 0.71}
+        "0": {"dk": 0.91, "dw": 0.81, "elf": 1.14, "mg": 0.88},
+        "1": {"dk": 1.34, "dw": 0.71, "elf": 1.04, "mg": 0.74},
+        "2": {"dk": 1.2, "dw": 0.61, "elf": 0.87, "mg": 1.14},
+        "3": {"dk": 1.14, "dw": 0.61, "elf": 0.91, "mg": 1.16},
+        "4": {"dk": 1.14, "dw": 0.62, "elf": 0.93, "mg": 1.15},
+        "5": {"dk": 1.1, "dw": 0.67, "elf": 0.91, "mg": 1.11},
+        "6": {"dk": 1.07, "dw": 0.67, "elf": 0.94, "mg": 1.1},
+        "7": {"dk": 1.17, "dw": 0.7, "elf": 0.96, "mg": 0.94},
+        "8": {"dk": 1.14, "dw": 0.68, "elf": 1.03, "mg": 0.93},
+        "9": {"dk": 1.15, "dw": 0.67, "elf": 1.07, "mg": 0.91},
+        "10": {"dk": 1.19, "dw": 0.82, "elf": 1.14, "mg": 0.67}
       },
       "sourceType": "DESIGN",
       "version": 1,
@@ -988,6 +1034,27 @@
         "drops": {"jewel_chaos": 0.5, "jewel_soul": 0.3}
       }
     },
+    "world_boss": {
+      "_doc": "DECISIONS \"Review sự kiện theo chuyển sinh\": Cổ Long máu gốc (config :world_boss hp, 20000) cố định nên vài người chuyển sinh cao hạ trong chưa tới một phút. Trong grow_minutes phút đầu, mỗi người MỚI vào đánh thì máu (và máu tối đa) + hp_per_fighter, tối đa hp_cap. Ai gây ≥ join_min_share máu tối đa nhận thêm join_items (thưởng tham gia, ngoài vàng / kinh nghiệm theo phần sát thương; top 3 vẫn Vảy Cổ Long + ngọc).",
+      "hp_per_fighter": 15000,
+      "hp_cap": 400000,
+      "grow_minutes": 2,
+      "join_min_share": 0.01,
+      "join_items": {"jewel_bless": 1},
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "starter_events": {
+      "_doc": "DECISIONS \"Review sự kiện theo chuyển sinh\": Golden Invasion và xâm lăng (Rồng Đỏ, Phù Thủy Trắng) thả quái ở bản đồ đầu vùng (cấp thấp) nên người chuyển sinh đánh vài đòn là xong và giành mất ngọc của người mới. (1) Mỗi đợt thêm realm_pick bản đồ ngẫu nhiên trong realm_maps (bản đồ đầu mỗi vùng chuyển sinh): quái vàng / đầu đàn / lính ở đó dựng từ quái mạnh nhất của bản đồ đó (stat_level như vùng chuyển sinh), invasion_count quái vàng (không có trùm vàng). (2) Ở bản đồ không phải vùng chuyển sinh, trùm vàng và đầu đàn xâm lăng chỉ rơi ngọc / đồ thêm cho người chuyển sinh dưới jewel_max_rebirths lần.",
+      "realm_maps": ["realm_01", "realm_02", "realm_03", "realm_04", "realm_05", "realm_06", "realm_07", "realm_08", "realm_09", "realm_10"],
+      "realm_pick": 1,
+      "invasion_count": 6,
+      "jewel_max_rebirths": 3,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
     "invasion": {
       "every_hours": 2,
       "minutes": 15,
@@ -1017,7 +1084,7 @@
       "first_strike_mult": 0.5,
       "_duel_doc": "Đấu trường trực tiếp (DECISIONS \"Sự kiện, đấu trường, chiến bang trực quan\" E2): mời người đang online, người kia nhận trong duel_invite_s giây; đánh luân phiên lượt như đồ sát, vào trận đầy máu, xong trận trả lại máu cũ, không chết / mất vàng / tên đỏ, đổi Elo như đấu trường (tính vào per_day của người mời).",
       "duel_invite_s": 30,
-      "duel_map": {"map": "duel_arena", "a": [5, 5], "b": [11, 5], "_doc": "DECISIONS \"Đấu trực tiếp ở bản đồ riêng\": nhận lời mời thì người mời đứng ô a, người nhận ô b của bản đồ map; xong trận (thắng, thua, bỏ chạy, hủy) cả hai về đúng chỗ cũ."}
+      "duel_map": {"map": "ho_ty_thi", "a": [1, 6], "b": [17, 6], "wait_s": 180, "_doc": "DECISIONS \"Đấu trực tiếp ở bản đồ riêng\": nhận lời mời thì người mời đứng ô a, người nhận ô b của bản đồ map; xong trận (thắng, thua, bỏ chạy, hủy) cả hai về đúng chỗ cũ."}
     },
     "party": {
       "max": 3,
@@ -1028,7 +1095,9 @@
     "world": {
       "night_rare_chance": 0.12,
       "_night_rare_mult_doc": "Quái Bóng Đêm: máu / công / thủ × night_rare_mult (trước viết cứng 1,5 trong world.ex).",
-      "night_rare_mult": 1.5
+      "night_rare_mult": 1.5,
+      "_spawn_mult_doc": "DECISIONS \"Tăng số quái bản đồ thường\": số quái mỗi loài trên bản đồ thường = max trong dữ liệu bản đồ × spawn_mult (làm tròn); sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số.",
+      "spawn_mult": 1.6
     },
     "names": {
       "banned_words": [
@@ -1111,8 +1180,9 @@
       ]
     },
     "quick": {
-      "_doc": "DECISIONS \"Đánh nhanh theo combo\": bật nút ⚡ thì bấm quái nào nhân vật đi tới và server tự đánh hết trận theo combo (danh sách ưu tiên tối đa max_steps bước: mỗi lượt dùng bước đầu tiên dùng được; bước once chỉ dùng khi chưa có hiệu ứng của kỹ năng đó), tự uống bình theo ngưỡng % của Tự đánh, xong trận tự rời màn trận, ở lại bản đồ. Nhịp ra lệnh tick_ms (cùng giới hạn tốc độ như lệnh người chơi). Không áp cho đồ sát / đấu trường.",
+      "_doc": "DECISIONS \"Đánh nhanh theo combo\": bật nút ⚡ thì bấm quái nào nhân vật đi tới và server tự đánh hết trận theo combo (danh sách ưu tiên tối đa max_steps bước: mỗi lượt dùng bước đầu tiên dùng được; bước once chỉ dùng khi chưa có hiệu ứng của kỹ năng đó), tự uống bình theo ngưỡng % của Tự đánh, xong trận tự rời màn trận, ở lại bản đồ. Nhịp ra lệnh tick_ms (cùng giới hạn tốc độ như lệnh người chơi). Không áp cho đồ sát / đấu trường. pvp_tick_ms: nhịp ⚡ khi đánh người (đồ sát / đấu trực tiếp), chậm hơn để thấy đòn của mình trúng rồi đối thủ mới đánh trả (DECISIONS \"Nhịp đánh người\").",
       "tick_ms": 600,
+      "pvp_tick_ms": 1100,
       "max_steps": 6,
       "sourceType": "DESIGN",
       "version": 1,
@@ -1135,6 +1205,13 @@
       "verified": false
     },
     "bots": {
+      "_events_doc": "DECISIONS \"Bot đi sự kiện\": Cổ Long còn sống thì bot từ min_level, máu ≥ hp_pct về Tế Đàn (map) chạm trùm đánh; ở Đồi Sáo Diều có Mảnh Sao thì nhặt (star); Golden Invasion đang chạy thì bot hợp cấp (bản đồ có quái không quá cấp mình + 1) sang bản đồ còn quái vàng, đánh quái vàng trước.",
+      "events": {"world_boss": {"map": "altar", "min_level": 25, "hp_pct": 0.6}, "star": true, "invasion": true},
+      "max_rebirths": 25,
+      "_max_rebirths_doc": "DECISIONS \"Bot chuyển sinh quá 10, chọn vùng theo thang\": bot chuyển sinh tới max_rebirths (quá character.max_rebirths thì như người: hạ lại chúa tể vùng cuối đủ số lần, tối đa rebirth_per_day lần / ngày). Ở cấp tối đa mà chưa chuyển sinh được (đủ trần, hết lượt trong ngày): luyện ở vùng chuyển sinh hợp sức theo thang vùng co giãn (vùng cao nhất đã mở có mức ≤ CS + ladder_margin).",
+      "ladder_margin": 1, "_schedule_doc": "DECISIONS \"Bot chơi theo phiên\": mỗi phiên online online_h giờ (ngẫu nhiên trong khoảng) rồi thoát hẳn offline_h giờ; khởi động server thì start_offline phần bot đang offline; trong phiên mỗi afk_every_min phút đứng treo afk_min phút ở chỗ không có trận.", "schedule": {"online_h": [2, 6], "offline_h": [1, 4], "start_offline": 0.3, "afk_every_min": [20, 60], "afk_min": [2, 6]}, "_fit_doc": "DECISIONS \"Bot chọn bãi theo sức thật\": bot chỉ luyện ở bản đồ vùng chuyển sinh mà với con quái mạnh nhất (chỉ số sau thang vùng) số đòn quái cần để hạ bot ≥ margin × số đòn bot cần để hạ quái (đòn bot × skill_mult vì có kỹ năng); không thì lùi bản đồ / vùng thấp hơn, tới bản đồ thường. Gục avoid.deaths lần trong window_min phút ở cùng một vùng (khác bản đồ cũng tính) thì tránh cả vùng.", "fit": {"margin": 3, "skill_mult": 1.5},
+      "vit_share": 0.3,
+      "_vit_share_doc": "DECISIONS \"Máu theo chuyển sinh\": bot cộng điểm sao cho khoảng vit_share số điểm đã cộng vào Thể lực, còn lại vào chỉ số chính.",
       "count": 0,
       "_count_doc": "Số bot mặc định (0 = không chạy bot; đặt HL_BOTS trong .env để bật, vd. HL_BOTS=10). 20 → 0 (DECISIONS \"Bot mặc định 0\").",
       "rest_after_death_s": [30, 90],
@@ -1146,12 +1223,14 @@
       "potion_heal_min": 0.3,
       "inn_gold_mult": 2,
       "_forge_doc": "DECISIONS \"Bot ép đồ, chuyển sinh\": lúc rảnh ở Làng bot ép đồ đang mặc (cấp thấp nhất trước) bằng ngọc như người thật, giữ lại gold_keep_per_level × cấp vàng; bước có thể hỏng (+7 trở lên) chỉ ép khi còn dư ít nhất `spare` viên mỗi loại ngọc cần; Ngọc Sinh Mệnh thêm dòng cho `life_slots`; ghép / nâng cánh ở Máy Hỗn Nguyên; +10 / +11 chỉ bot \"liều\" (seed chia hết cho daring_every). Cấp tối đa đã đủ điều kiện thì chuyển sinh; cần hạ chúa tể thì đi vùng chuyển sinh, qua từng bản đồ của vùng khi đã hạ realm_kills quái ở bản đồ trước.",
-      "forge": {"gold_keep_per_level": 400, "spare": 2, "life_slots": ["weapon", "armor"], "daring_every": 10, "realm_kills": 30, "focus_slots": ["weapon", "armor", "wing", "shield"], "focus_lead": 3},
+      "forge": {"_exc_doc": "DECISIONS \"Bot pha Excellent\": đủ nguyên liệu, vàng thì bot pha thêm dòng Excellent (công thức add_exc) cho món đang mặc ép từ min_up, món đáng giá trước (focus_slots), ít dòng trước; giữ lại Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp. Khi so đồ, mỗi dòng Excellent tính bằng exc_line_worth dòng cộng thêm.", "exc_line_worth": 3, "gold_keep_per_level": 400, "spare": 2, "life_slots": ["weapon", "armor"], "daring_every": 10, "realm_kills": 30, "focus_slots": ["weapon", "armor", "wing", "shield"], "focus_lead": 3, "chaos_from_rebirths": 5, "spare_better": 0.3, "risk_reserve": 12, "_risk_doc": "DECISIONS \"Bot chỉ liều ép khi dư ngọc\": bước ép có thể hỏng về +0 (+7 … +11) bot chỉ thử khi còn dư risk_reserve Ngọc Ước Nguyện ngoài số bước đó tốn (đủ ép lại từ +0 lên +6 hai lần); không thì giữ +6.", "_spare_doc": "DECISIONS \"Bot ép món dự bị, để dành ngọc ghép cánh\": món trong túi chỉ số gốc ≥ (1 + spare_better) × món đang mặc (chưa hơn kể cả cấp ép) là món dự bị: bot ép nó trước món đang mặc ở ô đó, hơn thì thay; mỗi ô giữ một món dự bị tốt nhất. Cánh đủ cấp ép ghép bậc kế thì thôi ép."},
+      "_hac_doc": "DECISIONS \"Bot ưu tiên rèn đồ, săn Hắc Long\": bot từ min_rebirths lần chuyển sinh chưa có Hắc Long thì săn Long Vương mỗi lần Ngài nổi và Chim Lạc mỗi lần chim lượn (không chờ lượt ra hồ); có rồi thì dắt con chưa cấp tối đa, cho ăn khi vàng dư > feed_mult × giá; đủ hai con cấp tối đa thì ghép ở Lão Hỗn Nguyên.",
+      "hac": {"min_rebirths": 1, "feed_mult": 3},
       "_play_doc": "DECISIONS \"Bot chơi như người thật\": hồi máu tới event_hp × tối đa rồi vào Quảng Trường Quỷ / Lâu Đài Máu đang mở (ghép vé từ mảnh hoặc mua) và Kalima (ghép Bản Đồ Thất Lạc); thú cưng mạnh hơn pet_better × thú đang có mà giá ≤ pet_budget × vàng dư thì mua / thuần phục, dắt con mạnh nhất, vàng dư > feed_mult × giá cho ăn thì cho ăn; từ cấp tower_level, mỗi tower_every_min phút (ngẫu nhiên trong khoảng) hồi máu tới tower_enter_hp rồi vào Tháp Vô Tận từ tầng bắt đầu cao nhất, leo tới hết chặng 10 tầng hoặc máu < tower_hp sau một tầng; trong tháp / sự kiện hết bình mà máu < leave_hp thì ra cổng.",
       "_endgame_doc": "DECISIONS \"Bot cuối game\": cho thú ăn mỗi lần cách feed_every_min phút (ngẫu nhiên trong khoảng) thay vì dồn một lúc; gục avoid.deaths lần trong avoid.window_min phút ở cùng một bản đồ (phòng trùm, bản đồ vùng chuyển sinh) thì tránh bản đồ đó avoid.hours giờ; đã chuyển sinh tối đa và cấp tối đa thì luyện ở vùng chuyển sinh (khó dần, realm_kills quái mỗi bản đồ); túi trang bị ≥ sell.full_at món thì về Làng bán đồ thừa ở Thợ Rèn, ở Làng thì bán tới còn sell.down_to món. Trong bản đồ tháp (Tháp Vô Tận, Quảng Trường, Lâu Đài, Kalima) hết quái mà chưa xong thì đi qua lại chờ (server xét hết giờ khi bước); ở quá tower_max_min phút thì ra cổng. Tự gỡ kẹt (DECISIONS \"Đưa về Làng\"): không nghỉ mà vị trí, máu, kinh nghiệm, vàng, lượt trận không đổi trong stuck_min phút thì về Làng.",
       "play": {"event_hp": 0.9, "pet_better": 1.1, "pet_budget": 0.3, "feed_mult": 20, "feed_every_min": [2, 5], "tower_level": 30, "tower_every_min": [30, 60], "tower_enter_hp": 0.95, "tower_hp": 0.5, "leave_hp": 0.3, "tower_max_min": 40, "stuck_min": 10, "avoid": {"deaths": 3, "window_min": 30, "hours": 2}},
       "sell": {"full_at": 35, "down_to": 20},
-      "_fish_doc": "DECISIONS \"Bot câu cá, bot try hard\": từ cấp vào được Hồ Long Vương, mỗi every_min phút (ngẫu nhiên trong khoảng) bot ra hồ câu stay_min phút (thả trúng ô Đàn Cá Vàng nếu có, câu đủ cá thì nhận việc Ông Lão); Long Vương nổi thì bot \"săn rồng\" (seed chia hết cho chase_every, hoặc bot try hard; chưa có Long Vương) bỏ việc rảnh ra hồ, đứng trong tầm câu và thả trúng ô Ngài. Giật cần sau khi cá cắn react_ms mili giây (ngẫu nhiên; quá cửa sổ giật thì trượt như người thật).",
+      "_fish_doc": "DECISIONS \"Bot câu cá, bot try hard\": từ cấp vào được Biển Long Vương, mỗi every_min phút (ngẫu nhiên trong khoảng) bot ra hồ câu stay_min phút (thả trúng ô Đàn Cá Vàng nếu có, câu đủ cá thì nhận việc Ông Lão); Long Vương nổi thì bot \"săn rồng\" (seed chia hết cho chase_every, hoặc bot try hard; chưa có Long Vương) bỏ việc rảnh ra hồ, đứng trong tầm câu và thả trúng ô Ngài. Giật cần sau khi cá cắn react_ms mili giây (ngẫu nhiên; quá cửa sổ giật thì trượt như người thật).",
       "fish": {"every_min": [60, 150], "stay_min": [4, 10], "chase_every": 3, "react_ms": [200, 1100]},
       "_tryhard_doc": "Bot try hard (seed chia hết cho every): luôn săn Long Vương, luôn ép liều (+10 / +11), nghỉ sau khi gục rest_mult × thời gian thường, leo Tháp mỗi tower_every_min phút, ra hồ mỗi fish_every_min phút câu fish_stay_min phút, giật cần nhanh hơn (react_ms).",
       "tryhard": {"every": 5, "rest_mult": 0.3, "tower_every_min": [15, 30], "fish_every_min": [20, 45], "fish_stay_min": [8, 15], "react_ms": [150, 650]},
@@ -1160,7 +1239,7 @@
       "verified": false
     },
     "weather": {
-      "_doc": "DECISIONS \"Bản đồ đẹp hơn\" (B5): thời tiết chung cả server, đổi mỗi slot_min phút (theo giờ Việt Nam). Mỗi vùng (theo nền bản đồ; Làng, Hồ Long Vương riêng) bốc một loại theo trọng số, cùng mốc giờ thì mọi người thấy như nhau. Chỉ là hình, không đổi luật chơi. Loại: clear (trời quang), rain, storm (mưa to + chớp), fog, snow, blizzard (bão tuyết), leaves (lá rơi), dust (bụi cát), embers (tàn lửa). Bản đồ tháp / sự kiện giữ hiệu ứng theo nền tầng.",
+      "_doc": "DECISIONS \"Bản đồ đẹp hơn\" (B5): thời tiết chung cả server, đổi mỗi slot_min phút (theo giờ Việt Nam). Mỗi vùng (theo nền bản đồ; Làng, Biển Long Vương riêng) bốc một loại theo trọng số, cùng mốc giờ thì mọi người thấy như nhau. Chỉ là hình, không đổi luật chơi. Loại: clear (trời quang), rain, storm (mưa to + chớp), fog, snow, blizzard (bão tuyết), leaves (lá rơi), dust (bụi cát), embers (tàn lửa). Bản đồ tháp / sự kiện giữ hiệu ứng theo nền tầng.",
       "slot_min": 60,
       "_bonus_doc": "Thời tiết ảnh hưởng chỉ số (anh duyệt 2026-11-07): đánh quái (không tính đánh người) lúc trời có thời tiết này thì kỹ năng hệ `element` gây thêm `pct` sát thương. Ghi vào trận lúc bắt đầu (cả trận dùng một mức).",
       "bonus": {
@@ -1183,6 +1262,23 @@
         "graveyard": [["fog", 50], ["rain", 20], ["storm", 15], ["clear", 15]],
         "camp": [["dust", 45], ["clear", 30], ["rain", 15], ["storm", 10]],
         "lair": [["embers", 70], ["clear", 30]]
+      },
+      "sourceType": "DESIGN",
+      "version": 2,
+      "verified": false
+    },
+    "awaken": {
+      "_doc": "DECISIONS \"Trùm Thức Tỉnh theo sức người đánh\", \"Thức Tỉnh theo mức chênh, máu chung theo số người\" (anh duyệt 2026-11-15). Máu: trùm luôn chịu được ít nhất min_turns lượt ước tính của người đánh (HacLong.Game.Awaken.turns/2): hệ số máu = min_turns / số lượt ước tính, trong [1, hp_cap]; người cần >= min_turns lượt gặp bản thường. Mức thức tỉnh w = 1 - lượt / min_turns: công nhích về mức hạ người đó trong die_turns lượt ước tính (chưa tính bình) nhưng đòn lớn nhất (chiêu đặc biệt / chí mạng) không quá burst × máu tối đa người đó (burst của trùm nếu có: trùm không có chiêu đặc biệt chỉ có chí mạng nên trần cao hơn), thủ × (1 + w × (def - 1)), kinh nghiệm / vàng × (1 + w × (reward - 1)); có thức tỉnh thì thêm items khi hạ. Máu chung (phòng sự kiện, tổ đội): người vào sau cộng per_player (của trùm nếu có) × máu gốc + phần thức tỉnh của mình, mỗi người một lần. Chỉnh bằng scripts/balance/event_sim.exs (tiêu chí ở scripts/balance/event_cases.exs).",
+      "min_turns": 9,
+      "die_turns": 3,
+      "per_player": 0.35,
+      "burst": 0.5,
+      "suffix": " Thức Tỉnh",
+      "bosses": {
+        "secret": {"hp_cap": 30, "per_player": 0.2, "def": 2, "reward": 2, "items": {"jewel_bless": 2, "jewel_soul": 1}},
+        "ds": {"hp_cap": 30, "def": 2, "reward": 2, "items": {}},
+        "bc": {"hp_cap": 30, "burst": 0.65, "def": 2, "reward": 2, "items": {}},
+        "kal": {"hp_cap": 30, "burst": 0.65, "def": 2, "reward": 2, "items": {}}, "zone": {"_doc": "DECISIONS \"Trùm vùng, chúa tể Thức Tỉnh\": trùm 6 vùng chính, chỉ khi đánh lại trùm đã từng hạ (lần đầu mở vùng / thắng game giữ nguyên) và người đã chuyển sinh ≥ min_rebirths hoặc cao hơn trùm ≥ level_gap cấp; min_turns quản trị chỉnh (HacLong.Adaptive boss_target).", "min_turns": 9, "hp_cap": 20, "def": 1.5, "reward": 2, "items": {}, "min_rebirths": 1, "level_gap": 10}, "lord": {"_doc": "chúa tể vùng tự do; min_turns quản trị chỉnh (lord_target).", "min_turns": 6, "hp_cap": 3, "def": 1.3, "reward": 1.5, "items": {}}
       },
       "sourceType": "DESIGN",
       "version": 2,
@@ -1235,9 +1331,38 @@
       "red_s": 1800,
       "red_gold_mult": 2,
       "first_strike_mult": 0.5,
-      "reach": 8,
-      "_reach_doc": "DECISIONS \"Đồ sát trong tầm\": bấm người trên bản đồ / tab Quanh đây là đánh ngay nếu cách không quá reach ô (Chebyshev), không cần chạy sát bên.",
+      "reach_by_wing": [1, 3, 5, 8],
+      "event_pk": {"warn_min": 10, "_doc": "DECISIONS \"Đồ sát ở Hồ / Đồi theo giờ sự kiện\": Biển Long Vương và Đồi Sáo Diều là vùng an toàn; warn_min phút trước khi Long Vương nổi / Chim Lạc lượn thì báo cả server và mở đồ sát trên bản đồ đó, tới lúc Ngài nổi / chim tới thì đóng (tránh người mạnh đứng đồ sát cả bản đồ không cho ai câu / thả)."},
+      "_reach_doc": "DECISIONS \"Tầm đánh theo cánh\": đánh quái và đồ sát trong tầm reach_by_wing[bậc cánh đang mặc] ô (Chebyshev; không cánh = bậc 0 = 1 ô: đứng sát bên; cánh cấp 1 / 2 / 3 = 3 / 5 / 8 ô), không cần chạy sát bên.",
       "_first_strike_doc": "DECISIONS \"Đồ sát: đòn mở màn\": lượt đầu của người tấn công gây sát thương × first_strike_mult (đối thủ kịp phòng bị), giảm lợi thế đi trước."
+    },
+    "blood_moon": {
+      "_doc": "DECISIONS \"Pháp Trường Huyết Nguyệt\" (Phase 8): bản đồ map không quái, ngày thường là vùng an toàn. Quản trị mở (hoặc lịch hằng ngày daily_at \"HH:MM\", báo trước warn_min phút) thì đồ sát tự do minutes phút (quản trị chọn 1..minutes_max). Gục trong sự kiện: không mất vàng, không tên đỏ, về Làng, relock_s giây sau mới vào lại. Hạ người: drop_pct cơ hội rơi một viên ngẫu nhiên trong jewels, × (1 + rebirth_step × (chuyển sinh người gục − người hạ)) chặn [0, rebirth_max]; hạ lại cùng một người × repeat_decay mỗi lần. Hạ bot / bot hạ: chỉ tính điểm, không rơi ngọc. Hết giờ: top theo số mạng hạ, top_rewards[i] (ngọc) gửi thư cho người thật thứ i+1 (bot không nhận, người sau được đôn lên), cần ít nhất min_kills mạng. Quản trị chỉnh số ngọc từng hạng (0..reward_max, toàn 0 là hạng đó không có quà; lưu ở admin_log op blood_moon_rewards).",
+      "map": "phap_truong",
+      "minutes": 10,
+      "minutes_max": 60,
+      "warn_min": 5,
+      "relock_s": 30,
+      "drop_pct": 0.05,
+      "rebirth_step": 0.2,
+      "rebirth_max": 2,
+      "repeat_decay": 0.5,
+      "jewels": ["jewel_bless", "jewel_soul", "jewel_chaos", "jewel_life"],
+      "top_rewards": [
+        {"jewel_bless": 3, "jewel_soul": 3, "jewel_chaos": 3, "jewel_life": 3},
+        {"jewel_bless": 2, "jewel_soul": 2, "jewel_chaos": 2, "jewel_life": 2},
+        {"jewel_bless": 1, "jewel_soul": 1, "jewel_chaos": 1, "jewel_life": 1}
+      ],
+      "min_kills": 1,
+      "reward_max": 99,
+      "top_n": 10,
+      "points": {"_doc": "DECISIONS \"Huyết Nguyệt: săn người, điểm, bàn thờ\": điểm mỗi mạng = base + step × (chuyển sinh người gục − người hạ), chặn [min, max]; xếp hạng theo điểm (bằng điểm ai đạt trước đứng trên).", "base": 1, "step": 0.5, "min": 0.5, "max": 3},
+      "streak": {"_doc": "Hạ liên tiếp min người không gục thì thành Huyết Sát (cả bản đồ thấy hào quang đỏ, báo kênh thế giới); ai hạ được Huyết Sát: cơ hội rơi ngọc × bounty_drop_mult, + bounty_points điểm. Gục thì chuỗi về 0.", "min": 3, "bounty_drop_mult": 2, "bounty_points": 1},
+      "altar": {"_doc": "Bàn thờ Huyết Ngọc giữa sân (các ô đi được quanh cột giữa trong bán kính radius): mỗi every_s giây sáng lên window_s giây; một người (không đang đánh) đứng trên đó một mình đủ hold_s giây liền thì nhận 1 ngọc ngẫu nhiên trong jewels (bot giữ được thì bàn thờ tắt, không có ngọc); có người thứ hai lên thì tạm dừng, rời bàn thờ / vào trận thì đếm lại.", "center": [30, 19], "radius": 1, "every_s": 120, "window_s": 40, "hold_s": 10},
+      "daily_at": null,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
     },
     "boss_rewards": {
       "first_kill_weights": [
@@ -1265,9 +1390,96 @@
     },
     "tienlen": {
       "max_rooms": 50,
-      "stake_max": 100000,
+      "stake_max": 10000000,
       "_min_balance_doc": "Cược S: cần ít nhất min_balance_mult × S vàng mới được chia bài (anh chốt 2×, trước 10×).",
-      "min_balance_mult": 2
+      "min_balance_mult": 2,
+      "_disconnect_doc": "Mất kết nối / ra app khác giữa ván: vào lại trong disconnect_ms thì vẫn còn trong ván (client tự ngồi lại), quá thì bị loại (anh yêu cầu 2026-11-21: 60 giây).",
+      "disconnect_ms": 60000,
+      "_shop_doc": "Cửa hàng Tiến Lên (port TienLen.Shop của repo Tiến Lên Miền Nam, SH1): mặt sau lá bài (mọi người cùng bàn thấy) và bàn chơi (chỉ mình thấy), chỉ là hình (CSS), không có tác dụng. Giá = giá xu repo gốc × shop_price_mult (vàng Hắc Long). Mua bằng vàng của nhân vật, không hoàn, không tặng.",
+      "shop_price_mult": 1000
+    },
+    "tet": {
+      "_doc": "DECISIONS \"Sòng bài: chế độ Tết\" (anh duyệt 2026-11-21, A + B + C2). Quản trị chọn Tự động / Bật / Tắt; Tự động bật từ auto_from tới auto_to (giờ Việt Nam, 23 tháng Chạp → mùng 10). Lúc Tết: giao diện sảnh / bàn Tết, hiệu ứng, câu chat / biểu cảm / đồ ném Tết, lì xì thật trong ván.",
+      "auto_from": "2027-01-30",
+      "auto_to": "2027-02-15",
+      "year_name": "Xuân Đinh Mùi 2027",
+      "couplet": ["Xuân sang phát tài phát lộc", "Tết về an khang thịnh vượng"],
+      "greetings": ["Chúc mừng năm mới!", "An khang thịnh vượng", "Vạn sự như ý", "Tiền vô như nước", "Năm mới phát tài", "Đầu xuân hên bài"],
+      "reactions": ["🧧", "🎆", "🐐", "🌸"],
+      "phrases": ["Chúc mừng năm mới!", "An khang thịnh vượng!", "Lì xì đi bạn ơi 🧧", "Đầu năm hên quá!", "Năm mới thua nhẹ thôi 😅"],
+      "throws": [
+        {"id": "phao_tep", "emoji": "🧨", "name": "Pháo tép", "price": 3, "mark": "💥"},
+        {"id": "quyt", "emoji": "🍊", "name": "Quýt Tết", "price": 2, "mark": "✨"},
+        {"id": "bao_rong", "emoji": "🧧", "name": "Bao lì xì rỗng (chọc)", "price": 1, "mark": "😜"}
+      ],
+      "_lixi_doc": "Lì xì thật trong ván (C2): người lì xì mất vàng, người nhận được vàng, ghi sổ lixi_log. Chỉ lúc Tết, chỉ người thật cùng bàn. Giới hạn mỗi ngày (giờ Việt Nam) để không thành đường chuyển vàng giữa các nick.",
+      "lixi": {"amounts": [10000, 50000, 200000], "daily_send_max": 500000, "daily_receive_max": 1000000, "cooldown_ms": 3000},
+      "_features_doc": "Công tắc từng mục (quản trị bật / tắt, mặc định bật; chỉ chạy khi đang Tết): village = Làng trang trí Tết + NPC chào Tết; countdown = đếm ngược + pháo hoa giao thừa mọi bản đồ; bots = máy chơi Tiến Lên nói câu Tết.",
+      "giao_thua": "2027-02-05T17:00:00Z",
+      "countdown_hours": 24,
+      "fireworks_seconds": 60,
+      "village_decor": [
+        [12, 6, "🎋", "Cây nêu"], [9, 6, "🏮", ""], [15, 6, "🏮", ""], [9, 10, "🏮", ""], [15, 10, "🏮", ""],
+        [11, 7, "🌼", "Chậu mai"], [13, 7, "🌼", ""], [11, 10, "🌸", "Chậu đào"], [13, 10, "🌸", ""],
+        [2, 3, "🧧", ""], [4, 3, "🧧", ""], [20, 3, "🧧", ""], [22, 3, "🧧", ""], [2, 8, "🧧", ""], [4, 8, "🧧", ""],
+        [2, 14, "🧧", ""], [4, 14, "🧧", ""], [20, 14, "🧧", ""], [22, 14, "🧧", ""], [12, 14, "🍊", "Mâm ngũ quả"]
+      ],
+      "npc_greetings": ["Chúc mừng năm mới! An khang thịnh vượng nhé!", "Năm mới vạn sự như ý, đánh quái rớt đồ xịn!", "Xuân Đinh Mùi, chúc cậu tiền vô như nước!", "Tết rồi, ghé sòng Bà Chủ Sòng thử vận đi!"],
+      "bot_lines": {
+        "start": ["Đầu năm hên bài nha bà con!", "Năm mới bài đẹp, ai cũng thắng!", "Tết mà, chơi vui là chính!"],
+        "play": ["Lì xì cho bà lá này nè!", "Đánh cho phát tài phát lộc!"],
+        "chopped": ["Đầu năm mà chặt heo bà, xui cả năm đó!", "Mùng mấy rồi mà còn chặt heo!"],
+        "chops": ["Heo đất đầu năm, cảm ơn nha!", "Chặt cho lộc vào nhà!"],
+        "win": ["Khai xuân thắng lớn! Lì xì đi mọi người!", "Năm nay hên quá trời!"],
+        "lose": ["Thua đầu năm, cả năm thắng lại!", "Thôi coi như lì xì cho mấy đứa!"]
+      },
+      "_bot_lines_xd_doc": "Máy chơi Xì Dách (mục bots): start lúc chia, win / lose khi bị xét, special khi xì bàng / xì dách / ngũ linh.",
+      "bot_lines_xd": {
+        "start": ["Đầu năm rút bài hên nha!", "Xuân sang bài đẹp, cái ơi coi chừng!", "Tết mà, ăn nhỏ thôi!"],
+        "win": ["Phát tài rồi! Năm nay hên quá!", "Cái lì xì cho con rồi nè!"],
+        "lose": ["Thua đầu năm, cả năm thắng lại!", "Coi như mừng tuổi cái!"],
+        "special": ["Xì dách đầu xuân! Lộc vào nhà!", "Trời ơi hên dữ thần!"]
+      },
+      "_bot_lines_bc_doc": "Máy chơi Bầu Cua (mục bots): bet lúc đặt, win / lose khi mở bát.",
+      "bot_lines_bc": {
+        "bet": ["Tết này dồn hết vô con cua!", "Đặt con nai cho lộc!", "Bầu ơi về đi bầu!", "Gà gáy đầu năm, ăn chắc!"],
+        "win": ["Trúng rồi! Lì xì cả xóm!", "Ăn ba con, phát tài!", "Đầu năm hên quá trời!"],
+        "lose": ["Mất đầu năm, coi như cúng ông Táo!", "Cái lắc gì mà ác vậy!", "Thôi để ván sau gỡ!"]
+      }
+    },
+    "baucua": {
+      "_doc": "DECISIONS \"Bầu Cua Tôm Cá\": trò Tết, quản trị mở (Tự động theo lịch Tết / Mở / Đóng). Bàn cược vàng (người thật, nhà cái = chủ bàn, đủ vàng cho 3 × ô bị đặt nhiều nhất) hoặc chơi vui (xu ảo fun_start mỗi người, có máy). Nhà cái lắc trước (roll_ms) rồi mới cho đặt; đặt xong bấm Sẵn sàng, hết bet_ms (30 giây) cả bàn tự sẵn sàng; cả bàn sẵn sàng thì nhà cái bấm Mở bát (quá open_ms 20 giây chưa bấm thì tự mở); mở bát xong nhà cái bấm Lắc ván mới (anh yêu cầu 2026-11-21).",
+      "max_rooms": 30,
+      "max_seats": 10,
+      "chips": [1000, 5000, 10000, 50000, 100000],
+      "fun_chips": [10, 50, 100, 500, 1000],
+      "_cell_doc": "Giới hạn mỗi người mỗi ô (anh chốt 2026-11-21): cược vàng 1k–1M; chơi vui 10–10.000 xu.",
+      "cell_min": 1000,
+      "cell_max": 1000000,
+      "fun_cell_min": 10,
+      "fun_cell_max": 10000,
+      "fun_start": 10000,
+      "bet_ms": 30000,
+      "roll_ms": 2600,
+      "open_ms": 20000,
+      "bot_ms": 1500,
+      "disconnect_ms": 60000,
+      "history": 12
+    },
+    "xidach": {
+      "_doc": "DECISIONS \"Xì Dách: luật\": 1 nhà cái + 1–14 nhà con, 1 bộ bài, cược bằng vàng Hắc Long (S mỗi nhà con). Nhà con cần min_balance_mult × S vàng; nhà cái cần min_balance_mult × S × số nhà con. Bàn có máy chơi chỉ cược 0. turn_ms mỗi lượt, rời / mất kết nối quá disconnect_ms thì thua cược.",
+      "max_rooms": 50,
+      "max_seats": 15,
+      "stake_max": 10000000,
+      "min_balance_mult": 2,
+      "turn_ms": 20000,
+      "_dealer_doc": "Lượt nhà cái (anh chọn A 2026-11-21): dealer_turn_ms + dealer_per_player_ms × số nhà con chưa xét, tối đa dealer_turn_max_ms; đặt lại sau mỗi lần cái rút / xét.",
+      "dealer_turn_ms": 30000,
+      "dealer_per_player_ms": 3000,
+      "dealer_turn_max_ms": 60000,
+      "disconnect_ms": 60000,
+      "bot_ms": 900,
+      "bot_dealer_stop": 17
     },
     "account": {
       "max_characters": 5,

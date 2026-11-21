@@ -39,12 +39,13 @@ defmodule HacLong.Game.BestiaryTest do
     assert p.gold > gold + p.battle.monster.gold
   end
 
-  test "sổ tay gồm quái 6 vùng (cả trùm) và quái bản đồ phụ, không trùng" do
+  test "sổ tay gồm quái 6 vùng (cả trùm) và quái bản đồ khác, không trùng; bỏ quái bản đồ sâu vùng chuyển sinh cũ" do
     sp = Bestiary.species()
     zones = Enum.flat_map(HacLong.Game.Data.zones(), fn z -> z.monsters ++ [z.boss] end)
-    side = HacLong.Game.Data.side_monsters()
+    {deep, side} = Enum.split_with(HacLong.Game.Data.side_monsters(), &(&1[:depth] != nil))
     assert length(sp) == length(Enum.uniq(sp))
     assert Enum.all?(zones ++ side, &(&1.id in sp))
+    assert deep != [] and Enum.all?(deep, &(&1.id not in sp))
     assert length(sp) > length(zones)
   end
 end

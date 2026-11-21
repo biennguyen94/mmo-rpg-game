@@ -1,6 +1,6 @@
 {
   "id": "side_15",
-  "name": "Gò Kiến Đỏ 5",
+  "name": "Gò Kiến Đỏ 2",
   "zone": null,
   "side": true,
   "theme": "camp",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_14",
+      "to": "side_11",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "jelly",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "giant_leech",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "water_moccasin",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "swamp_worm",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "bog_body",
       "max": 4,
       "respawn": 25
     }

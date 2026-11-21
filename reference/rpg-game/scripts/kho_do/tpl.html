@@ -72,11 +72,11 @@ code{font-size:13px}
 <div class="wrap">
 <header style="display:grid;gap:10px">
   <h1>Kho Đồ <span>Hắc Long</span></h1>
-  <p class="lead">Mọi loại đồ, kỹ năng và vùng đất đang có trong game, đọc thẳng từ dữ liệu <code>priv/game_data</code> (bản ngày 17/10/2026, sau đợt 8 phase: kỹ năng tháp, nguyên tố, vùng chuyển sinh, tự đánh, bộ hình Pixel; cập nhật hệ số kỹ năng lớp mới và mục Chỉ số, chiến đấu).</p>
+  <p class="lead">Mọi loại đồ, kỹ năng và vùng đất đang có trong game, đọc thẳng từ dữ liệu <code>priv/game_data</code> (bản ngày 17/10/2026, sau đợt 8 phase: kỹ năng tháp, nguyên tố, vùng chuyển sinh, tự đánh, bộ hình Pixel; cập nhật 15/11/2026: bỏ bản đồ chuyển sinh, quái co giãn theo chuyển sinh người đánh, 10 vùng tự do có chúa tể, gộp bản đồ phụ, bỏ phòng trùm).</p>
 </header>
 
 <nav aria-label="Mục lục">
-  <a href="#tong-quan">Tổng quan</a><a href="#theo-lop">Đồ theo lớp</a><a href="#bac">Bậc, cấp, giá</a><a href="#trang-suc">Nhẫn, dây chuyền</a><a href="#canh">Cánh</a><a href="#ep">Ép +N</a><a href="#dong">Dòng phụ</a><a href="#roi">Tỉ lệ rơi</a><a href="#ky-nang" class="new">Kỹ năng</a><a href="#nguyen-to" class="new">Nguyên tố</a><a href="#chi-so" class="new">Chỉ số, chiến đấu</a><a href="#quy-tac" class="new">Quy tắc chi tiết</a><a href="#chuyen-sinh" class="new">Vùng chuyển sinh</a><a href="#su-kien" class="new">Sự kiện</a><a href="#thu-cung" class="new">Thú cưng</a><a href="#ban-do" class="new">Bản đồ, quái</a><a href="#the-gioi" class="new">Thế giới</a><a href="#thap" class="new">Tháp Vô Tận</a><a href="#tien-ich" class="new">Tự đánh, đánh nhanh</a><a href="#pk" class="new">PK, đồ sát</a><a href="#truc-quan" class="new">Sự kiện, đấu trường trực quan</a><a href="#su-kien-pk" class="new">Sự kiện &amp; PK</a><a href="#doi-sao-dieu" class="new">Đồi Sáo Diều, Hắc Long</a><a href="#khac">Vật phẩm khác</a>
+  <a href="#tong-quan">Tổng quan</a><a href="#theo-lop">Đồ theo lớp</a><a href="#bac">Bậc, cấp, giá</a><a href="#trang-suc">Nhẫn, dây chuyền</a><a href="#canh">Cánh</a><a href="#ep">Ép +N</a><a href="#dong">Dòng phụ</a><a href="#roi">Tỉ lệ rơi</a><a href="#ky-nang" class="new">Kỹ năng</a><a href="#nguyen-to" class="new">Nguyên tố</a><a href="#chi-so" class="new">Chỉ số, chiến đấu</a><a href="#quy-tac" class="new">Quy tắc chi tiết</a><a href="#chuyen-sinh" class="new">Chuyển sinh, vùng tự do</a><a href="#su-kien" class="new">Sự kiện</a><a href="#thu-cung" class="new">Thú cưng</a><a href="#ban-do" class="new">Bản đồ, quái</a><a href="#the-gioi" class="new">Thế giới</a><a href="#thap" class="new">Tháp Vô Tận</a><a href="#vo-duong" class="new">Võ Đường</a><a href="#tien-len" class="new">Tiến Lên</a><a href="#xi-dach" class="new">Xì Dách</a><a href="#bau-cua" class="new">Bầu Cua</a><a href="#tet" class="new">Sòng bài ngày Tết</a><a href="#tien-ich" class="new">Tự đánh, đánh nhanh</a><a href="#pk" class="new">PK, đồ sát</a><a href="#truc-quan" class="new">Sự kiện, đấu trường trực quan</a><a href="#su-kien-pk" class="new">Sự kiện &amp; PK</a><a href="#doi-sao-dieu" class="new">Đồi Sáo Diều, Hắc Long</a><a href="#khac">Vật phẩm khác</a>
   <label class="swap" title="Đổi {{NAMESN}} tên MU (sự kiện, ngọc, đồ, cánh, thú…) sang bộ tên mới; bỏ tick để về tên MU. Trong game, quản trị chọn ở Quản trị → Bộ tên."><input type="checkbox" id="name-swap"> Tên mới</label>
 </nav>
 
@@ -156,7 +156,7 @@ code{font-size:13px}
   <div class="scroll"><table>
     <thead><tr><th>Loại quái</th><th>Rơi đồ</th><th class="exc">Excellent</th><th class="anc">Thần</th><th>May mắn</th><th>Kỹ năng (vũ khí)</th></tr></thead>
     <tbody>{{LOOT}}</tbody></table></div>
-  <p class="note">Vùng đất chuyển sinh nhân các tỉ lệ này thêm (xem mục Vùng chuyển sinh).</p>
+  <p class="note">Người chuyển sinh đánh quái được rơi quý thêm theo số lần chuyển sinh (xem mục Chuyển sinh, vùng tự do).</p>
 </section>
 
 <section id="ky-nang">
@@ -165,13 +165,14 @@ code{font-size:13px}
   <p class="note">{{MASTERY}}</p>
   <div class="tabs" role="group" aria-label="Chọn lớp">{{STABS}}</div>
   {{SPANES}}
+  {{PETSKILL}}
 </section>
 
 <section id="nguyen-to">
   <h2>Nguyên tố</h2>
   <div class="cols">
     <div class="card"><h3>Vòng khắc</h3><p>{{CYCLE}}</p><p>✨ Ánh Sáng và 🌑 Bóng Tối khắc nhau.</p><p class="note">Kỹ năng khắc nguyên tố quái: +{{STRONG}} sát thương (nút kỹ năng hiện ▲). Bị quái khắc: −{{WEAK}} (▼). Đòn thường không nguyên tố.</p></div>
-    <div class="card"><h3>Nguyên tố của quái</h3><p class="note">Theo cấp quái: {{BYLV}}. Quái vùng chuyển sinh mang nguyên tố riêng của vùng.</p></div>
+    <div class="card"><h3>Nguyên tố của quái</h3><p class="note">Theo cấp quái: {{BYLV}}. Quái vùng tự do mang nguyên tố riêng của vùng.</p></div>
   </div>
 </section>
 
@@ -213,21 +214,19 @@ code{font-size:13px}
 </section>
 
 <section id="chuyen-sinh">
-  <h2>Vùng đất chuyển sinh</h2>
-  <p>Vào bằng Chọn bản đồ hoặc cổng bên trái Làng. Vùng k cần chuyển sinh ít nhất k lần và cấp {{RMIN}}+. {{REBIRTH}} Cấp tối đa nhân vật vẫn là 50: chỉ số quái tính ở cấp {{RSTAT}} nhân hệ số (1 + {{RMULT}} × k, chúa tể ×{{RBOSS}}); vàng theo cấp hiện trên quái; kinh nghiệm tính ở cấp {{RSTAT}} × (1 + {{RXP}} × k), chúa tể ×{{RBOSS}}. Mỗi vùng {{RMAPS}} bản đồ: bản đồ 1 là cửa vào (Đài Phúc Lành, cổng vùng trước / sau), cổng mép dưới vào bản đồ 2 → … → {{RMAPS}}; bản đồ thứ n đánh như vùng k + {{RSTEP}} × (n − 1) (máu, công, kinh nghiệm, rơi đồ, ngọc mạnh dần), chúa tể đứng ở bản đồ cuối. Tháp Vô Tận tầng 61–160 dùng quái các vùng này; từ tầng 161 quay vòng lại từ đầu, tên quái thêm tiền tố (Cổ Đại, Hắc Ám…).</p>
-  <div class="scroll"><table>
-    <thead><tr><th>Vùng</th><th>Tên</th><th>Chuyển sinh</th><th>Cấp quái</th><th>Hệ</th><th>Máu / công</th><th>Rơi quý thêm</th><th>Ngọc / con</th><th>Quái</th></tr></thead>
-    <tbody>{{REALMS}}</tbody></table></div>
+  <h2>Chuyển sinh, quái co giãn, vùng tự do</h2>
+  <p>{{REBIRTH}} Cấp tối đa nhân vật vẫn là 50. Không còn bản đồ riêng cho người chuyển sinh: mọi bản đồ thường đều dùng được, quái mạnh lên theo số lần chuyển sinh của <b>người đánh</b>.</p>
+  {{REALMS}}
+  {{LADDER}}
   <p class="note"><b>Đồ sau chuyển sinh:</b> đồ đang mặc vẫn ở trên người, nhưng món nào chưa đủ cấp / chỉ số yêu cầu (hoặc sai lớp) thì <b>không có tác dụng</b> (không cộng chỉ số, dòng Excellent, thưởng bộ, cánh), viền đỏ ⛔; đủ cấp / chỉ số là tự có tác dụng lại. Nên cất đồ xịn, dùng đồ hợp cấp để lên lại.</p>
-  <p class="note">"Rơi quý thêm": nhân tỉ lệ ra đồ (1 + số này); tỉ lệ Excellent, May mắn, Thần nhân giữ như thường; tăng {{RLOOT}} mỗi vùng, trần {{RLOOTMAX}} nên vùng 9 và 10 bằng nhau. "Máu / công": máu và công của quái so với quái thường cùng cấp. "Ngọc / con": tỉ lệ mỗi con rơi 1 viên ngọc (loại theo tỉ lệ ở mục Vật phẩm khác); chúa tể ×5.</p>
 </section>
 
 <section id="su-kien">
   <h2>Sự kiện</h2>
-  <p>Giờ là giờ Việt Nam. Vào các sự kiện có vé ở Người Gác Tháp (Làng). Phần thưởng sự kiện gửi qua Hộp thư. {{EVSCALE}}</p>
+  <p>Giờ là giờ Việt Nam. Vào các sự kiện có vé ở Người Gác Tháp (Làng). Phần thưởng sự kiện gửi qua Hộp thư. Mỗi thẻ: lịch, ai vào, vào bằng gì, diễn biến, thưởng, có đánh người được không, sự kiện thay đổi thế nào theo số lần chuyển sinh, và mẹo. {{EVSCALE}}</p>
   <div class="cols evs">{{EVROWS}}</div>
   <h3>Sức mạnh quái sự kiện theo chuyển sinh</h3>
-  <p class="note">Quái mạnh nhất mỗi sự kiện (bậc cao nhất), đã nhân theo mốc chuyển sinh (CS) của phòng (Kalima: người chuyển sinh nhiều nhất trong tổ đội). Bốn cột lớp: số <b>đòn thường</b> để hạ (dùng kỹ năng ít hơn khoảng 2–3 lần) · % máu mất mỗi lần quái đánh trúng, với nhân vật cùng mốc mặc đồ như người chơi thật (CS 10: đồ tối đa). Trùm sự kiện cố ý trâu máu: cần đánh lâu hoặc đi nhóm.</p>
+  <p class="note">Quái mạnh nhất mỗi sự kiện (bậc cao nhất), đã nhân theo mốc chuyển sinh (CS) của phòng (Kalima: người chuyển sinh nhiều nhất trong tổ đội). Bốn cột lớp: số <b>đòn thường</b> để hạ (dùng kỹ năng ít hơn khoảng 2–3 lần) · % máu mất mỗi lần quái đánh trúng, với nhân vật cùng mốc mặc đồ như người chơi thật (CS 0–9: đồ theo hồ sơ hành trình mô phỏng; CS 10: đồ tối đa). Trùm sự kiện cố ý trâu máu: cần đánh lâu hoặc đi nhóm.</p>
   <div class="scroll"><table>
     <thead><tr><th>Quái</th><th>CS</th><th>Máu</th><th>Công</th><th>Thủ</th><th>Kiếm Sĩ</th><th>Phù Thủy</th><th>Tiên Nữ</th><th>Đấu Sĩ</th></tr></thead>
     <tbody>{{EVMON}}</tbody></table></div>
@@ -248,7 +247,7 @@ code{font-size:13px}
 
 <section id="ban-do">
   <h2>Bản đồ và quái</h2>
-  <p>Đủ cấp (≥ cấp quái thấp nhất) là vào được. Dịch chuyển bằng Chọn bản đồ: {{TRAVEL}} vàng (Làng miễn phí). Vùng chuyển sinh cần số lần chuyển sinh ghi ở cột "Vào".</p>
+  <p>Đủ cấp (≥ cấp quái thấp nhất) là vào được. Dịch chuyển bằng Chọn bản đồ: {{TRAVEL}} vàng (Làng miễn phí). Bản đồ chia theo dải 5 cấp; vùng tự do không cần cấp, quái theo cấp người đánh.</p>
   <div class="scroll"><table>
     <thead><tr><th>Bản đồ</th><th>Cấp quái</th><th>Vào</th><th>Quái</th><th>Dịch chuyển</th></tr></thead>
     <tbody>{{MAPROWS}}</tbody></table></div>
@@ -265,7 +264,7 @@ code{font-size:13px}
   <div class="scroll" style="max-width:820px"><table>
     <thead><tr><th>Tầng</th><th>Cấp quái</th><th>Sức mạnh</th><th>Số quái</th><th>Vàng</th><th>Kinh nghiệm</th><th>Thêm</th></tr></thead>
     <tbody>{{TOWERROWS}}</tbody></table></div>
-  <p class="note">Quái tháp: tầng 1–60 theo 6 vùng chính, 61–160 theo 10 vùng chuyển sinh, sau đó quay vòng (tên thêm tiền tố). Ngọc mỗi 10 tầng chỉ nhận lần đầu vượt tầng đó.</p>
+  <p class="note">Quái tháp: tầng 1–60 theo 6 vùng chính, 61–160 theo quái 10 vùng tự do (trùm tầng là chúa tể), sau đó quay vòng (tên thêm tiền tố). Ngọc mỗi 10 tầng chỉ nhận lần đầu vượt tầng đó.</p>
 </section>
 
 <section id="thu-cung">
@@ -275,6 +274,31 @@ code{font-size:13px}
     <thead><tr><th>Thú</th><th>Nhóm</th><th>Giá</th><th>Chỉ số cộng (cấp 1)</th></tr></thead>
     <tbody>{{PETROWS}}</tbody></table></div>
   <p class="note">{{PETTAME}}</p>
+</section>
+
+<section id="vo-duong">
+  <h2>Võ Đường</h2>
+  {{TRAINING}}
+</section>
+
+<section id="tien-len">
+  <h2>Tiến Lên Miền Nam</h2>
+  {{TIENLEN}}
+</section>
+
+<section id="xi-dach">
+  <h2>Xì Dách</h2>
+  {{XIDACH}}
+</section>
+
+<section id="bau-cua">
+  <h2>Bầu Cua Tôm Cá 🦀</h2>
+  {{BAUCUA}}
+</section>
+
+<section id="tet">
+  <h2>Sòng bài ngày Tết 🧧</h2>
+  {{TET}}
 </section>
 
 <section id="tien-ich">

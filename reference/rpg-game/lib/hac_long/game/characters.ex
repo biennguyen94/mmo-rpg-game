@@ -218,7 +218,12 @@ defmodule HacLong.Game.Characters do
       },
       festival: c.festival || 0,
       storage: HacLong.Game.Storage.load(c.storage),
-      visited: Enum.filter(c.visited || [], &Maps.get/1)
+      # bản đồ đã gộp: đã ghé mã cũ coi như đã ghé mã mới
+      visited:
+        (c.visited || [])
+        |> Enum.map(&(HacLong.Game.Data.map_moved(&1) || &1))
+        |> Enum.filter(&Maps.get/1)
+        |> Enum.uniq()
     }
   end
 
@@ -246,6 +251,8 @@ defmodule HacLong.Game.Characters do
       date: date,
       # trùm đã nhận thưởng hôm nay (`Engine.boss_daily/3`)
       bosses: d["bosses"] || [],
+      # số lần chuyển sinh hôm nay (DECISIONS "Chuyển sinh tối đa mỗi ngày")
+      rebirths: d["rebirths"] || 0,
       tasks:
         Enum.map(tasks, fn t ->
           %{

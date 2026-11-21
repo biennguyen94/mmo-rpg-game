@@ -149,7 +149,16 @@ defmodule HacLong.Game.Gear do
       sell: price(g)
     })
     |> anc_def(base, g)
+    |> seal_name(g)
   end
+
+  # Ấn thú: tên kèm cấp của thú (chợ, giao dịch, túi đồ thấy ngay cấp)
+  defp seal_name(%{pet: id} = it, g) when is_binary(id) do
+    lv = HacLong.Game.Pets.level(%{pet_xp: %{id => g[:xp] || 0}}, id)
+    Map.merge(it, %{name: "#{it.name} · cấp #{lv}", pet_level: lv})
+  end
+
+  defp seal_name(it, _g), do: it
 
   @doc "Giá bán: giá đồ gốc tăng theo số dòng cộng thêm, Excellent, May mắn / Kỹ năng, đồ Thần."
   def price(g) do
@@ -507,6 +516,21 @@ defmodule HacLong.Game.Gear do
     end
   end
 
+  @reach Data.rules().slay.reach_by_wing
+
+  @doc "Bậc cánh đang mặc (0 nếu không mặc cánh)."
+  def wing_tier(p) do
+    id = p.equip[:wing]
+    g = id && instance?(id) && find(p, id)
+    (g && Data.item(g.base)[:tier]) || 0
+  end
+
+  @doc """
+  Tầm đánh (ô, Chebyshev) theo bậc cánh đang mặc (DECISIONS "Tầm đánh theo cánh", `RULES.slay.reach_by_wing`):
+  không cánh 1 ô (đứng sát bên), cánh cấp 1 / 2 / 3 = 3 / 5 / 8 ô. Dùng cho đánh quái và đồ sát.
+  """
+  def reach(p), do: Enum.at(@reach, min(wing_tier(p), length(@reach) - 1))
+
   @doc "Dòng phụ của cánh đang mặc: `%{hp, mp, ignore_def}`."
   def wing_stats(p) do
     zero = %{hp: 0, mp: 0, ignore_def: 0}
@@ -593,6 +617,8 @@ defmodule HacLong.Game.Gear do
       m = if g["skill"] == true, do: Map.put(m, :skill, true), else: m
       m = if g["anc"] == true, do: Map.put(m, :anc, true), else: m
       m = if g["wopt"] in @wopt_ids, do: Map.put(m, :wopt, g["wopt"]), else: m
+      # Ấn thú (`seal_<id>`): kinh nghiệm của thú đã đóng ấn
+      m = if is_integer(g["xp"]), do: Map.put(m, :xp, g["xp"]), else: m
       opt = max(int(g["opt"]), int(g["rarity"])) |> min(@life.max_lines)
       m = if opt > 0, do: Map.put(m, :opt, opt), else: m
       exc = for e <- g["exc"] || [], e in @exc_ids, do: e

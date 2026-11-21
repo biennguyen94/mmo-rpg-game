@@ -94,10 +94,32 @@ defmodule HacLongWeb.PageController do
             :skill_dmg
           ]),
         rebirthPoints: Engine.rebirth_points(),
+        rebirthHpPct: Engine.rebirth_hp_mult(1) - 1,
         rebirthXpPct: Data.rules().character.rebirth_xp_pct,
         maxRebirths: Engine.max_rebirths(),
         endlessPoints: Data.rules().character.endless_points,
         botStuckMin: Data.rules().bots.play.stuck_min,
+        # Huyết Nguyệt ở Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): thẻ NPC, quản trị
+        bloodMoon: blood_moon_info(),
+        # thang vùng co giãn (thẻ quản trị)
+        # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
+        # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị
+        tlTables: HacLong.TienLen.Shop.tables(),
+        bcBetMs: HacLong.Game.Data.rules().baucua.bet_ms,
+        # sòng bài chế độ Tết (Bà Chủ Sòng chào Tết, ô quản trị)
+        tet: HacLong.TienLen.Tet.client(),
+        # biểu tượng giữa mặt sau lá bài (như repo Tiến Lên: hình bên trong mặt sau)
+        tlBackIcons: Map.new(HacLong.TienLen.Shop.items(), &{&1.id, &1.icon}),
+        tlTable: HacLong.TienLen.Shop.table(),
+        petSkill: HacLong.Game.PetSkill.skill(),
+        petSkillMin: HacLong.Game.PetSkill.rules().mult_min,
+        petSkillMax: HacLong.Game.PetSkill.rules().mult_max,
+        training: %{
+          minLevel: HacLong.Game.Training.min_level(),
+          maxK: HacLong.Game.Training.max_k(),
+          maxKLimit: HacLong.Game.Training.rules().max_k_limit,
+          room: HacLong.Game.Training.room()
+        },
         # Động Bí Ẩn: tỉ lệ đêm mở (ghi trong thẻ quản trị)
         secret: secret_info(),
         # Quản trị → Dựng nhân vật tối đa (docs/ADMIN_GUIDE.md §6)
@@ -113,7 +135,7 @@ defmodule HacLongWeb.PageController do
         petMaxLevel: HacLong.Game.Pets.max_level(),
         # nhóm thú cưng (DECISIONS "Thú cưng 3 nhóm, chỉ cộng chỉ số")
         petGroups: Map.new(~w(war guard luck all), &{&1, HacLong.Game.Pets.group_name(&1)}),
-        # Long Vương (DECISIONS "Long Vương"): cơ hội mỗi lần thả câu ở Hồ Long Vương, mồi gấp bao nhiêu
+        # Long Vương (DECISIONS "Long Vương"): cơ hội mỗi lần thả câu ở Biển Long Vương, mồi gấp bao nhiêu
         school:
           Map.take(HacLong.Game.Data.rules().fishing.school, [
             :every,
@@ -136,7 +158,6 @@ defmodule HacLongWeb.PageController do
         sky:
           HacLong.Game.Kite.rules()
           |> Map.drop([:_doc, :sourceType, :version, :verified])
-          |> Map.update!(:hoi, &Map.delete(&1, :_doc))
           |> Map.update!(:egg, &Map.delete(&1, :_doc)),
         craftLevels: HacLong.Game.Crafting.levels(),
         smithCosts: HacLong.Game.Crafting.smith_costs(),
@@ -152,7 +173,7 @@ defmodule HacLongWeb.PageController do
           minLevel: Data.rules().slay.min_level,
           safe: Data.rules().slay.safe_maps,
           redMult: Data.rules().slay.red_gold_mult,
-          reach: Data.rules().slay.reach
+          reachByWing: Data.rules().slay.reach_by_wing
         },
         # Công Thành Chiến: Vương Miện (quái bản đồ sự kiện) để bản đồ vẽ quầng sáng, mũi tên mép khung
         castleSiege: %{
@@ -263,6 +284,26 @@ defmodule HacLongWeb.PageController do
       open_chance: r.open_chance,
       min: Enum.min(lv, fn -> nil end),
       max: Enum.max(lv, fn -> nil end)
+    }
+  end
+
+  defp blood_moon_info do
+    r = Data.rules().blood_moon
+
+    %{
+      map: r.map,
+      minutes: r.minutes,
+      minutesMax: r.minutes_max,
+      warnMin: r.warn_min,
+      relockS: r.relock_s,
+      dropPct: r.drop_pct,
+      jewels: r.jewels,
+      topRewards: Enum.map(r.top_rewards, &Map.new(&1, fn {k, v} -> {to_string(k), v} end)),
+      minKills: r.min_kills,
+      rewardMax: r.reward_max,
+      points: Map.drop(r.points, [:_doc]),
+      streak: Map.drop(r.streak, [:_doc]),
+      altar: Map.drop(r.altar, [:_doc])
     }
   end
 end

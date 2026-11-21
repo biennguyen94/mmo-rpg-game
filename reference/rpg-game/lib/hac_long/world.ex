@@ -20,12 +20,15 @@ defmodule HacLong.World do
 
   @doc """
   Vị trí hợp lệ khi vào game: bản đồ còn tồn tại, ô đi được và không bị bít kín bốn phía. Nếu
-  không (bản đồ đã sửa) thì về điểm vào của chính bản đồ đó (`Maps.entry/1`), không có thì về Làng.
+  không (bản đồ đã sửa) thì về điểm vào của chính bản đồ đó (`Maps.entry/1`); bản đồ đã gộp thì về điểm vào của bản đồ
+  mới (`Data.map_moved/1`); không có thì về Làng.
   """
   def valid_pos(%{map: id, x: x, y: y} = pos) do
     case Maps.get(id) do
       nil ->
-        Maps.home_spawn()
+        # bản đồ đã gộp (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"): về điểm vào của bản đồ mới
+        new = HacLong.Game.Data.map_moved(id)
+        (new && Maps.get(new) && Maps.entry(new)) || Maps.home_spawn()
 
       # bản đồ sự kiện (B-19): sự kiện đã xong hoặc mất kết nối giữa chừng thì về Làng
       %{event: e} when is_binary(e) ->
@@ -373,11 +376,20 @@ defmodule HacLong.World do
 
     case Engine.start_with_monster(p, Data.zone_count() - 1, q) do
       {%{ok: true} = r, p2} ->
-        p2 = Engine.scale_event(p2, p.tower.k)
+        # trùm phòng: nhân vật quá mạnh gặp bản Thức Tỉnh; máu chung cộng phần của người đó (EventRoom)
+        p2 = p2 |> Engine.scale_event(p.tower.k) |> room_awaken(kind, m)
         mon = p2.battle.monster
+        base = mon[:base_max] || mon.maxHp
 
-        case EventRoom.engage(id, uid, m.id, mon.maxHp) do
-          {:ok, hp, n} ->
+        case EventRoom.engage(
+               id,
+               uid,
+               m.id,
+               base,
+               mon[:awaken_extra] || 0,
+               mon[:group_extra] || 0
+             ) do
+          {:ok, hp, n, max} ->
             # room_key / room_n: màn trận nhận máu chung, số người đang đánh (sự kiện "shared" như tổ đội)
             enc = %{
               tower: m.id,
@@ -388,7 +400,11 @@ defmodule HacLong.World do
               base_gold: mon.gold
             }
 
-            {r, p2 |> put_in([:battle, :monster, :hp], hp) |> put_in([:battle, :encounter], enc)}
+            {r,
+             p2
+             |> put_in([:battle, :monster, :hp], hp)
+             |> put_in([:battle, :monster, :maxHp], max)
+             |> put_in([:battle, :encounter], enc)}
 
           {:error, msg} ->
             {%{ok: false, msg: msg}, p}
@@ -473,11 +489,14 @@ defmodule HacLong.World do
       target.realm && not realm_open?(p, target) ->
         {%{ok: false, msg: realm_msg(target)}, p}
 
+      (wait = blood_lock(uid, target)) > 0 ->
+        {%{ok: false, msg: blood_msg(wait)}, p}
+
       # bản đồ bí mật (Động Bí Ẩn, DECISIONS "Động Bí Ẩn"): cửa chỉ mở những đêm động mở; đóng thì chỉ là vách đá
       target.secret == "night" and not HacLong.World.Secret.open?() ->
         {%{ok: false, msg: "Chỉ là vách đá lạnh ngắt."}, p}
 
-      # bản đồ không có quái nhưng cần cấp (Hồ Long Vương); Động Bí Ẩn cần cấp 38
+      # bản đồ không có quái nhưng cần cấp (Biển Long Vương); Động Bí Ẩn cần cấp 41
       !target.realm and is_integer(target.min_level) and p.level < target.min_level ->
         {%{
            ok: false,
@@ -499,6 +518,12 @@ defmodule HacLong.World do
     end
   end
 
+  # Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): vừa gục trong Huyết Nguyệt thì chờ `relock_s` giây mới vào lại
+  defp blood_lock(uid, %{id: id}),
+    do: if(id == HacLong.BloodMoon.map_id(), do: HacLong.BloodMoon.locked_s(uid), else: 0)
+
+  defp blood_msg(wait), do: "Bạn vừa gục ở Pháp Trường, nghỉ #{wait} giây nữa mới vào lại được."
+
   @doc "Phase 6 (B-30): vào được vùng đất chuyển sinh `map` không (đủ số lần chuyển sinh và cấp)."
   def realm_open?(p, map),
     do: (Map.get(p, :rebirths) || 0) >= map.min_rebirths and p.level >= map.min_level
@@ -519,6 +544,9 @@ defmodule HacLong.World do
   @travel Data.rules().travel
 
   @doc "Cấp quái thấp nhất của bản đồ (nil nếu không có quái): dùng để xếp và tính giá."
+  # vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): không yêu cầu cấp
+  def min_level(%{endgame: k}) when is_integer(k), do: nil
+
   def min_level(%{side: true} = map),
     do: map.spawns |> Enum.map(&Data.side_monster(&1.monster).level) |> Enum.min(fn -> nil end)
 
@@ -533,7 +561,7 @@ defmodule HacLong.World do
     Enum.min(lv, fn -> nil end)
   end
 
-  # bản đồ không có quái nhưng ghi `min_level` (Hồ Long Vương)
+  # bản đồ không có quái nhưng ghi `min_level` (Biển Long Vương)
   def min_level(%{realm: nil, min_level: lv}) when is_integer(lv), do: lv
   def min_level(_), do: nil
 
@@ -586,6 +614,9 @@ defmodule HacLong.World do
 
         {%{ok: false, msg: msg}, p}
 
+      (wait = blood_lock(uid, target)) > 0 ->
+        {%{ok: false, msg: blood_msg(wait)}, p}
+
       p.gold < travel_cost(target) ->
         {%{ok: false, msg: "Cần #{travel_cost(target)} vàng."}, p}
 
@@ -607,8 +638,49 @@ defmodule HacLong.World do
     end
   end
 
-  defp step_shared(p, uid, map, {tx, ty} = to, confirm?) do
-    case MapServer.step(map.id, uid, to, confirm? == true) do
+  @doc """
+  Đánh quái ở ô `(x, y)` từ xa, không di chuyển (DECISIONS "Tầm đánh theo cánh"): chỉ bản đồ chung, trong tầm `Gear.reach/1`
+  (không cánh: sát bên; cánh cấp 1 / 2 / 3 = 3 / 5 / 8 ô).
+  """
+  def engage(p, uid, x, y, confirm? \\ false) do
+    map = Maps.get(p.pos.map)
+    reach = HacLong.Game.Gear.reach(p)
+
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận đấu."}, p}
+
+      not (is_integer(x) and is_integer(y)) ->
+        {%{ok: false}, p}
+
+      max(abs(p.pos.x - x), abs(p.pos.y - y)) > reach ->
+        {%{ok: false, msg: "Xa quá, lại gần trong #{reach} ô để đánh.", reach: reach}, p}
+
+      # Tháp / phòng sự kiện (Quảng Trường Quỷ, Lâu Đài Máu, Kalima): quái ở `p.tower.monsters`; đánh từ xa bằng
+      # đường bước-vào-ô-quái của tầng (đứng tạm cạnh quái), rồi trả người về chỗ cũ
+      p.pos.map == Tower.map_id() ->
+        t = p[:tower]
+
+        if t && Enum.any?(t.monsters || [], &(&1.x == x and &1.y == y)) do
+          {r, p2} = tower_move(%{p | pos: %{p.pos | x: x - 1, y: y}}, uid, {1, 0})
+          {r, if(p2.pos.map == Tower.map_id(), do: %{p2 | pos: p.pos}, else: p2)}
+        else
+          {%{ok: false, msg: "Không còn quái ở đó."}, p}
+        end
+
+      map == nil or map.private ->
+        {%{ok: false}, p}
+
+      true ->
+        step_shared(p, uid, map, {x, y}, confirm?, &MapServer.engage/4)
+    end
+  end
+
+  defp step_shared(p, uid, map, {tx, ty} = to, confirm?, call \\ &MapServer.step/4) do
+    case call.(map.id, uid, to, confirm? == true) do
+      :none ->
+        {%{ok: false, msg: "Không còn quái ở đó."}, p}
+
       :ok ->
         {%{ok: true}, put_pos(p, map.id, tx, ty)}
 
@@ -619,10 +691,29 @@ defmodule HacLong.World do
         {%{ok: true, msg: "#{verb} được #{item.name}.", gather: node.item}, p}
 
       {:confirm_boss, m} ->
-        boss = Data.zone(map.zone).boss
+        # vùng tự do: chúa tể vùng chuyển sinh (DECISIONS "Chúa tể ở vùng tự do"); bản đồ vùng: trùm vùng
+        cs = Map.get(p, :rebirths) || 0
 
-        {%{ok: false, confirm: "boss", boss: %{id: m.kind, name: boss.name, level: boss.level}},
-         p}
+        case map.zone == nil && HacLong.Game.CsScale.lord_spec(map.id, cs) do
+          %{} = lord ->
+            {%{
+               ok: false,
+               confirm: "boss",
+               boss: %{id: lord.id, name: lord.name, level: lord.level}
+             }, p}
+
+          nil ->
+            {lord_refusal(map, m), p}
+
+          false ->
+            boss = Data.zone(map.zone).boss
+
+            {%{
+               ok: false,
+               confirm: "boss",
+               boss: %{id: m.kind, name: boss.name, level: boss.level}
+             }, p}
+        end
 
       {:busy, m} ->
         join_shared(p, uid, map, m)
@@ -659,12 +750,95 @@ defmodule HacLong.World do
   # Chiến), không theo người đánh (DECISIONS "Sự kiện đánh chung theo phòng"); quái vàng mạnh theo vùng như quái thường
   @crown_k Data.rules().event_scale.crown_rebirths
   defp encounter(p, map, m) do
-    case do_encounter(p, map, m) do
+    # đầu đàn đột kích ở bản đồ không thuộc vùng đã mạnh theo chuyển sinh người đánh (`spec_of`, CsScale)
+    boss? =
+      (m.boss == true or m[:night_boss] == true) and !map.realm and
+        !(is_binary(m[:raid]) and map.zone == nil)
+
+    p
+    |> do_encounter(map, m)
+    |> scale_encounter(map, boss?)
+    |> adapt(map, m)
+    |> awaken(m, map)
+    |> starter_guard(map, m)
+  end
+
+  # quái thích ứng theo sức thật người đánh (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): chỉ quái thường trên
+  # bản đồ thường (không trùm, chúa tể, quái vàng, đột kích, trùm đêm; không sự kiện, Động Bí Ẩn, bản đồ riêng)
+  defp adapt({%{ok: true} = r, p}, map, m) do
+    mon = p.battle.monster
+
+    plain? =
+      m.boss != true and m[:night_boss] != true and m[:raid] == nil and m[:gold] != true and
+        mon[:lord] != true and map.event == nil and map.secret == nil and not map.private
+
+    if plain? do
+      a = HacLong.Adaptive.apply(p, mon)
+      p = put_in(p.battle.monster, a)
+
+      if a[:adapt] do
+        line =
+          "⚡ #{a.name} thích ứng sức bạn: máu ×#{fmt_k(a.adapt)}, công ×#{fmt_k(a.adapt_atk)}, kinh nghiệm và vàng ×#{fmt_k(a.adapt)}."
+
+        {r, put_in(p.battle.log, p.battle.log ++ [%{text: line, kind: "info"}])}
+      else
+        {r, p}
+      end
+    else
+      {r, p}
+    end
+  end
+
+  defp adapt(res, _map, _m), do: res
+
+  defp fmt_k(x),
+    do: x |> Float.round(2) |> :erlang.float_to_binary(decimals: 2) |> String.replace(".", ",")
+
+  # trùm đêm Động Bí Ẩn: nhân vật quá mạnh gặp bản Thức Tỉnh (DECISIONS "Trùm Thức Tỉnh theo sức người đánh")
+  defp awaken({%{ok: true} = r, p}, %{night_boss: true}, _map),
+    do: {r, HacLong.Game.Awaken.maybe(p, "secret")}
+
+  # trùm vùng chính, chúa tể vùng tự do: Thức Tỉnh theo sức người đánh (DECISIONS "Trùm vùng, chúa tể Thức Tỉnh"); trùm
+  # vùng chỉ với người đã chuyển sinh hoặc cao hơn trùm đủ cấp; mục tiêu lượt quản trị chỉnh (`HacLong.Adaptive`)
+  defp awaken({%{ok: true} = r, p}, m, map) do
+    mon = p.battle.monster
+    s = HacLong.Adaptive.settings()
+
+    cond do
+      mon[:lord] == true ->
+        {r, HacLong.Game.Awaken.maybe(p, "lord", %{min_turns: s.lord_target})}
+
+      m.boss == true and is_integer(map.zone) and m[:raid] == nil and m[:gold] != true and
+          HacLong.Adaptive.zone_boss_awaken?(p, Data.zone(map.zone).boss) ->
+        {r, HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target})}
+
+      true ->
+        {r, p}
+    end
+  end
+
+  defp awaken(res, _m, _map), do: res
+
+  defp scale_encounter(res, map, boss?) do
+    case res do
       {%{ok: true} = r, p} ->
+        lord? = Map.get(p.battle.monster, :lord) == true
+
         case map[:event] do
-          "castle_siege" -> {r, Engine.scale_event(p, @crown_k)}
-          "chaos_castle" -> {r, Engine.scale_event(p, HacLong.ChaosCastle.room_k(map.id))}
-          _ -> {r, p}
+          "castle_siege" ->
+            {r, Engine.scale_event(p, @crown_k)}
+
+          "chaos_castle" ->
+            {r, Engine.scale_event(p, HacLong.ChaosCastle.room_k(map.id))}
+
+          # DECISIONS "Trùm mạnh theo chuyển sinh": trùm vùng, trùm đêm Động Bí Ẩn (Thạch Long Ẩn) mạnh lên theo số lần
+          # chuyển sinh của người đánh như quái sự kiện (máu / thủ / công / thưởng); vùng chuyển sinh đã có chúa tể riêng
+          # chúa tể (phòng trùm, người chuyển sinh) đã mạnh theo thang vùng
+          _ when boss? and not lord? ->
+            {r, Engine.scale_event(p, Map.get(p, :rebirths) || 0)}
+
+          _ ->
+            {r, p}
         end
 
       other ->
@@ -672,10 +846,45 @@ defmodule HacLong.World do
     end
   end
 
+  # DECISIONS "Review sự kiện theo chuyển sinh": ở bản đồ không phải vùng chuyển sinh, trùm vàng Golden Invasion và đầu
+  # đàn xâm lăng chỉ rơi ngọc / đồ thêm cho người chuyển sinh dưới `RULES.starter_events.jewel_max_rebirths` lần
+  @starter Data.rules().starter_events
+  defp starter_guard({%{ok: true} = r, p}, map, m) do
+    if map.realm == nil and map[:endgame] == nil and m.boss == true and
+         (m[:gold] == true or is_binary(m[:raid])) and
+         (Map.get(p, :rebirths) || 0) >= @starter.jewel_max_rebirths do
+      p = update_in(p.battle.monster, &Map.merge(&1, %{jewel_chance: 0, no_drops: true}))
+
+      line =
+        "💎 #{p.battle.monster.name} giữ ngọc cho người mới (dưới chuyển sinh #{@starter.jewel_max_rebirths}): bạn hạ được vẫn nhận vàng, kinh nghiệm."
+
+      {r, put_in(p.battle.log, p.battle.log ++ [%{text: line, kind: "info"}])}
+    else
+      {r, p}
+    end
+  end
+
+  defp starter_guard(other, _map, _m), do: other
+
+  # chúa tể vùng chuyển sinh k trên vùng tự do `realm_KK` (DECISIONS "Chúa tể ở vùng tự do"): chỉ người chuyển sinh ≥ k;
+  # chúa tể đã có hệ số trùm trong dữ liệu, mạnh theo thang vùng như cũ (không theo cấp người đánh)
+  defp do_encounter(p, %{side: true, endgame: k} = map, %{boss: true} = m) when is_integer(k) do
+    case HacLong.Game.CsScale.lord_spec(map.id, Map.get(p, :rebirths) || 0) do
+      %{} = lord -> Engine.start_side_encounter(p, lord, map.name, map.theme)
+      nil -> {lord_refusal(map, m), p}
+    end
+  end
+
   # bản đồ phụ (Phase 15a) không thuộc vùng: không cần mở vùng, nền theo `theme`
   defp do_encounter(p, %{side: true} = map, m),
     do:
-      Engine.start_side_encounter(p, spec_of(map, m), map.name, map.theme, m[:night_boss] == true)
+      Engine.start_side_encounter(
+        p,
+        spec_of(map, m, Map.get(p, :rebirths) || 0, p.level),
+        map.name,
+        map.theme,
+        m[:night_boss] == true
+      )
 
   # bản đồ sự kiện (B-19, Hỗn Chiến Thành): quái bất kỳ (vùng / bản đồ phụ) thả vào, đánh như bản đồ phụ;
   # B-22: bang đang giữ Vương Miện không đánh được nó
@@ -686,35 +895,94 @@ defmodule HacLong.World do
     end
   end
 
-  defp do_encounter(p, map, m), do: Engine.start_encounter(p, map.zone, spec_of(map, m), m.boss)
+  defp do_encounter(p, map, m),
+    do: Engine.start_encounter(p, map.zone, spec_of(map, m, Map.get(p, :rebirths) || 0), m.boss)
 
-  defp spec_of(map, m) do
+  defp lord_refusal(map, m) do
+    name = (Data.side_monster(m.kind) || %{name: "Chúa tể"}).name
+
+    %{
+      ok: false,
+      msg: "#{name} chỉ người chuyển sinh từ #{map.endgame} lần trở lên mới đánh được."
+    }
+  end
+
+  defp spec_of(map, m, cs \\ nil, lv \\ nil) do
     spec =
       cond do
-        m[:raid] -> HacLong.Raids.spec(m.raid, m.kind, map.zone)
-        map.event == "castle_siege" -> HacLong.CastleSiege.crown_spec()
-        map.side -> Data.side_monster(m.kind)
-        map.event -> Data.side_monster(m.kind) || Data.monster(m.kind)
-        m.boss -> Data.zone(map.zone).boss
-        true -> Enum.find(Data.zone(map.zone).monsters, &(&1.id == m.kind))
+        m[:raid] != nil and map.realm != nil ->
+          HacLong.RealmLadder.adjust(HacLong.Raids.spec(m.raid, m.kind, map), map.realm, cs)
+
+        # bản đồ thường không thuộc vùng (cả 10 bản đồ vùng chuyển sinh cũ): mạnh theo chuyển sinh người đánh
+        m[:raid] && map.zone == nil ->
+          HacLong.Raids.spec(m.raid, m.kind, map)
+          |> free_level(map, free_top(), lv)
+          |> HacLong.Game.CsScale.adjust(cs || 0)
+
+        # quái lính đột kích ở vùng chính mạnh theo chuyển sinh người đánh như quái thường (DECISIONS "Trùm vùng, chúa tể
+        # Thức Tỉnh"); đầu đàn mạnh theo chuyển sinh ở `scale_encounter` như trùm
+        m[:raid] ->
+          s = HacLong.Raids.spec(m.raid, m.kind, map)
+          if m.boss == true, do: s, else: HacLong.Game.CsScale.adjust(s, cs || 0)
+
+        map.event == "castle_siege" ->
+          HacLong.CastleSiege.crown_spec()
+
+        # vùng chuyển sinh: dời mức theo thang co giãn của server (DECISIONS "Thang vùng co giãn theo server")
+        map.side and map.realm != nil ->
+          HacLong.RealmLadder.adjust(Data.side_monster(m.kind), map.realm, cs)
+
+        # DECISIONS "Quái co giãn theo chuyển sinh người đánh": quái thường bản đồ thường mạnh theo CS người đánh
+        map.side ->
+          # trùm đêm (Thạch Long Ẩn) đã mạnh theo chuyển sinh ở `scale_encounter`
+          if(m[:night_boss],
+            do: Data.side_monster(m.kind),
+            else:
+              Data.side_monster(m.kind)
+              |> then(&free_level(&1, map, &1.level, lv))
+              |> HacLong.Game.CsScale.low_atk()
+              |> HacLong.Game.CsScale.adjust(cs || 0)
+          )
+
+        map.event ->
+          Data.side_monster(m.kind) || Data.monster(m.kind)
+
+        m.boss ->
+          Data.zone(map.zone).boss
+
+        true ->
+          Enum.find(Data.zone(map.zone).monsters, &(&1.id == m.kind))
+          |> HacLong.Game.CsScale.low_atk()
+          |> HacLong.Game.CsScale.adjust(cs || 0)
       end
 
     cond do
       m[:gold] -> golden_variant(spec, m.boss)
-      m[:elite] -> elite_variant(spec)
+      m[:elite] -> elite_variant(spec, map)
       m[:rare] -> night_variant(spec)
       true -> spec
     end
   end
 
-  # Quái Tinh Anh ở Động Bí Ẩn (`RULES.secret`): mạnh hơn, thưởng nhiều hơn, dễ rơi ngọc hơn
-  defp elite_variant(spec) do
-    r = HacLong.World.Secret.rules()
+  # Vùng tự do (DECISIONS "Vùng tự do: quái theo cấp người đánh"): 10 bản đồ cuối game (`endgame`) không có cấp cố định;
+  # loài cấp dữ liệu d (46 / 48 / 50, giữa là `free_mid`) gặp ở cấp người đánh + (d − free_mid), trong 1..cấp tối đa.
+  # `base`: cấp dữ liệu làm mốc (quái xâm lăng: loài mạnh nhất).
+  @free Data.rules().cs_scale
+  defp free_top, do: @free.free_mid + @free.free_spread
+
+  defp free_level(spec, map, base, lv),
+    do: Map.update!(spec, :level, &(&1 + HacLong.Game.CsScale.free_level(base, map, lv) - base))
+
+  # Quái Tinh Anh (Động Bí Ẩn `RULES.secret`; bản đồ thường `RULES.elite`, DECISIONS "Quái tinh anh trên bản đồ thường"):
+  # mạnh hơn, thưởng nhiều hơn, dễ rơi ngọc hơn
+  defp elite_variant(spec, map) do
+    r = if map[:secret], do: HacLong.World.Secret.rules(), else: Data.rules().elite
     j = Data.jewels()
 
-    Map.merge(spec, %{
+    spec
+    |> boost(r.elite_mult)
+    |> Map.merge(%{
       name: "#{spec.name} Tinh Anh",
-      mult: Map.get(spec, :mult, 1) * r.elite_mult,
       reward_mult: Map.get(spec, :reward_mult, 1) * r.elite_reward,
       jewel_chance:
         (spec[:jewel_chance] || if(spec.level >= j.monster_level, do: j.monster_chance, else: 0)) *
@@ -723,18 +991,36 @@ defmodule HacLong.World do
     })
   end
 
+  # nhân sức mạnh quái: máu / thủ (`mult`), cả công / kinh nghiệm khi bản quái đã có hệ số riêng (`atk_mult`, `xp_mult`:
+  # quái mạnh theo chuyển sinh, công cấp thấp) — trước đây chỉ nhân `mult` nên bản CS không mạnh thêm công
+  defp boost(spec, f) do
+    spec
+    |> Map.put(:mult, Map.get(spec, :mult, 1) * f)
+    |> then(&if(is_number(&1[:atk_mult]), do: Map.put(&1, :atk_mult, &1.atk_mult * f), else: &1))
+    |> then(&if(is_number(&1[:xp_mult]), do: Map.put(&1, :xp_mult, &1.xp_mult * f), else: &1))
+  end
+
   # Quái vàng Golden Invasion (`RULES.invasion`, Phase 7): mạnh hơn (`strength_mult`, trùm vàng giữ sức
   # như trùm vùng), thưởng × `reward_mult`, rơi ngọc theo `jewel_chance` / `boss_jewel_chance`.
   @inv Data.rules().invasion
   defp golden_variant(spec, boss?) do
-    Map.merge(spec, %{
+    spec
+    |> boost(if(boss?, do: 1, else: @inv.strength_mult))
+    |> Map.merge(%{
       name: "#{spec.name} Vàng",
-      mult: Map.get(spec, :mult, 1) * if(boss?, do: 1, else: @inv.strength_mult),
       reward_mult: @inv.reward_mult,
       golden: true,
       jewel_chance: if(boss?, do: @inv.boss_jewel_chance, else: @inv.jewel_chance)
     })
   end
+
+  # trùm của phòng (Quảng Trường Quỷ: quái `elite`; Lâu Đài Máu / Kalima: vai `boss`), quái thường không thức tỉnh
+  defp room_awaken(p, :ds, %{elite: true}), do: HacLong.Game.Awaken.maybe(p, "ds")
+
+  defp room_awaken(p, kind, %{role: "boss"}) when kind in [:bc, :kal],
+    do: HacLong.Game.Awaken.maybe(p, Atom.to_string(kind))
+
+  defp room_awaken(p, _kind, _m), do: p
 
   def fight_key(map_id, mid), do: "#{map_id}:#{mid}"
 
@@ -742,25 +1028,26 @@ defmodule HacLong.World do
   defp join_shared(p, uid, map, m) do
     key = fight_key(map.id, m.id)
 
-    with {:ok, f} <- Party.join_fight(key, uid),
-         {%{ok: true} = r, p} <- encounter(p, map, m) do
-      p = put_in(p.battle.monster.hp, f.hp)
-      p = put_in(p.battle[:encounter], %{map: map.id, mid: m.id, shared: key, joined: true})
-      {Map.put(r, :msg, "Vào đánh cùng đồng đội (#{f.n} người)."), p}
+    # dựng trận trước (biết mình có gặp bản Thức Tỉnh không) rồi mới vào trận chung: máu chung cộng phần của người mạnh
+    with {%{ok: true} = r, p2} <- encounter(p, map, m),
+         {:ok, f} <- Party.join_fight(key, uid, p2.battle.monster) do
+      p2 =
+        p2 |> put_in([:battle, :monster, :hp], f.hp) |> put_in([:battle, :monster, :maxHp], f.max)
+
+      p2 = put_in(p2.battle[:encounter], %{map: map.id, mid: m.id, shared: key, joined: true})
+      {Map.put(r, :msg, "Vào đánh cùng đồng đội (#{f.n} người)."), p2}
     else
       {:error, msg} -> {%{ok: false, msg: msg}, p}
-      {r, p} -> {r, p}
+      {r, _p2} -> {r, p}
     end
   end
 
   # Quái Bóng Đêm (chỉ xuất hiện ban đêm): mạnh gấp rưỡi nên kinh nghiệm, vàng cũng gấp rưỡi;
   # dễ rơi đồ ngẫu nhiên hơn (`Gear.drop_chance/1`).
   defp night_variant(spec) do
-    Map.merge(spec, %{
-      name: "#{spec.name} Bóng Đêm",
-      mult: Map.get(spec, :mult, 1) * Data.rules().world.night_rare_mult,
-      night: true
-    })
+    spec
+    |> boost(Data.rules().world.night_rare_mult)
+    |> Map.merge(%{name: "#{spec.name} Bóng Đêm", night: true})
   end
 
   # ---------- Đài Phúc Lành (thay đá dịch chuyển, Phase 2 B-26) ----------
@@ -774,8 +1061,8 @@ defmodule HacLong.World do
         do: p,
         else: Map.put(p, :waystones, known ++ [map.id])
 
-    {msg, p} = HacLong.Game.Blessing.touch(p, map)
-    {%{ok: true, blessing: true, msg: msg}, p}
+    # Đài Phúc Lành đã bỏ (DECISIONS "Bỏ Rương Gia Truyền, Đài Phúc Lành"): ô W là Đá Dịch Chuyển, chạm thì ghi nhận
+    {%{ok: true, msg: "🗿 Đá Dịch Chuyển ở #{map.name} đã ghi nhận bạn."}, p}
   end
 
   @doc """
@@ -812,7 +1099,10 @@ defmodule HacLong.World do
         :ok
     end
 
-    if b.result == "lose" do
+    # đấu trực tiếp thua không phải gục ngã (không chết, đã về chỗ cũ): giữ nguyên chỗ đứng và có mặt trên bản đồ
+    duel? = match?(%{duel: true}, b[:encounter])
+
+    if b.result == "lose" and not duel? do
       leave(p, uid)
       # gục trong bản đồ sự kiện (Hỗn Chiến Thành): bị loại, về Làng
       # gục ở bản đồ thường: hồi sinh cạnh Đài Phúc Lành đã chạm, chưa chạm đài nào thì về Làng

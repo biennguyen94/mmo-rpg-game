@@ -60,6 +60,13 @@ defmodule HacLong.World.MapServer do
   def step(map_id, uid, {x, y}, confirm_boss? \\ false),
     do: GenServer.call(via(map_id), {:step, uid, {x, y}, confirm_boss?})
 
+  @doc """
+  Đánh quái ở ô `{x, y}` từ xa (trong tầm cánh, World kiểm): như bước vào ô quái nhưng người không di chuyển;
+  ô không có quái thì `:none`.
+  """
+  def engage(map_id, uid, {x, y}, confirm_boss? \\ false),
+    do: GenServer.call(via(map_id), {:engage, uid, {x, y}, confirm_boss?})
+
   @doc "Trận thắng: quái biến mất và hẹn giờ hồi lại."
   def defeat(map_id, uid, mid), do: GenServer.call(via(map_id), {:defeat, uid, mid})
 
@@ -122,7 +129,7 @@ defmodule HacLong.World.MapServer do
 
     s = Enum.reduce(Enum.with_index(map.spawns), s, fn {sp, i}, s -> fill_spawn(s, sp, i) end)
     s = Enum.reduce(Enum.with_index(map.gather), s, fn {g, i}, s -> fill_nodes(s, g, i) end)
-    s = if map.boss && zone, do: spawn_boss(s), else: s
+    s = if map.boss && (zone || map.boss.monster), do: spawn_boss(s), else: s
     schedule_wander()
     {:ok, s}
   end
@@ -144,6 +151,12 @@ defmodule HacLong.World.MapServer do
       nil -> {:reply, :ok, s}
       pl -> {:reply, :ok, changed(put_in(s.players[uid], Map.merge(pl, info)))}
     end
+  end
+
+  def handle_call({:engage, uid, pos, confirm?}, from, s) do
+    if monster_at(s, pos),
+      do: handle_call({:step, uid, pos, confirm?}, from, s),
+      else: {:reply, :none, s}
   end
 
   def handle_call({:step, uid, pos, confirm?}, _from, s) do
@@ -208,9 +221,9 @@ defmodule HacLong.World.MapServer do
     origin = if boss?, do: :boss, else: {:manual, kind}
     {m, s} = new_monster(s, kind, pos, boss?, origin)
 
-    # `extra`: tên / cấp riêng hiện trên bản đồ (vd Vương Miện, B-22); `night_boss`: trùm đêm Động Bí Ẩn (hiện như trùm,
-    # không hồi sinh)
-    m = Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss]))
+    # `extra`: tên / cấp riêng hiện trên bản đồ (vd Vương Miện, B-22); `elite`: quái Tinh Anh (test); `night_boss`: trùm
+    # đêm Động Bí Ẩn (hiện như trùm, không hồi sinh)
+    m = Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss, :elite]))
     m = if extra[:night_boss], do: %{m | boss: true}, else: m
     s = put_in(s.monsters[m.id], m)
     {:reply, public(m), changed(s)}
@@ -224,12 +237,17 @@ defmodule HacLong.World.MapServer do
   def handle_call({:invade, n}, _from, s) do
     s =
       Enum.reduce(1..n//1, s, fn _, s ->
-        case s.zone && free_tile(s) do
-          nil ->
+        # vùng chuyển sinh (không có vùng): quái vàng là quái của bản đồ (DECISIONS "Review sự kiện theo chuyển sinh")
+        case (s.zone || s.map.realm || s.map[:endgame]) && free_tile(s) do
+          x when x in [nil, false] ->
             s
 
           pos ->
-            kind = Enum.random(s.zone.monsters).id
+            kind =
+              if s.zone,
+                do: Enum.random(s.zone.monsters).id,
+                else: Enum.random(s.map.spawns).monster
+
             {m, s} = new_monster(s, kind, pos, false, :gold)
             put_in(s.monsters[m.id], Map.put(%{m | rare: false}, :gold, true))
         end
@@ -254,13 +272,13 @@ defmodule HacLong.World.MapServer do
     s =
       for {kind, n, leader?} <- units, _ <- 1..n//1, reduce: s do
         s ->
-          case s.zone && free_tile(s) do
-            nil ->
+          case (s.zone || s.map.realm || s.map[:endgame]) && free_tile(s) do
+            x when x in [nil, false] ->
               s
 
             pos ->
               {m, s} = new_monster(s, kind, pos, leader?, {:raid, key})
-              spec = HacLong.Raids.spec(key, kind, s.map.zone)
+              spec = HacLong.Raids.spec(key, kind, s.map)
 
               put_in(
                 s.monsters[m.id],
@@ -431,10 +449,19 @@ defmodule HacLong.World.MapServer do
   defp respawn_ms(s, {:spawn, i}), do: Enum.at(s.map.spawns, i).respawn * 1000
   defp respawn_ms(_s, _), do: 30_000
 
+  # bản đồ thường đông quái hơn số trong dữ liệu bản đồ (DECISIONS "Tăng số quái bản đồ thường", `RULES.world.spawn_mult`);
+  # sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số
+  @spawn_mult Data.rules().world.spawn_mult
+  defp spawn_max(s, sp) do
+    if s.map.event == nil and s.map.secret == nil and not s.map.private,
+      do: round(sp.max * @spawn_mult),
+      else: sp.max
+  end
+
   defp fill_spawn(s, sp, i) do
     have = Enum.count(s.monsters, fn {_, m} -> m.origin == {:spawn, i} end)
 
-    Enum.reduce(1..(sp.max - have)//1, s, fn _, s ->
+    Enum.reduce(1..(spawn_max(s, sp) - have)//1, s, fn _, s ->
       case free_tile(s) do
         nil -> s
         pos -> s |> new_monster(sp.monster, pos, false, {:spawn, i}) |> elem(1) |> changed()
@@ -446,7 +473,7 @@ defmodule HacLong.World.MapServer do
     if Enum.any?(s.monsters, fn {_, m} -> m.boss end) do
       s
     else
-      {_, s} = new_monster(s, s.zone.boss.id, s.map.boss.at, true, :boss)
+      {_, s} = new_monster(s, s.map.boss.monster || s.zone.boss.id, s.map.boss.at, true, :boss)
       changed(s)
     end
   end
@@ -454,10 +481,21 @@ defmodule HacLong.World.MapServer do
   defp new_monster(s, kind, pos, boss?, origin) do
     rare = match?({:spawn, _}, origin) and Clock.night?() and :rand.uniform() < @rare_chance
 
-    # Động Bí Ẩn (DECISIONS "Động Bí Ẩn"): quái sinh ra có `RULES.secret.elite_chance` là quái Tinh Anh
-    elite =
-      match?({:spawn, _}, origin) and s.map.secret != nil and
-        :rand.uniform() < HacLong.World.Secret.rules().elite_chance
+    # Động Bí Ẩn (DECISIONS "Động Bí Ẩn"): quái sinh ra có `RULES.secret.elite_chance` là quái Tinh Anh; bản đồ thường
+    # (DECISIONS "Quái tinh anh trên bản đồ thường") theo `RULES.elite.chance`
+    elite_chance =
+      cond do
+        s.map.secret != nil ->
+          HacLong.World.Secret.rules().elite_chance
+
+        s.map.event == nil and not s.map.private and s.map[:realm] == nil ->
+          Data.rules().elite.chance
+
+        true ->
+          0
+      end
+
+    elite = match?({:spawn, _}, origin) and not boss? and :rand.uniform() < elite_chance
 
     m = %{
       id: s.next_id,
@@ -545,9 +583,13 @@ defmodule HacLong.World.MapServer do
       y: y,
       boss: m.boss,
       busy: m.busy != nil,
+      # ai đang đánh (client: con mình đang đánh thì không vẽ tia chém giả, chỉ hiệu ứng đòn thật)
+      by: if(is_integer(m.busy), do: m.busy),
       rare: m.rare,
       gold: m[:gold] == true,
       elite: m[:elite] == true,
+      # trùm đêm Động Bí Ẩn: trận dựng như trùm (trước đây mất cờ này, Thạch Long Ẩn đánh như quái thường)
+      night_boss: m[:night_boss] == true,
       # quái xâm lăng (B-20): tên, cấp riêng (không có trong bảng quái của client)
       raid: m[:raid],
       name: m[:name],
@@ -580,6 +622,9 @@ defmodule HacLong.World.MapServer do
             # đồ sát: tên đỏ, đang được bảo vệ (vừa gục), đang đồ sát (đối thủ, % máu)
             red: HacLong.Slay.red?(uid),
             safe: HacLong.Slay.protected_s(uid) > 0,
+            # số giây còn lại: client tự đếm ngược, hết giờ thì tự bỏ 🛡 / tên đỏ (bản đồ không gửi lại khi chỉ hết giờ)
+            safe_s: HacLong.Slay.protected_s(uid),
+            red_s: HacLong.Slay.red_s(uid),
             duel: p[:duel],
             x: x,
             y: y

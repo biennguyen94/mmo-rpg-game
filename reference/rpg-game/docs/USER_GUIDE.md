@@ -71,11 +71,16 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - Đánh quái thấp hơn mình quá 10 cấp thì kinh nghiệm giảm (mỗi cấp −10 %, còn tối thiểu 10 %): hãy lên vùng mới.
 - **Chuyển sinh**: đạt cấp tối đa thì gặp Trưởng Làng để về cấp 1, giữ đồ, vàng, vùng đã mở, nhận thêm điểm tiềm năng vĩnh viễn
   (25 điểm × số lần đã chuyển sinh). Mỗi lần đã chuyển sinh làm kinh nghiệm lên cấp cần thêm 25 % (lần 4: gấp đôi). Từ lần thứ hai,
-  muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể vùng chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm ở vùng 1).
+  muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể k
+  đứng trên **vùng tự do thứ k** (Hoang Mạc Xích Viêm: chúa tể 1, …, Thiên Giới Hỗn Mang: chúa tể 10; chỗ xa cổng nhất, hồi
+  sau 60 s), chỉ người đã chuyển sinh ít nhất k lần đánh được; chúa tể mạnh theo mức vùng k (người chuyển sinh nhiều hơn gặp bản mạnh hơn), không theo cấp người đánh. Trùm
+  các vùng chính (cuối bản đồ 2 của vùng) chỉ là trùm vùng. Bảng nhân vật ghi bản đồ cần tới.
   **Không giới hạn số lần**: sau 10 lần vẫn chuyển sinh tiếp được, mỗi lần phải hạ lại chúa tể vùng 10, chỉ thêm 10 điểm
   tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
-  Mỗi vùng chuyển sinh có 5 bản đồ: bản đồ 1 là cửa vào (Đài Phúc Lành), cổng mép dưới dẫn vào bản đồ 2 → 5, càng sâu quái càng
-  mạnh, cho nhiều kinh nghiệm và đồ hơn; chúa tể vùng đứng ở bản đồ 5.
+  **Không còn bản đồ riêng cho người chuyển sinh**: mọi người dùng chung bản đồ cấp 1–50. Người đã chuyển sinh gặp quái thường
+  "bản CS" mạnh theo số lần chuyển sinh của mình (máu, công, thủ, kinh nghiệm, đồ rơi, ngọc đều tăng), đầu bản đồ và số cấp quái có
+  dấu **✦ CS k**. 10 vùng chuyển sinh cũ (Hoang Mạc Xích Viêm → Thiên Giới Hỗn Mang) nay là 10 bản đồ nối
+  nhau từ Làng: **vùng tự do**, ai cũng vào được, quái ở đây luôn quanh cấp của bạn (−2 / bằng / +2).
 
 ## 4. Bản đồ, vùng đất, trùm
 
@@ -94,20 +99,21 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   vùng 4–6: Ngọc Tâm Linh). Hạ Hắc Long vẫn là đích cuối, lên bảng **Diệt rồng**.
 - Chạm vào **đá dịch chuyển** để ghi nhớ, sau đó dịch chuyển nhanh từ đó.
 - Gặp trùm là vào trận ngay như quái thường.
-- **50 bản đồ phụ** (cấp quái 1–50, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 5 bản đồ nối tiếp nhau.
+- **20 bản đồ phụ** (cấp quái 1–50, mỗi nhóm gọn trong một dải 5 cấp, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 ba mức cấp thấp, bản 2 ba mức cấp cao). Chọn bản đồ (phím M) chia theo dải 5 cấp,
+  dải hợp cấp bạn được làm nổi, bản đồ có trùm ghi 👑 trùm (vùng tự do: 👑 chúa tể), bản đồ chất Việt ghi Chất Việt; vùng tự do ở dải cuối.
 - **Bản đồ mang chất Việt** (cổng xanh ở mép phải bản đồ cha):
 
   | Bản đồ | Cấp quái | Vào từ |
   |---|---|---|
   | Làng Chài Ven Biển (câu cá biển) | 8–10 | Trại Goblin 1 |
   | Chợ Nổi (không có quái, câu cá) | cần cấp 8 | Làng Chài |
-  | Rừng Tre | 14–16 | Nghĩa Địa Cổ 1 |
-  | Ruộng Bậc Thang (bản đồ lớn) | 20–24 | Núi Khổng Lồ 1 |
+  | Rừng Tre | 13–15 | Nghĩa Địa Cổ 1 |
+  | Ruộng Bậc Thang (bản đồ lớn) | 21–25 | Núi Khổng Lồ 1 |
   | Đồng Bằng Sông Nước (bản đồ lớn) | 26–30 | Đầm Lầy Rồng 1 |
-  | Đền Cổ Trên Núi | 34–38 | Hang Hắc Long 2 |
+  | Đền Cổ Trên Núi | 36–40 | Hang Hắc Long 2 |
 
   Nghe nói sau bức tường Đền Cổ có một hang động chỉ mở vào vài đêm… Hỏi Lão Từ Giữ Đền xem đêm nay có mở không (cần
-  cấp 38). Trong động tối om, có quái Tinh Anh (viền tím) mạnh hơn nhưng thưởng gấp đôi, và một con trùm thức giấc lúc nửa
+  cấp 41, quái cấp 41–45). Trong động tối om, có quái Tinh Anh (viền tím) mạnh hơn nhưng thưởng gấp đôi, và một con trùm thức giấc lúc nửa
   đêm. Gần sáng đá bắt đầu rơi, 5 giờ động sụp và đẩy mọi người ra. Tên người tìm ra động đầu tiên mỗi đêm và người hạ trùm
   được khắc lên Bia ở Đền Cổ.
 - **Bản đồ thế giới**: Chọn map → **🌐 Thế giới** (hoặc bấm bản đồ thu nhỏ ở góc khung bản đồ) xem các bản đồ nối nhau thế
@@ -139,6 +145,22 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   (tối đa 10). Vương Miện cố định mốc 10; quái vàng, trùm thế giới và tháp không đổi.
 
 ![Trận đánh](screenshots/e2e-battle.png)
+
+### Quái thích ứng
+Người đã chuyển sinh: quái thường trên bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do) còn thích ứng theo **sức thật** của bạn: lúc vào
+trận, nếu bạn hạ được nó trong ít hơn 5 lượt (đồ, cánh, kỹ năng tháp mạnh), quái tăng máu cho đủ khoảng 5 lượt (tối đa ×2), công
+tăng nhẹ (tối đa ×1,3), **kinh nghiệm và vàng tăng theo đúng hệ số máu**. Thẻ quái ghi **⚡ ×k**, nhật ký ghi dòng "thích ứng sức
+bạn". Người cần từ 5 lượt trở lên gặp quái như thường. Trùm, chúa tể, quái vàng, đột kích, tháp, sự kiện không áp. Quản trị có
+thể chỉnh số lượt mục tiêu và các trần.
+
+**Quái chính xác theo chuyển sinh:** quái mạnh theo số lần chuyển sinh của bạn cũng chính xác hơn: né đòn của bạn × (1 − 3% × mức
+CS của quái), giảm tối đa một nửa (CS 10: né 40% còn 28%, buff né 85% còn ~60%); dùng kỹ năng 30% mỗi lượt (thường 20%), quái
+từ cấp 40 có 2 kỹ năng. Kỹ năng quái luôn trúng. Người chưa chuyển sinh và đánh người không đổi.
+
+**Trùm Thức Tỉnh:** đánh lại trùm vùng đã từng hạ khi đã chuyển sinh (hoặc cao hơn trùm từ 10 cấp), nếu bạn hạ được dưới 9
+lượt thì trùm "Thức Tỉnh": trâu hơn (máu tới ×20), đánh đau hơn (nhưng không hạ bạn một đòn), thủ, thưởng tới ×2. Lần đầu hạ
+trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng Thức Tỉnh khi bạn hạ được dưới 6 lượt (máu tới ×3). Quái lính
+đột kích (Phù Thủy Trắng) ở vùng chính mạnh theo chuyển sinh của bạn như quái thường.
 
 ## 5. Đánh nhau
 
@@ -267,7 +289,7 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 
 - **Thủ Kho** (giữa Làng, cạnh Rương Gia Truyền và giếng): gửi / lấy đồ và vàng. **Rương Gia Truyền**: quà mỗi ngày. Giếng
   giữa Làng hồi đầy máu, MP. (Nhà riêng và đồ trang trí đã bỏ.)
-- **Thú cưng**: mua ở Người Nuôi Thú, hoặc hạ đủ 100 con một loài quái thường (vùng chính, bản đồ phụ, vùng chuyển sinh; trừ trùm,
+- **Thú cưng**: mua ở Người Nuôi Thú, hoặc hạ đủ 100 con một loài quái thường (vùng chính, bản đồ phụ, bản đồ cuối game; trừ trùm,
   chúa tể) để thuần phục. Thú đi theo và **chỉ cộng % chỉ số** (kiểu MU: không đánh trong trận, không có kỹ năng), chia ba nhóm:
   ⚔️ **Chiến** (tấn công, chí mạng: Chó Săn, Quạ Đen, Bằng Mã Lửa, Quỷ Satan, Ác Quỷ Daemon, thú thuần), 🛡️ **Hộ vệ** (máu,
   phòng thủ, giảm sát thương nhận: Cừu Bông, Heo Hồng, Thiên Thần Hộ Mệnh, Tinh Linh Hộ Vệ), 🍀 **Tài lộc** (kinh nghiệm, vàng rơi:
@@ -357,6 +379,18 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   - Người vừa gục được **bảo vệ 30 giây**; không giới hạn số lần đồ sát.
   - Hạ người không tên đỏ thì bị **🔴 tên đỏ 30 phút** (cộng dồn). Tên đỏ mà gục thì mất **20%** vàng. Hạ người tên đỏ không bị đỏ tên.
   - Mỗi trận đồ sát được báo trên kênh thế giới.
+- **🩸 Pháp Trường Huyết Nguyệt**: cổng **phía nam Làng** dẫn tới Pháp Trường, một bãi đấu cổ giữa rừng tre (60×40 ô, không
+  có quái). Ngày thường là vùng an toàn. Khi **Huyết Nguyệt mọc** (Quản trị mở, hoặc theo giờ hằng ngày nếu có lịch, báo trước
+  5 phút), trong **10 phút** cả bản đồ được đồ sát tự do, kể cả người cùng tổ đội; trời phủ trăng máu, dưới bản đồ có dải
+  🩸 đếm giờ, số mạng mình đã hạ và top 3 (ở bản đồ khác thì có nút **⚔ Đến**).
+  - Gục ở đây **không mất vàng, không tên đỏ**; về Làng, nghỉ **30 giây** mới vào lại được.
+  - Mỗi lần hạ người: **5%** cơ hội rơi một viên ngọc ngẫu nhiên (Ngọc Ước Nguyện, Tâm Linh, Hỗn Nguyên, Sinh Mệnh). Hạ
+    người nhiều lần chuyển sinh hơn mình thì dễ rơi hơn (+20% mỗi lần chuyển sinh, tối đa gấp đôi), yếu hơn thì khó rơi;
+    hạ đi hạ lại cùng một người thì mỗi lần cơ hội còn một nửa. Hạ bot chỉ tính điểm, không rơi ngọc.
+  - Trăng lặn: **top 3** người hạ nhiều mạng nhất nhận ngọc qua hộp thư (mặc định hạng 1: 3 viên mỗi loại, hạng 2: 2,
+    hạng 3: 1; Quản trị có thể đổi, xem ở Quan Giám Trảm). Dải 🩸 ở Pháp Trường: hàng trên giờ còn lại, số mạng và hạng
+    của mình; hàng dưới top 3 mỗi người một ô (ô của mình tô đỏ); bấm 🏆 xem top 10.
+    Bảng xếp hạng ở **Bảng Huyết Nguyệt** cạnh lối vào; **Quan Giám Trảm** giải thích luật.
 - **Luật khi đánh người** (đấu trường, đồ sát, Hỗn Chiến): mọi sát thương lên người (đòn thường, kỹ năng, độc)
   chỉ còn **30%**; tỉ lệ chí mạng còn một nửa và phần cộng thêm của hệ số chí mạng cũng còn một nửa; né còn 60%. Thu nhỏ theo tỉ
   lệ nên đồ tốt vẫn hơn, chỉ là trận dài hơn (khoảng 7–10 lượt giữa hai người ngang nhau). Vừa thoát choáng thì miễn choáng 2 lượt.
@@ -366,14 +400,14 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 
 ### Tiến Lên Miền Nam (sòng bài ở Làng)
 
-- Gặp **Bà Chủ Sòng** ở Làng (hoặc Menu → 🃏 Tiến Lên) để vào **sảnh**: danh sách bàn, mở bàn mới (mức cược, bàn
+- **Menu → Sòng bài** (chỉ hiện khi quản trị mở sòng) để vào **sảnh**: danh sách bàn, mở bàn mới (mức cược, bàn
   riêng), vào bằng mã phòng, 📜 Ván đã chơi.
 - Bàn 2–4 người. Chủ bàn (👑) thêm **máy** (dễ / thường) vào ghế trống, rồi bấm **Chia bài**. Bàn có máy chỉ
   **chơi vui** (cược 0).
 - Chạm lá để chọn, **Gợi ý** chọn sẵn nước đánh được (bấm tiếp để đổi). Nút **Đánh** ghi lý do khi chưa đánh được
   (sai bộ, chưa đủ lớn…). **Chặt ngoài lượt!** hiện khi bạn cầm bốn đôi thông chặt được.
 - Luật như bản gốc: 3 → 2, ♠ < ♣ < ♦ < ♥; chặt heo / chặt chồng; tới trắng (tứ quý heo, sáu đôi, sảnh rồng,
-  tứ quý 3 ván đầu); mỗi lượt 20 giây (hết giờ server đánh thay); rời bàn / mất kết nối quá 20 giây giữa ván là
+  tứ quý 3 ván đầu); mỗi lượt 20 giây (hết giờ server đánh thay); rời bàn / mất kết nối quá 60 giây giữa ván là
   bị loại (tính Bét).
 - **Cược S vàng**: cần ít nhất 2×S vàng mới được chia bài. Bét trả Nhất S (4 người: Ba trả Nhì S/2); chặt heo
   đen 1×S, đỏ 2×S (chặt chồng nhân lên); thối heo khi về chót; tới trắng mỗi người trả 2×S. Thiếu vàng thì trả
@@ -382,9 +416,53 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   (cho vui, không đổi gì).
 - **Mời bạn**: lúc bàn đang chờ có ghế trống, bấm **👥 Mời bạn** → chọn bạn bè (🟢 đang online). Bạn nhận thông báo
   **🃏 Vào bàn** (và tin riêng có nút đó, kể cả khi đang offline); bấm là ngồi vào bàn.
+- Hết ván: bài còn lại của mọi người tự lật lên cho cả bàn xem.
 - **Xem trận**: bấm 👀 Xem ở sảnh (không thấy bài ai). **Xem lại ván**: 📜 Ván đã chơi → ▶ Xem lại (thấy hết bài).
 
 ![Tiến Lên](screenshots/e2e-tienlen.png)
+
+### Xì Dách (cùng sòng bài)
+
+- **Menu → Sòng bài**, bấm tab **🂡 Xì Dách**. Cửa hàng mặt sau lá bài (🛍, tab ở sảnh) dùng chung cho cả hai trò. Bàn xếp như thật: bàn bầu dục, bộ bài giữa bàn, mọi người ngồi quanh, bạn ở dưới. Mở bàn: mức cược mỗi nhà con, chọn **Tôi làm cái** hoặc **Xoay vòng**, bàn riêng.
+  2–15 người; bàn cược 0 thêm được máy chơi.
+- Mỗi người 2 lá. J/Q/K = 10, Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). **Xì bàng** (2 Át) ăn ×2, **Xì dách** (Át + 10/J/Q/K)
+  ăn ×1, lật ngay.
+- Tới lượt: **Rút bài** hoặc **Dằn**. Dưới 16 (non) mà dằn thì bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; nhà cái
+  cũng quắc thì hòa. **Ngũ linh** (5 lá ≤ 21) thắng ×1, gặp cái ngũ linh thì ai ít điểm hơn thắng.
+- Nhà cái rút sau; 2 lá đủ 15, từ 3 lá đủ 16 mới được **Xét** từng người hoặc **Xét hết**. Ai đã xét thì tính luôn, cái rút
+  thêm sau không đổi.
+- Chủ phòng đổi cách làm cái giữa hai ván: **🔄 Cái xoay vòng** hoặc **🎩 Đề xuất làm cái** một người (người đó bấm Đồng ý).
+- Mỗi lượt 20 giây; rời bàn giữa ván là thua cược.
+- **Dịp Tết** (quản trị bật, hoặc tự bật 23 tháng Chạp → mùng 10): sòng đổi màu Tết, hoa mai rơi (nút 🌸 tắt được), pháo hoa
+  khi tới trắng / ăn lớn, heo đất vỡ khi chặt heo, bao lì xì bung khi xì bàng / xì dách, đồ ném Tết (🧨 pháo tép, 🍊 quýt, 🧧 bao
+  rỗng). **Lì xì thật**: bấm ghế người khác → 🧧 Lì xì 10.000 / 50.000 / 200.000 (mỗi ngày gửi tối đa 500.000, nhận tối đa 1.000.000).
+- **🦀 Bầu Cua Tôm Cá** (dịp Tết hoặc khi quản trị mở; tab ở sảnh sòng): mở bàn là làm cái. Chạm chip chọn mệnh giá, chạm ô để
+  đặt. Nhà cái lắc trước (úp bát), mọi người đặt rồi bấm **✅ Sẵn sàng** (hết 30 giây tự sẵn sàng); cả bàn sẵn sàng thì nhà cái
+  **Mở bát** (20 giây không bấm thì tự mở; bát hé dần, hột lộ từng con). Mỗi ô đặt 1k–1M vàng (chơi vui 10–10.000 xu). Nhà
+  cái cố định hoặc xoay vòng; giữa hai ván nhà cái bấm **🎩 Đề xuất làm cái** để nhường (bán) cái, người kia đồng ý mới đổi: ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần, không ra mất tiền đặt. Bàn chơi vui dùng xu ảo (có máy chơi), bàn
+  cược vàng chỉ người thật.
+- **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
+
+![Xì Dách](screenshots/e2e-xidach.png)
+
+- **🥋 Võ Đường** (Võ Sư ở Làng → **Vào Võ Đường**, từ cấp 20): phòng tập riêng của bạn, có 4 hình nhân **Kiếm Sĩ / Phù Thủy /
+  Tiên Nữ / Đấu Sĩ** đứng như nhân vật mặc đồ và một **bao cát**. **Cài đặt ở Võ Sư trong phòng**: mỗi hình nhân một dòng (mốc
+  chuyển sinh CS 0 tới mốc quản trị cho phép, mức **Điển hình** / **Chăm** / **Tối đa**, có đánh lại hay không), bao cát chọn mốc
+  (thủ); cài đặt nhớ ở máy này. **Chạm hình nhân / bao cát là đánh luôn**: bật **⚡ Đánh nhanh** thì đánh từ tầm cánh (không cánh:
+  sát bên; cánh 1 / 2 / 3: 3 / 5 / 8 ô) ngay trên bản đồ, xem hiệu ứng, máu trên đầu hình nhân; tắt ⚡ thì lại sát bên rồi vào
+  màn trận. Mức Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, 2 nhẫn, dây chuyền), cánh 3, thú Hắc Long
+  Chân Thân. Trận theo **luật đồ sát** (luân phiên ra đòn, đòn mở màn giảm, hệ số lớp như đánh người); hình nhân dùng kỹ năng,
+  buff, thú, bình như người. Võ Sư trong phòng còn có **Bản sao mình**. Vào trận đầy máu; xong trận **mọi thứ trở lại như trước**
+  (máu, MP, bình, vàng), không chết, không được gì. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ lệ trúng, chí mạng,
+  sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
+
+- **🐉 Hắc Long Hỏa Chưởng** (kỹ năng thú): đang **dắt Hắc Long Chân Thân** thì mọi lớp có thêm kỹ năng này (tự vào bộ kỹ năng
+  nếu chưa tự chọn bộ). Ấn lửa hiện dưới đối thủ, 3 chưởng lửa giáng xuống, mỗi chưởng một đòn, hệ Lửa, **không hồi chiêu** (chỉ tốn MP). Bỏ dắt thì kỹ năng
+  mất khỏi bộ kỹ năng, combo ⚡ Đánh nhanh, Tự đánh; dắt lại thì có lại.
+
+- **Tiến Lên: cóng, cửa hàng**: người cuối còn nguyên 13 lá (cóng) trả thêm 1×cược cho Nhất. Đánh 2 về nhất rồi bị chặt thì không mất
+  tiền chặt. Rời bàn giữa ván thì bị loại, xếp bét, trả tiền hạng khi ván xong. Sảnh Tiến Lên → **🛍 Cửa hàng**: mua mặt sau lá bài
+  (cả bàn thấy, dùng chung cho Xì Dách) bằng vàng, bấm **Dùng** để đổi; chỉ là hình. Ai cũng có sẵn **Heo đất** (mặc định) và Cổ điển.
 
 ## 12. Bang hội và chiến bang
 

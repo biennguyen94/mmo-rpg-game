@@ -74,6 +74,27 @@ Thứ tự các khối trong tab:
    mọi thiết bị của họ bị đăng xuất; báo mật khẩu cho người chơi, nhắc họ đổi lại. Ở thẻ tra cứu người chơi cũng có nút
    **🔑 Đặt lại mật khẩu**. Lệnh: `pw_requests`, `reset_password` (`uid`), `pw_dismiss` (`id`).
 6. **Sự kiện** (admin): gọi trùm thế giới Cổ Long (**🕊 Cổ Long bay đi** cho trùm đang có bay đi ngay, không ai được thưởng — lệnh `world_boss_off`), bắt đầu Golden Invasion, **mở ngay Quảng Trường Quỷ / Lâu Đài Máu** (một đợt ngoài lịch, cho vào trong `entry_minutes` = 10 phút, báo cả server; người chơi vẫn cần vé và đủ cấp, ai đã vào đợt thường vẫn vào được; giữ trong bộ nhớ — khởi động lại server là mất). **⚔ Mở Hỗn Chiến Thành** mở một lượt ngay (cho vào 5 phút rồi hỗn chiến 10 phút). **🐲 Rồng Đỏ / 🧙 Phù Thủy Trắng xâm lăng** bắt đầu ngay ở bản đồ ngẫu nhiên. Lệnh: `world_boss`, `invasion`, `open_ds`, `open_bc`, `open_cc`, `raid_red_dragon`, `raid_white_wizard`, `lake_summon` (**🐉 Gọi Long Vương nổi**: Ngài nổi ngay ở một ô nước ngẫu nhiên của Hồ Long Vương trong 3 phút, như lần nổi theo giờ), `lake_school` (**✨ Gọi Đàn Cá Vàng**: hiện ngay 2 phút), `sky_bird` / `sky_flock` / `sky_meteor` / `sky_hoi` (**🐦 Gọi Chim Lạc**, **🕊 Gọi Đàn Hạc**, **🌠 Mưa sao băng** ở Đồi Sáo Diều, **🐉🐦 Mở Long Phượng Hội** ở Tế Đàn 5 phút), `open_cs` (**🏰 Mở Công Thành Chiến**: bắt đầu ngay, mọi bang vào được, kết quả Chủ Thành tính thật).
+6b. **🩸 Huyết Nguyệt (Pháp Trường)** (admin; DECISIONS "Pháp Trường Huyết Nguyệt"): thẻ hiện trạng thái (đang mở / còn bao
+   lâu, số người trên bản đồ, số bot được gọi, ngọc đã rơi, lịch, top 10 trực tiếp). **🩸 Mở ngay** (ô **Số phút**, 1..60,
+   mặc định 10; báo cả server), **🌕 Đóng sớm** (chốt bảng, top 3 người thật nhận ngọc qua thư), **🤖 Gọi tất cả bot vào**
+   (chỉ khi đang mở: mọi bot đang chạy bỏ việc đang làm, kể cả đang leo Tháp, vào Pháp Trường tìm người gần nhất để đồ sát;
+   gục thì về Làng, hết 30 giây khóa thì tự quay lại), **🏠 Rút bot về** (bot đang ở Pháp Trường về Làng; hết giờ cũng tự
+   về), **Tự mở hằng ngày lúc** HH:MM → **💾 Lưu lịch** (giờ Việt Nam, báo trước 5 phút) / **Tắt lịch**. **Quà top**: bảng
+   hạng 1 / 2 / 3 × 4 loại ngọc (mỗi ô 0..99) → **💾 Lưu quà top** / **↺ Về mặc định** (mặc định trong `RULES.blood_moon
+   .top_rewards`: 3 / 2 / 1 viên mỗi loại); hạng để toàn 0 thì không có quà; đổi giữa lúc đang mở thì cuối đợt đó dùng mức
+   mới; dòng Nhật ký quản trị hợp lệ mới nhất là mức đang dùng (khởi động lại vẫn giữ). Lệnh: `blood_moon_rewards`
+   (`rewards`: 3 phần tử `{mã ngọc: số}`, hoặc `reset: true`), `blood_moon`
+   (đọc), `blood_moon_open` (`minutes`), `blood_moon_close`, `blood_moon_bots`, `blood_moon_recall`, `blood_moon_daily`
+   (`at`: "HH:MM" hoặc rỗng để tắt; dòng Nhật ký quản trị mới nhất là lịch đang dùng, khởi động lại server vẫn giữ). Trạng
+   thái sự kiện chỉ trong bộ nhớ: khởi động lại server lúc đang mở thì sự kiện mất, không ai nhận quà.
+6c. **⚡ Quái thích ứng** (admin; DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng", thay thẻ Thang vùng chuyển sinh đã bỏ):
+   3 ô **Mục tiêu số lượt** (0 = tắt), **Trần máu (×)**, **Trần công (×)**, bảng xem trước (người cần 1 / 2 / 3 / 4 / 6 lượt →
+   máu, công, kinh nghiệm và vàng của quái), nút **💾 Lưu**, **↺ Về mặc định** (`RULES.adaptive`: 5 / ×2 / ×1,3), **⏻ Tắt**.
+   Áp ngay cho trận mới; cài đặt lưu ở Nhật ký quản trị (dòng `adaptive_set` mới nhất, khởi động lại server vẫn giữ). Lệnh:
+   `adaptive` (đọc), `adaptive_set` (`target`, `hp_cap`, `atk_cap`; `reset`: true). Giới hạn: mục tiêu 0–20, trần máu 1–5,
+   trần công 1–3. Hai ô thêm **Mục tiêu lượt trùm vùng** (mặc định 9) và **Mục tiêu lượt chúa tể** (mặc định 6): Thức Tỉnh
+   của trùm vùng (đánh lại, người đã chuyển sinh hoặc cao hơn trùm từ 10 cấp) và chúa tể (DECISIONS "Trùm vùng, chúa tể Thức
+   Tỉnh"); 0 = tắt, giới hạn 0–30; lệnh `adaptive_set` thêm `boss_target`, `lord_target`.
 7. **Kiểm tra vàng** (admin): xem mục 4.
 8. **Nhật ký quản trị** (admin): 50 thao tác mới nhất.
 
@@ -388,6 +409,26 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   `tienlen_settlements` nên không trả hai lần.
 - Ván đã chơi ở bảng `tienlen_games` (người thật trong `player_ids`, `replay` để xem lại).
 
+- **Tài khoản đã đăng ký** hiện thêm "Đăng nhập gần nhất" (cột `users.last_login_at`, ghi mỗi lần vào game).
+
+### Sòng bài: chế độ Tết
+
+- Tab Quản trị → "🧧 Sòng bài: chế độ Tết": Tự động (theo `RULES.tet.auto_from`–`auto_to`, giờ Việt Nam) / Bật ngay / Tắt.
+  Chọn **Từ ngày / Tới ngày** (cho chế độ Tự động) và **Mùng 1 Tết** (giờ giao thừa) rồi bấm Lưu chế độ, ngày.
+  **🎴 Sòng bài**: Mở / Đóng (mặc định Đóng; đóng thì người chơi không thấy nút Sòng bài trong Menu).
+  **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng. Bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`.
+  Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao thừa (`RULES.tet.giao_thua`),
+  🤖 máy chơi nói câu Tết. Nút 🎆 Bắn pháo hoa thử: mọi người đang online thấy ngay. Đổi gì cũng áp dụng ngay, không cần ai tải lại.
+- Lì xì thật trong ván: bảng `lixi_log` (from_id, to_id, amount, inserted_at); nhật ký vàng lý do `TIENLEN`, ref `LIXI …`. Giới hạn
+  mỗi ngày ở `RULES.tet.lixi` (gửi 500.000, nhận 1.000.000). Nghi chuyển vàng giữa nick thì tra `lixi_log` theo người.
+
+### Xì Dách
+
+- Mỗi bàn một tiến trình (`HacLong.XiDach.Room`), số ở `RULES.xidach` (`max_rooms`, `max_seats`, `stake_max`,
+  `min_balance_mult`, `turn_ms`, `disconnect_ms`). Vàng trả qua `HacLong.TienLen.Gold` một lần mỗi ván: nhật ký vàng lý do
+  `TIENLEN`, ref `XIDACH <mã bàn>`, khóa `xd:<mã>:…` ở bảng `tienlen_settlements`.
+- Quản trị: 👀 Xem bàn ở sảnh; ngồi bàn thì 👁 xem bài cả bàn (chỉ mình thấy); ⛔ đóng bàn (ván đang chơi bị hủy, không trả tiền).
+
 ### Xã hội, PK cược vàng (đã bỏ 2026-10-25), chiến bang (Phase 5)
 
 - **Đang online:** tab Quản trị → "Đang online" → Xem (tên, lớp, cấp, bản đồ; Tra để mở thông tin). Mod cũng xem được.
@@ -580,3 +621,23 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
   (đang đánh thì trận kết thúc như bỏ chạy). Người đó ở bản đồ riêng (tháp, sự kiện) thì không tới được. Ghi `admin_log`
   op `goto_player`. Số lần chuyển sinh ở "Chỉnh nhân vật" đặt được tới 999 (chuyển sinh vô hạn).
 
+
+## Võ Đường (2026-11-16)
+
+- Thẻ tra cứu người chơi → **🥋 Võ Đường**: chép nhân vật đó (đồ, chỉ số, kỹ năng) làm đối thủ "Nhân vật đã chọn" ở bảng Võ Sư
+  của quản trị (op `training_vs`, chỉ giữ trong bộ nhớ, mất khi khởi động lại server).
+- Thẻ **Võ Đường: vòng tròn**: chọn mốc CS, mức, số trận mỗi cặp (≤ 20) → 4 hình nhân đánh vòng tròn, ra tỉ lệ thắng mỗi lớp
+  (op `training_rr`) — dùng để xem cân bằng lớp nhanh.
+- Thẻ **Võ Đường: mốc chuyển sinh hình nhân**: hình nhân chọn được CS 0 tới mốc này (mặc định `RULES.training.max_k` 10, tối đa
+  `max_k_limit` 100; op `training_cfg`, dòng `admin_log` mới nhất là trạng thái lưu lại). Quá CS 10 thì đồ theo hồ sơ mốc 10, điểm
+  cộng theo số lần chuyển sinh. Vòng tròn giờ chạy theo luật đồ sát.
+- Thẻ **🐉 Kỹ năng thú**: hệ số sát thương tổng của Hắc Long Hỏa Chưởng (mặc định ×2,5, 0,5–5; op `pet_skill_set`, lưu lại
+  qua khởi động lại). Người đang trong trận nhận hệ số mới từ lần dùng kế tiếp.
+
+## Tài khoản đã đăng ký (2026-11-20)
+
+- Thẻ **Tài khoản đã đăng ký**: bấm **Xem** (ô trống: tất cả; hoặc gõ tên đăng nhập / tên nhân vật), 30 tài khoản / trang, tick
+  "Hiện cả bot" nếu cần. **Tra cứu** mở thẻ tra cứu như thường. **🗑** → gõ đúng tên đăng nhập → **Xóa hẳn**: xóa tài khoản và mọi
+  nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ), không hoàn tác. Không xóa được tài khoản quản trị, chính mình. Nhân vật đang là
+  chủ bang thì tự nhường chủ bang cho phó bang góp nhiều nhất (không có phó: thành viên góp nhiều nhất); bang chỉ còn người đó thì
+  giải tán.

@@ -27,7 +27,7 @@ defmodule HacLongWeb.TienLenHandler do
 
   alias HacLong.Accounts
   alias HacLong.Game.Session
-  alias HacLong.TienLen.{Card, Chat, Lobby, Records, Replay, RoomServer, Text, Throws, Wire}
+  alias HacLong.TienLen.{Card, Chat, Lobby, Records, Replay, RoomServer, Shop, Text, Throws, Wire}
 
   @bot_levels %{"easy" => :easy, "normal" => :normal}
 
@@ -47,6 +47,23 @@ defmodule HacLongWeb.TienLenHandler do
   defp message(msg) when is_binary(msg), do: msg
   defp message(reason), do: Text.reason(reason)
 
+  # quản trị xem bài đối thủ trong bàn mình đang ngồi (chỉ mình thấy)
+  defp op("peek", _p, uid, socket) do
+    room = socket.assigns[:tl_room]
+
+    if socket.assigns[:role] == "admin" and room,
+      do: {:ok, %{hands: HacLong.TienLen.RoomServer.peek(room, uid)}, socket},
+      else: {:error, "Không được phép.", socket}
+  end
+
+  # vào lại game (tải lại trang, ra app khác lâu): đang ngồi bàn nào thì ngồi lại (còn trong thời gian chờ thì vẫn trong ván)
+  defp op("resume", _p, uid, socket) do
+    case socket.assigns[:tl_room] || Lobby.room_of(uid) do
+      nil -> {:ok, %{}, socket}
+      id -> sit(id, uid, socket)
+    end
+  end
+
   defp op("lobby", _p, _uid, socket) do
     socket = subscribe_once(socket, :tl_lobby, Lobby.topic())
 
@@ -61,6 +78,7 @@ defmodule HacLongWeb.TienLenHandler do
        types: Text.types(),
        instants: Text.instants(),
        stake_max: HacLong.Game.Data.rules().tienlen.stake_max,
+       tet: HacLong.TienLen.Tet.client(),
        min_balance_mult: HacLong.Game.Data.rules().tienlen.min_balance_mult
      }, socket}
   end
@@ -183,6 +201,33 @@ defmodule HacLongWeb.TienLenHandler do
 
   defp op("blow", _p, uid, socket), do: room_call(socket, &RoomServer.blow(&1, uid))
 
+  # lì xì thật cho người cùng bàn (Tết): trừ vàng người gửi, cộng người nhận, cả bàn thấy bao lì xì bay
+  defp op("lixi", p, uid, socket) do
+    with id when is_binary(id) <- socket.assigns[:tl_room] || {:error, :not_in_room},
+         {:ok, from_seat, to_uid} <- RoomServer.lixi_pair(id, uid, int(p["to"], -1)),
+         {:ok, amount} <-
+           HacLong.TienLen.Lixi.give(uid, to_uid, int(p["amount"], 0), "Tiến Lên #{id}") do
+      Phoenix.PubSub.broadcast(
+        HacLong.PubSub,
+        RoomServer.topic(id),
+        {:lixi, id, from_seat, int(p["to"], -1), amount}
+      )
+
+      {:ok, %{}, socket}
+    else
+      {:error, reason} -> {:error, reason, socket}
+    end
+  end
+
+  # cửa hàng: mặt sau lá bài, bàn chơi (HacLong.TienLen.Shop)
+  defp op("shop", _p, uid, socket), do: {:ok, %{shop: Shop.view(uid)}, socket}
+
+  defp op("shop_buy", %{"id" => id}, uid, socket) when is_binary(id),
+    do: shop_reply(Shop.buy(uid, id), socket)
+
+  defp op("shop_equip", %{"id" => id}, uid, socket) when is_binary(id),
+    do: shop_reply(Shop.equip(uid, id), socket)
+
   defp op("watch", %{"id" => id}, _uid, socket) when is_binary(id) do
     socket = drop_watch(socket)
 
@@ -303,6 +348,9 @@ defmodule HacLongWeb.TienLenHandler do
 
   def handle_info({:blow, _id, seat}, socket), do: fx(socket, %{kind: "blow", seat: seat})
 
+  def handle_info({:lixi, _id, from, to, amount}, socket),
+    do: fx(socket, %{kind: "lixi", from: from, to: to, amount: amount})
+
   def handle_info({:effects, _id, kinds}, socket),
     do: fx(socket, %{kind: "effects", effects: Wire.encode(kinds)})
 
@@ -337,7 +385,7 @@ defmodule HacLongWeb.TienLenHandler do
 
     socket = drop_watch(socket)
 
-    case RoomServer.join(id, uid, name(uid)) do
+    case RoomServer.join(id, uid, name(uid), nil, %{card_back: Shop.equipped(uid)["card_back"]}) do
       {:ok, _seat} ->
         if socket.assigns[:tl_room] != id,
           do: Phoenix.PubSub.subscribe(HacLong.PubSub, RoomServer.topic(id))
@@ -349,6 +397,9 @@ defmodule HacLongWeb.TienLenHandler do
         {:error, reason, socket}
     end
   end
+
+  defp shop_reply({:ok, v}, socket), do: {:ok, %{shop: v}, socket}
+  defp shop_reply({:error, msg}, socket), do: {:error, msg, socket}
 
   defp reply_view({:error, reason}, socket), do: {:error, reason, socket}
   defp reply_view(view, socket), do: {:ok, %{id: socket.assigns[:tl_room], view: view}, socket}

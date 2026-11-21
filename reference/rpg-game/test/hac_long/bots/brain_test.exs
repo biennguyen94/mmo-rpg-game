@@ -53,9 +53,18 @@ defmodule HacLong.Bots.BrainTest do
              Brain.decide(live.(%{p | hp: 5, inv: %{"potion_s" => 2}}, true), nil)
   end
 
-  test "còn điểm thì cộng vào chỉ số chính của lớp" do
-    assert %{"act" => "alloc", "stat" => "ene", "n" => 7} =
-             Brain.decide(%{player("dw") | points: 7}, nil)
+  test "còn điểm: khoảng 30% vào Thể lực (RULES.bots.vit_share), còn lại vào chỉ số chính của lớp" do
+    p = %{player("dw") | points: 10}
+    assert %{"act" => "alloc", "stat" => "vit", "n" => 3} = Brain.decide(p, nil)
+    p = %{p | points: 7, stats: %{p.stats | vit: p.stats.vit + 3}}
+    assert %{"act" => "alloc", "stat" => "ene", "n" => 7} = Brain.decide(p, nil)
+  end
+
+  test "vừa chuyển sinh (hàng trăm điểm): mỗi lần cộng tối đa 99 điểm, server nhận" do
+    p = %{player("dk") | points: 340}
+    assert %{"act" => "alloc", "n" => n} = cmd = Brain.decide(p, nil)
+    assert n <= 99
+    assert {%{ok: true}, _} = HacLong.Game.Commands.run(p, cmd)
   end
 
   test "máu thấp ngoài trận: có bình thì uống; hết bình, không vàng thì về Làng uống giếng" do
@@ -105,12 +114,49 @@ defmodule HacLong.Bots.BrainTest do
   test "chọn bản đồ hợp cấp, mỗi bot (seed) có thể chọn khác nhau" do
     lv1 = player()
     assert Brain.target_map(lv1) in ~w(forest_1 side_01)
-    # đã hạ mọi trùm vùng: cấp 30 luyện ở bản đồ quái cấp 28–31
+
+    # đã hạ mọi trùm vùng: cấp 30 luyện ở bản đồ quái cấp thấp nhất 26–30 (cao nhất ≤ 32)
     all = HacLong.Game.Data.zones() |> Enum.map(& &1.boss.id)
     p = %{lv1 | level: 30, bosses: all}
-    picks = for s <- 0..2, do: Brain.target_map(p, s)
-    for id <- picks, do: assert(HacLong.World.min_level(Maps.get(id)) in 26..30)
+
+    # vùng tự do (quái theo cấp mình) cũng là một lựa chọn (DECISIONS "Vùng tự do: quái theo cấp người đánh")
+    picks = for s <- 0..8, do: Brain.target_map(p, s)
+
+    for id <- picks,
+        do: assert(Maps.get(id)[:endgame] || HacLong.World.min_level(Maps.get(id)) in 26..30)
+
     assert length(Enum.uniq(picks)) > 1
+    free = Enum.filter(picks, &Maps.get(&1)[:endgame])
+    assert free != [] and length(Enum.uniq(free)) > 1
+
+    # bot ở vùng tự do săn quái theo cấp gặp (cấp mình −2 / 0 / +2), không bỏ qua vì cấp dữ liệu 46–50
+    m = Maps.get("realm_01")
+    kind = hd(m.spawns).monster
+    assert Brain.monster_level(m, kind, 30) <= 32
+  end
+
+  # DECISIONS "Tầm đánh theo cánh": quái trong tầm cánh thì đánh từ xa (Tự đánh, bot), không chạy tới sát
+  test "săn quái: mang cánh thì quái trong tầm đánh luôn từ xa; không cánh thì đi tới" do
+    p = %{player() | level: 30} |> Map.put(:pos, %{map: "side_01", x: 5, y: 8})
+    snap = %{monsters: [%{id: 7, x: 8, y: 8, kind: "quokka", busy: false, boss: false}]}
+    all = fn _m, _map -> true end
+    assert %{"act" => "move"} = Brain.hunt(p, snap, all, false)
+
+    wing = %{uid: "#WTEST1", base: "wing_dk_1", bonus: %{}, rarity: 0}
+    pw = %{p | gear: [wing | p.gear], equip: Map.put(p.equip, :wing, "#WTEST1")}
+    assert HacLong.Game.Gear.reach(pw) >= 3
+    assert %{"act" => "engage", "x" => 8, "y" => 8} = Brain.hunt(pw, snap, all, false)
+  end
+
+  # Golden Invasion: trùm vàng (`boss` + `gold`) trên bản đồ có quái hồi sinh thì đánh; trùm thường vẫn bỏ qua
+  test "săn quái: đánh trùm vàng Golden Invasion, bỏ qua trùm thường" do
+    p = %{player() | level: 30} |> Map.put(:pos, %{map: "side_01", x: 5, y: 8})
+    all = fn _m, _map -> true end
+    boss = %{id: 9, x: 8, y: 8, kind: "quokka", busy: false, boss: true}
+    assert Brain.hunt(p, %{monsters: [boss]}, all, false) == nil
+
+    assert %{"act" => "move"} =
+             Brain.hunt(p, %{monsters: [Map.put(boss, :gold, true)]}, all, false)
   end
 
   test "tìm đường: cổng đầu tiên trên đường tới bản đồ phụ, bước đi tới quái" do
@@ -124,11 +170,11 @@ defmodule HacLong.Bots.BrainTest do
     assert %{"act" => "move", "dir" => "right"} = Brain.walk(me, map, [{3, 8}], snap)
   end
 
-  test "đủ cấp thì vào phòng trùm vùng chưa hạ" do
+  test "đủ cấp thì tới bản đồ có trùm vùng chưa hạ (bản đồ 2 của vùng, DECISIONS \"Bỏ phòng trùm\")" do
     p = player()
     assert Brain.boss_room(%{p | level: 3}) == nil
-    assert Brain.boss_room(%{p | level: 7}) == "forest_boss"
-    assert Brain.boss_room(%{p | level: 13, bosses: ["wolf"]}) == "camp_boss"
+    assert Brain.boss_room(%{p | level: 7}) == "forest_2"
+    assert Brain.boss_room(%{p | level: 13, bosses: ["wolf"]}) == "camp_2"
   end
 
   test "vừa gục thì nghỉ ngẫu nhiên trong RULES.bots.rest_after_death_s rồi mới đi luyện" do
@@ -150,5 +196,45 @@ defmodule HacLong.Bots.BrainTest do
     refute Brain.resting?(p, 5_000, 5_000)
     # trận gục ngã còn mở (bảng kết quả) thì vẫn rời trận như thường
     refute Brain.resting?(Map.put(p, :battle, %{over: true}), 5_000, 1_000)
+  end
+
+  # DECISIONS "Bot đi sự kiện"
+  test "sự kiện: Cổ Long còn sống thì về Tế Đàn bước vào trùm; Mảnh Sao ở đồi thì nhặt; Golden Invasion sang bản đồ hợp cấp" do
+    all = HacLong.Game.Data.zones() |> Enum.map(& &1.boss.id)
+
+    p =
+      Map.merge(player(), %{
+        level: 30,
+        bosses: all,
+        gold: 100_000,
+        pos: %{map: "village", x: 10, y: 10}
+      })
+
+    d = Engine.derived(p)
+    p = %{p | hp: d.maxHp}
+    assert Brain.world_boss_job(p, d, %{}) == nil
+    assert Brain.world_boss_job(%{p | level: 10}, d, %{world_boss: true}) == nil
+    # ở Làng: dịch chuyển / đi về Tế Đàn
+    assert %{"act" => act} = Brain.world_boss_job(p, d, %{world_boss: true})
+    assert act in ["travel", "move"]
+    # đứng cạnh ô trùm ở Tế Đàn: bước vào, xác nhận đánh trùm
+    {bx, by} = Maps.get("altar").world_boss
+    near = %{p | pos: %{map: "altar", x: bx, y: by + 1}}
+
+    assert %{"act" => "move", "dir" => "up", "confirm" => true} =
+             Brain.world_boss_job(near, d, %{world_boss: true})
+
+    hill = HacLong.Game.Kite.map_id()
+    on_hill = %{p | pos: %{map: hill, x: 5, y: 5}}
+
+    assert %{"act" => "star_pick", "x" => 6, "y" => 5} =
+             Brain.star_job(on_hill, nil, %{stars: [[6, 5], [30, 20]]})
+
+    assert Brain.star_job(p, nil, %{stars: [[6, 5]]}) == nil
+
+    lv1 = player()
+    assert Brain.invasion_map(lv1, %{"forest_1" => "run", "lair_1" => "run"}) == "forest_1"
+    assert Brain.invasion_map(lv1, %{"forest_1" => "done"}) == nil
+    assert Brain.invasion_map(lv1, %{}) == nil
   end
 end

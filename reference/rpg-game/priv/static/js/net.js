@@ -41,6 +41,10 @@
   let closing = false;   // mình chủ động đóng (đăng xuất, đăng nhập lại): không tự nối lại
   let tries = 0, retryTimer = null;
 
+  let reconnectNow = null;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reconnectNow) reconnectNow(); });
+  window.addEventListener('online', () => { if (reconnectNow) reconnectNow(); });
+
   function close() {
     clearTimeout(checkTimer);
     clearTimeout(retryTimer);
@@ -86,6 +90,9 @@
         retry();
       };
 
+      // quay lại app: nối lại ngay, không đợi hết lượt chờ thử lại (vào lại bàn bài trong 30 giây)
+      reconnectNow = () => { if (!closing && !socket) { clearTimeout(retryTimer); tries = 0; open(); } };
+
       const retry = () => {
         clearTimeout(retryTimer);
         tries += 1;
@@ -116,15 +123,16 @@
         s.onError(() => { if (socket === s) lost(); });
         s.onClose(() => { if (socket === s) lost(); });
         s.connect();
-        const ch = s.channel('game', { v: window.CLIENT_VERSION });
+        const ch = s.channel('game', { v: window.CLIENT_VERSION, patch: true });
         channel = ch;
-        ch.on('player', (m) => cb.player && cb.player(m.player));
+        ch.on('player', (m) => { const pl = applyPlayer(m); if (cb.player) cb.player(pl); });
         ch.on('map', (m) => cb.map && cb.map(m));
         ch.on('chat', (m) => cb.chat && cb.chat(m));
         ch.on('chat_history', (m) => cb.history && cb.history(m.messages));
         ch.on('world_boss', (m) => cb.boss && cb.boss(m));
         ch.on('lake', (m) => cb.lake && cb.lake(m));
         ch.on('sky', (m) => cb.sky && cb.sky(m));
+        ch.on('blood_moon', (m) => cb.bloodMoon && cb.bloodMoon(m));
         // quản trị đổi bộ tên cho cả server: tải lại trang để nạp tên mới
         ch.on('name_pack', (m) => { if (!window.I18N || window.I18N.pack !== m.pack) setTimeout(() => location.reload(), 1500); });
         ch.on('invasion', (m) => cb.invasion && cb.invasion(m));
@@ -146,10 +154,23 @@
         ch.on('tl_chat', (m) => cb.tlChat && cb.tlChat(m));
         ch.on('tl_fx', (m) => cb.tlFx && cb.tlFx(m));
         ch.on('tl_lobby', () => cb.tlLobby && cb.tlLobby());
+        ch.on('xd', (m) => cb.xd && cb.xd(m));
+        ch.on('xd_lobby', () => cb.xdLobby && cb.xdLobby());
+        // chế độ Tết đổi (quản trị) / pháo hoa giao thừa thử
+        ch.on('tet', (m) => cb.tet && cb.tet(m));
+        ch.on('bc', (m) => cb.bc && cb.bc(m));
+        ch.on('bc_fx', (m) => cb.bcFx && cb.bcFx(m));
+        ch.on('bc_lobby', () => cb.bcLobby && cb.bcLobby());
+        ch.on('tet_fw', (m) => cb.tetFw && cb.tetFw(m));
+        ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
+        ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
         ch.onError(() => { if (channel === ch) lost(); });
         ch.join()
           .receive('ok', (r) => {
             tries = 0;
+            // bản đầy đủ: mốc để ghép phần đổi về sau (server cũng đặt lại mốc khi vào kênh)
+            sent = r ? r.player || null : null;
+            if (r && r.player) r.player = fresh();
             if (!joined) { joined = true; resolve(r); } else if (cb.rejoin) cb.rejoin(r);
           })
           .receive('error', (r) => {
@@ -173,6 +194,26 @@
     if (done === window.CLIENT_VERSION) return;
     try { sessionStorage.setItem(key, window.CLIENT_VERSION); } catch (e) { /* bỏ qua */ }
     setTimeout(() => location.reload(), 1200);
+  }
+
+  // Nhân vật theo phần đổi (DECISIONS "Gửi nhân vật theo phần đổi"): server chỉ gửi khóa đã đổi (`patch`), khóa đã bỏ
+  // (`gone`), với `view` thì khóa cấp 2 (`view_patch`, `view_gone`). Ghép vào bản đầy đủ `sent` (đúng thứ tự nhận: trả
+  // lời lệnh và tin "player" đi cùng một kênh). Giao diện nhận bản sao riêng (`fresh`): sửa P ở giao diện (đi trước ở
+  // máy…) không làm hỏng mốc.
+  let sent = null;
+  const fresh = () => (sent == null ? sent : (typeof structuredClone === 'function' ? structuredClone(sent) : JSON.parse(JSON.stringify(sent))));
+  function applyPlayer(m) {
+    if (!m || !('player' in m)) return m && m.player;
+    if (!m.patch || !sent || m.player == null) { sent = m.player; return fresh(); }
+    const next = Object.assign({}, sent, m.player);
+    for (const k of m.gone || []) delete next[k];
+    if (m.view_patch) {
+      const v = Object.assign({}, sent.view || {}, m.player.view || {});
+      for (const k of m.view_gone || []) delete v[k];
+      next.view = v;
+    }
+    sent = next;
+    return fresh();
   }
 
   // Mã yêu cầu cho lệnh (`rid`): server nhớ kết quả theo mã, gửi lại cùng mã không chạy hai lần.
@@ -316,8 +357,9 @@
     // Gửi một lệnh, nhận { ok, msg, result, player }.
     // Lệnh đi lại không cần `rid` (gửi liên tục, server tự giới hạn tốc độ).
     send(cmd) {
-      if (cmd.act === 'move') return push('cmd', cmd);
-      return push('cmd', Object.assign({ rid: nextRid() }, cmd), true);
+      const done = (r) => { if (r && 'player' in r) { r.player = applyPlayer(r); delete r.patch; delete r.gone; delete r.view_patch; delete r.view_gone; } return r; };
+      if (cmd.act === 'move') return push('cmd', cmd).then(done);
+      return push('cmd', Object.assign({ rid: nextRid() }, cmd), true).then(done);
     },
 
     // Gửi tin nhắn chat thế giới.
@@ -336,6 +378,8 @@
     slay(uid) { return push('slay', { uid }); },
     // Tiến Lên: tl('lobby'), tl('create', { stake, private }), tl('join', { id }), tl('play', { cards })…
     tl(op, payload) { return push('tl', Object.assign({ op }, payload || {})); },
+    xd(op, payload) { return push('xd', Object.assign({ op }, payload || {})); },
+    bc(op, payload) { return push('bc', Object.assign({ op }, payload || {})); },
     // Bạn bè: friends('list'), friends('request', { uid } | { name }), accept/decline/remove { uid }.
     friends(op, payload) { return push('friends', Object.assign({ op }, payload || {})); },
     // tab "Đang online" ở Quanh đây
@@ -387,6 +431,7 @@
     onWorldBoss(f) { cb.boss = f; },
     onLake(f) { cb.lake = f; },
     onSky(f) { cb.sky = f; },
+    onBloodMoon(f) { cb.bloodMoon = f; },
     onInvasion(f) { cb.invasion = f; },
     onNotice(f) { cb.notice = f; },
     // Số thư chưa mở thay đổi (có thư mới, vừa mở thư).
@@ -405,6 +450,15 @@
     onTlChat(f) { cb.tlChat = f; },
     onTlFx(f) { cb.tlFx = f; },
     onTlLobby(f) { cb.tlLobby = f; },
+    onXd(f) { cb.xd = f; },
+    onXdLobby(f) { cb.xdLobby = f; },
+    onTet(f) { cb.tet = f; },
+    onBc(f) { cb.bc = f; },
+    onBcFx(f) { cb.bcFx = f; },
+    onBcLobby(f) { cb.bcLobby = f; },
+    onTetFw(f) { cb.tetFw = f; },
+    onXdFx(f) { cb.xdFx = f; },
+    onXdChat(f) { cb.xdChat = f; },
     // Danh sách bạn đổi (msg: thông báo hoặc null) / có tin riêng mới (của mình hoặc gửi cho mình).
     onFriends(f) { cb.friends = f; },
     onDm(f) { cb.dm = f; },

@@ -35,7 +35,7 @@
     {
       "id": "forest_boss",
       "name": "Hạ Sói Xám Đầu Đàn",
-      "desc": "Trưởng làng nhờ bạn hạ Sói Xám Đầu Đàn trong phòng trùm ở Rừng Mê.",
+      "desc": "Trưởng làng nhờ bạn hạ Sói Xám Đầu Đàn đứng cuối Rừng Mê 2.",
       "zone": 0,
       "type": "boss",
       "target": "wolf",
@@ -86,7 +86,7 @@
     {
       "id": "camp_boss",
       "name": "Hạ Tướng Orc",
-      "desc": "Trưởng làng nhờ bạn hạ Tướng Orc trong phòng trùm ở Trại Goblin.",
+      "desc": "Trưởng làng nhờ bạn hạ Tướng Orc đứng cuối Trại Goblin 2.",
       "zone": 1,
       "type": "boss",
       "target": "orc_warrior",
@@ -137,7 +137,7 @@
     {
       "id": "graveyard_boss",
       "name": "Hạ Pháp Sư Bất Tử",
-      "desc": "Trưởng làng nhờ bạn hạ Pháp Sư Bất Tử trong phòng trùm ở Nghĩa Địa Cổ.",
+      "desc": "Trưởng làng nhờ bạn hạ Pháp Sư Bất Tử đứng cuối Nghĩa Địa Cổ 2.",
       "zone": 2,
       "type": "boss",
       "target": "lich",
@@ -188,7 +188,7 @@
     {
       "id": "mountain_boss",
       "name": "Hạ Vua Khổng Lồ",
-      "desc": "Trưởng làng nhờ bạn hạ Vua Khổng Lồ trong phòng trùm ở Núi Khổng Lồ.",
+      "desc": "Trưởng làng nhờ bạn hạ Vua Khổng Lồ đứng cuối Núi Khổng Lồ 2.",
       "zone": 3,
       "type": "boss",
       "target": "hill_giant",
@@ -239,7 +239,7 @@
     {
       "id": "swamp_boss",
       "name": "Hạ Kim Long",
-      "desc": "Trưởng làng nhờ bạn hạ Kim Long trong phòng trùm ở Đầm Lầy Rồng.",
+      "desc": "Trưởng làng nhờ bạn hạ Kim Long đứng cuối Đầm Lầy Rồng 2.",
       "zone": 4,
       "type": "boss",
       "target": "golden_dragon",
@@ -290,7 +290,7 @@
     {
       "id": "lair_boss",
       "name": "Hạ HẮC LONG",
-      "desc": "Trưởng làng nhờ bạn hạ HẮC LONG trong phòng trùm ở Hang Hắc Long.",
+      "desc": "Trưởng làng nhờ bạn hạ HẮC LONG đứng cuối Hang Hắc Long 2.",
       "zone": 5,
       "type": "boss",
       "target": "shadow_dragon",

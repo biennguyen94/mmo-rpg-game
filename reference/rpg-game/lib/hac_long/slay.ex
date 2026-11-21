@@ -38,6 +38,7 @@ defmodule HacLong.Slay do
   alias HacLong.World.Maps
 
   @r Data.rules().slay
+  @duel_map Data.rules().arena.duel_map
   @marks :slay_marks
   @death_loss Data.rules().character.death_gold_loss
 
@@ -90,13 +91,17 @@ defmodule HacLong.Slay do
     if :ets.whereis(@marks) == :undefined,
       do: :ets.new(@marks, [:named_table, :public, read_concurrency: true])
 
-    {:ok, %{fights: %{}, by_uid: %{}, next: 1, invites: %{}}}
+    {:ok, %{fights: %{}, by_uid: %{}, next: 1, invites: %{}, duels: %{}}}
   end
 
   # ---------- Bắt đầu ----------
 
   @doc "`a` đồ sát `b`. Trả `{:ok, fight}` hoặc `{:error, lý_do}`."
   def attack(a, b) do
+    if is_integer(b) and duel_foe(a) == b, do: duel_attack(a, b), else: slay_attack(a, b)
+  end
+
+  defp slay_attack(a, b) do
     with true <- (is_integer(b) and b != a) || {:error, "Không đánh được người này."},
          true <- Session.online?(b) || {:error, "Người này không online."},
          pa = Session.get(a),
@@ -139,12 +144,29 @@ defmodule HacLong.Slay do
       pa.pos.map != pb.pos.map ->
         {:error, "Hãy đến cùng bản đồ với #{pb.name}."}
 
-      # bấm người trên bản đồ là đánh, không cần chạy sát bên: chỉ trong tầm `reach` ô (DECISIONS "Đồ sát trong tầm")
-      max(abs(pa.pos.x - pb.pos.x), abs(pa.pos.y - pb.pos.y)) > @r.reach ->
-        {:error, "#{pb.name} ở xa quá, lại gần trong #{@r.reach} ô để đồ sát."}
+      # bấm người trên bản đồ là đánh, không cần chạy sát bên: trong tầm theo cánh (DECISIONS "Tầm đánh theo cánh")
+      max(abs(pa.pos.x - pb.pos.x), abs(pa.pos.y - pb.pos.y)) > HacLong.Game.Gear.reach(pa) ->
+        {:error, "#{pb.name} ở xa quá, lại gần trong #{HacLong.Game.Gear.reach(pa)} ô để đồ sát."}
 
       not safe_ok?(pa.pos) ->
         {:error, "Đây là vùng an toàn, không được đánh nhau."}
+
+      # Hồ Tỷ Thí: chỉ đánh đối thủ đấu trực tiếp của mình (đi qua `duel_attack/2`)
+      pa.pos.map == @duel_map.map ->
+        {:error, "Ở #{duel_name()} chỉ đánh đối thủ đấu trực tiếp của mình."}
+
+      # Biển Long Vương / Đồi Sáo Diều: chỉ đồ sát từ lúc báo sắp xuất hiện tới lúc xuất hiện
+      pa.pos.map == HacLong.LakeEvent.map_id() and not HacLong.LakeEvent.pk_open?() ->
+        {:error,
+         "Biển Long Vương chỉ được đồ sát từ lúc báo Long Vương sắp nổi tới khi Ngài nổi."}
+
+      pa.pos.map == HacLong.Game.Kite.map_id() and not HacLong.SkyEvent.pk_open?() ->
+        {:error,
+         "Đồi Sáo Diều chỉ được đồ sát từ lúc báo Chim Lạc sắp tới tới khi chim xuất hiện."}
+
+      # Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): chỉ đồ sát lúc Huyết Nguyệt mở
+      pa.pos.map == HacLong.BloodMoon.map_id() and not HacLong.BloodMoon.open?() ->
+        {:error, "Pháp Trường chỉ được đồ sát khi Huyết Nguyệt mọc."}
 
       # Hỗn Chiến Thành (B-19): chỉ đánh nhau khi thành đang hỗn chiến (hết giờ vào)
       chaos_castle?(pa) and not HacLong.ChaosCastle.fighting?() ->
@@ -171,7 +193,10 @@ defmodule HacLong.Slay do
   defp chaos_castle?(p), do: HacLong.ChaosCastle.map?(p.pos.map)
   defp castle?(p), do: p.pos.map == HacLong.CastleSiege.map_id()
 
-  # bản đồ sự kiện (Hỗn Chiến Thành, Công Thành Chiến): không tên đỏ / vàng thêm, thua về Làng
+  # trận bắt đầu ở Pháp Trường lúc Huyết Nguyệt mở (`f.blood`)
+  defp blood?(f), do: f[:blood] == true
+
+  # bản đồ sự kiện (Hỗn Chiến Thành, Công Thành Chiến; Huyết Nguyệt theo trận): không tên đỏ / vàng thêm, thua về Làng
   defp event_map?(p), do: chaos_castle?(p) or castle?(p)
 
   # Session `uid` vào trận với bản sao của `foe`; lỗi thì hủy trận (và trận đã mở của bên kia).
@@ -198,7 +223,6 @@ defmodule HacLong.Slay do
   # ---------- Đấu trường trực tiếp (E2, DECISIONS "Sự kiện, đấu trường, chiến bang trực quan") ----------
 
   @duel_s Data.rules().arena.duel_invite_s
-  @duel_map Data.rules().arena.duel_map
 
   @doc "Bản đồ riêng của đấu trực tiếp."
   def duel_map, do: @duel_map.map
@@ -249,13 +273,57 @@ defmodule HacLong.Slay do
          pa = Session.get(a),
          pb = Session.get(b),
          :ok <- duel_check(a, b, pa, pb),
-         # vào trận đầy máu (xong trận trả lại máu cũ)
-         pa = %{pa | hp: Engine.derived(pa).maxHp},
-         pb = %{pb | hp: Engine.derived(pb).maxHp},
-         {:ok, f} <- GenServer.call(__MODULE__, {:start, a, b, pa, pb, :duel}),
-         :ok <- begin(b, f, a, pa, nil),
-         :ok <- begin(a, f, b, pb, b) do
-      {:ok, "⚔ Vào đấu trường trực tiếp với #{pa.name}!"}
+         :ok <- GenServer.call(__MODULE__, {:duel_pair, a, b, pa, pb}) do
+      # DECISIONS "Đấu trực tiếp ở Hồ Tỷ Thí": hai người tới hai đầu hồ, tự đi lại gần trong tầm cánh rồi đồ sát nhau
+      Session.teleport(a, duel_spot(true))
+      Session.teleport(b, duel_spot(false))
+
+      notice(
+        a,
+        "⚔ #{pb.name} nhận đấu! Vào #{duel_name()}: lại gần trong tầm đánh rồi bấm Đồ sát (#{@duel_map.wait_s} giây không đánh thì về chỗ cũ)."
+      )
+
+      {:ok,
+       "⚔ Vào #{duel_name()} với #{pa.name}: lại gần trong tầm đánh rồi bấm Đồ sát (#{@duel_map.wait_s} giây không đánh thì về chỗ cũ)."}
+    end
+  end
+
+  defp duel_name, do: HacLong.World.Maps.get(@duel_map.map).name
+
+  @doc "Đối thủ đấu trực tiếp đang chờ đánh ở Hồ Tỷ Thí của `uid` (nil nếu không)."
+  def duel_foe(uid), do: GenServer.call(__MODULE__, {:duel_foe, uid})
+
+  # hai người đã ở Hồ Tỷ Thí: `a` bấm đồ sát `b` thì vào trận đấu trực tiếp (không chết, không mất vàng, đổi Elo)
+  defp duel_attack(a, b) do
+    pa = Session.get(a)
+    pb = Session.get(b)
+
+    cond do
+      pa == nil or pb == nil ->
+        {:error, "Người này chưa có nhân vật."}
+
+      pa.battle != nil ->
+        {:error, "Bạn đang trong trận đấu."}
+
+      pb.battle != nil ->
+        {:error, "#{pb.name} đang trong trận đấu."}
+
+      pa.pos.map != pb.pos.map ->
+        {:error, "Hãy đến cùng bản đồ với #{pb.name}."}
+
+      max(abs(pa.pos.x - pb.pos.x), abs(pa.pos.y - pb.pos.y)) > HacLong.Game.Gear.reach(pa) ->
+        {:error, "#{pb.name} ở xa quá, lại gần trong #{HacLong.Game.Gear.reach(pa)} ô để đánh."}
+
+      true ->
+        {back, hp0} = GenServer.call(__MODULE__, {:duel_backs, a, b})
+        pa = %{pa | hp: Engine.derived(pa).maxHp}
+        pb = %{pb | hp: Engine.derived(pb).maxHp}
+
+        with {:ok, f} <- GenServer.call(__MODULE__, {:start, a, b, pa, pb, :duel, back, hp0}),
+             :ok <- begin(b, f, a, pa, nil),
+             :ok <- begin(a, f, b, pb, b) do
+          {:ok, f}
+        end
     end
   end
 
@@ -328,6 +396,30 @@ defmodule HacLong.Slay do
     end
   end
 
+  def handle_call({:duel_pair, a, b, pa, pb}, _from, s) do
+    ref = make_ref()
+    Process.send_after(self(), {:duel_wait_over, a, b, ref}, @duel_map.wait_s * 1000)
+
+    duels =
+      s.duels
+      |> Map.put(a, %{foe: b, back: pa.pos, hp: pa.hp, ref: ref})
+      |> Map.put(b, %{foe: a, back: pb.pos, hp: pb.hp, ref: ref})
+
+    {:reply, :ok, %{s | duels: duels}}
+  end
+
+  def handle_call({:duel_foe, uid}, _from, s), do: {:reply, get_in(s.duels, [uid, :foe]), s}
+
+  def handle_call({:duel_backs, a, b}, _from, s) do
+    da = s.duels[a] || %{}
+    db = s.duels[b] || %{}
+    # đã vào trận: bỏ hẹn giờ chờ (xong trận Session tự về chỗ cũ)
+    duels = s.duels |> Map.delete(a) |> Map.delete(b)
+
+    {:reply, {%{a => da[:back], b => db[:back]}, %{a => da[:hp], b => db[:hp]}},
+     %{s | duels: duels}}
+  end
+
   def handle_call({:duel_take, b}, _from, s) do
     {inv, invites} = Map.pop(s.invites, b)
     s = %{s | invites: invites}
@@ -343,7 +435,10 @@ defmodule HacLong.Slay do
     end
   end
 
-  def handle_call({:start, a, b, pa, pb, mode}, _from, s) do
+  def handle_call({:start, a, b, pa, pb, mode}, from, s),
+    do: handle_call({:start, a, b, pa, pb, mode, %{}, %{}}, from, s)
+
+  def handle_call({:start, a, b, pa, pb, mode, back, hp0}, _from, s) do
     cond do
       mode == :slay and protected_s(b) > 0 ->
         {:reply, {:error, "#{pb.name} vừa gục, đang được bảo vệ (còn #{protected_s(b)} giây)."},
@@ -368,8 +463,14 @@ defmodule HacLong.Slay do
           fx: %{a => nil, b => nil},
           chars: %{a => pa, b => pb},
           map: pa.pos.map,
+          # Huyết Nguyệt: trận bắt đầu lúc trăng đang mọc ở Pháp Trường thì chốt theo luật sự kiện kể cả khi trăng đã lặn
+          # giữa trận (DECISIONS "Pháp Trường Huyết Nguyệt")
+          blood: mode == :slay and HacLong.BloodMoon.active_at?(pa.pos.map),
           # :slay đồ sát | :duel đấu trường trực tiếp (không chết, không vàng, đổi Elo)
           mode: mode,
+          # đấu trực tiếp: chỗ cũ và máu cũ của mỗi người trước khi vào Hồ Tỷ Thí (xong trận trả lại)
+          back: back,
+          hp0: hp0,
           turn: a,
           turns: 0,
           misses: 0,
@@ -475,6 +576,22 @@ defmodule HacLong.Slay do
   end
 
   @impl true
+  # hết giờ chờ ở Hồ Tỷ Thí mà chưa đánh: cả hai về chỗ cũ
+  def handle_info({:duel_wait_over, a, b, ref}, s) do
+    case s.duels[a] do
+      %{ref: ^ref} ->
+        for {uid, d} <- [{a, s.duels[a]}, {b, s.duels[b]}], d do
+          Session.teleport(uid, d.back)
+          notice(uid, "⚔ Hết giờ đấu trực tiếp mà chưa đánh: về chỗ cũ.")
+        end
+
+        {:noreply, %{s | duels: s.duels |> Map.delete(a) |> Map.delete(b)}}
+
+      _ ->
+        {:noreply, s}
+    end
+  end
+
   def handle_info({:turn_over, id, uid}, s) do
     case s.fights[id] do
       %{turn: ^uid} = f ->
@@ -517,6 +634,13 @@ defmodule HacLong.Slay do
         {:ok, rl, pl} ->
           try do
             {pw2, pl2, lost} = outcome(f, pw, pl, winner, why)
+
+            # Huyết Nguyệt: +1 mạng, cơ hội rơi ngọc vào túi người hạ (lưu cùng transaction bên dưới)
+            blood = blood?(f)
+
+            {pw2, jewel} =
+              if blood, do: blood_kill(f, winner, loser, pw, pl, pw2), else: {pw2, nil}
+
             day = Date.from_iso8601!(Daily.today())
 
             Repo.transaction(fn ->
@@ -547,9 +671,12 @@ defmodule HacLong.Slay do
 
             # F2 (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan"): hai bang đang chiến nhau → người thắng
             # không bị tên đỏ, bang người thắng +1 điểm (giới hạn `same_target_max` lần một cặp như đấu trường)
-            war = not event_map?(pw) and HacLong.GuildWars.war_between(winner, loser) != nil
+            war =
+              not event_map?(pw) and not blood and
+                HacLong.GuildWars.war_between(winner, loser) != nil
 
             cond do
+              blood -> :ok
               chaos_castle?(pw) -> HacLong.ChaosCastle.kill(winner, :player)
               castle?(pw) -> :ok
               war -> mark(loser, :safe, now() + @r.protect_s * 1000)
@@ -560,15 +687,34 @@ defmodule HacLong.Slay do
             HacLong.Chat.system(announce(f, winner, loser, why))
             Session.release(winner, rw, pw2)
             Session.release(loser, rl, pl2)
-            notice(winner, "🗡 Bạn hạ #{f.names[loser]}, nhận #{lost} vàng." <> note)
 
-            notice(
-              loser,
-              if(why == :fled,
-                do: "💀 Bạn bỏ chạy khỏi #{f.names[winner]}: tính như gục ngã, mất #{lost} vàng.",
-                else: "💀 Bạn bị #{f.names[winner]} hạ, mất #{lost} vàng."
+            for uid <- [winner, loser],
+                back = (f[:back] || %{})[uid],
+                do: Session.teleport(uid, back)
+
+            if blood do
+              notice(
+                winner,
+                "🩸 Bạn hạ #{f.names[loser]}." <>
+                  if(jewel, do: " Nhặt được #{Data.item(jewel).name}!", else: "")
               )
-            )
+
+              notice(
+                loser,
+                "💀 Bạn bị #{f.names[winner]} hạ ở Pháp Trường (không mất vàng). Nghỉ #{HacLong.BloodMoon.rules().relock_s} giây rồi vào lại."
+              )
+            else
+              notice(winner, "🗡 Bạn hạ #{f.names[loser]}, nhận #{lost} vàng." <> note)
+
+              notice(
+                loser,
+                if(why == :fled,
+                  do:
+                    "💀 Bạn bỏ chạy khỏi #{f.names[winner]}: tính như gục ngã, mất #{lost} vàng.",
+                  else: "💀 Bạn bị #{f.names[winner]} hạ, mất #{lost} vàng."
+                )
+              )
+            end
           rescue
             e ->
               Logger.error("Đồ sát #{f.a}-#{f.b} lỗi: " <> Exception.message(e))
@@ -579,6 +725,25 @@ defmodule HacLong.Slay do
         _ ->
           Session.release(winner, rw, nil)
       end
+    end
+  end
+
+  # Huyết Nguyệt: tính mạng, ngọc rơi thì vào túi người hạ (`pw2`) kèm một dòng nhật ký trận
+  defp blood_kill(f, winner, loser, pw, pl, pw2) do
+    jewel =
+      HacLong.BloodMoon.kill(
+        winner,
+        loser,
+        %{name: f.names[winner], rebirths: pw[:rebirths]},
+        %{name: f.names[loser], rebirths: pl[:rebirths]}
+      )
+
+    if jewel do
+      pw2 = %{pw2 | inv: Map.update(pw2.inv, jewel, 1, &(&1 + 1))}
+      line = "🩸 Huyết Nguyệt: nhặt được #{Data.item(jewel).name}!"
+      {if(pw2.battle, do: log(pw2, line, "win"), else: pw2), jewel}
+    else
+      {pw2, nil}
     end
   end
 
@@ -595,9 +760,11 @@ defmodule HacLong.Slay do
               Enum.reduce(f[:last] || [], pl, &push(&2, entry(&1, "bad")))
               |> log("#{f.names[winner]} hạ gục #{pl.name}.", "bad")
 
+        # Huyết Nguyệt: gục không mất vàng như bản đồ sự kiện (Engine.lose xem `battle.blood_moon`)
+        pl = if blood?(f), do: put_in(pl.battle[:blood_moon], true), else: pl
         {_, pl2} = Engine.finish_lose(pl)
 
-        cc? = event_map?(pl)
+        cc? = event_map?(pl) or blood?(f)
 
         # tên đỏ gục: mất vàng gấp `red_gold_mult` lần (không áp trong Hỗn Chiến Thành)
         extra =
@@ -624,9 +791,12 @@ defmodule HacLong.Slay do
         pw = put_in(pw.battle.reward, %{pw.battle.reward | gold: lost})
 
         text =
-          if why == :fled,
-            do: "#{f.names[foe(f, winner)]} bỏ chạy. Bạn nhận #{lost} vàng.",
-            else: "Bạn nhận #{lost} vàng của #{f.names[foe(f, winner)]}."
+          cond do
+            blood?(f) and why == :fled -> "#{f.names[foe(f, winner)]} bỏ chạy."
+            blood?(f) -> "Bạn hạ #{f.names[foe(f, winner)]}."
+            why == :fled -> "#{f.names[foe(f, winner)]} bỏ chạy. Bạn nhận #{lost} vàng."
+            true -> "Bạn nhận #{lost} vàng của #{f.names[foe(f, winner)]}."
+          end
 
         log(pw, text, "win")
       else
@@ -697,6 +867,14 @@ defmodule HacLong.Slay do
 
             Session.release(winner, rw, pw2)
             Session.release(loser, rl, pl2)
+
+            # `duel_end` đã đặt chỗ cũ, `release` đổi bản đồ trong Session: chỉ dịch chuyển khi chưa về đúng chỗ (vd giữ
+            # quá giờ nên lần nhả bị bỏ qua). Dịch chuyển luôn thì `relocate` đóng màn kết quả của cả hai ngay (lỗi cũ)
+            for uid <- [winner, loser],
+                back = (f[:back] || %{})[uid],
+                match?(%{pos: pos} when pos != back, Session.get(uid)),
+                do: Session.teleport(uid, back)
+
             notice(winner, "⚔ Thắng #{f.names[loser]}: điểm đấu trường #{sign.(dw)}." <> war)
             notice(loser, "⚔ Thua #{f.names[winner]}: điểm đấu trường #{sign.(dl)}.")
           rescue
@@ -725,9 +903,11 @@ defmodule HacLong.Slay do
           reward: %{xp: 0, gold: 0, items: [], levels: 0}
         })
 
+      # về chỗ cũ: chỉ đổi `pos`; Session đổi bản đồ khi nhận lại nhân vật (`release`), vì bản đồ theo dõi tiến trình gọi
+      # vào bản đồ (gọi từ đây thì tiến trình này xong là người chơi biến mất khỏi danh sách trên bản đồ)
+      _ = uid
       p = %{p | battle: b, hp: max(1, min(hp0, Engine.derived(p).maxHp))}
-      # rời bản đồ đấu trực tiếp, về đúng chỗ cũ
-      if back, do: HacLong.World.warp(p, uid, back), else: p
+      if back, do: HacLong.World.drop_stale_tower(%{p | pos: back}), else: p
     else
       p
     end
@@ -821,6 +1001,8 @@ defmodule HacLong.Slay do
       # lượt đầu của người tấn công (đòn mở màn, `RULES.slay.first_strike_mult`)
       first: f.turns == 0,
       duel: f[:mode] == :duel,
+      back: (f[:back] || %{})[uid],
+      hp0: (f[:hp0] || %{})[uid],
       fx: (f[:fx] || %{})[uid],
       foe_fx: (f[:fx] || %{})[foe],
       foe_char: (f[:chars] || %{})[foe]

@@ -8,8 +8,8 @@ defmodule HacLong.Game.Fishing do
   - `reel/2`: giật cần. Chỉ được cá nếu giật trong `@window` kể từ lúc cá cắn; giật sớm hay
     muộn thì trượt. Đi chỗ khác thì mất lượt câu.
   - Loại cá tùy vùng (`pool/1`): Làng và Rừng Mê cá thường; Đầm Lầy và Hang Hắc Long có Lươn Điện.
-    Rất hiếm mới có Cá Chép Vàng. Hồ Long Vương (`fish: "lake"`) có bảng cá riêng.
-  - Long Vương (DECISIONS "Long Vương nổi mỗi giờ"): Ngài nổi ở một ô nước của Hồ Long Vương
+    Rất hiếm mới có Cá Chép Vàng. Biển Long Vương (`fish: "lake"`) có bảng cá riêng.
+  - Long Vương (DECISIONS "Long Vương nổi mỗi giờ"): Ngài nổi ở một ô nước của Biển Long Vương
     (`HacLong.LakeEvent`). Chỉ lần thả câu trúng đúng ô đó (`spot`) mới có `RULES.fishing.dragon.chance` cơ hội
     × (1 + Long Khí / `long_khi_div`) × `bait_mult` nếu có Mồi Rồng (chỉ tốn mồi khi thả trúng ô Ngài).
     Quyết định lúc thả câu, client nhận `big: true` để hiện phao giật mạnh. Giật đúng lúc thì được thú
@@ -109,7 +109,7 @@ defmodule HacLong.Game.Fishing do
 
   def long_khi(p), do: Map.get(p, :long_khi) || 0
 
-  # Hồ Long Vương, thả trúng ô Ngài đang nổi: có Mồi Rồng thì tốn 1 mồi, cơ hội gấp `bait_mult`
+  # Biển Long Vương, thả trúng ô Ngài đang nổi: có Mồi Rồng thì tốn 1 mồi, cơ hội gấp `bait_mult`
   defp dragon_roll(p, at, spot) do
     if spot != nil and at == spot and dragon_lake?(p.pos.map) do
       bait? = Map.get(p.inv, @dragon.bait, 0) > 0
@@ -155,12 +155,18 @@ defmodule HacLong.Game.Fishing do
     owned = Map.get(p, :pets) || []
 
     if pet in owned do
-      {r, p} = land(p, @dragon.dupe)
+      # đã có Long Vương: con mới vào túi dạng Ấn (bán chợ / giao dịch được; DECISIONS "Thú thành vật phẩm")
+      p =
+        p
+        |> HacLong.Game.Pets.give_sealed(pet)
+        |> Map.put(:fish_caught, Map.get(p, :fish_caught, 0) + 1)
+        |> Map.put(:long_khi, 0)
 
       {%{
-         r
-         | msg:
-             "🐉 Long Vương trồi lên nhìn bạn, nhả lại một #{Data.item(@dragon.dupe).name} rồi lặn mất."
+         ok: true,
+         msg:
+           "🐉 Câu được thêm một #{Data.pet(pet).name}! Bạn đã có một con nên Ngài vào túi dạng Ấn (bán ở chợ, giao dịch, hoặc mở ấn khi chưa có).",
+         rare_pet: pet
        }, p}
     else
       p =

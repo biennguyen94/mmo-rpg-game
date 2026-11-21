@@ -1,6 +1,6 @@
 {
   "id": "side_30",
-  "name": "Thung Lũng U Linh 5",
+  "name": "Thung Lũng U Linh 2",
   "zone": null,
   "side": true,
   "theme": "graveyard",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_29",
+      "to": "side_26",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "satyr",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "ghost",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "phantom",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "flying_skull",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "necrophage",
       "max": 4,
       "respawn": 25
     }

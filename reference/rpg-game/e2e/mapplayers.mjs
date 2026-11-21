@@ -50,11 +50,11 @@ await A.page.click('.pick-pop [data-act="pick-close"]');
 
 // công tắc: Tắt → không vẽ B; Tất cả → vẽ lại
 await A.page.evaluate(() => localStorage.setItem('hl-players', 'off'));
-await A.page.evaluate(() => window.MapView.draw());
+await A.page.evaluate(() => window.MapView.redrawNow());
 bp = await posB();
 R.check('Cài đặt Tắt: không vẽ B', !(await A.page.evaluate(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [bp.x, bp.y, B.name])));
 await A.page.evaluate(() => localStorage.setItem('hl-players', 'all'));
-await A.page.evaluate(() => window.MapView.draw());
+await A.page.evaluate(() => window.MapView.redrawNow());
 
 // 📍 ở Quanh đây: về bản đồ
 await A.page.click('#tabs [data-tab="people"]');
@@ -65,6 +65,17 @@ R.check('📍 Quanh đây: về bản đồ', !!(await A.page.$('#map-canvas')))
 
 // ⚡ Đồ sát nhanh: A và B bật ⚡; A bấm B → 🗡⚡ Đồ sát nhanh
 for (const X of [A, B]) { await X.page.click('[data-act="quick-toggle"]'); await X.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null); }
+// hình LPC ra đòn (DECISIONS "Hình nhân vật LPC"): ghi lại đòn từng người đang vung (khóa 'me' / 'p<id>': kiểu đòn, hướng)
+const swingLog = (X) => X.page.evaluate(() => {
+  window.__sw = new Set();
+  setInterval(() => {
+    const keys = ['me', ...window.__hl.world().players.map((o) => 'p' + o.id)];
+    // kèm ô của mình và mọi người lúc vung (kiểm hướng): "khóa:đòn:hướng|x,y|id:x,y;…"
+    const me = window.__hl.player().pos, ps = window.__hl.world().players.map((o) => `${o.id}:${o.x},${o.y}`).join(';');
+    for (const k of keys) { const s = window.MapView.heroState(k); if (s.atk && s.until > performance.now()) window.__sw.add(`${k}:${s.atk}:${s.dir}|${me.x},${me.y}|${ps}`); }
+  }, 30);
+});
+for (const X of [A, B, C]) await swingLog(X);
 await tapB();
 await A.page.waitForSelector('.pick-pop [data-act="pick-slay"]', { timeout: 3000 }).catch(() => null);
 R.check('menu có 🗡⚡ Đồ sát nhanh khi bật ⚡', /Đồ sát nhanh/.test(await A.page.textContent('.pick-pop').catch(() => '')));
@@ -81,7 +92,30 @@ await shot(B.page, 'mapplayers-slay-B.png');
 const seenDuel = await C.page.waitForFunction(([a, b]) => window.__hl.world().players.some((o) => (o.name === a || o.name === b) && o.duel), [A.name, B.name], { timeout: 8000 }).then(() => true).catch(() => false);
 R.check('C thấy A / B đang đồ sát (⚔, máu)', seenDuel);
 await shot(C.page, 'mapplayers-spectator.png');
-for (const X of [A, B]) await X.page.waitForFunction(() => { const q = window.__hl.player(); return q && !q.battle; }, null, { timeout: 90000 }).catch(() => null);
+await A.page.waitForTimeout(3000);
+const idOf = async (X) => C.page.evaluate((n) => (window.__hl.world().players.find((o) => o.name === n) || {}).id, X.name);
+const [idA, idB] = [await idOf(A), await idOf(B)];
+const sw = async (X) => X.page.evaluate(() => [...window.__sw]);
+const [swA, swB, swC] = [await sw(A), await sw(B), await sw(C)];
+// hướng từ ô người đánh tới ô người bị đánh
+const face = (from, to) => { const dx = to.x - from.x, dy = to.y - from.y; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; };
+R.check('đồ sát: A thấy mình ra đòn', swA.some((k) => k.startsWith('me:')), JSON.stringify(swA.slice(0, 3)));
+R.check('đồ sát: A thấy B ra đòn đánh lại', swA.some((k) => k.startsWith('p' + idB + ':')), JSON.stringify(swA));
+R.check('đồ sát: B thấy A ra đòn', swB.some((k) => k.startsWith('p' + idA + ':')), JSON.stringify(swB));
+R.check('người xem C thấy A, B ra đòn', swC.some((k) => k.startsWith('p' + idA + ':')) && swC.some((k) => k.startsWith('p' + idB + ':')), JSON.stringify(swC));
+// hướng lúc vung: chung ô thì đối thủ vẽ lệch phải → mình quay phải, đối thủ quay trái
+const dirOk = (e) => {
+  const [head, mp, ps] = e.split('|'), [k, , dir] = head.split(':');
+  const pos = Object.fromEntries((ps || '').split(';').filter(Boolean).map((t) => { const [id, xy] = t.split(':'); const [x, y] = xy.split(',').map(Number); return [id, { x, y }]; }));
+  const [mx, my] = mp.split(',').map(Number), me = { x: mx, y: my }, b = pos[String(idB)];
+  if (!b) return true;
+  const same = b.x === me.x && b.y === me.y;
+  if (k === 'me') return dir === (same ? 'right' : face(me, b));
+  if (k === 'p' + idB) return dir === (same ? 'left' : face(b, me));
+  return true;
+};
+R.check('hướng đòn: A quay về phía B, B quay về phía A (trên màn A)', swA.length > 0 && swA.every(dirOk), JSON.stringify(swA.filter((e) => !dirOk(e)).slice(0, 4)));
+for (const X of [A, B]) await X.page.waitForFunction(() => { const q = window.__hl.player(); return q && !q.battle; }, null, { timeout: 200000 }).catch(() => null);
 const end = (await Promise.all([A, B].map((X) => X.page.evaluate(() => { const q = window.__hl.player(); return !!q && !q.battle; })))).every(Boolean);
 const deaths = await Promise.all([A, B].map((X) => X.page.evaluate(() => window.__hl.player().deaths)));
 R.check('server tự đánh tới khi có người gục, hai bên tự rời màn trận', end && deaths.some((d) => d >= 1), JSON.stringify({ end, deaths }));

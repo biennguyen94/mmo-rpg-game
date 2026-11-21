@@ -2,17 +2,17 @@ defmodule HacLong.WorldTest do
   # Các bản đồ dùng chung là tiến trình toàn cục nên không chạy song song.
   use ExUnit.Case, async: false
 
-  alias HacLong.Game.{Commands, Engine}
+  alias HacLong.Game.{Commands, Data, Engine}
   alias HacLong.World
   alias HacLong.World.{Maps, MapServer}
 
   setup do
-    for id <- ~w(village forest_1 forest_2 forest_boss camp_1), do: MapServer.clear_monsters(id)
+    for id <- ~w(village forest_1 forest_2 camp_1), do: MapServer.clear_monsters(id)
     uid = System.unique_integer([:positive])
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Đi Bộ", "cls" => "dk"})
 
     on_exit(fn ->
-      for id <- ~w(village forest_1 forest_2 forest_boss camp_1), do: MapServer.leave(id, uid)
+      for id <- ~w(village forest_1 forest_2 camp_1), do: MapServer.leave(id, uid)
     end)
 
     %{uid: uid, p: p}
@@ -39,7 +39,9 @@ defmodule HacLong.WorldTest do
       assert target, "#{id}: cổng tới #{portal.to} không tồn tại"
       {x, y} = portal.spawn
       assert Maps.walkable?(target, x, y) and Maps.portal_at(target, x, y) == nil
-      assert Enum.any?(target.portals, &(&1.to == id)), "#{portal.to} không có cổng về #{id}"
+      # phòng riêng (Võ Đường) vào bằng NPC, chỉ có cổng ra
+      assert map.private or Enum.any?(target.portals, &(&1.to == id)),
+             "#{portal.to} không có cổng về #{id}"
     end
 
     # chỗ hồi sinh mặc định ở Làng (Nhà đã bỏ, DECISIONS "Bỏ Nhà: Thủ Kho ở Làng")
@@ -157,11 +159,13 @@ defmodule HacLong.WorldTest do
     assert [%{busy: false}] = MapServer.snapshot("forest_1").monsters
   end
 
-  test "trùm đứng trong phòng riêng; quái sinh ra theo cấu hình" do
-    # bản đồ mới dựng có đủ quái theo `spawns`, đứng ở ô đi được
+  test "trùm đứng cuối bản đồ 2; quái sinh ra theo cấu hình × spawn_mult" do
+    # bản đồ mới dựng có đủ quái theo `spawns` × `RULES.world.spawn_mult` (DECISIONS "Tăng số quái bản đồ thường"), đứng ở
+    # ô đi được
     map = Maps.get("forest_1")
+    mult = Data.rules().world.spawn_mult
     {:ok, s} = MapServer.init("forest_1")
-    assert map_size(s.monsters) == Enum.sum(Enum.map(map.spawns, & &1.max))
+    assert map_size(s.monsters) == Enum.sum(Enum.map(map.spawns, &round(&1.max * mult)))
     refute Enum.any?(Map.values(s.monsters), & &1.boss)
 
     for {_, m} <- s.monsters do
@@ -169,18 +173,21 @@ defmodule HacLong.WorldTest do
       assert Maps.walkable?(map, x, y) and Maps.portal_at(map, x, y) == nil
     end
 
-    room = Maps.get("forest_boss")
-    {:ok, s} = MapServer.init("forest_boss")
-    assert [boss] = Map.values(s.monsters)
-    assert boss.kind == "wolf" and boss.boss and boss.pos == room.boss.at
+    # trùm vùng đứng cuối bản đồ 2 (DECISIONS "Bỏ phòng trùm")
+    two = Maps.get("forest_2")
+    {:ok, s} = MapServer.init("forest_2")
+    assert [boss] = s.monsters |> Map.values() |> Enum.filter(& &1.boss)
+    assert boss.kind == "wolf" and boss.pos == two.boss.at
   end
 
-  test "mỗi vùng: bản đồ 1 → bản đồ 2 → phòng trùm; quái bản đồ 2 mạnh hơn" do
+  test "mỗi vùng: bản đồ 1 → bản đồ 2 (trùm đứng cuối bản đồ 2, không còn phòng trùm); quái bản đồ 2 mạnh hơn" do
     for {z, zi} <- Enum.with_index(HacLong.Game.Data.zones()) do
       one = Maps.get("#{z.id}_1")
       two = Maps.get("#{z.id}_2")
-      room = Maps.get("#{z.id}_boss")
-      assert one.zone == zi and two.zone == zi and room.zone == zi
+      assert Maps.get("#{z.id}_boss") == nil and Data.map_moved("#{z.id}_boss") == two.id
+      assert one.zone == zi and two.zone == zi and two.boss && one.boss == nil
+      {bx, by} = two.boss.at
+      assert Maps.walkable?(two, bx, by)
 
       # bỏ qua cổng sang bản đồ phụ (Phase 15a) và Hồ Long Vương (cổng ở Rừng Mê 1)
       main = fn m ->
@@ -191,7 +198,7 @@ defmodule HacLong.WorldTest do
       end
 
       assert main.(one) == Enum.sort(["village", two.id])
-      assert main.(two) == Enum.sort([one.id, room.id])
+      assert main.(two) == [one.id]
       assert two.waystone
       level = fn m -> Enum.find(z.monsters, &(&1.id == m.monster)).level end
       assert Enum.max(Enum.map(two.spawns, level)) >= Enum.max(Enum.map(one.spawns, level))
@@ -199,16 +206,17 @@ defmodule HacLong.WorldTest do
   end
 
   test "trùm: hỏi xác nhận trước khi đấu", %{uid: uid, p: p} do
-    room = Maps.get("forest_boss")
+    room = Maps.get("forest_2")
     {bx, by} = room.boss.at
-    MapServer.put_monster("forest_boss", "wolf", {bx, by}, true)
-    p = at(p, "forest_boss", bx, by + 1)
+    MapServer.clear_monsters("forest_2")
+    MapServer.put_monster("forest_2", "wolf", {bx, by}, true)
+    p = at(p, "forest_2", bx, by + 1)
     World.enter(p, uid)
 
     assert {%{ok: false, confirm: "boss", boss: %{name: "Sói Xám Đầu Đàn", level: 6}}, ^p} =
              World.move(p, uid, "up")
 
-    assert [%{busy: false}] = MapServer.snapshot("forest_boss").monsters
+    assert [%{busy: false}] = MapServer.snapshot("forest_2").monsters
     {%{ok: true}, fighting} = World.move(p, uid, "up", true)
     assert fighting.battle.monster.boss
   end
@@ -252,11 +260,11 @@ defmodule HacLong.WorldTest do
     assert Enum.all?(Maps.get("lair_1").gather, &(&1.item in ~w(herb_rare ore_rare)))
   end
 
-  test "Đài Phúc Lành (B-26): chạm nhận phúc lành theo bản đồ, gục thì hồi sinh cạnh đài", %{
-    uid: uid,
-    p: p
-  } do
-    alias HacLong.Game.Blessing
+  test "Đá Dịch Chuyển (Đài Phúc Lành đã bỏ): chạm thì ghi nhận, không phúc lành, gục thì về Làng",
+       %{
+         uid: uid,
+         p: p
+       } do
     two = Maps.get("forest_2")
     {wx, wy} = two.waystone.at
     {sx, sy} = two.waystone.spawn
@@ -265,25 +273,13 @@ defmodule HacLong.WorldTest do
 
     dir = if sy > wy, do: "up", else: "down"
     assert sx == wx
-    {%{ok: true, blessing: true, msg: msg}, p} = World.move(p, uid, dir)
-    assert msg =~ "Đài Phúc Lành" and msg =~ "hồi sinh"
+    {%{ok: true, msg: msg}, p} = World.move(p, uid, dir)
+    assert msg =~ "Đá Dịch Chuyển"
     assert p.waystones == ["forest_2"]
-    k = Blessing.kind("forest_2")
-    r = Blessing.rules()
-    assert %{map: "forest_2", kind: ^k, left: left} = p.blessing
-    assert left == r.battles
-    assert Blessing.bonus(p, String.to_atom(k)) == r.pct
+    assert p[:blessing] == nil
 
-    # hết một trận bớt một; hết phúc lành vẫn giữ điểm hồi sinh
-    assert Blessing.tick(p).blessing.left == left - 1
-    spent = put_in(p.blessing.left, 0)
-    assert Blessing.bonus(spent, String.to_atom(k)) == 0
-    assert Blessing.respawn(spent) == %{map: "forest_2", x: sx, y: sy}
-
-    # gục ngã: về cạnh đài; chưa chạm đài nào thì về Làng
-    lost = %{spent | battle: %{over: true, result: "lose"}}
-    assert World.finish_encounter(lost, uid).pos == %{map: "forest_2", x: sx, y: sy}
-    assert World.finish_encounter(%{lost | blessing: nil}, uid).pos.map == "village"
+    lost = %{p | battle: %{over: true, result: "lose"}}
+    assert World.finish_encounter(lost, uid).pos.map == "village"
   end
 
   # Phase 13: máu quái đang bị đánh phát cho cả bản đồ; nhả ra thì giữ máu, hồi dần (B-25)
@@ -302,10 +298,36 @@ defmodule HacLong.WorldTest do
 
   # ---------- Phase 15a: bản đồ phụ, chọn bản đồ ----------
 
-  test "50 bản đồ phụ: cấp quái 1..50 tăng dần, cổng hai chiều, mọi nhóm nối từ bản đồ có sẵn" do
-    sides = for i <- 1..50, do: Maps.get("side_" <> String.pad_leading("#{i}", 2, "0"))
+  test "20 bản đồ phụ (10 nhóm × 2): mỗi nhóm gọn trong dải 5 cấp, nối liền 1..50, cổng hai chiều, nối từ bản đồ có sẵn" do
+    # DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm", "Bản đồ thường theo dải 5 cấp": bản 1 mã side_b (cấp b..b+2), bản 2 mã
+    # side_{b+4} (b+2..b+4)
+    ids =
+      for g <- 0..9,
+          i <- [5 * g + 1, 5 * g + 5],
+          do: "side_" <> String.pad_leading("#{i}", 2, "0")
+
+    sides = Enum.map(ids, &Maps.get/1)
     assert Enum.all?(sides, &(&1 && &1.side && &1.zone == nil))
-    assert Enum.map(sides, &World.min_level/1) == Enum.to_list(1..50)
+
+    assert Enum.sort(for id <- Maps.ids(), String.match?(id, ~r/^side_\d\d$/), do: id) ==
+             Enum.sort(ids)
+
+    assert Enum.map(sides, &World.min_level/1) == Enum.flat_map(0..9, &[5 * &1 + 1, 5 * &1 + 3])
+
+    # quái bản đồ phụ không lẫn quái chất Việt (script từng chọn nhầm loài cùng cấp)
+    for m <- sides,
+        sp <- m.spawns,
+        do: refute(String.starts_with?(sp.monster, "vn_"), "#{m.id}: #{sp.monster}")
+
+    # mọi cấp 1..50 đều có quái bản đồ phụ đúng cấp; mỗi nhóm không tràn ra ngoài dải 5 cấp của nó
+    levels = for m <- sides, sp <- m.spawns, do: Data.side_monster(sp.monster).level
+    assert MapSet.new(levels) == MapSet.new(1..50)
+
+    for {m, i} <- Enum.with_index(sides) do
+      band = div(i, 2) * 5
+      lv = Enum.map(m.spawns, &Data.side_monster(&1.monster).level)
+      assert Enum.all?(lv, &(&1 > band and &1 <= band + 5)), "#{m.id}: #{inspect(lv)}"
+    end
 
     for m <- sides, pt <- m.portals do
       back = Maps.get(pt.to)
@@ -315,9 +337,27 @@ defmodule HacLong.WorldTest do
     end
 
     entries =
-      for m <- Enum.take_every(sides, 5), pt <- m.portals, not Maps.get(pt.to).side, do: pt.to
+      for m <- Enum.take_every(sides, 2), pt <- m.portals, not Maps.get(pt.to).side, do: pt.to
 
     assert length(Enum.uniq(entries)) == 10
+  end
+
+  test "bản đồ chất Việt có quái nằm gọn trong một dải 5 cấp (DECISIONS \"Bản đồ thường theo dải 5 cấp\")" do
+    for id <- Maps.ids(), String.starts_with?(id, "vn_"), m = Maps.get(id), m.spawns != [] do
+      lv = Enum.map(m.spawns, &Data.side_monster(&1.monster).level)
+      assert div(Enum.min(lv) - 1, 5) == div(Enum.max(lv) - 1, 5), "#{id}: #{inspect(lv)}"
+    end
+  end
+
+  test "mã bản đồ phụ đã gộp: vị trí lưu ở mã cũ về điểm vào bản đồ mới, đã ghé mã cũ coi như đã ghé mã mới" do
+    for i <- 1..50, id = "side_" <> String.pad_leading("#{i}", 2, "0"), Maps.get(id) == nil do
+      new = Data.map_moved(id)
+      assert new && Maps.get(new), id
+      assert %{map: ^new, x: x, y: y} = World.valid_pos(%{map: id, x: 3, y: 8})
+      assert Maps.walkable?(Maps.get(new), x, y)
+    end
+
+    assert Data.map_moved("side_13") == "side_11" and Data.map_moved("side_14") == "side_15"
   end
 
   test "đánh quái bản đồ phụ: không cần mở vùng, nền trận theo chủ đề", %{uid: uid, p: p} do
@@ -334,8 +374,8 @@ defmodule HacLong.WorldTest do
     p = at(%{p | level: 30}, "side_30", x, y)
     World.enter(p, uid)
     {%{ok: true}, f} = World.move(p, uid, "right")
-    assert f.battle.monster.id == kind and f.battle.monster.level == 30
-    assert f.battle.place == "Thung Lũng U Linh 5" and f.battle.theme == "graveyard"
+    assert f.battle.monster.id == kind and f.battle.monster.level == Data.side_monster(kind).level
+    assert f.battle.place == "Thung Lũng U Linh 2" and f.battle.theme == "graveyard"
     MapServer.leave("side_30", uid)
   end
 
@@ -345,21 +385,21 @@ defmodule HacLong.WorldTest do
   } do
     assert World.travel_cost(Maps.get("village")) == 0
     assert World.travel_cost(Maps.get("forest_1")) == 20 + 4 * 1
-    assert World.travel_cost(Maps.get("side_10")) == 20 + 4 * 10
+    assert World.travel_cost(Maps.get("side_11")) == 20 + 4 * 11
     p = %{at(p, "village", 12, 10) | gold: 1000}
 
     # chưa đủ cấp thì chưa đi được; đủ cấp thì không cần mở vùng / đi qua cổng trước
-    assert {%{ok: false, msg: "Cần đạt cấp 10" <> _}, _} = World.travel(p, uid, "side_10")
+    assert {%{ok: false, msg: "Cần đạt cấp 11" <> _}, _} = World.travel(p, uid, "side_11")
     {%{ok: true}, q} = World.travel(p, uid, "forest_1")
     assert q.pos.map == "forest_1" and q.gold == 1000 - 24
-    {%{ok: true}, q} = World.travel(%{q | level: 10, visited: []}, uid, "side_10")
-    assert q.pos.map == "side_10" and Maps.walkable?(Maps.get("side_10"), q.pos.x, q.pos.y)
+    {%{ok: true}, q} = World.travel(%{q | level: 11, visited: []}, uid, "side_11")
+    assert q.pos.map == "side_11" and Maps.walkable?(Maps.get("side_11"), q.pos.x, q.pos.y)
 
     poor = %{q | gold: 5, pos: %{q.pos | map: "village"}}
-    assert {%{ok: false, msg: "Cần 60 vàng."}, _} = World.travel(poor, uid, "side_10")
+    assert {%{ok: false, msg: "Cần 64 vàng."}, _} = World.travel(poor, uid, "side_11")
     {%{ok: true}, h} = World.travel(%{q | gold: 0}, uid, "village")
     assert h.gold == 0
-    for id <- ~w(village forest_1 side_10), do: MapServer.leave(id, uid)
+    for id <- ~w(village forest_1 side_11), do: MapServer.leave(id, uid)
   end
 
   test "đi qua cổng vào bản đồ phụ thì ghi nhớ để chọn bản đồ", %{uid: uid, p: p} do

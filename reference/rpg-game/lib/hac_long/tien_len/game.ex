@@ -334,6 +334,12 @@ defmodule HacLong.TienLen.Game do
       removed: game.removed,
       ranking: game.ranking,
       must_include: if(member? and game.current == seat, do: lead_card(game)),
+      # ván xong: lật bài còn lại của mọi người cho cả bàn xem (anh yêu cầu 2026-11-21)
+      revealed:
+        if(game.phase == :finished,
+          do: for({s, h} <- game.hands, h != [], into: %{}, do: {s, Card.sort(h)}),
+          else: %{}
+        ),
       instant_winners:
         Enum.map(game.instant_winners, fn {s, type} ->
           %{seat: s, type: type, hand: game.hands[s]}
@@ -455,9 +461,15 @@ defmodule HacLong.TienLen.Game do
 
   defp close_chain(%{chain: nil} = game, events), do: {game, events}
 
-  defp close_chain(%{chain: chain} = game, events) do
-    event = {:chop_chain, %{chain | units: chain.units * chain.chops}}
-    {%{game | chain: nil}, events ++ [event]}
+  # người đã tới (hết bài) không trả tiền chặt: đánh heo về nhất rồi bị chặt thì không mất gì (anh báo 2026-11-20)
+  defp close_chain(%{chain: %{payer: payer}} = game, events)
+       when is_integer(payer) or is_atom(payer) do
+    if payer in game.finished do
+      {%{game | chain: nil}, events}
+    else
+      event = {:chop_chain, %{game.chain | units: game.chain.units * game.chain.chops}}
+      {%{game | chain: nil}, events ++ [event]}
+    end
   end
 
   defp finish(game, events) do

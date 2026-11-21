@@ -48,7 +48,7 @@ defmodule HacLong.World.Maps do
     "O" => "portal",
     ">" => "stairs_up",
     "<" => "stairs_down",
-    # Hồ Long Vương (DECISIONS "Long Vương"): nước sâu, cây đước, sen, thuyền là nước (câu được);
+    # Biển Long Vương (DECISIONS "Long Vương"): nước sâu, cây đước, sen, thuyền là nước (câu được);
     # bến / cầu gỗ đi được; tượng rồng, đèn lồng là cảnh
     "=" => "deep_water",
     "M" => "mangrove",
@@ -59,9 +59,12 @@ defmodule HacLong.World.Maps do
     "G" => "dragon_statue",
     "J" => "lantern",
     # Đồi Sáo Diều (DECISIONS "Đồi Sáo Diều, Chim Lạc, Hắc Long"): ô trời, thả diều được (như nước ở hồ)
-    "^" => "sky"
+    "^" => "sky",
+    # Biển Long Vương (DECISIONS "Biển Long Vương"): bãi cát đi được, dừa là cảnh
+    "s" => "sand",
+    "P" => "palm"
   }
-  @walkable MapSet.new(~w(. , : * D A O > < B E))
+  @walkable MapSet.new(~w(. , : * D A O > < B E s))
   # ô nước: đứng cạnh thì câu được (`HacLong.Game.Fishing`)
   @water ~w(~ = M Q U)
   # ô trời: đứng cạnh thì thả diều được (`HacLong.Game.Kite`)
@@ -84,9 +87,11 @@ defmodule HacLong.World.Maps do
              event: m["event"],
              # Phase 6 (B-30): vùng đất chuyển sinh: cần chuyển sinh ≥ min_rebirths và cấp ≥ min_level
              realm: m["realm"],
+             # DECISIONS "Bỏ bản đồ chuyển sinh": bản đồ thường cấp 46–50 vốn là vùng chuyển sinh k (sự kiện giữ luật cũ)
+             endgame: m["endgame"],
              min_rebirths: m["min_rebirths"],
              min_level: m["min_level"],
-             # bảng cá riêng (`RULES.fishing.pools`), vd Hồ Long Vương "lake"
+             # bảng cá riêng (`RULES.fishing.pools`), vd Biển Long Vương "lake"
              fish: m["fish"],
              # Đồi Sáo Diều: thả diều, Chim Lạc
              kite: m["kite"] == true,
@@ -116,6 +121,8 @@ defmodule HacLong.World.Maps do
                    sprite: n["sprite"],
                    at: List.to_tuple(n["at"]),
                    role: n["role"],
+                   # Võ Đường: lớp của hình nhân (`training_dummy`)
+                   cls: n["cls"],
                    lines: n["lines"] || [],
                    stock: HacLong.Game.Data.stock(n["stock"] || [])
                  }
@@ -126,7 +133,13 @@ defmodule HacLong.World.Maps do
                  &%{item: &1["item"], max: &1["max"], respawn: &1["respawn"]}
                ),
              boss:
-               m["boss"] && %{at: List.to_tuple(m["boss"]["at"]), respawn: m["boss"]["respawn"]},
+               m["boss"] &&
+                 %{
+                   at: List.to_tuple(m["boss"]["at"]),
+                   respawn: m["boss"]["respawn"],
+                   # chúa tể vùng tự do (DECISIONS "Chúa tể ở vùng tự do"); không có thì trùm của vùng
+                   monster: m["boss"]["monster"]
+                 },
              world_boss: m["world_boss"] && List.to_tuple(m["world_boss"]["at"]),
              waystone:
                m["waystone"] &&
@@ -203,6 +216,8 @@ defmodule HacLong.World.Maps do
            side: m.side,
            event: m.event,
            realm: m.realm,
+           # vùng tự do: cấp quái theo người xem = cấp mình + (cấp dữ liệu − free_mid) (DECISIONS "Vùng tự do")
+           free: m.endgame && HacLong.Game.Data.rules().cs_scale.free_mid,
            minLevel: m.min_level,
            fish: m.fish,
            kite: m.kite,
@@ -214,10 +229,16 @@ defmodule HacLong.World.Maps do
            portals: Enum.map(m.portals, &%{at: Tuple.to_list(&1.at), to: &1.to}),
            waystone: m.waystone != nil,
            worldBoss: m.world_boss && Tuple.to_list(m.world_boss),
-           npcs: Enum.map(m.npcs, &Map.update!(&1, :at, fn at -> Tuple.to_list(at) end))
+           npcs: Enum.map(m.npcs, &client_npc/1)
          }}
       end)
 
     %{maps: maps, legend: @legend, walkable: MapSet.to_list(@walkable), water: @water, sky: @sky}
   end
+
+  # hình nhân Võ Đường: vẽ như nhân vật mặc đồ (ngoại hình bộ Tối đa của lớp)
+  defp client_npc(%{role: "training_dummy", cls: cls} = n) when cls in ~w(dk dw elf mg),
+    do: n |> Map.update!(:at, &Tuple.to_list/1) |> Map.put(:look, HacLong.Game.Training.look(cls))
+
+  defp client_npc(n), do: Map.update!(n, :at, &Tuple.to_list/1)
 end

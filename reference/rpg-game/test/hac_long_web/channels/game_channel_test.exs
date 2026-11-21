@@ -28,6 +28,29 @@ defmodule HacLongWeb.GameChannelTest do
     end
   end
 
+  # DECISIONS "Gửi nhân vật theo phần đổi": client xin `patch` thì trả lời lệnh chỉ có khóa đã đổi
+  test "client xin phần đổi: bước đi chỉ gửi vị trí (và khóa view đã đổi), không gửi lại cả nhân vật" do
+    user = create_user()
+    player_at(user, %{map: "village", x: 15, y: 14})
+    {:ok, socket} = connect(UserSocket, %{"ticket" => Accounts.issue_ws_ticket(user)})
+
+    {:ok, %{player: full}, socket} =
+      subscribe_and_join(socket, "game", %{
+        "v" => HacLongWeb.ClientVersion.current(),
+        "patch" => true
+      })
+
+    r = cmd(socket, %{"act" => "move", "dir" => "down"})
+    assert r.patch and is_list(r.gone)
+    assert Map.has_key?(r.player, :pos)
+    assert Map.keys(r.player) -- [:view] == [:pos]
+    assert r[:view_patch] || !Map.has_key?(r.player, :view)
+    assert map_size(r.player[:view] || %{}) < map_size(full.view)
+    # không đổi gì thì không có khóa nào ngoài view
+    r2 = cmd(socket, %{"act" => "noop"})
+    assert r2.patch and Map.keys(r2.player) -- [:view] == []
+  end
+
   test "từ chối kết nối khi vé sai / dùng token đăng nhập" do
     assert :error = connect(UserSocket, %{"ticket" => "sai"})
     assert :error = connect(UserSocket, %{"token" => Accounts.sign_token(create_user())})
@@ -151,7 +174,7 @@ defmodule HacLongWeb.GameChannelTest do
     assert Characters.load(user.id).battle == nil
   end
 
-  test "chạm Đài Phúc Lành: nhận phúc lành, lưu điểm hồi sinh" do
+  test "chạm Đá Dịch Chuyển (Đài Phúc Lành đã bỏ): ghi nhận, không ban phúc" do
     two = HacLong.World.Maps.get("forest_2")
     {sx, sy} = two.waystone.spawn
     user = create_user()
@@ -159,9 +182,9 @@ defmodule HacLongWeb.GameChannelTest do
     {_, socket} = join_game(user)
 
     r = cmd(socket, %{"act" => "move", "dir" => "up"})
-    assert r.ok and r.blessing
+    assert r.ok and r.msg =~ "Đá Dịch Chuyển"
     c = Characters.load(user.id)
-    assert c.waystones == ["forest_2"] and c.blessing.map == "forest_2"
+    assert c.waystones == ["forest_2"] and c.blessing == nil
   end
 
   test "chat thế giới: mọi người nhận được, chữ được làm sạch, chống spam" do
@@ -213,12 +236,13 @@ defmodule HacLongWeb.GameChannelTest do
   end
 
   test "hạ Hắc Long lần đầu thì ghi thời điểm cho bảng Diệt rồng" do
-    MapServer.clear_monsters("lair_boss")
+    MapServer.clear_monsters("lair_2")
+    {bx, by} = HacLong.World.Maps.get("lair_2").boss.at
     user = create_user()
     bosses = ~w(wolf orc_warrior lich hill_giant golden_dragon)
 
     p =
-      player_at(user, %{map: "lair_boss", x: 7, y: 4}, %{
+      player_at(user, %{map: "lair_2", x: bx, y: by + 1}, %{
         level: 50,
         bosses: bosses,
         # máu khi nạp không vượt máu tối đa: Thể lực 600 cho tối đa ~6500 để giữ đủ 5000
@@ -227,7 +251,8 @@ defmodule HacLongWeb.GameChannelTest do
       })
 
     {_, socket} = join_game(user)
-    MapServer.put_monster("lair_boss", "shadow_dragon", {7, 3}, true)
+    MapServer.clear_monsters("lair_2")
+    MapServer.put_monster("lair_2", "shadow_dragon", {bx, by}, true)
     r = cmd(socket, %{"act" => "move", "dir" => "up", "confirm" => true})
     assert r.player.battle.monster.final
 
@@ -281,7 +306,7 @@ defmodule HacLongWeb.GameChannelTest do
     end
 
     test "cả server đánh chung một thanh máu, chia thưởng theo sát thương" do
-      HacLong.WorldBoss.spawn_now(hp: 3000)
+      HacLong.WorldBoss.spawn_now(hp: 3000, grow: false)
       {ua, pa, sa} = champion(%{str: 300, agi: 0, vit: 200, ene: 300})
       {ub, pb, sb} = champion(%{str: 40, agi: 0, vit: 200, ene: 300})
 
@@ -315,11 +340,32 @@ defmodule HacLongWeb.GameChannelTest do
       b = wait_for(fn -> Characters.load(ub.id) end, &(&1.gold > pb.gold))
       assert a.gold - pa.gold > b.gold - pb.gold
       assert a.inv["dragon_scale"] == 1 and b.inv["dragon_scale"] == 1
+
+      # thưởng tham gia (≥ 1% máu): Ngọc Ước Nguyện (A, B còn được ngọc top 3 ngẫu nhiên)
+      assert a.inv["jewel_bless"] >= (pa.inv["jewel_bless"] || 0) + 1
       assert a.boss_top == 1 and b.boss_top == 1
       # trận của B (đang đánh dở) cũng kết thúc
       assert b.battle.over and b.battle.result == "win"
       assert b.battle.monster.hp == 0
       assert a.battle.reward.gold > 0
+    end
+
+    test "máu Cổ Long tăng theo người mới vào đánh trong mấy phút đầu (có trần)" do
+      r = HacLong.Game.Data.rules().world_boss
+
+      assert HacLong.WorldBoss.grown(100, 3000, true, 0) ==
+               {100 + r.hp_per_fighter, 3000 + r.hp_per_fighter}
+
+      # người đã đánh, quá giờ, chạm trần: không thêm
+      assert HacLong.WorldBoss.grown(100, 3000, false, 0) == {100, 3000}
+      assert HacLong.WorldBoss.grown(100, 3000, true, r.grow_minutes * 60_000) == {100, 3000}
+      assert HacLong.WorldBoss.grown(10, r.hp_cap - 5, true, 0) == {15, r.hp_cap}
+
+      HacLong.WorldBoss.spawn_now(hp: 3000)
+      {_ua, _pa, sa} = champion(%{str: 20, agi: 0, vit: 200, ene: 300})
+      fight(sa)
+      assert HacLong.WorldBoss.status().maxHp == 3000 + r.hp_per_fighter
+      HacLong.WorldBoss.despawn()
     end
 
     test "hết giờ thì trùm bay đi, trận đang đánh kết thúc, không ai được thưởng" do
@@ -551,8 +597,10 @@ defmodule HacLongWeb.GameChannelTest do
       a = wait_for(fn -> Session.get(ua.id) end, &(&1.battle && &1.battle.over))
       b = wait_for(fn -> Session.get(ub.id) end, &(&1.battle && &1.battle.over))
       assert a.battle.result == "win" and b.battle.result == "win"
-      # thưởng mỗi người = thưởng gốc × 1,2 / 2
-      base = HacLong.Game.Engine.make_monster(HacLong.Game.Data.monster("spider"), false).xp
+
+      # thưởng mỗi người = thưởng của con quái (đã gồm quái thích ứng nếu có, DECISIONS "Bỏ thang vùng, thay bằng quái
+      # thích ứng") × 1,2 / 2
+      base = ra.player.battle.monster.xp
       assert a.battle.reward.xp == round(base * 0.6) and b.battle.reward.xp == round(base * 0.6)
       assert a.kills == pa.kills + 1 and b.kills == pb.kills + 1
       # con quái biến mất khỏi bản đồ sau khi cả hai rời trận
@@ -687,6 +735,35 @@ defmodule HacLongWeb.GameChannelTest do
       {status, r}
     end
 
+    test "Quản trị là bạn mặc định: nhắn được, không xóa được; Quản trị thấy tab người chơi nhắn, xóa hội thoại" do
+      ad = create_user()
+
+      HacLong.Repo.get!(HacLong.Accounts.User, ad.id)
+      |> Ecto.Changeset.change(role: "admin")
+      |> HacLong.Repo.update!()
+
+      player_at(ad, %{map: "village", x: 12, y: 14})
+      up = create_user()
+      player_at(up, %{map: "village", x: 13, y: 14})
+      {_, sp} = join_game(up)
+
+      {:ok, l} = fop(sp, "list")
+      assert Enum.any?(l.friends, &(&1.id == ad.id and &1.admin))
+
+      assert {:error, %{msg: "Không xóa được Quản trị" <> _}} =
+               fop(sp, "remove", %{"uid" => ad.id})
+
+      ref = push(sp, "dm", %{"op" => "send", "uid" => ad.id, "text" => "chào admin"})
+      assert_reply ref, :ok, %{message: m}
+
+      a = HacLong.Friends.list(ad.id)
+      assert a.admin
+      assert [%{unread: 1}] = Enum.filter(a.others, &(&1.id == up.id))
+      assert {:ok, _} = HacLong.Friends.delete_message(ad.id, m.id)
+      assert {:ok, _} = HacLong.Friends.clear(ad.id, up.id)
+      assert HacLong.Friends.list(ad.id).others |> Enum.filter(&(&1.id == up.id)) == []
+    end
+
     test "mời kết bạn theo tên, nhận lời, nhắn tin, chưa đọc, xóa bạn" do
       ua = create_user()
       pa = player_at(ua, %{map: "village", x: 12, y: 14})
@@ -779,7 +856,7 @@ defmodule HacLongWeb.GameChannelTest do
       assert_reply ref, :ok, %{
         level: 10,
         arena: %{rating: 1000},
-        look: %{weapon: "hand1/club_slant"},
+        look: %{weapon: "tool_axe" <> _, attack: "slash"},
         me: false,
         # Phase 13: hồ sơ đầy đủ
         profile: %{
@@ -1177,7 +1254,7 @@ defmodule HacLongWeb.GameChannelTest do
 
     cmd(sa, %{"act" => "equip", "id" => "item_0_2"})
     look = fn -> Enum.find(MapServer.snapshot("village").players, &(&1.id == ua.id)).look end
-    assert look.().weapon == "hand1/broadsword"
+    assert look.().weapon == HacLong.Game.Data.lpc()["weapons"]["item_0_2"]["m"]
 
     # dắt thú: phải mua ở Người Nuôi Thú trước
     assert %{ok: false, msg: "Hãy đến gặp Người Nuôi Thú ở Làng."} =

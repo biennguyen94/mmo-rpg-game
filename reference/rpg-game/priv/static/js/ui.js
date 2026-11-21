@@ -266,12 +266,13 @@
     eventBanner(old, p);
     // E1: vào trận đấu trường (đánh đối thủ máy) → màn VS; xong trận thắng / thua → K.O. Đồ sát và đấu trực tiếp không có
     // (anh yêu cầu: đánh ngay trên bản đồ, không màn chen ngang)
-    const pk = (b) => b && b.encounter && (b.encounter.slay != null || b.encounter.duel);
+    // Võ Đường (luật đồ sát) cũng không có màn VS / K.O.
+    const pk = (b) => b && b.encounter && (b.encounter.slay != null || b.encounter.duel || b.encounter.training);
     if (bm && bm.pvp && !pk(p.battle)) {
       const enc = p.battle.encounter || {};
       // màn VS chiếu xong (2 giây) trận mới bắt đầu: lệnh đánh trong lúc đó chờ tới hết màn (sendCommand)
       vsHold = Date.now() + VS_MS;
-      Celebrate.vs({ name: p.name, doll: window.Doll.url(p.view.look), sub: `Cấp ${p.level}` }, { name: bm.name, doll: window.Doll.url(bm.look), sub: `Cấp ${bm.level}` },
+      Celebrate.vs({ name: p.name, look: p.view.look, sub: `Cấp ${p.level}` }, { name: bm.name, look: bm.look, sub: `Cấp ${bm.level}` },
         enc.duel ? '⚔ Đấu trường trực tiếp' : enc.slay != null ? '🗡 Đồ sát' : '🏟 Đấu trường');
     }
     const ob = old.battle, nb = p.battle;
@@ -323,7 +324,65 @@
     return map === 'village' ? 'village' : 'wild';
   }
 
+  // Trang vẽ lại định kỳ (Quản trị: danh sách online mỗi 5 giây, trạng thái sự kiện…) không được xóa chữ / số người dùng
+  // đang nhập: giữ ô có id đã sửa (khác giá trị gốc) hoặc đang gõ, trả lại sau khi vẽ (cả con trỏ, ô đang chọn).
+  // lệnh vừa đặt lại giá trị (vd quà top về mặc định, tắt lịch): lần vẽ kế tiếp lấy giá trị mới, không giữ số cũ
+  let freshInputs = false;
+  // Khóa của một ô nhập để giữ giá trị khi vẽ lại: `id`; ở trang Quản trị (`byName`) thêm cả ô chỉ có `name` / không tên
+  // (khóa = phần tử cha gần nhất có id + name + thứ tự) — anh báo: danh sách online tự cập nhật làm ô chọn, ô tick, ô số
+  // trong các form quản trị về mặc định
+  function inputKey(el, root, byName) {
+    if (el.id) return '#' + el.id;
+    if (!byName) return null;
+    const anc = el.parentElement && el.parentElement.closest('[id]');
+    const scope = anc && root.contains(anc) ? anc : root;
+    const nm = el.name || el.tagName;
+    const same = [...scope.querySelectorAll('input, textarea, select')].filter((x) => (x.name || x.tagName) === nm && !x.id);
+    return `${scope.id || '_'}|${nm}|${same.indexOf(el)}`;
+  }
+  function keepInputs(root, byName) {
+    const out = [], active = document.activeElement;
+    if (freshInputs) { freshInputs = false; return out; }
+    for (const el of root.querySelectorAll(byName ? 'input, textarea, select' : 'input[id], textarea[id], select[id]')) {
+      if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button') continue;
+      const key = inputKey(el, root, byName);
+      if (!key) continue;
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== el.defaultChecked) out.push({ key, checked: el.checked }); continue; }
+      const dirty = el.tagName === 'SELECT' ? [...el.options].some((o) => o.selected !== o.defaultSelected) : el.value !== el.defaultValue;
+      if (dirty || el === active) {
+        let sel = null;
+        try { sel = el === active && el.selectionStart != null ? [el.selectionStart, el.selectionEnd] : null; } catch (e) { /* type=number không có con trỏ */ }
+        out.push({ key, value: el.value, focus: el === active, sel });
+      }
+    }
+    return out;
+  }
+  function restoreInputs(root, kept, byName) {
+    if (!kept.length) return;
+    const map = new Map();
+    for (const el of root.querySelectorAll(byName ? 'input, textarea, select' : 'input[id], textarea[id], select[id]')) {
+      const key = inputKey(el, root, byName);
+      if (key) map.set(key, el);
+    }
+    for (const k of kept) {
+      const el = map.get(k.key);
+      if (!el) continue;
+      if ('checked' in k && k.value === undefined) { el.checked = k.checked; continue; }
+      el.value = k.value;
+      if (k.focus) { el.focus({ preventScroll: true }); try { if (k.sel) el.setSelectionRange(k.sel[0], k.sel[1]); } catch (e) { /* bỏ qua */ } }
+    }
+  }
+
+  // đo (e2e/perf_*.mjs): số lần vẽ lại giao diện, tổng / lớn nhất ms
+  const renderStats = { n: 0, ms: 0, max: 0 };
   function render() {
+    const t0 = performance.now();
+    try { return render0(); } finally {
+      const d = performance.now() - t0;
+      renderStats.n++; renderStats.ms += d; if (d > renderStats.max) renderStats.max = d;
+    }
+  }
+  function render0() {
     const keepArena = arenaTyping();
     hideTip();
     Sound.music(musicMood());
@@ -349,6 +408,7 @@
     if (npc && npc.map !== P.pos.map) { npc = null; market.data = null; }
     hud.hidden = false;
     hud.innerHTML = viewHud();
+    hud.__h = null; // render dựng lại: lần refresh sau luôn gán lại (setHtml so với nội dung lần trước)
     tweenGold();
     trackBag();
     quickTrack();
@@ -382,8 +442,11 @@
     // vẽ lại (server đẩy trạng thái mỗi lượt / mỗi giây) thì giữ chỗ cuộn của các bảng nổi tự cuộn bên trong
     // (anh báo: chọn bộ kỹ năng cuộn xuống thì ~1 giây sau bị đưa về đầu)
     const keepScroll = ['.skill-dialog', '.quick-log .log', '.pick-pop', '.map-dialog', '.combo-edit'].map((sel) => [sel, (view.querySelector(sel) || {}).scrollTop || 0]);
-    view.innerHTML = trading ? viewTrade() : profileUi.open ? viewProfile() : friendsUi.open ? viewFriends() : notes.open ? viewNotes() : mail.open ? viewMail() : guildUi.open ? viewGuild() : ({ map: () => (npc ? viewNpc() : viewTutorial() + Map_.html(P, viewDialog() + viewFishing() + viewKite() + viewHoi() + viewChat()) + viewAuto() + (quickLogOpen && quickLast ? viewQuickLog() : '') + viewPick() + viewParty()), hero: viewHero, bag: viewBag, travel: viewTravel, people: viewPeople, menu: viewMenu }[tab] || viewMenu)();
+    const byName = onMenu('admin');
+    const kept = keepInputs(view, byName);
+    view.innerHTML = trading ? viewTrade() : profileUi.open ? viewProfile() : friendsUi.open ? viewFriends() : notes.open ? viewNotes() : mail.open ? viewMail() : guildUi.open ? viewGuild() : ({ map: () => (npc ? viewNpc() : viewTutorial() + Map_.html(P, viewDialog() + viewFishing() + viewKite() + viewChat()) + viewAuto() + (quickLogOpen && quickLast ? viewQuickLog() : '') + viewPick() + viewParty()), hero: viewHero, bag: viewBag, travel: viewTravel, people: viewPeople, menu: viewMenu }[tab] || viewMenu)();
     for (const [sel, top] of keepScroll) { const el = top && view.querySelector(sel); if (el) el.scrollTop = top; }
+    restoreInputs(view, kept, byName);
     if (trading) {
       // bảng giao dịch che bản đồ
     } else if (friendsUi.open) {
@@ -402,8 +465,10 @@
     if (onMenu('arena')) loadArena();
     if (onMenu('board')) loadBoard();
     if (onMenu('admin') && adm.reports == null && !adm.loading) loadReports();
+    if (onMenu('admin') && adm.online == null) admOnline();
     applySel();
     keepArena();
+    if (bm) drawBloodChip();
   }
 
   // ---------- Quản trị ----------
@@ -450,13 +515,12 @@
       ${isAdminRole() && u.character ? viewCharEdit(u) + viewMaxBuild(u) : ''}`;
     return `<h2 class="display">Quản trị</h2>
       <div class="card"><div class="row"><h3 class="grow">Báo cáo chưa xử lý</h3><button class="btn small-btn" data-adm="reload">Tải lại</button></div>${reports}</div>
-      <div class="card" id="adm-online"><div class="row"><h3 class="grow">Đang online${adm.online ? `: ${adm.online.count}` : ''}</h3><button class="btn small-btn" data-adm="online">${adm.online ? 'Tải lại' : 'Xem'}</button></div>
-        ${adm.online ? (adm.online.players.length ? `<div class="list">${adm.online.players.map((o) => `<div class="item"><button class="grow adm-who" data-act="profile" data-uid="${o.id}" aria-label="Xem hồ sơ ${esc(o.name)}"><div class="name">${esc(o.name)} <span class="small muted">›</span></div><div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · CS ${o.rebirths || 0} · cấp ${o.level} · ${esc((WORLD.maps[o.map] || {}).name || o.map)}${o.account ? ` · @${esc(o.account)}` : ''}</div></button>${isAdminRole() ? `<button class="btn small-btn" data-adm="goto_player" data-uid="${o.id}" title="Tới chỗ người này" aria-label="Tới chỗ ${esc(o.name)}">📍</button>` : ''}${isAdminRole() ? `<button class="btn small-btn" data-adm="to_village" data-uid="${o.id}" title="Đưa về Làng (gỡ kẹt)" aria-label="Đưa ${esc(o.name)} về Làng">🏠</button>` : ''}<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(o.name)}">Tra</button></div>`).join('')}</div>` : '<p class="small muted">Không có ai.</p>') : ''}
-      </div>
+      ${viewAdmOnline()}
       <div class="card"><h3>Tra cứu người chơi</h3>
         <form id="adm-lookup" class="chat-form"><input type="text" id="adm-name" placeholder="Tên nhân vật hoặc tên đăng nhập" autocomplete="off"><button class="btn" type="submit">Tìm</button></form>
       </div>
       ${user}
+      ${viewAdmAccounts()}
       <div class="card"><h3>Thông báo cho cả server</h3>
         <form id="adm-announce" class="chat-form"><input type="text" id="adm-text" maxlength="200" placeholder="Nội dung thông báo" autocomplete="off"><button class="btn" type="submit">Gửi</button></form>
       </div>
@@ -475,14 +539,143 @@
           <div class="btn-row"><button class="btn${ov === 'open' ? ' primary' : ''}" data-adm="secret" data-mode="open">🌙 Mở ngay</button><button class="btn${ov === 'close' ? ' primary' : ''}" data-adm="secret" data-mode="close">🪨 Đóng</button><button class="btn${!ov ? ' primary' : ''}" data-adm="secret" data-mode="auto">🕒 Theo lịch</button><button class="btn" data-adm="secret_boss" ${sc.open ? '' : 'disabled'}>🐉 Gọi Thạch Long Ẩn</button></div></div>`;
       })() : ''}
       <div class="card"><h3>Sự kiện</h3><p class="small muted">Mở ngay ngoài lịch, báo cả server. Quảng Trường Quỷ / Lâu Đài Máu cho vào trong 10 phút (người chơi vẫn cần vé và đủ cấp).</p>
-        <div class="btn-row"><button class="btn" data-adm="world_boss">🐉 Gọi Cổ Long</button><button class="btn" data-adm="world_boss_off">🕊 Cổ Long bay đi</button><button class="btn" data-adm="invasion">✨ Golden Invasion</button><button class="btn" data-adm="lake_summon">🐉 Gọi Long Vương nổi</button><button class="btn" data-adm="lake_school">✨ Gọi Đàn Cá Vàng</button><button class="btn" data-adm="sky_bird">🐦 Gọi Chim Lạc</button><button class="btn" data-adm="sky_flock">🕊 Gọi Đàn Hạc</button><button class="btn" data-adm="sky_meteor">🌠 Mưa sao băng</button><button class="btn" data-adm="sky_hoi">🐉🐦 Mở Long Phượng Hội</button>
+        <div class="btn-row"><button class="btn" data-adm="world_boss">🐉 Gọi Cổ Long</button><button class="btn" data-adm="world_boss_off">🕊 Cổ Long bay đi</button><button class="btn" data-adm="invasion">✨ Golden Invasion</button><button class="btn" data-adm="lake_summon">🐉 Gọi Long Vương nổi</button><button class="btn" data-adm="lake_school">✨ Gọi Đàn Cá Vàng</button><button class="btn" data-adm="sky_bird">🐦 Gọi Chim Lạc</button><button class="btn" data-adm="sky_flock">🕊 Gọi Đàn Hạc</button><button class="btn" data-adm="sky_meteor">🌠 Mưa sao băng</button>
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
+      ${viewAdmBloodMoon()}
+      ${viewAdmAdapt()}
+      ${isAdminRole() && RULES.tlTables ? `<div class="card" id="adm-tl-table"><h3>🃏 Tiến Lên: mặt bàn</h3>
+        <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên (người chơi không mua được). Chỉ là hình.</p>
+        <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
+        <button class="btn primary" data-adm="tienlen_table">💾 Lưu</button></div>` : ''}
+      ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
+        <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (${(T.lixi || []).map((a) => fmt(a)).join(' / ')}). Hiện: <b>${T.on ? 'đang bật' : 'đang tắt'}</b>.</p>
+        <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === T.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <div class="kv"><span>Từ ngày</span><span><input type="date" id="adm-tet-from" value="${esc(T.from || '')}"></span></div>
+        <div class="kv"><span>Tới ngày</span><span><input type="date" id="adm-tet-to" value="${esc(T.to || '')}"></span></div>
+        <div class="kv"><span>Mùng 1 Tết (giao thừa 0h)</span><span><input type="date" id="adm-tet-newyear" value="${esc(gtDay)}"></span></div>
+        <button class="btn primary block" data-adm="tet_mode">💾 Lưu chế độ, ngày</button>
+        <h4>Các mục (chạy khi đang Tết)</h4>
+        <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa'], ['bots', '🤖 Máy chơi nói câu Tết (Tiến Lên, Xì Dách, Bầu Cua)']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div>
+        <h4>🎴 Sòng bài (nút trong Menu)</h4>
+        <p class="small muted">Hiện: <b>${T.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
+        <div class="kv"><span>Sòng bài</span><span><select id="adm-casino-mode">${[['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${(T.casino ? 'on' : 'off') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="casino_mode">💾 Lưu sòng bài</button>
+        <h4>🦀 Bầu Cua Tôm Cá</h4>
+        <p class="small muted">Hiện: <b>${T.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết ở trên.</p>
+        <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === T.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="baucua_mode">💾 Lưu Bầu Cua</button></div>`; })() : ''}
+      ${isAdminRole() && RULES.petSkill ? `<div class="card" id="adm-pet-skill"><h3>🐉 Kỹ năng thú: ${esc(RULES.petSkill.name)}</h3>
+        <p class="small muted">Người đang dắt Hắc Long Chân Thân có thêm kỹ năng này (mọi lớp, ${RULES.petSkill.hits} con rồng, ${RULES.petSkill.mp} MP, không hồi chiêu). Hệ số sát thương tổng (chia đều cho các con rồng), ${RULES.petSkillMin}–${RULES.petSkillMax}.</p>
+        <div class="kv"><span>Hệ số sát thương</span><span><input type="number" id="adm-ps-mult" step="0.1" min="${RULES.petSkillMin}" max="${RULES.petSkillMax}" value="${RULES.petSkill.mult}" style="width:5em"></span></div>
+        <button class="btn primary" data-adm="pet_skill_set">💾 Lưu</button></div>` : ''}
+      ${isAdminRole() ? `<div class="card" id="adm-train-cfg"><h3>🥋 Võ Đường: mốc chuyển sinh hình nhân</h3>
+        <p class="small muted">Hình nhân ở Võ Đường chọn được mốc CS 0 tới mốc này (tối đa ${TR().maxKLimit || 100}). Quá CS 10 thì đồ theo hồ sơ mốc 10, điểm cộng theo số lần chuyển sinh; mức Tối đa luôn +11 đủ dòng.</p>
+        <div class="kv"><span>Mốc CS tối đa</span><span><input type="number" id="adm-tr-maxk" min="0" max="${TR().maxKLimit || 100}" value="${trainMaxK()}" style="width:5em"></span></div>
+        <button class="btn primary" data-adm="training_cfg">💾 Lưu</button></div>` : ''}
+      ${isAdminRole() ? `<div class="card" id="adm-train"><h3>🥋 Võ Đường: vòng tròn hình nhân</h3>
+        <p class="small muted">4 hình nhân cùng mốc, cùng mức đầu tư đánh vòng tròn (luật đồ sát), in tỉ lệ thắng mỗi lớp. Chạy trên server, vài giây tới vài chục giây.</p>
+        <div class="kv"><span>Mốc CS</span><span><input type="number" id="adm-tr-k" min="0" max="${trainMaxK()}" value="${Math.min(10, trainMaxK())}" style="width:4.5em"></span></div>
+        <div class="kv"><span>Mức</span><span><select id="adm-tr-mode"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select></span></div>
+        <div class="kv"><span>Số trận mỗi chiều</span><span><input type="number" id="adm-tr-n" min="1" max="20" value="6" style="width:4.5em"></span></div>
+        <button class="btn primary" data-adm="training_rr">▶ Chạy</button></div>` : ''}
       ${viewPwRequests()}
       ${viewAudit()}
       <div class="card"><div class="row"><h3 class="grow">Nhật ký quản trị</h3><button class="btn small-btn" data-adm="admin_log">Xem 50 dòng mới nhất</button></div>${adm.alog && !adm.alog.uid ? viewAdminLog(adm.alog.log) : ''}</div>` : ''}`;
   }
 
   const isAdminRole = () => Net.role === 'admin';
+
+  // Tài khoản đã đăng ký: tìm theo tên đăng nhập / tên nhân vật, có trang; Tra cứu, Xóa hẳn (gõ tên đăng nhập để xác nhận)
+  let admAcc = { q: '', page: 1, bots: false, data: null, del: null };
+  function viewAdmAccounts() {
+    const a = admAcc, d = a.data;
+    const day = (t) => { try { return new Date(t).toLocaleDateString('vi-VN'); } catch (e) { return ''; } };
+    const when = (t) => { try { return new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; } };
+    const rows = d ? d.rows.map((u) => `<div class="item"><div class="grow">
+        <div class="name">@${esc(u.username)}${u.role !== 'player' ? ` <span class="tag">${esc(u.role)}</span>` : ''}${u.banned ? ' <span class="tag" style="color:var(--bad)">đang khóa</span>' : ''}</div>
+        <div class="small muted">Đăng ký ${day(u.at)} · Đăng nhập gần nhất ${u.last_login ? when(u.last_login) : 'chưa ghi nhận'} · ${u.chars.length ? u.chars.map((c) => `${esc(c.name)} (${c.rebirths ? `CS ${c.rebirths} · ` : ''}cấp ${c.level})`).join(', ') : 'chưa có nhân vật'}</div>
+        ${a.del === u.id ? `<form class="chat-form adm-del-acc" data-uid="${u.id}"><input type="text" id="adm-del-confirm" placeholder="Gõ ${esc(u.username)} để xác nhận" autocomplete="off"><button class="btn danger" type="submit">Xóa hẳn</button></form>
+          <p class="small" style="color:var(--bad)">Xóa tài khoản và mọi nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ). Không hoàn tác được.</p>` : ''}</div>
+        <div class="btn-row"><button class="btn small-btn" data-adm="online-lookup" data-name="${esc(u.username)}">Tra cứu</button>${u.role === 'admin' ? '' : `<button class="btn small-btn danger" data-adm="acc-del" data-uid="${u.id}">🗑</button>`}</div></div>`).join('') : '';
+    return `<div class="card" id="adm-accounts"><div class="row"><h3 class="grow">Tài khoản đã đăng ký${d ? ` (${fmt(d.total)})` : ''}</h3></div>
+      <form id="adm-acc-search" class="chat-form"><input type="text" id="adm-acc-q" value="${esc(a.q)}" placeholder="Tên đăng nhập hoặc tên nhân vật (để trống: tất cả)" autocomplete="off"><button class="btn" type="submit">Xem</button></form>
+      <label class="row small"><input type="checkbox" id="adm-acc-bots" ${a.bots ? 'checked' : ''}> Hiện cả bot</label>
+      ${d ? `<div class="list">${rows || '<p class="small muted">Không có tài khoản nào.</p>'}</div>
+        ${d.pages > 1 ? `<div class="btn-row"><button class="btn small-btn" data-adm="acc-page" data-v="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''}>‹ Trước</button><span class="small">Trang ${d.page}/${d.pages}</span><button class="btn small-btn" data-adm="acc-page" data-v="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''}>Sau ›</button></div>` : ''}` : ''}
+    </div>`;
+  }
+  async function admAccLoad() {
+    try { admAcc.data = (await Net.admin('accounts', { q: admAcc.q, page: admAcc.page, bots: admAcc.bots })).accounts; } catch (e) { toast(e.msg, true); }
+    render();
+  }
+
+  // Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): mục tiêu số lượt, trần máu, trần công
+  let adaptSt = null;
+  async function admAdapt() {
+    try { adaptSt = (await Net.admin('adaptive')).adaptive; } catch (e) { return; }
+    const el = $('#adm-adapt');
+    if (el) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = viewAdmAdapt(); restoreInputs(box, kept); }
+  }
+  // thẻ "Đang online" (tự cập nhật: `admOnline` chỉ thay thẻ này, không vẽ lại cả trang)
+  function viewAdmOnline() {
+    return `<div class="card" id="adm-online"><div class="row"><h3 class="grow">Đang online${adm.online ? `: ${adm.online.count}` : ''}</h3><span class="small muted" title="Tự cập nhật mỗi ${ADM_ONLINE_MS / 1000} giây khi đang mở tab Quản trị">● trực tiếp</span></div>
+        ${adm.online ? (adm.online.players.length ? `<div class="list">${adm.online.players.map((o) => `<div class="item"><button class="grow adm-who" data-act="profile" data-uid="${o.id}" aria-label="Xem hồ sơ ${esc(o.name)}"><div class="name">${esc(o.name)} <span class="small muted">›</span></div><div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · CS ${o.rebirths || 0} · cấp ${o.level} · ${esc((WORLD.maps[o.map] || {}).name || o.map)}${o.account ? ` · @${esc(o.account)}` : ''}</div></button>${isAdminRole() ? `<button class="btn small-btn" data-adm="goto_player" data-uid="${o.id}" title="Tới chỗ người này" aria-label="Tới chỗ ${esc(o.name)}">📍</button>` : ''}${isAdminRole() ? `<button class="btn small-btn" data-adm="to_village" data-uid="${o.id}" title="Đưa về Làng (gỡ kẹt)" aria-label="Đưa ${esc(o.name)} về Làng">🏠</button>` : ''}<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(o.name)}">Tra</button></div>`).join('')}</div>` : '<p class="small muted">Không có ai.</p>') : ''}
+      </div>`;
+  }
+
+  // hệ số như server (HacLong.Adaptive.factors): người cần t lượt → máu × min(T / t, trần máu), công × min(√máu, trần công)
+  const adaptK = (t, st) => {
+    if (!(st.target > 0) || t >= st.target) return [1, 1];
+    const f = Math.min(st.target / t, st.hp_cap);
+    return [f, Math.min(Math.sqrt(f), st.atk_cap)];
+  };
+  function viewAdmAdapt() {
+    if (!isAdminRole()) return '';
+    const st = adaptSt;
+    if (!st) { setTimeout(admAdapt, 0); return '<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3><p class="small muted">Đang tải…</p></div>'; }
+    const k2 = (x) => x.toFixed(2).replace('.', ',');
+    const prev = [1, 2, 3, 4, 6].map((t) => { const [f, a] = adaptK(t, st); return `<tr><td class=n>${t}</td><td class=n>×${k2(f)}</td><td class=n>×${k2(a)}</td><td class=n>×${k2(f)}</td></tr>`; }).join('');
+    const inp = (id, key, step) => `<input type="number" id="adm-ad-${id}" min="${st.limits[key][0]}" max="${st.limits[key][1]}" step="${step}" value="${st[key]}" style="width:5.5em">`;
+    return `<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3>
+      <p class="small muted">Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do). Lúc vào trận server ước tính người đánh cần t lượt để hạ quái (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ mục tiêu: quái giữ nguyên. t nhỏ hơn: máu × mục tiêu / t (tối đa trần máu), công × √(hệ số máu) (tối đa trần công), kinh nghiệm và vàng × hệ số máu. Chỉ người đã chuyển sinh. Trùm, chúa tể, quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn không áp. Mục tiêu 0: tắt.</p>
+      <div class="kv"><span>Mục tiêu số lượt</span><span>${inp('target', 'target', 0.5)}</span></div>
+      <div class="kv"><span>Trần máu (×)</span><span>${inp('hp', 'hp_cap', 0.1)}</span></div>
+      <div class="kv"><span>Trần công (×)</span><span>${inp('atk', 'atk_cap', 0.05)}</span></div>
+      <h4 class="small muted">Trùm Thức Tỉnh (máu, công, thủ, thưởng tăng theo sức người đánh)</h4>
+      <div class="kv"><span title="Trùm 6 vùng chính, với người đã chuyển sinh hoặc cao hơn trùm từ ${RULES.awakenZone ? RULES.awakenZone.level_gap : 10} cấp">Mục tiêu lượt trùm vùng</span><span>${inp('boss', 'boss_target', 1)}</span></div>
+      <div class="kv"><span title="Chúa tể vùng tự do">Mục tiêu lượt chúa tể</span><span>${inp('lord', 'lord_target', 1)}</span></div>
+      <p class="small">${st.target > 0 ? `Đang bật: mục tiêu <b>${st.target}</b> lượt · trần máu ×${k2(st.hp_cap)} · trần công ×${k2(st.atk_cap)}` : '<b style="color:var(--bad)">Đang tắt</b>'} · trùm vùng ${st.boss_target > 0 ? `<b>${st.boss_target}</b> lượt` : 'tắt'} · chúa tể ${st.lord_target > 0 ? `<b>${st.lord_target}</b> lượt` : 'tắt'} <span class="muted">(mặc định ${st.defaults.target} / ×${k2(st.defaults.hp_cap)} / ×${k2(st.defaults.atk_cap)} · ${st.defaults.boss_target} · ${st.defaults.lord_target})</span></p>
+      <div class="bm-rw-wrap"><table class="bm-rw"><tr><th>Lượt cần</th><th>Máu quái</th><th>Công quái</th><th>EXP, vàng</th></tr>${prev}</table></div>
+      <div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button><button class="btn" data-adm="adaptive_set" data-reset="1">↺ Về mặc định</button><button class="btn" data-adm="adaptive_set" data-off="1" title="Tắt quái thích ứng (trùm vùng, chúa tể giữ như ô trên)">⏻ Tắt</button></div>
+    </div>`;
+  }
+
+  // quà top 1, 2, 3: mỗi hạng một dòng, mỗi loại ngọc một ô số (0..rewardMax); toàn 0 là hạng đó không có quà
+  function admBmRewards(st) {
+    const R = RULES.bloodMoon, rw = st.rewards || R.topRewards, medal = ['🥇', '🥈', '🥉'];
+    const head = R.jewels.map((id) => `<th>${esc(((ITEMS[id] || {}).name || id).replace(/^Ngọc /, ''))}</th>`).join('');
+    const rows = rw.map((m, i) => `<tr><th>${medal[i] || ''} Hạng ${i + 1}</th>${R.jewels.map((id) => `<td><input type="number" min="0" max="${R.rewardMax}" step="1" id="adm-bm-rw-${i}-${id}" value="${(m || {})[id] || 0}" aria-label="Hạng ${i + 1}: ${esc((ITEMS[id] || {}).name || id)}"></td>`).join('')}</tr>`).join('');
+    return `<h4 class="bm-rw-h">Quà top (ngọc gửi qua thư khi trăng lặn)</h4>
+      <div class="bm-rw-wrap"><table class="bm-rw"><tr><th></th>${head}</tr>${rows}</table></div>
+      <div class="btn-row"><button class="btn" data-adm="blood_moon_rewards">💾 Lưu quà top</button><button class="btn" data-adm="blood_moon_rewards" data-reset="1">↺ Về mặc định</button></div>`;
+  }
+
+  // Huyết Nguyệt (DECISIONS "Pháp Trường Huyết Nguyệt"): mở / đóng, lịch hằng ngày, gọi / rút bot, theo dõi trực tiếp
+  function viewAdmBloodMoon() {
+    const R = RULES.bloodMoon, st = bm || { open: false, top: [], players: 0, bots: 0, drops: 0 };
+    const state = st.open ? `<b style="color:var(--bad)">Đang mở</b> · còn ${clock(st.until - Date.now())}` : st.warn > 0 ? `Sắp mọc (còn ${clock(st.warnUntil - Date.now())})` : 'Đang đóng';
+    return `<div class="card" id="adm-bm"><h3>🩸 Huyết Nguyệt (Pháp Trường)</h3>
+      <p class="small muted">Bản đồ Pháp Trường (cổng phía nam Làng) không có quái, ngày thường an toàn. Mở thì đồ sát tự do; gục không mất vàng, không tên đỏ; hạ người ${Math.round(R.dropPct * 100)}% cơ hội rơi ngọc; hết giờ top 3 nhận ngọc qua thư.</p>
+      <div class="btn-row"><span class="grow">${state}<br><span class="small muted">Trên bản đồ: ${st.players} người (bot được gọi: ${st.bots}) · ngọc đã rơi: ${st.drops} · lịch: ${st.daily ? `${esc(st.daily)} mỗi ngày` : 'tắt'}</span></span></div>
+      <div class="btn-row"><label class="small">Số phút <input type="number" id="adm-bm-min" min="1" max="${R.minutesMax}" value="${R.minutes}" style="width:4.5em"></label>
+        <button class="btn danger" data-adm="blood_moon_open" ${st.open ? 'disabled' : ''}>🩸 Mở ngay</button><button class="btn" data-adm="blood_moon_close" ${st.open ? '' : 'disabled'}>🌕 Đóng sớm</button></div>
+      <div class="btn-row"><button class="btn" data-adm="blood_moon_bots" ${st.open ? '' : 'disabled'} title="Mọi bot đang chạy vào Pháp Trường, tìm người gần nhất đồ sát">🤖 Gọi tất cả bot vào</button><button class="btn" data-adm="blood_moon_recall" ${st.bots ? '' : 'disabled'}>🏠 Rút bot về</button><button class="btn" data-adm="blood_moon_altar" ${st.open && !st.altar ? '' : 'disabled'} title="Bàn thờ Huyết Ngọc sáng ngay (ngoài lịch ${Math.round(RULES.bloodMoon.altar.every_s / 60)} phút)">🔥 Thắp Bàn thờ</button></div>
+      <div class="btn-row"><label class="small">Tự mở hằng ngày lúc <input type="time" id="adm-bm-at" value="${esc(st.daily || '20:00')}"></label><button class="btn" data-adm="blood_moon_daily">💾 Lưu lịch</button><button class="btn" data-adm="blood_moon_daily" data-off="1" ${st.daily ? '' : 'disabled'}>Tắt lịch</button></div>
+      ${admBmRewards(st)}
+      ${st.top.length ? `<ol class="board">${st.top.map((t, i) => `<li><span class="num rank">${i + 1}</span><span class="grow">${esc(t.name)}${t.bot ? ' 🤖' : ''}</span><span class="num">${bmPt(t.points)} điểm · ${t.kills} mạng</span></li>`).join('')}</ol>` : ''}
+    </div>`;
+  }
 
   // Quên mật khẩu (DECISIONS "Quên mật khẩu"): yêu cầu người chơi gửi từ màn đăng nhập; mật khẩu tạm vừa đặt
   function viewPwRequests() {
@@ -611,7 +804,7 @@
       ${line('set_tower', 'Kỷ lục tháp (mở kỹ năng tháp)', num('floor', 100, 'min="0" max="1000"'), 'Đặt')}
       ${line('set_rebirths', 'Số lần chuyển sinh (mở vùng đất chuyển sinh; quá 10 là chuyển sinh vô hạn)', num('n', 0, 'min="0" max="999"'), 'Đặt')}
       ${line('set_mastery', 'Cấp thông thạo mọi kỹ năng đang có', num('lv', 10, `min="1" max="${(RULES.skillMastery || {}).max || 10}"`), 'Đặt')}
-      ${line('set_qi', 'Long Khí (Hồ Long Vương) / Phong Khí (Đồi Sáo Diều)', `<label class="small">🐉 ${num('long', RULES.dragon.long_khi_max, `min="0" max="${RULES.dragon.long_khi_max}"`)}</label><label class="small">🐦 ${num('phong', ((RULES.sky || {}).bird || {}).phong_khi_max, `min="0" max="${((RULES.sky || {}).bird || {}).phong_khi_max}"`)}</label>`, 'Đặt')}
+      ${line('set_qi', 'Long Khí (Biển Long Vương) / Phong Khí (Đồi Sáo Diều)', `<label class="small">🐉 ${num('long', RULES.dragon.long_khi_max, `min="0" max="${RULES.dragon.long_khi_max}"`)}</label><label class="small">🐦 ${num('phong', ((RULES.sky || {}).bird || {}).phong_khi_max, `min="0" max="${((RULES.sky || {}).bird || {}).phong_khi_max}"`)}</label>`, 'Đặt')}
       ${line('add_points', 'Điểm tiềm năng (âm để trừ)', num('n', 10), 'Cộng')}
       ${line('add_stats', 'Chỉ số (âm để trừ)', STAT_KEYS.map(([k, l]) => `<label class="small" title="${l}">${k} ${num(k, 0)}</label>`).join(''), 'Cộng')}
       ${line('give_item', 'Đồ thường (bình, ngọc, nguyên liệu, vé…)', `${selSearch('adm-item')}<select name="id" data-sel="adm-item">${stackItems.map(([k, it]) => `<option value="${k}">${esc(it.name)}${it.drop ? ' (rơi trùm)' : it.price ? '' : ' (không bán)'}</option>`).join('')}</select>${num('count', 1, 'min="1" max="9999" aria-label="Số lượng"')}`, 'Tặng')}
@@ -620,7 +813,7 @@
           ${woptSelect(gearBases[0] && gearBases[0][0])}</div>
         ${[['weapon', 'Excellent vũ khí / dây chuyền'], ['armor', 'Excellent giáp / khiên / nhẫn']].map(([t, l]) => `<div class="adm-lines small" data-gear-show="${t}"${show0[t] ? '' : ' hidden'}><span class="muted">${l}:</span> ${Object.entries((RULES.excOptions || {})[t] || {}).map(([id, v]) => `<label><input type="checkbox" name="exc" value="${id}"> ${(EXC_TEXT[id] || (() => id))(v)}</label>`).join(' ')}</div>`).join('')}`, 'Tặng')}
       ${line('give_pet', 'Thú cưng (cả Long Vương), đặt cấp thú, dắt theo luôn', `<select name="id">${[...PETS].sort((a, b) => (b.rare ? 1 : 0) - (a.rare ? 1 : 0) || a.price - b.price).map((pt) => `<option value="${pt.id}">${pt.rare ? '🐉 ' : ''}${esc(pt.name)}</option>`).join('')}</select><label class="small">Cấp ${num('level', RULES.petMaxLevel, `min="1" max="${Math.max(RULES.petMaxLevel, ...PETS.map((x) => x.max_level || 0))}"`)}</label>`, 'Tặng')}
-      <div class="btn-row"><button class="btn small-btn" data-adm="heal" data-uid="${u.id}">Hồi đầy máu</button><button class="btn small-btn" data-adm="goto_player" data-uid="${u.id}" title="Nhân vật của mình dịch chuyển tới bản đồ và ô của người này">📍 Đến chỗ</button><button class="btn small-btn" data-adm="to_village" data-uid="${u.id}" title="Gỡ kẹt: kết thúc trận như bỏ chạy (không mất gì), rời tháp / sự kiện, về Đá Dịch Chuyển ở Làng">🏠 Về Làng</button><button class="btn small-btn" data-adm="reset_stats" data-uid="${u.id}" title="Chỉ số về gốc của lớp; điểm tiềm năng = (cấp − 1) × điểm mỗi cấp + chuyển sinh × 25, chưa cộng">Đặt lại chỉ số</button><button class="btn small-btn danger" data-adm="clear_bag" data-uid="${u.id}" title="Hủy mọi trang bị trong túi (cả món khóa); đồ đang mặc và đồ cất Tủ Đồ giữ nguyên">Hủy trang bị trong túi</button>
+      <div class="btn-row"><button class="btn small-btn" data-adm="heal" data-uid="${u.id}">Hồi đầy máu</button><button class="btn small-btn" data-adm="goto_player" data-uid="${u.id}" title="Nhân vật của mình dịch chuyển tới bản đồ và ô của người này">📍 Đến chỗ</button><button class="btn small-btn" data-adm="training_vs" data-uid="${u.id}" title="Võ Đường: đánh thử với bản sao nhân vật này (vào Võ Sư ở Làng, chọn &quot;Nhân vật đã chọn&quot;)">🥋 Làm đối thủ Võ Đường</button><button class="btn small-btn" data-adm="to_village" data-uid="${u.id}" title="Gỡ kẹt: kết thúc trận như bỏ chạy (không mất gì), rời tháp / sự kiện, về Đá Dịch Chuyển ở Làng">🏠 Về Làng</button><button class="btn small-btn" data-adm="reset_stats" data-uid="${u.id}" title="Chỉ số về gốc của lớp; điểm tiềm năng = (cấp − 1) × điểm mỗi cấp + chuyển sinh × 25, chưa cộng">Đặt lại chỉ số</button><button class="btn small-btn danger" data-adm="clear_bag" data-uid="${u.id}" title="Hủy mọi trang bị trong túi (cả món khóa); đồ đang mặc và đồ cất Tủ Đồ giữ nguyên">Hủy trang bị trong túi</button>
         <button class="btn small-btn" data-adm="gold_log" data-uid="${u.id}">Nhật ký vàng</button>
         <button class="btn small-btn" data-adm="admin_log" data-uid="${u.id}">Nhật ký quản trị</button></div>
       ${adm.glog && adm.glog.uid === u.id ? viewGoldLog(adm.glog.log) : ''}
@@ -795,6 +988,8 @@
   async function onAdmin(t) {
     const d = t.dataset, op = d.adm;
     if (op === 'reload') { adm.reports = null; render(); return loadReports(); }
+    if (op === 'acc-page') { admAcc.page = +d.v; return admAccLoad(); }
+    if (op === 'acc-del') { admAcc.del = admAcc.del === +d.uid ? null : +d.uid; render(); return; }
     if (op === 'online-lookup') {
       try { adm.user = (await Net.admin('lookup', { name: d.name })).user; render(); } catch (e) { toast(e.msg, true); }
       return;
@@ -803,6 +998,7 @@
     if (op === 'reset_password' && !confirm('Đặt lại mật khẩu tài khoản này? Mật khẩu cũ hết dùng được, mọi thiết bị của họ bị đăng xuất.')) return;
     if (op === 'to_village' && !confirm('Đưa nhân vật này về Làng? Đang đánh thì trận kết thúc như bỏ chạy (không mất gì).')) return;
     if (op === 'bots_to_village' && !confirm('Đưa mọi bot về Làng?')) return;
+    if (op === 'blood_moon_close' && !confirm('Đóng Huyết Nguyệt ngay? Bảng xếp hạng chốt luôn, top 3 nhận quà.')) return;
     if (op === 'clear_bag' && !confirm('Hủy MỌI trang bị trong túi của nhân vật này (cả món đang khóa)? Đồ đang mặc và đồ trong Tủ Đồ giữ nguyên. Không hoàn tác được.')) return;
     const payload = {};
     if (d.id) payload.id = +d.id;
@@ -813,6 +1009,28 @@
     if (d.on) payload.on = d.on === '1';
     if (d.pack) payload.pack = d.pack;
     if (d.mode) payload.mode = d.mode;
+    // Huyết Nguyệt: số phút / giờ hằng ngày lấy từ ô nhập của thẻ
+    if (op === 'blood_moon_open') payload.minutes = +(($('#adm-bm-min') || {}).value || RULES.bloodMoon.minutes);
+    if (op === 'blood_moon_rewards' && d.reset && !confirm('Đưa quà top 1, 2, 3 về mức mặc định?')) return;
+    if (op === 'blood_moon_rewards' && d.reset) payload.reset = true;
+    if (op === 'blood_moon_rewards' && !d.reset) {
+      const R = RULES.bloodMoon;
+      payload.rewards = (R.topRewards || []).map((_, i) => Object.fromEntries(R.jewels.map((id) => [id, Math.max(0, Math.floor(+(($(`#adm-bm-rw-${i}-${id}`) || {}).value || 0)))])));
+    }
+    if (op === 'tienlen_table') payload.id = ($('#adm-tl-table-id') || {}).value;
+    if (op === 'tet_mode') { payload.mode = ($('#adm-tet-mode') || {}).value; payload.from = ($('#adm-tet-from') || {}).value; payload.to = ($('#adm-tet-to') || {}).value; payload.new_year = ($('#adm-tet-newyear') || {}).value; }
+    if (op === 'baucua_mode') payload.mode = ($('#adm-bc-mode') || {}).value;
+    if (op === 'casino_mode') payload.mode = ($('#adm-casino-mode') || {}).value;
+    if (op === 'tet_features') document.querySelectorAll('#adm-tet input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
+    if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
+    if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
+    if (op === 'training_rr') Object.assign(payload, { k: +(($('#adm-tr-k') || {}).value || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });
+    if (op === 'adaptive_set') {
+      if (d.reset) { if (!confirm('Đưa quái thích ứng về mặc định?')) return; payload.reset = true; }
+      else if (d.off) payload.target = 0;
+      else Object.assign(payload, { target: ($('#adm-ad-target') || {}).value, hp_cap: ($('#adm-ad-hp') || {}).value, atk_cap: ($('#adm-ad-atk') || {}).value, boss_target: ($('#adm-ad-boss') || {}).value, lord_target: ($('#adm-ad-lord') || {}).value });
+    }
+    if (op === 'blood_moon_daily') payload.at = d.off ? '' : (($('#adm-bm-at') || {}).value || '');
     try {
       const r = await Net.admin(op, payload);
       if (op === 'audit') { adm.audit = r.audit; return render(); }
@@ -824,6 +1042,13 @@
       if (op === 'admin_log') { adm.alog = { uid: payload.uid, log: r.log }; return render(); }
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
+      if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode' || op === 'casino_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_fireworks') { toast(r.msg); return; }
+      if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
+      if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
+      if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
       toast(r.msg || 'Đã xong.');
       if (r.user) adm.user = r.user;
@@ -835,8 +1060,8 @@
 
   // Đồ sát: không cần đồng ý; server mở trận cho cả hai, client nhận nhân vật mới qua sự kiện "player".
   function slayRow(o) {
-    const safe = RULES.slay.safe.includes(P.pos.map);
-    const why = safe ? 'Vùng an toàn' : P.level < RULES.slay.minLevel ? `Cần cấp ${RULES.slay.minLevel}` : o.level < RULES.slay.minLevel ? `Dưới cấp ${RULES.slay.minLevel}` : '';
+    const safe = RULES.slay.safe.includes(P.pos.map) || (onArena() && !(bm && bm.open));
+    const why = safe ? (onArena() ? 'Chỉ khi Huyết Nguyệt mọc' : 'Vùng an toàn') : P.level < RULES.slay.minLevel ? `Cần cấp ${RULES.slay.minLevel}` : o.level < RULES.slay.minLevel ? `Dưới cấp ${RULES.slay.minLevel}` : '';
     return `<div class="btn-row"><button class="btn danger" data-act="slay" data-uid="${o.id}" ${why ? 'disabled' : ''}>🗡 Đồ sát</button>${why ? `<span class="small muted">${why}</span>` : ''}</div>`;
   }
 
@@ -1032,8 +1257,7 @@
     skyTimers.splice(0).forEach(clearTimeout);
     // hết giờ thì tự xóa (server cũng báo, nhưng có thể chậm)
     [['bird', 'birdLeft'], ['flock', 'flockLeft']].forEach(([k, l]) => { if (st[k]) skyTimers.push(setTimeout(() => onSky({ ...skySt, [k]: null, [l]: 0 }), st[l])); });
-    if (st.hoi) skyTimers.push(setTimeout(() => onSky({ ...skySt, hoi: null }), st.hoi.left));
-    if (P && !P.battle && tab === 'map' && !npc && (P.pos.map === SKY.map || P.pos.map === (SKY.hoi || {}).map)) { redrawKite(); redrawHoi(); }
+    if (P && !P.battle && tab === 'map' && !npc && P.pos.map === SKY.map) redrawKite();
   }
   const onHill = () => !!(P && WORLD.maps[P.pos.map] && WORLD.maps[P.pos.map].kite);
   // thả được ở đây không (giống server `Kite.check_spot/1`): chỗ thoáng, không sát cây, có trời trong tầm dây diều
@@ -1154,25 +1378,13 @@
   }
   // Hắc Long: truyền thuyết, điều kiện làm lễ, Bia Hắc Long
   function hacCard() {
-    const E = SKY.egg || {}, H = SKY.hoi || {}, pet = PETS.find((x) => x.id === E.pet), miss = P.view.hacMissing || [];
+    const E = SKY.egg || {}, pet = PETS.find((x) => x.id === E.pet);
     if (!pet) return '';
     if (Date.now() - hacAt > 60000) { hacAt = Date.now(); loadBoard('hac_board'); }
     return `<div class="card"><div class="row"><img class="sprite" src="${asset('sky/hac_long.png')}" alt=""><div class="grow"><h3>🐉 ${esc(pet.name)} — Con Rồng Cháu Tiên</h3><div class="small muted">${esc(pet.desc)}</div></div></div>
-      <p class="small">Long Vương (Lạc Long Quân, dưới nước) và Chim Lạc (Âu Cơ, trên trời) kết duyên sinh <b>Bọc Trăm Trứng</b>. Khi Long Vương nổi ở hồ và Chim Lạc lượn ở đồi <b>cùng lúc</b>, cả server được báo <b>Long Phượng Hội</b>: vòng sáng mở ở Tế Đàn ${Math.round(H.stay / 60)} phút. Đủ điều kiện thì bước vào vòng làm lễ; người khác vào vòng được hưởng lộc +${H.lucky_qi} Long Khí, Phong Khí.</p>
-      <p class="small"><b>Điều kiện:</b> có Long Vương và Chim Lạc cấp tối đa, Long Khí và Phong Khí đầy, đã hạ Hắc Long. ${miss.length ? `Bạn còn thiếu: ${miss.map((x) => `<b>${esc(x)}</b>`).join(', ')}.` : '<b style="color:var(--good)">Bạn đã đủ điều kiện!</b>'}</p>
-      <p class="small">Trứng nở khi hạ đủ ${fmt(E.kills)} quái, hoặc sau ${E.days} ngày, hoặc hạ Hắc Long thêm một lần. ${Math.round(E.rare_chance * 100)}% nở ra <b>Hắc Long Chân Thân</b>.</p></div>
+      <p class="small">Long Vương (Lạc Long Quân, dưới nước) và Chim Lạc (Âu Cơ, trên trời) kết duyên sinh ra Hắc Long. Có cả hai con <b>cấp tối đa</b> thì tới <b>Lão Hỗn Nguyên</b> ở Làng ghép: tỉ lệ 100%, mất cả hai thú, nhận <b>Hắc Long</b> (${Math.round((E.rare_chance || 0) * 100)}% ra <b>Hắc Long Chân Thân</b>). Thú câu / thả diều được thêm, thú đóng ấn đều bán được ở chợ.</p></div>
       <div class="card"><h3>Bia Hắc Long</h3>${boardList(hacBoard, 'Chưa ai thuần phục được Hắc Long. Người đầu tiên sẽ được cả server nhớ tên.')}</div>`;
   }
-  // Tế Đàn khi có Long Phượng Hội: nút làm lễ
-  function viewHoi() {
-    const h = skySt.hoi;
-    if (!h || !P || P.pos.map !== (SKY.hoi || {}).map || dialog) return '<div id="hoi-ui" hidden></div>';
-    const inRing = Math.max(Math.abs(P.pos.x - h.at[0]), Math.abs(P.pos.y - h.at[1])) <= h.radius, miss = P.view.hacMissing || [];
-    return `<div id="hoi-ui" class="fish-ui ${inRing ? 'bite' : 'idle'}"><span aria-hidden="true">🐉🐦</span>
-      <b>${inRing ? (miss.length ? 'Trong vòng sáng: hưởng lộc Long Phượng Hội' : 'Trong vòng sáng: làm lễ nhận Bọc Trăm Trứng') : 'Long Phượng Hội: bước vào vòng sáng'}</b>
-      <button class="btn ${inRing ? 'primary' : ''}" data-act="le_long_phuong" ${inRing ? '' : 'disabled'}>${miss.length ? '✨ Hưởng lộc' : '🐉🐦 Làm lễ'}</button></div>`;
-  }
-  function redrawHoi() { const el = $('#hoi-ui'); if (el) el.outerHTML = viewHoi(); }
   // Bọc Trăm Trứng đang ấp (tab Thú cưng)
   function eggCard() {
     const e = P.view.egg;
@@ -1213,6 +1425,76 @@
     if (P) redrawFishing();
   }
 
+  // ---------- Huyết Nguyệt ở Pháp Trường (HacLong.BloodMoon, DECISIONS "Pháp Trường Huyết Nguyệt") ----------
+  // bm: trạng thái server + mốc hết giờ / mốc mọc theo đồng hồ máy mình; dải nổi #bm-chip ở mọi tab khi sắp mọc / đang mở
+  let bm = null, bmTick = null;
+  // điểm Huyết Nguyệt: bỏ ".0"
+  const bmPt = (x) => (x == null ? 0 : Math.round(x * 10) / 10);
+  const BM_MAP = () => RULES.bloodMoon.map;
+  const onArena = () => !!(P && P.pos.map === BM_MAP());
+  function onBloodMoon(st) {
+    const was = bm && bm.open, known = bm != null, now = Date.now();
+    bm = Object.assign(st, { until: now + (st.left || 0), warnUntil: now + (st.warn || 0), at: now });
+    if (known && st.open && !was && P) {
+      Celebrate.banner('🩸 Huyết Nguyệt đã mọc! Pháp Trường đồ sát tự do.');
+      Sound.play('rare');
+    }
+    Map_.setBloodMoon(st);
+    drawBloodChip();
+    if (P && npc && (npcData() || {}).role === 'blood_moon') render();
+    const ad = $('#adm-bm');
+    if (ad) { const kept = keepInputs(ad), box = ad.parentElement; ad.outerHTML = viewAdmBloodMoon(); restoreInputs(box, kept); }
+  }
+  // dải hai hàng: giờ còn lại / số mạng / hạng của mình; top 3 mỗi người một ô (điểm luôn hiện đủ, tên dài thì cắt tên);
+  // 🏆 mở bảng top 10 ngay trên bản đồ. Ở bản đồ khác: hàng 2 là nút ⚔ Đến Pháp Trường.
+  let bmOpen = false;
+  function bmChipHtml() {
+    if (!bm || !P) return '';
+    const left = bm.open ? bm.until - Date.now() : bm.warnUntil - Date.now();
+    if (!bm.open && left <= 0) return '';
+    if (!bm.open) return `<div class="bm-chip" role="status"><div class="bm-line">🌘 Huyết Nguyệt mọc sau <b class="num">${clock(left)}</b></div></div>`;
+    const idx = bm.top.findIndex((t) => t.uid === Net.userId), mine = idx >= 0 ? bmPt(bm.top[idx].points) : 0;
+    const rank = idx >= 0 ? idx + 1 : null, here = onArena();
+    const medal = ['🥇', '🥈', '🥉'];
+    const cells = bm.top.slice(0, 3).map((t, i) => `<div class="bm-cell${t.uid === Net.userId ? ' me' : ''}"><span class="md">${medal[i]}</span><span class="nm" title="${esc(t.name)} · ${t.kills} mạng">${esc(t.name)}</span><b class="num">${bmPt(t.points)}</b></div>`).join('');
+    const row2 = !here ? (P.battle && !P.battle.over ? '' : `<button class="btn small-btn danger bm-go" data-act="bm-go">⚔ Đến Pháp Trường</button>`)
+      : cells ? `<div class="bm-cells">${cells}</div>` : '<div class="small muted">Chưa ai hạ được ai.</div>';
+    const list = bmOpen && bm.top.length ? `<ol class="board bm-list">${bm.top.map((t, i) => `<li class="${t.uid === Net.userId ? 'me' : ''}"><span class="num rank">${i + 1}</span><span class="grow">${esc(t.name)}${t.bot ? ' 🤖' : ''}${(bm.hunted || []).some((h) => h.uid === t.uid) ? ' 🩸' : ''}</span><span class="num">${bmPt(t.points)} điểm · ${t.kills} mạng</span></li>`).join('')}</ol>` : '';
+    // Bàn thờ sáng / Huyết Sát đang có: một dòng nhắc
+    const al = bm.altar, al_left = al ? Math.max(0, al.left - (Date.now() - bm.at)) : 0;
+    const extra = [al ? `🔥 Bàn thờ sáng <b class="num">${clock(al_left)}</b>${al.holder ? ` · ${esc(al.holder)} <b class="num">${al.hold}/${al.need}s</b>` : ''}` : '',
+      (bm.hunted || []).length ? `🩸 Huyết Sát: ${bm.hunted.map((h) => `${esc(h.name || '?')} (${h.streak})`).join(', ')}` : ''].filter(Boolean).join(' · ');
+    const row3 = here && extra ? `<div class="small bm-extra">${extra}</div>` : '';
+    return `<div class="bm-chip on" role="status">
+      <div class="bm-head"><span class="bm-line grow">${here ? `🩸 còn <b class="num">${clock(left)}</b> · bạn <b class="num">${mine}</b> điểm${rank && rank > 3 ? ` · hạng <b class="num">${rank}</b>` : ''}` : `🩸 <b>Huyết Nguyệt</b> còn <b class="num">${clock(left)}</b>`}</span>
+        <button class="btn small-btn bm-trophy${bmOpen ? ' primary' : ''}" data-act="bm-top" aria-label="Bảng xếp hạng" aria-pressed="${bmOpen}">🏆</button></div>
+      ${row2}${row3}${list}</div>`;
+  }
+  function drawBloodChip() {
+    let el = document.getElementById('bm-chip');
+    const html = bmChipHtml();
+    if (!html) { if (el) el.remove(); clearInterval(bmTick); bmTick = null; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'bm-chip'; document.body.appendChild(el); }
+    // màn trận (cả lúc đã xong, còn bảng kết quả) / NPC / Menu: ẩn dải để không đè nút (vẫn đếm giờ)
+    el.hidden = !!(P.battle && !mapFight()) || tab !== 'map' || !!npc;
+    el.innerHTML = html;
+    if (!bmTick) bmTick = setInterval(drawBloodChip, 1000);
+  }
+  // Quan Giám Trảm / Bảng Huyết Nguyệt: luật, bảng xếp hạng đang diễn ra hoặc lần trước
+  function bloodMoonCard() {
+    const R = RULES.bloodMoon, st = bm || { open: false, top: [], last: [] };
+    const rows = st.open ? st.top : st.last || [];
+    const jew = R.jewels.map((id) => esc((ITEMS[id] || {}).name || id)).join(', ');
+    const rewards = (st.rewards || R.topRewards);
+    const prize = (i) => Object.entries(rewards[i] || {}).filter(([, n]) => n > 0).map(([id, n]) => `${n} ${esc((ITEMS[id] || {}).name || id)}`).join(', ');
+    return `<div class="card"><h3>🩸 Huyết Nguyệt</h3>
+      <p class="small">${st.open ? `<b style="color:var(--bad)">Đang mọc, còn ${clock(st.until - Date.now())}.</b>` : st.daily ? `Trăng máu mọc lúc <b>${esc(st.daily)}</b> mỗi ngày (${R.minutes} phút).` : 'Trăng máu mọc khi Quản trị mở.'} Lúc trăng mọc, Pháp Trường được đồ sát tự do (cả người cùng tổ đội). Gục ở đây <b>không mất vàng, không tên đỏ</b>, về Làng và nghỉ ${R.relockS} giây mới vào lại được.</p>
+      <p class="small">Mỗi lần hạ người: ${Math.round(R.dropPct * 100)}% cơ hội rơi một viên ngọc (${jew}). Hạ người nhiều lần chuyển sinh hơn mình thì dễ rơi hơn, yếu hơn thì khó rơi; hạ đi hạ lại cùng một người thì cơ hội giảm dần. Hạ bot chỉ tính điểm.</p>
+      <p class="small"><b>Điểm:</b> mỗi mạng ${R.points.base} điểm, cộng ${R.points.step} cho mỗi lần chuyển sinh người gục hơn mình (trừ nếu kém hơn), từ ${R.points.min} tới ${R.points.max} điểm. <b>🩸 Huyết Sát:</b> hạ ${R.streak.min} người liên tiếp không gục thì thành Huyết Sát, cả bản đồ thấy cột sáng đỏ; ai hạ được Huyết Sát thì +${R.streak.bounty_points} điểm và cơ hội ngọc ×${R.streak.bounty_drop_mult}. <b>🔥 Bàn thờ Huyết Ngọc</b> giữa sân: mỗi ${Math.round(R.altar.every_s / 60)} phút sáng lên ${R.altar.window_s} giây; đứng trên đó một mình đủ ${R.altar.hold_s} giây (không đang đánh) thì nhận 1 ngọc.</p>
+      <p class="small">Trăng lặn: top 3 người nhiều điểm nhất (ít nhất ${R.minKills}) nhận ngọc qua thư: ${rewards.map((_, i) => `hạng ${i + 1}: ${prize(i) || 'không có'}`).join('; ')}.</p></div>
+      <div class="card"><h3>${st.open ? 'Bảng xếp hạng' : 'Lần trước'}</h3>${rows.length ? `<ol class="board">${rows.map((t, i) => `<li class="${t.uid === Net.userId ? 'me' : ''}"><span class="num rank">${i + 1}</span><span class="grow">${esc(t.name)}${t.bot ? ' 🤖' : ''}</span><span class="num">${bmPt(t.points != null ? t.points : t.kills)} điểm · ${t.kills} mạng</span></li>`).join('')}</ol>` : '<p class="small muted">Chưa có ai.</p>'}${st.open ? `<p class="small muted">Ngọc đã rơi: ${st.drops}.</p>` : ''}</div>`;
+  }
+
   // ---------- Golden Invasion (Phase 7) ----------
   let invasion = null; // { active, ends_at, maps: { id: 'run' | 'boss' | 'done' } }
   function onInvasion(st) {
@@ -1235,8 +1517,13 @@
   }
 
   function onWorldBoss(st) {
-    const wasAlive = wb.alive;
+    const wasAlive = wb.alive, known = wb.now != null;
     wb = Object.assign(st, { skew: st.now - Date.now() });
+    // trùm vừa xuất hiện (không tính lần nhận trạng thái đầu khi mới vào): báo ở mọi màn hình, không chỉ tab Bản đồ
+    if (known && !wasAlive && wb.alive && P) {
+      const msg = `⚔️ ${wb.name} đã xuất hiện ở Tế Đàn! Cả server cùng đánh.`;
+      Celebrate.banner(msg); note(msg, 'good'); Sound.play('rare');
+    }
     Map_.setBoss(wb);
     // đang đánh trùm: thanh máu theo máu chung
     if (P && P.battle && P.battle.monster.world && !P.battle.over && wb.alive) {
@@ -1300,27 +1587,56 @@
   const quickOn = () => !!(P && P.view && P.view.autoCfg && P.view.autoCfg.quick);
   // như server `QuickFight.active?/1`: đang trận với quái, không Tự đánh, chưa bấm ✋ Đánh tay, không đánh người
   // E1: đấu trường (bản sao, `monster.arena`) cũng tự đánh lượt theo combo (ở màn trận)
-  const quickFight = () => !!(P && P.battle && quickOn() && !P.auto && !P.battle.manual && (!(P.battle.monster || {}).pvp || (P.battle.monster || {}).arena) &&
+  const quickFight = () => !!(P && P.battle && quickOn() && !P.auto && !P.battle.manual && (!(P.battle.monster || {}).pvp || (P.battle.monster || {}).arena || (P.battle.monster || {}).training) &&
     !P.battle.live && !((P.battle.encounter || {}).slay));
   // trận với quái (không đánh người), đang bật ⚡, chưa bấm ✋: ở lại bản đồ (cả khi 🤖 Tự đánh cũng bật: tự đánh theo combo)
   const monsterBattle = () => !!(P && P.battle && !(P.battle.monster || {}).pvp && !P.battle.live && !((P.battle.encounter || {}).slay));
   // ⚡ Đồ sát nhanh: trận đồ sát cũng ở lại bản đồ (server đánh lượt của mình theo combo)
   // đấu trường trực tiếp (E2, `encounter.duel`) ở màn trận (đối thủ có thể ở bản đồ khác), server vẫn đánh theo ⚡
-  const slayFight = () => !!(P && P.battle && P.battle.live && ((P.battle.encounter || {}).slay != null) && !(P.battle.encounter || {}).duel && quickOn() && !P.battle.manual);
-  const mapFight = () => !!((monsterBattle() && quickOn() && !P.battle.manual && (quickFight() || P.auto)) || slayFight());
+  // đồ sát và đấu trực tiếp (bật ⚡): đánh ngay trên bản đồ, hiệu ứng như nhau
+  const slayFight = () => !!(P && P.battle && P.battle.live && ((P.battle.encounter || {}).slay != null) && quickOn() && !P.battle.manual);
+  // đối thủ là người (đồ sát / đấu trực tiếp) dùng kỹ năng: hiệu ứng theo hệ bay từ đối thủ về phía mình (`rev`)
+  const foeSkillFx = (l, delay) => {
+    const k = l.act && Object.values(CLASSES).flatMap((c) => (c.skills || []).concat(c.tower_skills || [])).concat(RULES.petSkill ? [RULES.petSkill] : []).find((x) => x.name === l.act);
+    return k && k.element ? { type: 'skill', element: k.element, crit: !!l.crit, rev: true, dragon: k.fx === 'dragons', delay } : null;
+  };
+  // Võ Đường (bật ⚡): đồ sát hình nhân ngay trên bản đồ, hiệu ứng bám vào hình nhân (`encounter.training.npc`)
+  const trainFight = () => !!(P && P.battle && ((P.battle.encounter || {}).training || {}).npc && quickOn() && !P.battle.manual);
+  const mapFight = () => !!((monsterBattle() && quickOn() && !P.battle.manual && (quickFight() || P.auto)) || slayFight() || trainFight());
   // quái đang đánh trên bản đồ: quái chung (`mid`) hoặc quái tầng tháp / sự kiện (`t` + mã, như `MapView` vẽ)
   // trùm thế giới (Tế Đàn): 'boss' (C2: ⚡ đánh ngay trên bản đồ, như quái thường)
-  const fightTarget = () => { const e = (P && P.battle && P.battle.encounter) || {}; return e.world_boss || (P && P.battle && P.battle.monster && P.battle.monster.world) ? 'boss' : e.slay != null && e.foe != null ? 'p' + e.foe : e.mid != null ? String(e.mid) : e.tower != null ? 't' + e.tower : null; };
+  // hình NPC ở bảng NPC: hình LPC như trên bản đồ (DECISIONS "Hình nhân vật LPC"); NPC không có hình LPC (bảng tin, rương)
+  // hoặc chưa tải bảng hình: hình cũ
+  const npcSrc = (sprite) => { const nl = window.Doll && Doll.npc && Doll.npc(sprite); return nl ? Doll.src(nl) : `src="${asset('npcs/' + sprite + '.png')}"`; };
+  const fightTarget = () => { const e = (P && P.battle && P.battle.encounter) || {}; return e.world_boss || (P && P.battle && P.battle.monster && P.battle.monster.world) ? 'boss' : e.slay != null && e.foe != null ? 'p' + e.foe : e.training && e.training.npc ? 'n' + e.training.npc : e.mid != null ? String(e.mid) : e.tower != null ? 't' + e.tower : null; };
   const BUFF_EFFECTS = ['war_cry', 'guard', 'shadow_step'];
   const isBuffSkill = (id) => { const k = skillById(id); return !!(k && (k.buff || BUFF_EFFECTS.includes(k.effect))); };
   // combo đã lưu, bỏ bước không còn dùng được (đổi bộ kỹ năng)
   const comboSteps = () => {
     const ok = ['attack', ...(P.view.skillSet || [])];
-    return (((P.view.autoCfg || {}).combo) || []).filter((s) => ok.includes(s.id));
+    const saved = (((P.view.autoCfg || {}).combo) || []).filter((s) => ok.includes(s.id));
+    // chưa lưu combo: điền sẵn theo bộ kỹ năng (ô 1 → ô 5), người chơi tự sửa rồi lưu
+    return saved.length ? saved : setSteps();
   };
+  const setSteps = () => (P.view.skillSet || []).slice(0, QUICK.max_steps).map((id) => ({ id, once: isBuffSkill(id) }));
   const lootFilterOn = () => (((P.view.autoCfg || {}).filter) || {}).on === true;
   const stepName = (s) => (s.id === 'attack' ? 'Đòn thường' : ((skillById(s.id) || {}).name || s.id));
   let quickPrev = null, quickLast = null, quickLogOpen = false, comboEdit = null;
+  const FRESH_MAX = 6; // số dòng nhật ký cuối dựng hiệu ứng khi mới thấy trận
+  // Dòng nhật ký mới so với lần trước. Nhật ký server chỉ giữ 60 dòng cuối: đầy rồi thì số dòng đứng yên, nên không so
+  // theo số dòng (trước đây trận dài, vd đồ sát hai người ngang nhau, mất hết hiệu ứng) mà tìm vị trí mấy dòng cuối của
+  // lần trước trong nhật ký mới. Lần trước rỗng: tối đa FRESH_MAX dòng cuối; không tìm thấy: 4 dòng cuối.
+  const sameLine = (a, b) => !!a && !!b && a.text === b.text && a.turn === b.turn && a.kind === b.kind;
+  function freshLines(prevLog, log) {
+    log = log || [];
+    if (!prevLog || !prevLog.length) return log.slice(-FRESH_MAX);
+    const k = Math.min(3, prevLog.length), tail = prevLog.slice(-k);
+    for (let i = log.length - 1; i >= k - 1; i--) {
+      if (tail.every((l, j) => sameLine(log[i - (k - 1) + j], l))) return log.slice(i + 1);
+    }
+    return log.slice(-4);
+  }
+  let quickSeen = null; // { mid, tail, over, t }: trận ⚡ vừa dựng hiệu ứng (mấy dòng nhật ký cuối đã dùng)
   // mỗi lần vẽ: số sát thương / máu hồi bay lên trên bản đồ; trận vừa xong thì báo kết quả, giữ nhật ký để xem lại
   function quickTrack() {
     const b = P && P.battle;
@@ -1330,7 +1646,7 @@
       const mid = fightTarget();
       if (quickPrev && quickPrev.mid === mid && mid != null) {
         // trùm thế giới: máu chung cả server tụt cả khi người khác đánh → chỉ hiện sát thương của mình (theo nhật ký)
-        const own = mid === 'boss' ? (b.log || []).slice(quickPrev.log.length).filter((l) => l.who === 'me' && l.dmg > 0).reduce((a, l) => a + l.dmg, 0) : null;
+        const own = mid === 'boss' ? freshLines(quickPrev.log, b.log).filter((l) => l.who === 'me' && l.dmg > 0).reduce((a, l) => a + l.dmg, 0) : null;
         const md = own != null ? own : quickPrev.mHp - b.monster.hp, pd = quickPrev.pHp - P.hp;
         if (md > 0) Map_.floatText(mid, `-${fmt(md)}`, '#ffe08a');
         else if (md < 0) Map_.floatText(mid, `+${fmt(-md)}`, '#8fe08a');
@@ -1338,7 +1654,19 @@
         else if (pd < 0) Map_.floatText('me', `+${fmt(-pd)}`, '#8fe08a');
       }
       if (quickPrev && quickPrev.mid === mid && mid != null) quickFx(b, quickPrev);
-      quickPrev = { mid, mHp: b.monster.hp, pHp: P.hp, over: b.over, result: b.result, reward: b.reward, name: b.monster.name, log: (b.log || []).slice(), slay: (b.encounter || {}).slay != null };
+      // lần đầu thấy trận này: đối phương yếu bị hạ ngay đòn đầu (server đánh cả lượt trong một lần trả) thì trước đây
+      // không có hiệu ứng, số sát thương nào; dựng từ các dòng cuối của nhật ký (tải lại trang giữa trận: không phát lại
+      // cả trận)
+      // Trận vừa xử lý (`quickSeen`, vd rời trận rồi server gửi lại trận đã xong) thì nối tiếp từ đó, không phát lại.
+      else if (mid != null) {
+        const log = b.log || [], seen = quickSeen && quickSeen.mid === mid && performance.now() - quickSeen.t < 5000 ? quickSeen : null;
+        const prevLog = seen ? seen.tail : log.slice(0, Math.max(0, log.length - FRESH_MAX));
+        const md = freshLines(prevLog, log).filter((l) => l.who === 'me' && l.dmg > 0 && !l.dot).reduce((a, l) => a + l.dmg, 0);
+        if (md > 0) Map_.floatText(mid, `-${fmt(md)}`, '#ffe08a');
+        quickFx(b, { log: prevLog, over: seen ? seen.over : false, slay: pvpFx(b) });
+      }
+      quickSeen = { mid, tail: (b.log || []).slice(-3), over: b.over, t: performance.now() };
+      quickPrev = { mid, mHp: b.monster.hp, pHp: P.hp, over: b.over, result: b.result, reward: b.reward, name: b.monster.name, log: (b.log || []).slice(), slay: pvpFx(b), train: (b.encounter || {}).training ? (b.encounter.report || {}) : null };
       return;
     }
     if (!quickPrev) return;
@@ -1347,6 +1675,11 @@
     if (b) return; // ✋ Đánh tay: trận tiếp tục ở màn trận như thường
     quickLast = q;
     const rw = q.reward;
+    if (q.train) {
+      const r = q.train;
+      toast(`🥋 ${q.result === 'win' ? 'Thắng' : q.result === 'lose' ? 'Thua' : 'Dừng'} ${q.name} sau ${r.turns || 0} lượt · ${fmt(r.per_turn || 0)} sát thương / lượt · nhận ${fmt(r.taken || 0)}. Bấm 📜 xem lại trận.`, q.result === 'lose');
+      return;
+    }
     if (q.slay) {
       if (q.result === 'win') toast(`🗡 Hạ ${q.name}${rw && rw.gold ? `: +${fmt(rw.gold)} vàng` : ''}. Bấm 📜 xem lại trận.`);
       else if (q.result === 'lose') toast(`🗡 Gục ngã trước ${q.name}. Bấm 📜 xem lại trận.`, true);
@@ -1359,23 +1692,33 @@
     } else if (q.result === 'lose') toast(`⚡ Gục ngã trước ${q.name}. Bấm 📜 xem lại trận.`, true);
     else toast(`⚡ Trận với ${q.name} kết thúc.`);
   }
+  // đánh người (đồ sát, Võ Đường): nhịp hiệu ứng chậm, đối thủ vung đòn / dùng kỹ năng về phía mình
+  const pvpFx = (b) => { const e = b.encounter || {}; return e.slay != null || !!e.training; };
   // hiệu ứng trận (js/fx.js) như màn trận, bám vào quái / mình trên bản đồ: dựng từ các dòng nhật ký mới của lượt
   function quickFx(b, prev) {
-    const log = b.log || [], n0 = prev.log.length;
-    const fresh = log.length >= n0 ? log.slice(n0) : log.slice(-4);
+    const log = b.log || [];
+    const fresh = freshLines(prev.log, log);
     const ev = [];
-    let delay = 0;
+    // đánh người: đòn của mình trúng hẳn rồi đối thủ mới vung chiêu đánh trả (không dồn sát nhau)
+    const pvp = !!prev.slay, GAP = pvp ? 650 : 380, WIND = pvp ? 480 : 300;
+    let delay = 0, lag = 0;
+    const swings = []; // hình LPC ra đòn (mình / đối thủ người) theo nhịp hiệu ứng
     for (const l of fresh) {
       if (l.who === 'me') {
         const k = l.act && mySkills().find((x) => x.name === l.act);
+        // hình LPC ra đòn đúng kiểu vũ khí (DECISIONS "Hình nhân vật LPC")
+        if (l.miss || l.dmg != null) swings.push([Map_.heroSwing, delay]);
         if (l.miss) ev.push({ type: 'miss', delay });
         else if (l.heal != null && !l.potion && k) ev.push({ type: 'buff', element: k.element, heal: true, delay });
-        else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
+        else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, dragon: k.fx === 'dragons', delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
         else if (k && l.dmg == null && l.heal == null) ev.push({ type: 'buff', element: k.element, heal: false, delay });
-        delay += 380;
-      } else if (l.who === 'foe' && l.dmg > 0 && !l.dot) {
+        delay += GAP;
+      } else if (l.who === 'foe' && pvp && (l.miss || l.dmg != null) && !l.dot) swings.push([Map_.foeSwing, delay]);
+      if (l.who === 'foe' && l.dmg > 0 && !l.dot) {
+        const fs = pvp && foeSkillFx(l, delay);
+        if (fs) { ev.push(fs); delay += WIND; }
         ev.push({ type: 'hurt', crit: l.dmg > (P.view.derived.maxHp || 1) * 0.25, element: l.el, delay });
-        delay += 380;
+        delay += GAP;
       }
     }
     if (b.over && !prev.over && b.result === 'win') {
@@ -1383,8 +1726,20 @@
       const items = lootFx(b.reward);
       if (items.length) ev.push({ type: 'loot', delay: delay + 650, items });
     }
-    if (ev.length) BattleFx.run(ev, () => Map_.fightSpots());
+    if (!ev.length) { swings.forEach(([f, d]) => f(d)); return; }
+    // đánh người: lượt mới tới khi hiệu ứng lượt trước chưa xong thì xếp hàng phía sau (tối đa trễ ~1,5 giây, quá thì
+    // bỏ phần trễ để hình không tụt quá xa so với máu thật)
+    if (pvp) {
+      const now = performance.now(), wait = Math.max(0, fxBusyUntil - now);
+      lag = wait > 1500 ? 0 : wait;
+      ev.forEach((e) => { e.delay = (e.delay || 0) + lag; });
+      fxBusyUntil = now + lag + delay;
+    }
+    swings.forEach(([f, d]) => f(d + lag));
+    BattleFx.run(ev, () => Map_.fightSpots());
   }
+  let fxBusyUntil = 0;
+  let trainBump = false; // vừa đi đụng hình nhân Võ Đường (dừng đường đi, đánh luôn)
   // Người chơi trên bản đồ: bảng chọn (nhiều người / có quái cùng ô) và menu một người (Hồ sơ, Giao dịch, Tổ đội, Đồ sát)
   let pickUi = null;
   const pickPerson = (id) => Map_.players().find((o) => o.id === id);
@@ -1397,6 +1752,7 @@
   }
   function slayWhy(o) {
     if (RULES.slay.safe.includes(P.pos.map)) return 'Vùng an toàn';
+    if (onArena() && !(bm && bm.open)) return 'Chỉ khi Huyết Nguyệt mọc';
     if (P.level < RULES.slay.minLevel) return `Cần cấp ${RULES.slay.minLevel}`;
     if (o.level < RULES.slay.minLevel) return `Dưới cấp ${RULES.slay.minLevel}`;
     if (o.safe) return 'Đang được bảo vệ';
@@ -1426,21 +1782,32 @@
       <div class="list">${pickUi.mob ? `<button class="item" data-act="pick-mob">⚔ <span class="grow">Đánh ${esc(pickUi.mob.name)}</span><span class="small muted">›</span></button>` : ''}
       ${list.map((x) => `<button class="item people-row" data-act="pick-sel" data-uid="${x.id}">${who(x)}<span class="small muted">›</span></button>`).join('')}</div></div>`;
   }
-  // 🗡 Đồ sát từ bản đồ / tab Quanh đây: trong tầm RULES.slay.reach ô thì đánh ngay (không cần chạy sát bên); xa hơn thì chạy
+  // 🗡 Đồ sát từ bản đồ / tab Quanh đây: trong tầm cánh (P.view.reach) ô thì đánh ngay (không cần chạy sát bên); xa hơn thì chạy
   // lại gần cho vào tầm rồi mở trận; đang bật ⚡ thì server đánh theo combo
   async function pickSlay(uid) {
     const o = pickPerson(uid);
     pickUi = null;
-    if (!o) { render(); return; }
-    const reach = RULES.slay.reach || 8, far = (t) => Math.max(Math.abs(t.x - P.pos.x), Math.abs(t.y - P.pos.y)) > reach;
+    if (!o) { toast('Người này không còn ở bản đồ này.', true); render(); return; }
+    const reach = myReach(), far = (t) => Math.max(Math.abs(t.x - P.pos.x), Math.abs(t.y - P.pos.y)) > reach;
     if (far(o)) {
-      walkTo(o.x, o.y);
-      for (let i = 0; i < 50; i++) {
+      // ở xa: sang bản đồ, báo đang chạy tới, bám theo người kia (họ di chuyển thì đổi đích), vào tầm thì đánh
+      if (tab !== 'map') goTab('map');
+      toast(`🏃 Đang chạy tới ${o.name}… (vào trong ${reach} ô thì đánh)`);
+      let dest = null, stuck = 0;
+      for (let i = 0; i < 200; i++) {
+        const t = pickPerson(uid);
+        if (!P || P.battle) break;
+        if (!t) { toast(`${o.name} đã rời bản đồ.`, true); return; }
+        if (!far(t)) break;
+        if (!walk || !dest || dest.x !== t.x || dest.y !== t.y) {
+          if (!Map_.nextStep(P, t.x, t.y)) { if (++stuck > 3) { toast(`Không tìm được đường tới ${o.name}.`, true); return; } }
+          else { stuck = 0; dest = { x: t.x, y: t.y }; walkTo(t.x, t.y); }
+        }
         await new Promise((ok) => setTimeout(ok, 200));
-        const t = pickPerson(uid) || o;
-        if (!P || P.battle || !far(t)) break;
       }
       walk = null;
+      const t = pickPerson(uid);
+      if (!t || far(t)) { if (P && !P.battle) toast(`Chưa tới được gần ${o.name}.`, true); return; }
     }
     if (P && !P.battle) slay(uid);
   }
@@ -1480,8 +1847,8 @@
   function viewCombo() {
     const steps = comboEdit || comboSteps(), rows = comboRows();
     return `<div class="card" id="combo-card"><h3>⚡ Combo đánh nhanh</h3>
-      <p class="small muted">Bật ⚡ Đánh nhanh ở bản đồ rồi bấm quái: nhân vật tự đánh hết trận theo combo. Mỗi lượt dùng <b>bước đầu tiên dùng được</b> (bước còn hồi chiêu / thiếu MP thì bỏ qua), không bước nào dùng được thì đánh thường. Tự uống bình theo ngưỡng % của Tự đánh. Không có bước nào: dùng bộ kỹ năng (buff trước, rồi mạnh nhất).</p>
-      ${rows || '<p class="small muted">Chưa có bước nào: đang dùng theo bộ kỹ năng.</p>'}
+      <p class="small muted">Bật ⚡ Đánh nhanh ở bản đồ rồi bấm quái: nhân vật tự đánh hết trận theo combo. Mỗi lượt dùng <b>bước đầu tiên dùng được</b> (bước còn hồi chiêu / thiếu MP thì bỏ qua), không bước nào dùng được thì đánh thường. Hết vòng thì quay lại bước 1 (kỹ năng hồi chiêu xong là dùng lại). Tự uống bình theo ngưỡng % của Tự đánh; kỹ năng sẵn sàng mà chỉ thiếu MP thì uống mana. <b>Đòn thường nên để cuối</b>: đặt trên kỹ năng thì các bước bên dưới không bao giờ tới lượt.</p>
+      ${rows}
       <div class="btn-row"><button class="btn small-btn" data-act="combo-add" ${steps.length >= QUICK.max_steps ? 'disabled' : ''}>+ Thêm bước</button>
         <button class="btn small-btn" data-act="combo-reset">Theo bộ kỹ năng</button>
         <button class="btn small-btn primary" data-act="combo-save" ${comboEdit ? '' : 'disabled'}>Lưu combo</button></div></div>`;
@@ -1534,23 +1901,32 @@
         <div class="btn-row wide"><button class="btn small-btn" data-act="auto-reset">Về mặc định</button><button class="btn small-btn primary" data-act="auto-save">💾 Lưu tự đánh</button></div>
         <h4 class="set-sec">⚡ Đánh nhanh <span class="small muted">(${quickOn() ? 'đang bật' : 'đang tắt'}; bật / tắt bằng nút ⚡)</span></h4>
         <p class="small muted">Bấm quái là tự đánh hết trận theo combo, ở lại bản đồ. Mỗi lượt dùng bước đầu tiên dùng được; không có bước nào thì dùng bộ kỹ năng.</p>
-        <div class="wide combo-in-set">${comboRows() || '<p class="small muted">Chưa có bước nào: đang dùng theo bộ kỹ năng.</p>'}</div>
+        <div class="wide combo-in-set">${comboRows()}</div>
         <div class="btn-row wide"><button class="btn small-btn" data-act="combo-add" ${steps.length >= QUICK.max_steps ? 'disabled' : ''}>+ Thêm bước</button><button class="btn small-btn" data-act="combo-reset">Theo bộ kỹ năng</button>
           <button class="btn small-btn primary" data-act="quick-save">💾 Lưu đánh nhanh</button></div>
       </div>`;
   }
 
   // ---------- Tổ đội ----------
+  // Tổ đội trên bản đồ (anh yêu cầu: gọn một hàng như dải Pháp Trường, không làm bản đồ nhỏ đi): 👥 n/max, mỗi thành
+  // viên một ô (tên + vạch máu mảnh, ★ đội trưởng), 👁 xem thành viên (bảng nổi đè lên bản đồ, không đẩy bố cục), 🚪 rời
+  let partyOpen = false;
   function viewParty() {
-    if (!party) return '<div id="party-card" hidden></div>';
+    if (!party) { partyOpen = false; return '<div id="party-card" hidden></div>'; }
     const lead = party.leader === Net.userId;
-    return `<div class="card party" id="party-card">
-      <div class="row"><b class="grow">Tổ đội (${party.members.length}/${party.max})</b><button class="btn small-btn" data-act="party-leave">Rời tổ đội</button></div>
+    const pct = (m) => Math.max(0, Math.min(100, Math.round((m.hp / Math.max(m.maxHp, 1)) * 100)));
+    const pills = party.members.map((m) => `<span class="pt-pill${m.id === Net.userId ? ' me' : ''}" title="${esc(m.name)} · Cấp ${m.level} · ${fmt(m.hp)} / ${fmt(m.maxHp)}"><span class="pt-nm">${m.id === party.leader ? '★' : ''}${esc(m.name)}</span><span class="pt-hp"><i style="width:${pct(m)}%"></i></span></span>`).join('');
+    const list = !partyOpen ? '' : `<div class="pt-pop" role="dialog" aria-label="Thành viên tổ đội">
       ${party.members.map((m) => `<div class="party-member"><span class="grow">${m.id === party.leader ? '★ ' : ''}${esc(m.name)} <span class="small muted">Cấp ${m.level} · ${esc(mapName(m.map))}</span></span>
         ${lead && m.id !== Net.userId ? `<button class="btn small-btn" data-act="party-kick" data-uid="${m.id}">Mời ra</button>` : ''}
         ${bar('hp', m.hp, m.maxHp, `${fmt(m.hp)} / ${fmt(m.maxHp)}`)}</div>`).join('')}
-      <p class="small muted">Chạm vào con quái đồng đội đang đánh để vào đánh cùng.</p>
-    </div>`;
+      <p class="small muted">Chạm vào con quái đồng đội đang đánh để vào đánh cùng.</p></div>`;
+    return `<div class="party-bar" id="party-card">
+      <span class="pt-n" aria-label="Tổ đội ${party.members.length} trên ${party.max}">👥 <b class="num">${party.members.length}/${party.max}</b></span>
+      <span class="pt-pills">${pills}</span>
+      <button class="btn small-btn${partyOpen ? ' primary' : ''}" data-act="party-view" aria-pressed="${partyOpen}" title="Xem thành viên" aria-label="Xem thành viên tổ đội">👁</button>
+      <button class="btn small-btn" data-act="party-leave" title="Rời tổ đội" aria-label="Rời tổ đội">🚪</button>
+      ${list}</div>`;
   }
 
   async function partyOp(op, payload) {
@@ -1664,7 +2040,6 @@
       <div class="prof-boxes">
         <div class="prof-box">Hạng: <b>#${pr.rank || '—'}</b></div>
         <div class="prof-box">${esc(c.name || '')}: <b>#${pr.class_rank || '—'}</b></div>
-        <div class="prof-box">Đấu trường <span class="muted">${pr.arena.rating}</span><br>🏆 ${pr.arena.wins}T / ${pr.arena.losses}B</div>
       </div>
       <div class="card">${bar('hp', pr.hp, pr.max_hp, `❤ ${fmt(pr.hp)} / ${fmt(pr.max_hp)}`)}${bar('mp', pr.mp, pr.max_mp, `💧 ${fmt(pr.mp)} / ${fmt(pr.max_mp)}`)}</div>
       <div class="card">
@@ -1897,20 +2272,36 @@
     </div>`;
   }
 
+  // gán HTML chỉ khi khác lần trước (DECISIONS "Bản đồ mượt khi đông người")
+  function setHtml(el, html) {
+    if (!el || el.__h === html) return;
+    el.innerHTML = html;
+    el.__h = html;
+  }
+
   // Cập nhật nhẹ khi đang xem bản đồ (không dựng lại cả trang, tránh nháy).
   function refresh() {
+    const t0 = performance.now();
+    try { refresh0(); } finally {
+      const d = performance.now() - t0;
+      refreshStats.n++; refreshStats.ms += d; if (d > refreshStats.max) refreshStats.max = d;
+    }
+  }
+  const refreshStats = { n: 0, ms: 0, max: 0 };
+  function refresh0() {
     Sound.music(musicMood());
     if (P && (!P.battle || mapFight()) && tab === 'map' && !npc && Map_.mountedMap() === P.pos.map && $('#map-canvas')) {
-      $('#hud').innerHTML = viewHud();
+      setHtml($('#hud'), viewHud());
       tweenGold(); trackBag();
       quickTrack();
-      const head = $('.map-top');
-      if (head) head.outerHTML = Map_.top(P);
+      // chỉ thay khi đổi (mỗi bước đi đều tới đây; dựng lại DOM giống hệt làm khung hình bản đồ bị trễ)
+      const head = $('.map-top'), top = Map_.top(P);
+      if (head && head.__h !== top) { head.outerHTML = top; const h2 = $('.map-top'); if (h2) h2.__h = top; }
       const tut = $('#tut');
       if (tut) tut.outerHTML = viewTutorial();
       const fish = $('#fish-ui');
       if (fish) fish.outerHTML = viewFishing();
-      redrawKite(); redrawHoi();
+      redrawKite();
       // tự đánh: bật / tắt thì vẽ lại cả thanh; đang bật chỉ đổi dòng trạng thái (không đóng ô cài đặt đang chọn)
       // tự đánh / đánh nhanh: trạng thái đổi thì vẽ lại cả thanh; đang chạy thì cập nhật số (hạ được, máu quái)
       const ab = $('#auto-bar');
@@ -2021,6 +2412,7 @@
     if (m.from === me) return;
     // lời mời vào bàn Tiến Lên: thông báo nổi có nút "Vào bàn" (tienlen.js)
     if (window.TL && TL.inviteRoom(m.text)) TL.invited(m.name, TL.inviteRoom(m.text));
+    if (window.XD && XD.inviteRoom(m.text)) XD.invited(m.name, XD.inviteRoom(m.text));
     friendsUi.dm += 1;
     if (friendsUi.data) { const f = friendsUi.data.friends.find((x) => x.id === other); if (f) f.unread += 1; }
     toast(`💬 ${m.name}: ${m.text}`);
@@ -2030,15 +2422,23 @@
   function refreshHud() { const h = $('#hud'); if (h && P && !P.battle) { h.innerHTML = viewHud(); tweenGold(); } }
   const hhmm = (t) => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
 
+  // Quản trị: tab riêng người chơi đã nhắn (không phải bạn thật), cuộn được khi nhiều người
+  function othersCard(d) {
+    return `<div class="card"><h3>Người chơi nhắn tin</h3>${d.others.length ? `<div class="list" style="max-height:60vh;overflow-y:auto">${d.others.map((f) => `<div class="item"><div class="grow">
+        <div class="name">${f.online ? '<span style="color:var(--good)">●</span>' : '<span class="muted">○</span>'} ${esc(f.name)}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
+        <div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div></div>
+        <button class="btn small-btn" data-act="dm-clear" data-uid="${f.id}" title="Xóa cả cuộc trò chuyện">🗑</button>
+        <button class="btn ${f.unread ? 'primary' : ''}" data-act="dm-open" data-uid="${f.id}">💬 Nhắn</button></div>`).join('')}</div>` : '<p class="small muted">Chưa có ai nhắn.</p>'}</div>`;
+  }
   function viewFriends() {
     const c = friendsUi.chat;
     if (c) {
       const d = c.data;
-      const head = `<div class="row"><h2 class="display grow">💬 ${d ? esc(d.with.name) : 'Đang mở…'}</h2><button class="btn" data-act="dm-back">Về</button></div>`;
+      const head = `<div class="row"><h2 class="display grow">💬 ${d ? esc(d.with.name) : 'Đang mở…'}</h2>${d && d.messages.length ? `<button class="btn small-btn" data-act="dm-clear" data-uid="${c.uid}" title="Xóa cả cuộc trò chuyện">🗑</button>` : ''}<button class="btn" data-act="dm-back">Về</button></div>`;
       if (!d) return head;
       return `${head}<div class="card">
         <p class="small muted">${d.with.online ? '<span style="color:var(--good)">● Đang online</span>' : '○ Không online, sẽ thấy tin khi vào game'}</p>
-        <div class="dm-log" id="dm-log">${d.messages.length ? d.messages.map((m) => `<div class="dm ${m.from === Net.userId ? 'me' : ''}"><span>${esc(m.text)}</span>${window.TL && TL.inviteRoom(m.text) && m.from !== Net.userId ? `<button class="btn small-btn primary" data-act="tl-join" data-id="${esc(TL.inviteRoom(m.text))}">🃏 Vào bàn</button>` : ''}<small>${hhmm(m.at)}</small></div>`).join('') : '<p class="small muted">Chưa có tin nào. Chào một câu đi!</p>'}</div>
+        <div class="dm-log" id="dm-log">${d.messages.length ? d.messages.map((m) => `<div class="dm ${m.from === Net.userId ? 'me' : ''}"><span>${esc(m.text)}</span><button class="dm-del" data-act="dm-del" data-id="${m.id}" title="Xóa tin" aria-label="Xóa tin">✕</button>${window.TL && TL.inviteRoom(m.text) && m.from !== Net.userId ? `<button class="btn small-btn primary" data-act="tl-join" data-id="${esc(TL.inviteRoom(m.text))}">🃏 Vào bàn</button>` : ''}${window.XD && XD.inviteRoom(m.text) && m.from !== Net.userId ? `<button class="btn small-btn primary" data-act="xd-join" data-id="${esc(XD.inviteRoom(m.text))}">🂡 Vào bàn</button>` : ''}<small>${hhmm(m.at)}</small></div>`).join('') : '<p class="small muted">Chưa có tin nào. Chào một câu đi!</p>'}</div>
         <form id="dm-form" class="chat-form" autocomplete="off"><input type="text" id="dm-input" maxlength="200" placeholder="Nhắn cho ${esc(d.with.name)}…" aria-label="Tin nhắn"><button class="btn primary" type="submit">Gửi</button></form>
       </div>`;
     }
@@ -2051,10 +2451,12 @@
         <p class="small muted">Hoặc chạm vào người chơi trên bản đồ → Kết bạn. Tối đa ${d.max} bạn. Chỉ nhắn riêng được cho bạn bè.</p></div>
       ${d.incoming.length ? `<div class="card"><h3>Lời mời kết bạn</h3><div class="list">${d.incoming.map((f) => `<div class="item"><div class="grow">${person(f)}</div>
         <button class="btn small-btn" data-act="friend-op" data-op="decline" data-uid="${f.id}">Từ chối</button><button class="btn small-btn primary" data-act="friend-op" data-op="accept" data-uid="${f.id}">Nhận</button></div>`).join('')}</div></div>` : ''}
-      <div class="card"><h3>Bạn bè (${d.friends.length})</h3>${d.friends.length ? `<div class="list">${d.friends.map((f) => `<div class="item"><div class="grow">
-          <div class="name">${f.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${esc(f.name)}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
+      ${d.admin ? `<div class="seg"><button class="btn small-btn ${friendsUi.tab !== 'others' ? 'primary' : ''}" data-act="friends-tab" data-ftab="friends">Bạn bè (${d.friends.length})</button><button class="btn small-btn ${friendsUi.tab === 'others' ? 'primary' : ''}" data-act="friends-tab" data-ftab="others">Người chơi nhắn (${d.others.length})${d.others.some((x) => x.unread) ? ` · ${d.others.reduce((n, x) => n + x.unread, 0)} mới` : ''}</button></div>` : ''}
+      ${d.admin && friendsUi.tab === 'others' ? othersCard(d) : ''}
+      <div class="card" ${d.admin && friendsUi.tab === 'others' ? 'hidden' : ''}><h3>Bạn bè (${d.friends.length})</h3>${d.friends.length ? `<div class="list">${d.friends.map((f) => `<div class="item"><div class="grow">
+          <div class="name">${f.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${esc(f.name)}${f.admin ? ' <span class="tag gold">👑 Quản trị</span>' : ''}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
           <div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div>
-          <div class="btn-row">${friendsUi.confirm === f.id
+          <div class="btn-row">${f.admin && !d.admin ? '<span class="small muted">Luôn là bạn</span>' : friendsUi.confirm === f.id
             ? `<button class="btn small-btn danger" data-act="friend-op" data-op="remove" data-uid="${f.id}">Xóa thật?</button>`
             : `<button class="btn small-btn" data-act="friend-ask" data-uid="${f.id}">Xóa bạn</button>`}</div></div>
           <button class="btn ${f.unread ? 'primary' : ''}" data-act="dm-open" data-uid="${f.id}">💬 Nhắn</button></div>`).join('')}</div>` : '<p class="small muted">Chưa có bạn nào.</p>'}</div>
@@ -2291,7 +2693,10 @@
 
   // lựa chọn hiển thị lưu ở trình duyệt (chỉ giao diện)
   function pref(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
-  function setPref(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* bị chặn: chỉ đổi lần này */ } }
+  function setPref(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) { /* bị chặn: chỉ đổi lần này */ }
+    if (window.MapView && window.MapView.prefsChanged) window.MapView.prefsChanged();
+  }
 
   // MP ở cấp thông thạo hiện tại do server tính (`view.mastery`); kỹ năng chưa mở thì theo công thức (cấp thông thạo 1)
   const mastery = (id) => (P.view.mastery || {})[id];
@@ -2324,6 +2729,12 @@
         <div class="row"><span class="grow small">Tên quái trên đầu (bản đồ, tháp, sự kiện)</span>
           <button class="btn" data-act="mob-names" aria-pressed="${Map_.mobNames()}">${Map_.mobNames() ? 'Đang bật' : 'Đang tắt'}</button></div>
         <p class="small muted">Tắt cho bản đồ gọn hơn; vẫn thấy cấp và thanh máu của quái.</p>
+        <div class="row"><span class="grow small">Hình nhân vật theo đồ đang mặc</span>
+          <button class="btn" data-act="doll-gear" aria-pressed="${window.Doll.gearOn()}">${window.Doll.gearOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+        <p class="small muted">Tắt: mọi người hiện bộ đồ đặc trưng của lớp (Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ). Chỉ đổi màn hình của bạn.</p>
+        <div class="row"><span class="grow small">Nhân vật chuyển động (quay theo hướng đi, bước chân, ra đòn đúng lớp)</span>
+          <button class="btn" data-act="doll-anim" aria-pressed="${window.Doll.animOn()}">${window.Doll.animOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+        <p class="small muted">Tắt: nhân vật đứng yên nhìn xuống (nhẹ máy hơn).</p>
         <div class="row"><span class="grow small">Người chơi khác trên bản đồ</span>
           <div class="btn-row">${[['all', 'Tất cả'], ['team', 'Tổ đội & bang'], ['off', 'Tắt']].map(([k, l]) => `<button class="btn small-btn ${Map_.playersMode() === k ? 'primary' : ''}" data-act="players-mode" data-mode="${k}" aria-pressed="${Map_.playersMode() === k}">${l}</button>`).join('')}</div></div>
         <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn và đồng đội luôn hiện. Xem đủ danh sách ở tab Quanh đây.</p>
@@ -2489,13 +2900,28 @@
     </div>`;
   }
 
+  // Sổ tay: dải 5 cấp theo cấp loài, rồi 👑 trùm vùng, 👑 chúa tể
+  function beastGroups(all, bosses) {
+    const lords = all.filter((m) => m.lord), plain = all.filter((m) => !m.lord && !bosses.includes(m));
+    const bands = new Map();
+    for (const m of plain.slice().sort((a, b) => a.level - b.level)) {
+      const b = Math.floor((Math.max(m.level, 1) - 1) / 5);
+      if (!bands.has(b)) bands.set(b, []);
+      bands.get(b).push(m);
+    }
+    return [...bands].map(([b, l]) => [`Cấp ${b * 5 + 1}–${b * 5 + 5}`, l])
+      .concat([['👑 Trùm vùng', bosses], ['👑 Chúa tể', lords.sort((a, b) => a.level - b.level)]].filter(([, l]) => l.length));
+  }
+
   // ---------- Sổ tay quái vật ----------
   let bestiaryOpen = false;
   function viewBestiary() {
-    // quái 6 vùng chính (cả trùm) rồi quái bản đồ phụ, như HacLong.Game.Bestiary.species
-    const main = ZONES.flatMap((z) => z.monsters.concat([z.boss]));
-    const side = (window.GAME_DATA.SIDE_MONSTERS || []).filter((m) => !main.some((x) => x.id === m.id));
-    const all = main.concat(side);
+    // mọi loài như HacLong.Game.Bestiary.species (bỏ quái bản đồ sâu vùng chuyển sinh cũ, không còn xuất hiện); chia
+    // nhóm theo dải 5 cấp, trùm vùng và chúa tể riêng (DECISIONS "Bỏ nhãn chính / phụ / tự do")
+    const bosses = ZONES.map((z) => z.boss);
+    const main = ZONES.flatMap((z) => z.monsters);
+    const side = (window.GAME_DATA.SIDE_MONSTERS || []).filter((m) => !m.depth && !main.some((x) => x.id === m.id) && !bosses.some((x) => x.id === m.id));
+    const all = main.concat(bosses, side);
     const count = (id) => (P.bestiary && P.bestiary[id]) || 0;
     const seen = all.filter((m) => count(m.id) > 0).length;
     const cell = (m) => {
@@ -2511,7 +2937,7 @@
       <div class="row">${icon('open-book', 'lg')}<div class="grow"><h3>Sổ tay quái vật</h3>
         <p class="small muted">Hạ 25 con một loài: +5% sát thương lên loài đó (★), 100 con: +10% (★★), mỗi mốc kèm thưởng vàng.</p></div>
         <span class="tag gold num">${seen}/${all.length}</span></div>
-      ${bestiaryOpen ? group('Vùng chính', main) + (side.length ? group('Bản đồ phụ', side) : '') : ''}
+      ${bestiaryOpen ? beastGroups(all, bosses).map(([t, l]) => group(t, l)).join('') : ''}
       <button class="btn block" data-act="bestiary-toggle">${bestiaryOpen ? 'Thu gọn' : 'Xem sổ tay'}</button>
     </div>`;
   }
@@ -2700,10 +3126,10 @@
     const open = P.view.skillsOpen || [], set = P.view.skillSet || [];
     const row = (k) => {
       const locked = !open.includes(k.id), slot = set.indexOf(k.id);
-      const why = k.floor ? `mở khi kỷ lục tháp đạt tầng ${k.floor} (đang ${P.tower_best || 0})` : `mở ở cấp ${k.level}`;
+      const why = k.fx === 'dragons' ? 'dắt Hắc Long Chân Thân để dùng' : k.floor ? `mở khi kỷ lục tháp đạt tầng ${k.floor} (đang ${P.tower_best || 0})` : `mở ở cấp ${k.level}`;
       return `<div class="item ${locked ? 'locked' : ''}">${icon(k.icon, 'lg')}<div class="grow">
           <div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}${slot >= 0 ? ` <span class="tag gold">Ô ${slot + 1}</span>` : ''}${locked ? ` <span class="small" style="color:var(--bad)">· ${why}</span>` : ''}</div>
-          <div class="small muted">${esc(skillDesc(k))} Tốn ${skillMp(k)} MP, hồi chiêu ${mastery(k.id) ? mastery(k.id).cd : k.cooldown} lượt.</div>
+          <div class="small muted">${esc(skillDesc(k))} Tốn ${skillMp(k)} MP, ${k.cooldown ? `hồi chiêu ${mastery(k.id) ? mastery(k.id).cd : k.cooldown} lượt` : 'không hồi chiêu'}.</div>
           ${locked ? '' : masteryRow(k)}</div></div>`;
     };
     const c = CLASSES[P.cls];
@@ -2713,6 +3139,7 @@
         Mang tối đa ${(RULES.towerSkills || {}).loadout || 4} kỹ năng vào trận. Nguyên tố (kỹ năng khắc quái +${Math.round((EL.strong || 0) * 100)}% sát thương, bị quái khắc −${Math.round((EL.weak || 0) * 100)}%):<br>${elOrder().map((e) => `${elTag(e)} khắc ${(EL.beats[e] || []).map(elTag).join('')}`).join('<br>')}</p>
         <h4>Kỹ năng lớp</h4><div class="list">${c.skills.map(row).join('')}</div>
         <h4>Kỹ năng Tháp Vô Tận</h4><div class="list">${(c.tower_skills || []).map(row).join('')}</div>
+        ${RULES.petSkill ? `<h4>Kỹ năng thú</h4><div class="list">${row(((P.view.petSkills || [])[0]) || RULES.petSkill)}</div>` : ''}
       </div>${viewCombo()}${viewSkillPick()}`;
   }
 
@@ -2727,14 +3154,16 @@
     ['skills', 'sword-spin', 'Kỹ năng'],
     ['bestiary', 'skull-crossed-bones', 'Sổ quái'],
     ['library', 'open-book', 'Thư viện'],
-    ['tienlen', 'card-fan', 'Tiến Lên'],
+    ['tienlen', 'card-fan', 'Sòng bài'],
     ['settings', 'speaker', 'Cài đặt'],
   ];
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
   const MENU_VIEW = { quests: () => viewQuests(), arena: () => viewArena(), board: () => viewBoard(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => viewAdmin() };
   function viewMenu() {
-    const items = MENU.concat(Net.isAdmin ? [['admin', 'crowned-skull', 'Quản trị']] : []);
+    // Sòng bài chỉ hiện khi quản trị mở (anh yêu cầu 2026-11-21)
+    const casino = !!(window.TetFx && window.TetFx.info && window.TetFx.info.casino);
+    const items = MENU.filter((m) => m[0] !== 'tienlen' || casino).concat(Net.isAdmin ? [['admin', 'crowned-skull', 'Quản trị']] : []);
     if (menuSec && MENU_VIEW[menuSec]) {
       const it = items.find((x) => x[0] === menuSec);
       return `<div class="row menu-head"><button class="btn" data-act="menu-back">‹ Menu</button><h2 class="display grow">${it ? it[2] : ''}</h2></div>${MENU_VIEW[menuSec]()}`;
@@ -2764,7 +3193,7 @@
     const all = LIB.maps.filter((m) => m.id !== 'tower');
     return `<div class="card"><div class="row"><h3 class="grow">🗺 Chọn bản đồ</h3><span class="small muted">phím M</span></div>
       <p class="small muted">Đủ cấp (≥ cấp quái thấp nhất) và đủ vàng là đi được: ${TRAVEL.base} + ${TRAVEL.perLevel} × cấp quái thấp nhất (Làng miễn phí). Vùng đất chuyển sinh (cấp quái 52–150): cần chuyển sinh đủ số lần ghi bên cạnh và cấp ${(LIB.maps.find((m) => m.cs) || {}).need || 40}+.</p>
-      <div class="seg"><button class="btn ${travelSeg === 'world' ? 'primary' : ''}" data-act="travel-seg" data-seg="world">🌐 Thế giới</button><button class="btn ${travelSeg === 'normal' ? 'primary' : ''}" data-act="travel-seg" data-seg="normal">Bản đồ thường <span class="small">${all.filter((m) => !m.cs).length}</span></button><button class="btn ${travelSeg === 'cs' ? 'primary' : ''}" data-act="travel-seg" data-seg="cs">Cần chuyển sinh <span class="small">${all.filter((m) => m.cs).length}</span></button></div>
+      <div class="seg"><button class="btn ${travelSeg === 'world' ? 'primary' : ''}" data-act="travel-seg" data-seg="world">🌐 Thế giới</button><button class="btn ${travelSeg === 'normal' ? 'primary' : ''}" data-act="travel-seg" data-seg="normal">Bản đồ thường <span class="small">${all.filter((m) => !m.cs).length}</span></button>${all.some((m) => m.cs) ? `<button class="btn ${travelSeg === 'cs' ? 'primary' : ''}" data-act="travel-seg" data-seg="cs">Cần chuyển sinh <span class="small">${all.filter((m) => m.cs).length}</span></button>` : ''}</div>
       ${travelSeg === 'world' ? worldMap() : `<input type="search" id="travel-q" class="lib-q" placeholder="Tìm bản đồ…" value="${esc(travelQ)}" autocomplete="off" aria-label="Tìm bản đồ">
       <div id="travel-list">${travelList(all)}</div>`}</div>`;
   }
@@ -2801,9 +3230,9 @@
     const lib = (id) => LIB.maps.find((m) => m.id === id) || { id, name: (WORLD.maps[id] || {}).name || id };
     const nodes = Object.entries(pos).map(([id, [x, y]]) => {
       const m = lib(id), here = P.pos.map === id, open = travelOpen(m), cost = travelCost(m);
-      const diff = !m.min ? 'free' : m.min > P.level + 2 ? 'hard' : m.max < P.level - 4 ? 'easy' : 'fit';
+      const diff = m.free ? 'fit' : !m.min ? 'free' : m.min > P.level + 2 ? 'hard' : m.max < P.level - 4 ? 'easy' : 'fit';
       const cls = `wm-node ${here ? 'here' : ''} ${open ? diff : 'locked'}`;
-      const lv = m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
+      const lv = m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
       const act = open && !here && P.gold >= cost ? ` role="button" tabindex="0" data-act="travel" data-to="${id}"` : '';
       const tip = `${m.name}${lv ? ' · ' + lv : ''}${m.cs ? ` · cần chuyển sinh ${m.cs}` : ''}${!here && open ? ` · ${cost ? fmt(cost) + ' vàng' : 'miễn phí'}` : ''}`;
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
@@ -2821,17 +3250,36 @@
     return `<p class="small muted">Các bản đồ nối nhau qua cổng (cột là số bước đi từ Làng). Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span></p>
       <div class="wm-box" id="wm-box"><svg class="wm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g class="wm-edges">${lines}</g>${nodes}</svg></div>`;
   }
+  // Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp"): tiêu đề dải, nhãn loại bản đồ, dải hợp cấp
+  // mình được làm nổi; bản đồ không có quái ở đầu, vùng tự do ở cuối.
+  const BAND = 5;
+  const bandOf = (m) => (m.free ? 'free' : m.min ? Math.floor((m.min - 1) / BAND) : 'none');
+  // chỉ ghi điều người chơi cần (DECISIONS "Bỏ nhãn chính / phụ / tự do"): có trùm / chúa tể, bản đồ chất Việt
+  const mapKind = (m) => (m.boss ? (m.free ? '👑 chúa tể' : '👑 trùm') : m.id.startsWith('vn_') ? 'Chất Việt' : '');
   function travelList(all) {
     all = all || LIB.maps.filter((m) => m.id !== 'tower');
-    const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => (a.min || 0) - (b.min || 0) || (a.max || 0) - (b.max || 0));
+    const rank = (m) => (m.free ? 9999 : m.min || 0);
+    const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => rank(a) - rank(b) || (a.max || 0) - (b.max || 0));
+    const mine = Math.floor((P.level - 1) / BAND);
+    let last = null;
     return `<div class="list">${rows.map((m) => {
+      const band = bandOf(m);
+      let head = '';
+      if (band !== last && travelSeg !== 'cs') {
+        last = band;
+        const title = band === 'free' ? '🌀 Vùng tự do · quái theo cấp bạn' : band === 'none' ? 'Không có quái' : `Cấp ${band * BAND + 1}–${band * BAND + BAND}`;
+        head = `<div class="travel-band${band === mine ? ' mine' : ''}">${title}${band === mine ? ' <span class="tag">hợp cấp bạn</span>' : ''}</div>`;
+      }
       const here = P.pos.map === m.id, open = travelOpen(m), cost = travelCost(m);
-      const lv = m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
+      const lv = m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
       const btn = here ? '<span class="tag">Đang ở</span>'
         : !open && m.cs ? `<span class="tag" title="Cần chuyển sinh ${m.cs} lần, cấp ${m.need}">🔒 CS ${m.cs}</span>`
         : !open ? `<span class="tag" title="Cần đạt cấp ${m.min}">🔒 Cấp ${m.min}</span>`
         : `<button class="btn small-btn ${P.gold >= cost ? 'primary' : ''}" data-act="travel" data-to="${m.id}" ${P.gold >= cost ? '' : 'disabled'}>${cost ? `${icon('two-coins')}${fmt(cost)}` : 'Miễn phí'}</button>`;
-      return `<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}</div><div class="small muted">${lv}${m.zone ? ` · ${esc(m.zone)}` : ''}</div></div>${btn}</div>`;
+      // thang vùng co giãn: vùng đang mạnh như mức khác thì ghi ≈ CS
+      const lt = '';
+      const kind = mapKind(m);
+      return `${head}<div class="item travel-row ${open ? '' : 'locked'}"><div class="grow"><div class="name">${esc(m.name)}${kind ? ` <span class="map-kind">${kind}</span>` : ''}</div><div class="small muted">${lv}${m.zone && m.zone !== 'Vùng tự do' ? ` · ${esc(m.zone)}` : ''}${lt}</div></div>${btn}</div>`;
     }).join('')}</div>`;
   }
 
@@ -2861,8 +3309,9 @@
   const libLine = (k, v) => (v ? `<div class="kv"><span>${k}</span><span>${v}</span></div>` : '');
   function libMapRow(m) {
     const key = 'map:' + m.id;
-    const lv = m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
-    const head = libHead(key, icon(m.zone ? 'forest' : 'village', 'lg'), esc(m.name), `${m.zone ? esc(m.zone) + ' · ' : ''}${lv}`);
+    const lv = m.free ? 'Vùng tự do · quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
+    const zn = m.zone && m.zone !== 'Vùng tự do' ? m.zone : null;
+    const head = libHead(key, icon(m.min || m.free ? 'forest' : 'village', 'lg'), esc(m.name), `${zn ? esc(zn) + ' · ' : ''}${lv}`);
     if (libUi.open !== key) return head;
     const mons = m.monsters.map((id) => libMon(id)).filter(Boolean);
     const boss = m.boss && libMon(m.boss);
@@ -2877,7 +3326,7 @@
   }
   function libMonRow(m) {
     const key = 'mon:' + m.id;
-    const head = libHead(key, sprite(m.id, 'sm', m.name), `${m.boss ? '👑 ' : ''}${esc(m.name)}`, `Cấp ${m.level} · ${esc(m.zone)}`);
+    const head = libHead(key, sprite(m.id, 'sm', m.name), `${m.boss ? '👑 ' : ''}${esc(m.name)}`, `Cấp ${m.level}${m.zone ? ` · ${esc(m.zone)}` : ''}`);
     if (libUi.open !== key) return head;
     return head + `<div class="lib-detail">
       <div class="lib-stats"><span>❤ ${fmt(m.hp)}</span><span>⚔ ${fmt(m.atk)}</span><span>🛡 ${fmt(m.def)}</span><span>⭐ ${fmt(m.xp)}</span><span>${icon('two-coins')} ~${fmt(m.gold)}</span></div>
@@ -2950,7 +3399,7 @@
         <div class="bar xp" style="height:6px;margin:4px 0" title="${L.next ? `${L.xp}/${L.next} trận` : 'Cấp tối đa'}"><i style="width:${pct}%"></i></div>
         <div class="small muted">${L.next ? `${fmt(L.xp)}/${fmt(L.next)} trận thắng` : 'Cấp tối đa'}</div>
         ${petStats(petView(pt.id))}</div>
-      ${P.pet === pt.id ? '<button class="btn" data-act="pet_choose" data-id="">Để ở nhà</button>' : `<button class="btn primary" data-act="pet_choose" data-id="${pt.id}">Dắt theo</button>`}</div>`;
+      <div class="pet-btns">${P.pet === pt.id ? '<button class="btn" data-act="pet_choose" data-id="">Để ở nhà</button>' : `<button class="btn primary" data-act="pet_choose" data-id="${pt.id}">Dắt theo</button>`}${ITEMS['seal_' + pt.id] ? `<button class="btn" data-act="pet_seal" data-id="${pt.id}" title="Đóng ấn thành món trong túi (giữ cấp) để bán chợ / giao dịch">📦 Đóng ấn</button>` : ''}</div></div>`;
     }).join('')}</div></div>`;
   }
 
@@ -3256,7 +3705,9 @@
       : wearable ? `<button class="btn primary" data-act="equip" data-id="${esc(id)}" ${low ? 'disabled' : ''}>Trang bị</button>${canLeft(it) ? `<button class="btn" data-act="equip" data-hand="left" data-id="${esc(id)}" ${low ? 'disabled' : ''}>Cầm tay trái</button>` : ''}${lockBtn}`
       // bình mana: sáng khi MP chưa đầy; bình máu: khi máu chưa đầy (như server `Engine.use_potion/2`)
       : it.slot === 'potion' ? `<button class="btn primary" data-act="use" data-id="${esc(id)}" ${(it.mana ? (P.mp || 0) >= d.maxMp : P.hp >= d.maxHp) ? 'disabled' : ''}>Dùng</button>`
-      : it.slot === 'food' ? `<button class="btn primary" data-act="use" data-id="${esc(id)}">${it.drink ? 'Uống' : 'Ăn'}</button>` : '';
+      : it.slot === 'food' ? `<button class="btn primary" data-act="use" data-id="${esc(id)}">${it.drink ? 'Uống' : 'Ăn'}</button>`
+      // Ấn thú (DECISIONS "Thú thành vật phẩm"): mở ấn nhận lại thú (chưa có con cùng loại)
+      : it.slot === 'petcard' ? `<button class="btn primary" data-act="pet_unseal" data-id="${esc(id)}" ${(P.pets || []).includes(it.pet) ? 'disabled title="Đã có con cùng loại"' : ''}>🐾 Mở ấn</button>` : '';
     const n = isGear(id) ? 1 : P.inv[id] || 0;
 
     // mở từ bảng đồ nhận sau trận (`at.loot` = số vừa nhặt): nút Hủy đúng số đó
@@ -3687,6 +4138,14 @@
 
   // Máy Hỗn Nguyên, một nhóm công thức: làm được lên đầu, chưa đủ nguyên liệu gập lại
   const CHAOS_NOTE = { wing: 'Thất bại thì mất nguyên liệu, vàng và <b style="color:var(--bad)">mất luôn món đồ</b> bỏ vào. Đồ cấp nâng cao hơn thì dễ thành hơn (tối đa 60%).', lines: 'Thất bại thì mất nguyên liệu và vàng, món đồ vẫn giữ. Đồ đã khóa không bỏ vào máy được.', misc: 'Thất bại thì mất nguyên liệu và vàng.' };
+  function hacCombineCard() {
+    const ids = ['long_vuong', 'chim_lac'], pets = P.pets || [];
+    const miss = ids.filter((id) => !pets.includes(id) || petLevel(id).lv < petMax(id));
+    const nm = (id) => esc((PETS.find((x) => x.id === id) || {}).name || id);
+    return `<div class="card"><h3>🐉 Ghép Hắc Long</h3><p class="small">${nm('long_vuong')} và ${nm('chim_lac')} (cả hai cấp tối đa) hòa làm một: <b>Hắc Long</b>, tỉ lệ 100% (hiếm khi ra Hắc Long Chân Thân). Mất cả hai thú; đã có Hắc Long thì con mới vào túi dạng Ấn.</p>
+      ${miss.length ? `<p class="small muted">Còn thiếu: ${miss.map((id) => `<b>${nm(id)}</b> ${pets.includes(id) ? `cấp ${petLevel(id).lv}/${petMax(id)}` : '(chưa có)'}`).join(', ')}.</p>` : ''}
+      <button class="btn ${miss.length ? '' : 'primary'} block" data-act="hac_combine" ${miss.length ? 'disabled' : ''}>🐉 Ghép Hắc Long</button></div>`;
+  }
   function chaosCard(grp) {
     const rs = CHAOS.filter((r) => chaosGroup(r) === grp);
     const ready = rs.filter((r) => chaosState(r).ok), lack = rs.filter((r) => !chaosState(r).ok);
@@ -3903,6 +4362,105 @@
     };
   }
 
+  // ---------- Võ Đường (DECISIONS "Võ Đường: phòng riêng, luật đồ sát") ----------
+  // Võ Sư ở Làng đưa vào phòng riêng; Võ Sư trong phòng (`training_hall`) cài từng hình nhân (mốc CS, mức, đánh lại) và
+  // bao cát (thủ theo mốc); chạm hình nhân / bao cát trên bản đồ là đánh luôn (bật ⚡: từ tầm cánh, đánh ngay trên bản đồ;
+  // không: lại sát bên, màn trận). Cài đặt lưu ở máy này.
+  const TRAIN_MODES = [['typical', 'Điển hình'], ['strong', 'Chăm'], ['max', 'Tối đa']];
+  const TRAIN_CLS = [['dk', 'Kiếm Sĩ'], ['dw', 'Phù Thủy'], ['elf', 'Tiên Nữ'], ['mg', 'Đấu Sĩ']];
+  const TR = () => RULES.training || {};
+  const trainMaxK = () => TR().maxK != null ? TR().maxK : 10;
+  let trainSet = null;
+  function trainCfgs() {
+    if (!trainSet) {
+      try { trainSet = JSON.parse(localStorage.getItem('hl-train') || 'null'); } catch (e) { trainSet = null; }
+      if (!trainSet || typeof trainSet !== 'object') trainSet = {};
+      const k0 = Math.min((P && P.rebirths) || 0, trainMaxK());
+      for (const [c] of TRAIN_CLS.concat([['bag']])) trainSet[c] = { k: k0, mode: 'typical', back: true, ...(trainSet[c] || {}) };
+      trainSet.other = trainSet.other || 'self';
+    }
+    for (const [c] of TRAIN_CLS.concat([['bag']])) trainSet[c].k = Math.max(0, Math.min(trainMaxK(), +trainSet[c].k || 0));
+    return trainSet;
+  }
+  const trainSave = () => { try { localStorage.setItem('hl-train', JSON.stringify(trainSet)); } catch (e) { /* không lưu được thì thôi */ } };
+  const trainFoeCfg = (foe) => trainCfgs()[foe] || trainCfgs().dk;
+  const trainRules = '<p class="small muted">Luật đồ sát: luân phiên ra đòn, đòn mở màn giảm, hệ số lớp theo chuyển sinh như đánh người thật; hình nhân dùng kỹ năng, buff, thú, bình như người. Vào trận đầy máu; xong trận <b>mọi thứ trở lại như trước</b> (không mất vàng, bình, không chết, cũng không được gì).</p>';
+  function trainCard(n) {
+    const lv = TR().minLevel || 20, low = P.level < lv;
+    const warn = low ? `<p class="small" style="color:var(--bad)">Võ Đường mở từ cấp ${lv}.</p>` : '';
+    if (n.role === 'training') {
+      return `<div class="card" id="train-card"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🥋 Võ Đường</h3>
+          <p class="small muted">Phòng tập riêng của bạn: 4 hình nhân Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ và bao cát đứng sẵn, chạm vào là đánh. Cài mốc chuyển sinh (tới CS ${trainMaxK()}), mức đầu tư ở Võ Sư trong phòng; có cả bản sao chính mình.</p></div></div>
+        ${trainRules}${warn}
+        <button class="btn primary block" data-act="train-enter" ${low ? 'disabled' : ''}>🥋 Vào Võ Đường</button></div>`;
+    }
+    // Võ Sư trong phòng: cài từng hình nhân
+    const c = trainCfgs(), top = trainMaxK();
+    const kSel = (cls) => `<select data-train-cls="${cls}" data-train-key="k" aria-label="Mốc chuyển sinh">${[...Array(top + 1)].map((_, i) => `<option value="${i}" ${c[cls].k === i ? 'selected' : ''}>CS ${i}</option>`).join('')}</select>`;
+    const mSel = (cls) => `<select data-train-cls="${cls}" data-train-key="mode" aria-label="Mức đầu tư">${TRAIN_MODES.map(([v, l]) => `<option value="${v}" ${c[cls].mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const rows = TRAIN_CLS.map(([cls, name]) => `<div class="train-row" data-train-row="${cls}"><b class="tr-name">${name}</b><label class="small tr-back"><input type="checkbox" data-train-cls="${cls}" data-train-key="back" ${c[cls].back ? 'checked' : ''}> đánh lại</label>${kSel(cls)}${mSel(cls)}</div>`).join('');
+    const extra = [['self', 'Bản sao mình']].concat(isAdminRole() ? [['custom', 'Nhân vật đã chọn']] : []);
+    const q = quickOn();
+    return `<div class="card" id="train-card"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🥋 Cài đặt hình nhân</h3>
+        <p class="small muted">Chạm hình nhân / bao cát trên bản đồ là đánh luôn: ${q ? '<b>⚡ Đánh nhanh đang bật</b>: đánh từ tầm cánh, ngay trên bản đồ' : '⚡ Đánh nhanh đang tắt: lại sát bên rồi vào màn trận (bật ⚡ để đánh từ tầm cánh, xem hiệu ứng trên bản đồ)'}. Ra Làng bằng cổng phía nam.</p></div></div>
+      <div class="train-rows">${rows}
+        <div class="train-row" data-train-row="bag"><b class="tr-name">Bao cát</b><span class="small muted tr-back">không đánh lại</span>${kSel('bag')}<span class="small muted tr-note">thủ theo mốc</span></div></div>
+      <p class="small muted">Điển hình: đồ của người chơi thật vừa đạt mốc đó. Chăm: ép +7, 2 dòng Excellent, cánh 2. Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, nhẫn, dây chuyền), cánh 3, thú Hắc Long Chân Thân, tháp 100.${top > 10 ? ' Quá CS 10: đồ như mốc 10, điểm cộng theo số lần chuyển sinh.' : ''}</p>
+      <h4 class="small muted">Đối thủ khác</h4>
+      <div class="btn-row">${extra.map(([v, l]) => `<button class="btn" data-act="train-start" data-foe="${v}" ${low ? 'disabled' : ''}>🥋 ${l}</button>`).join('')}</div>
+      ${extra.some(([v]) => v === 'custom') ? '<p class="small muted">Quản trị: nhân vật chọn ở Quản trị → tra cứu → 🥋 Làm đối thủ Võ Đường (đánh với cài đặt "đánh lại" của Kiếm Sĩ).</p>' : ''}
+      ${trainRules}${warn}</div>`;
+  }
+  // chạm hình nhân / bao cát: bật ⚡ thì vào tầm cánh là đánh (đánh trên bản đồ), không thì lại sát bên (màn trận)
+  async function trainHit(n) {
+    if (!P || P.battle || P.pos.map !== TR().room) return;
+    const lv = TR().minLevel || 20;
+    if (P.level < lv) { toast(`Võ Đường mở từ cấp ${lv}.`, true); return; }
+    const reach = quickOn() ? myReach() : 1;
+    const far = () => !P || Math.max(Math.abs(n.at[0] - P.pos.x), Math.abs(n.at[1] - P.pos.y)) > reach;
+    if (far()) {
+      walkTo(n.at[0], n.at[1] + 1);
+      for (let i = 0; i < 150 && far() && walk && P && !P.battle; i++) await sleep(100);
+      walk = null;
+      for (let i = 0; i < 40 && busy; i++) await sleep(50);
+      if (!P || P.battle) return;
+      if (far()) { toast(`Chưa tới được gần ${n.name}.`, true); return; }
+    }
+    for (let i = 0; i < 40 && busy; i++) await sleep(50);
+    const c = trainFoeCfg(n.cls);
+    sendCommand({ act: 'train_start', foe: n.cls, k: c.k, mode: c.mode, back: c.back });
+  }
+  const trainNpcAt = (x, y) => P && P.pos.map === TR().room && ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'training_dummy' && q.at[0] === x && q.at[1] === y);
+  function trainResult(b, r) {
+    const rp = (b.encounter && b.encounter.report) || {};
+    const pc = (x) => `${Math.round((x || 0) * 100)}%`;
+    const title = r === 'win' ? 'Thắng' : r === 'lose' ? 'Thua' : 'Dừng';
+    return `<div class="card result ${r}">
+        <h2>🥋 ${title}</h2>
+        <div class="kv"><span>Số lượt</span><span class="num">${rp.turns || 0}</span></div>
+        <div class="kv"><span>Sát thương gây</span><span class="num">${fmt(rp.dealt || 0)} · ${fmt(rp.per_turn || 0)} / lượt</span></div>
+        <div class="kv"><span>Đòn lớn nhất</span><span class="num">${fmt(rp.best || 0)}</span></div>
+        <div class="kv"><span>Tỉ lệ trúng · chí mạng</span><span class="num">${pc(rp.hit_rate)} · ${rp.crits || 0} lần</span></div>
+        <div class="kv"><span>Sát thương nhận</span><span class="num">${fmt(rp.taken || 0)}</span></div>
+        <div class="kv"><span>Đối thủ đánh trượt</span><span class="num">${rp.foe_miss || 0} / ${rp.foe_swings || 0}</span></div>
+        <div class="kv"><span>Bình đã uống</span><span class="num">${rp.potions || 0}</span></div>
+        <p class="small muted">Mọi thứ đã trở lại như trước trận.</p>
+        <div class="btn-row">
+          <button class="btn primary" data-act="train-again">🥋 Đấu lại</button>
+          <button class="btn" data-act="train-other">Đổi đối thủ</button>
+          <button class="btn" data-act="leave">${icon('walk')} Rời</button>
+        </div>
+      </div>`;
+  }
+
+  // Tết (mục "village"): NPC ở Làng chào Tết nửa số lần
+  function npcLine(n) {
+    const t = window.TetFx && window.TetFx.feature('village') && P && P.pos.map === 'village' && window.TetFx.info;
+    const g = t && t.npc_greetings;
+    if (g && g.length && Math.random() < 0.5) return '🧧 ' + g[Math.floor(Math.random() * g.length)];
+    return n.lines[Math.floor(Math.random() * n.lines.length)] || '';
+  }
+
   function viewNpc() {
     const n = npcData(), d = P.view.derived;
     const sections = [];
@@ -3914,7 +4472,7 @@
         // chuyển sinh vô hạn (DECISIONS "Chuyển sinh vô hạn"): quá mốc tối đa vẫn được, ít điểm hơn
         const pts = P.view.rebirthPoints, max = false;
         sections.push(`<div class="card"><div class="row">${icon('star-cycle', 'lg')}<div class="grow"><h3>Chuyển sinh</h3>
-          <p class="small muted">Đạt cấp ${RULES.maxLevel} thì có thể trở về cấp 1 để luyện lại từ đầu, giữ nguyên vàng, đồ đạc, vùng đã mở, nhiệm vụ và thành tựu. Mỗi lần chuyển sinh cho thêm ${RULES.rebirthPoints} điểm tiềm năng vĩnh viễn; kinh nghiệm lên cấp cần thêm ${Math.round(RULES.rebirthXpPct * 100)}% cho mỗi lần đã chuyển sinh. Từ lần thứ hai, phải hạ chúa tể vùng chuyển sinh trước đó. Sau ${RULES.maxRebirths} lần vẫn chuyển sinh tiếp được: mỗi lần hạ lại chúa tể vùng ${RULES.maxRebirths}, thêm ${RULES.endlessPoints} điểm, kinh nghiệm như lần ${RULES.maxRebirths}.</p>
+          <p class="small muted">Đạt cấp ${RULES.maxLevel} thì có thể trở về cấp 1 để luyện lại từ đầu, giữ nguyên vàng, đồ đạc, vùng đã mở, nhiệm vụ và thành tựu. Mỗi lần chuyển sinh cho thêm ${RULES.rebirthPoints} điểm tiềm năng và +${Math.round((RULES.rebirthHpPct || 0) * 100)}% máu tối đa vĩnh viễn; kinh nghiệm lên cấp cần thêm ${Math.round(RULES.rebirthXpPct * 100)}% cho mỗi lần đã chuyển sinh. Từ lần thứ hai, phải hạ chúa tể vùng chuyển sinh trước đó. Sau ${RULES.maxRebirths} lần vẫn chuyển sinh tiếp được: mỗi lần hạ lại chúa tể vùng ${RULES.maxRebirths}, thêm ${RULES.endlessPoints} điểm, kinh nghiệm như lần ${RULES.maxRebirths}.</p>
           ${P.rebirths ? `<p class="small">Đã chuyển sinh ${P.rebirths} lần.</p>` : ''}</div></div>
           ${max ? '' : P.view.rebirthNeed ? `<p class="small" style="color:var(--bad)">Cần hạ ${esc(P.view.rebirthNeed.name)} ở vùng chuyển sinh ${P.view.rebirthNeed.realm}${P.view.rebirthNeed.times > 1 ? ` (đã hạ ${P.view.rebirthNeed.have}/${P.view.rebirthNeed.times} lần)` : ''} trước khi chuyển sinh lần ${(P.rebirths || 0) + 1}.</p>` : ''}
           ${max ? '' : P.level < RULES.maxLevel ? `<p class="small muted">Cần cấp ${RULES.maxLevel} để chuyển sinh lần tiếp theo.</p>` : P.view.rebirthNeed ? ''
@@ -3937,6 +4495,7 @@
       if (!t || t.active === 'buy') sections.push(`<div class="card"><h3>Mua</h3>${n.role === 'shop' ? `<p class="small muted">Chỉ hiện đồ lớp ${esc(CLASSES[P.cls] ? CLASSES[P.cls].name : P.cls)} mua được. Đồ lớp khác: rơi từ quái, chợ giao dịch.</p>` : ''}<div class="list">${n.stock.filter((id) => ITEMS[id] && classOk(ITEMS[id])).map(shopRow).join('')}</div></div>`);
       if (!t || t.active === 'sell') sections.push(sellCard());
     }
+    if (n.role === 'training' || n.role === 'training_hall') sections.push(trainCard(n));
     if (n.role === 'inn') {
       const full = P.hp >= d.maxHp && (P.mp || 0) >= d.maxMp, cost = P.view.restCost;
       sections.push(`<div class="card"><button class="btn ${full ? '' : 'primary'} block" data-act="rest" ${full ? 'disabled' : ''}>${full ? 'Máu và MP đang đầy' : cost ? `Nghỉ một đêm · ${fmt(cost)} vàng` : 'Nghỉ một đêm · miễn phí'}</button></div>`);
@@ -3978,11 +4537,11 @@
           const has = owned.includes(pt.id), poor = P.gold < pt.price;
           return `<div class="item ${pt.rare ? 'rare-pet' : ''}">${petPic(pt)}<div class="grow"><div class="name">${pt.rare ? '🐉 ' : ''}${esc(pt.name)} ${petGroup(pt.group)}</div><div class="small muted">${esc(pt.desc.replace(/\.$/, ''))} (cấp 1).</div></div>
             ${has ? (P.pet === pt.id ? '<span class="tag good">Đang dắt</span>' : `<button class="btn" data-act="pet_choose" data-id="${pt.id}">Dắt theo</button>`)
-              : pt.rare ? '<span class="tag" title="Không bán">🎣 Câu ở Hồ Long Vương</span>'
+              : pt.rare ? '<span class="tag" title="Không bán">🎣 Câu ở Biển Long Vương</span>'
               : `<button class="btn ${poor ? '' : 'primary'}" data-act="pet_buy" data-id="${pt.id}" ${poor ? 'disabled' : ''}>${icon('two-coins')}${fmt(pt.price)}</button>`}</div>`;
         }).join('')}</div></div>`);
       const ready = P.view.tameable || [], near = P.view.taming || [];
-      sections.push(`<div class="card"><h3>Thuần phục</h3><p class="small muted">Hạ đủ ${RULES.tameKills} con một loài quái thường (vùng chính, bản đồ phụ, vùng chuyển sinh, trừ chúa tể) thì mang về thuần được. Quái vùng chuyển sinh cho thú thuần mạnh hơn.</p>
+      sections.push(`<div class="card"><h3>Thuần phục</h3><p class="small muted">Hạ đủ ${RULES.tameKills} con một loài quái thường (trừ trùm, chúa tể) thì mang về thuần được. Quái vùng tự do cho thú thuần mạnh hơn.</p>
         <div class="list">${ready.map((m) => {
           const poor = P.gold < m.price;
           return `<div class="item">${sprite(m.id, '', m.name)}<div class="grow"><div class="name">${esc(m.name)}</div><div class="small muted">${petGroup('war')} ${esc(m.desc)} Đã hạ ${fmt(m.kills)} con.</div></div>
@@ -3994,10 +4553,8 @@
     if (n.role === 'chaos') {
       const t = npcTabs(n.id, [['up', 'Ép +10/+11', forgeReady(true)], ['wing', 'Cánh', chaosReady('wing')], ['lines', 'Pha dòng', chaosReady('lines')], ['misc', 'Ngọc & vé', chaosReady('misc')]], 'up');
       sections.push(t.bar, t.active === 'up' ? chaosUpgradeCard() : chaosCard(t.active));
-    }
-    if (n.role === 'tienlen') {
-      sections.push(`<div class="card">${n.lines.map((l) => `<p>“${esc(l)}”</p>`).join('')}
-        <button class="btn primary block" data-act="tl-open">${icon('card-fan')} Vào sòng Tiến Lên</button></div>`);
+      // ghép Hắc Long (thay Long Phượng Hội): Long Vương + Chim Lạc cấp tối đa, 100%
+      sections.push(hacCombineCard());
     }
     if (n.role === 'chest') {
       sections.push(`<div class="card"><p>“${esc(n.lines[0])}”</p>
@@ -4036,11 +4593,12 @@
         }).join('')}</div></div>`);
     }
     if (n.role === 'dragon') sections.push(dragonCard());
+    if (n.role === 'blood_moon') sections.push(bloodMoonCard());
     if (n.role === 'kite') sections.push(kiteElderCard(), birdCard(), hacCard());
     // V5: nút quay về bản đồ ở trên cùng (như "‹ Menu"); vẫn giữ nút Rời đi ở cuối
     return `<div class="row menu-head"><button class="btn" data-act="npc-close">‹ Bản đồ</button><span class="grow"></span></div>
       <div class="card npc-head">
-        <div class="row"><img class="sprite" src="${asset('npcs/' + n.sprite + '.png')}" alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.name)}</h2>
+        <div class="row"><img class="sprite npc-doll" ${npcSrc(n.sprite)} alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.name)}</h2>
         ${n.role !== 'talk' ? `<p class="small muted">“${esc(npc.line)}”</p>` : ''}</div></div>
       </div>
       ${sections.join('')}
@@ -4063,7 +4621,8 @@
 
   // ---------- Trận đấu ----------
   // Phase 3 (B-29): kỹ năng lớp + kỹ năng tháp; trận dùng bộ đã chọn (server gửi `view.skillSet`)
-  const allSkills = () => CLASSES[P.cls].skills.concat(CLASSES[P.cls].tower_skills || []);
+  // + kỹ năng thú (đang dắt Hắc Long Chân Thân, DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): server gửi định nghĩa
+  const allSkills = () => CLASSES[P.cls].skills.concat(CLASSES[P.cls].tower_skills || [], (P.view && P.view.petSkills) || []);
   const skillById = (id) => allSkills().find((k) => k.id === id);
   const mySkills = () => (P.view.skillSet || []).map(skillById).filter(Boolean);
   const EL = RULES.elements || { names: {}, icons: {}, beats: {}, strong: 0, weak: 0 };
@@ -4128,8 +4687,8 @@
       const on = skillPick.includes(k.id), locked = !open.includes(k.id);
       const lock = k.floor ? `🔒 Tháp tầng ${k.floor}` : `🔒 Cấp ${k.level}`;
       return `<button class="item skill-pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-act="skill-pick" data-id="${k.id}" ${locked ? 'disabled' : ''}>
-        ${icon(k.icon, 'lg')}<div class="grow"><div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}</div>
-        <div class="small muted">${esc(skillDesc(k))} ${skillMp(k)} MP, hồi ${k.cooldown} lượt.</div></div>
+        ${icon(k.icon, 'lg')}<div class="grow"><div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}${k.fx === 'dragons' ? ' <span class="tag">🐉 Thú</span>' : ''}</div>
+        <div class="small muted">${esc(skillDesc(k))} ${skillMp(k)} MP, ${k.cooldown ? `hồi ${k.cooldown} lượt` : 'không hồi chiêu'}.${k.fx === 'dragons' ? ' Chỉ có khi đang dắt Hắc Long Chân Thân.' : ''}</div></div>
         <span class="small">${locked ? lock : on ? `✔ ${skillPick.indexOf(k.id) + 1}` : ''}</span></button>`;
     };
     return `<div class="map-dialog card skill-dialog"><div class="row"><h3 class="grow">⚙ Bộ kỹ năng (${skillPick.length}/${max})</h3><button class="btn small-btn" data-act="skill-pick-close">✕</button></div>
@@ -4188,7 +4747,9 @@
       const r = b.result, rw = b.reward;
       const duelEnd = !!(b.encounter && b.encounter.duel);
       const title = r === 'win' ? (m.final ? 'Hắc Long đã chết!' : 'Chiến thắng!') : r === 'lose' ? (duelEnd ? 'Thua trận' : 'Gục ngã') : 'Đã thoát';
-      bottom = `
+      const tr = b.encounter && b.encounter.training;
+      if (tr) bottom = trainResult(b, r);
+      else bottom = `
         <div class="card result ${r}">
           <h2>${title}</h2>
           ${rw ? `<p class="num">+${fmt(rw.xp)} kinh nghiệm · +${fmt(rw.gold)} vàng</p>` : ''}
@@ -4203,11 +4764,11 @@
     }
     return `
       <div class="stage ${m.boss ? 'boss' : ''} ${m.world ? 'world' : ''} ${m.golden ? 'golden' : ''}" style="background-image:url('${asset('floors/' + z.id + '.png')}')">
-        <span class="eyebrow">${slayEnc ? (slayEnc.duel ? '⚔ Đấu trường trực tiếp' : '🗡 Đồ sát') : m.pvp ? 'Đấu trường' : b.encounter && b.encounter.shared && sharedN > 1 ? `${z.name} · Đánh cùng tổ đội (${sharedN} người)` : m.world ? 'Trùm thế giới · Tế Đàn' : m.kal || m.bc || m.ds ? (m.kal ? `Kalima${P.tower && P.tower.kal ? ' ' + P.tower.kal.n : ''}${m.elite ? ' · Kundun' : ''}` : m.bc ? `Lâu Đài Máu${m.elite ? ' · Trùm' : ''}` : `Quảng Trường Quỷ${P.tower && P.tower.ds ? ` · Đợt ${P.tower.floor}/${P.tower.ds.waves}` : ''}${m.elite ? ' · Trùm' : ''}`) + roomFighters(b) : m.tower ? `Tháp Vô Tận${P.tower ? ' · Tầng ' + P.tower.floor : ''}${m.elite ? ' · Trùm tầng' : ''}` : z.name + (m.boss ? ' · Trùm' : '')}${b.wx ? ` <span class="wx-tag" title="Thời tiết: kỹ năng hệ ${EL.names[b.wx.element] || b.wx.element} gây thêm ${Math.round(b.wx.pct * 100)}% sát thương">${{ clear: '☀️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '❄️', blizzard: '🌨️', leaves: '🍂', dust: '💨', embers: '🔥' }[b.wx.kind] || ''} ${EL.icons[b.wx.element] || ''} +${Math.round(b.wx.pct * 100)}%</span>` : ''}</span>
+        <span class="eyebrow">${slayEnc ? (slayEnc.duel ? '⚔ Đấu trường trực tiếp' : '🗡 Đồ sát') : b.encounter && b.encounter.training ? '🥋 Võ Đường · luật đồ sát' : m.pvp ? 'Đấu trường' : b.encounter && b.encounter.shared && sharedN > 1 ? `${z.name} · Đánh cùng tổ đội (${sharedN} người)` : m.world ? 'Trùm thế giới · Tế Đàn' : m.kal || m.bc || m.ds ? (m.kal ? `Kalima${P.tower && P.tower.kal ? ' ' + P.tower.kal.n : ''}${m.elite ? ' · Kundun' : ''}` : m.bc ? `Lâu Đài Máu${m.elite ? ' · Trùm' : ''}` : `Quảng Trường Quỷ${P.tower && P.tower.ds ? ` · Đợt ${P.tower.floor}/${P.tower.ds.waves}` : ''}${m.elite ? ' · Trùm' : ''}`) + roomFighters(b) : m.tower ? `Tháp Vô Tận${P.tower ? ' · Tầng ' + P.tower.floor : ''}${m.elite ? ' · Trùm tầng' : ''}` : z.name + (m.boss ? ' · Trùm' : '')}${b.wx ? ` <span class="wx-tag" title="Thời tiết: kỹ năng hệ ${EL.names[b.wx.element] || b.wx.element} gây thêm ${Math.round(b.wx.pct * 100)}% sát thương">${{ clear: '☀️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '❄️', blizzard: '🌨️', leaves: '🍂', dust: '💨', embers: '🔥' }[b.wx.kind] || ''} ${EL.icons[b.wx.element] || ''} +${Math.round(b.wx.pct * 100)}%</span>` : ''}</span>
         ${m.pvp ? `<img class="sprite ${fx && fx.mDmg ? 'hit' : ''}${auraCls(m.look)}" ${window.Doll.src(m.look)} alt="${esc(m.name)}">` : sprite(m.id, fx && fx.mDmg ? 'hit' : '', m.name)}
         ${floatHtml}
         <h2>${elTag(m.element)} ${m.name}</h2>
-        <span class="small muted">${m.pvp && CLASSES[m.cls] ? `${CLASSES[m.cls].name} · CS ${m.rebirths || 0} · ` : ''}Cấp ${m.level} · Tấn công ${m.atk} · Phòng thủ ${m.def}${m.special && !b.live ? ` · ${m.special.name} mỗi ${m.special.every} lượt` : ''}</span>
+        <span class="small muted">${m.pvp && CLASSES[m.cls] ? `${CLASSES[m.cls].name} · CS ${m.rebirths || 0} · ` : ''}Cấp ${m.level}${m.cs_level ? ` <b style="color:var(--gold)" title="Mạnh theo số lần chuyển sinh của bạn">✦ CS ${P.rebirths || ''}</b>` : ''}${m.adapt ? ` <b style="color:var(--gold)" title="Quái thích ứng sức bạn: máu ×${String(m.adapt).replace('.', ',')}, công ×${String(m.adapt_atk).replace('.', ',')}, kinh nghiệm và vàng ×${String(m.adapt).replace('.', ',')}">⚡ ×${String(m.adapt).replace('.', ',')}</b>` : ''} · Tấn công ${m.atk} · Phòng thủ ${m.def}${m.special && !b.live ? ` · ${m.special.name} mỗi ${m.special.every} lượt` : ''}</span>
         ${bar(m.golden ? 'goldbar' : m.boss || m.world || m.elite ? 'boss' : 'hp', m.hp, m.maxHp, `❤ ${fmt(m.hp)} / ${fmt(m.maxHp)}`)}
         ${effectTags(fxs.monster)}
       </div>
@@ -4254,7 +4815,7 @@
   // ---------- Xử lý thao tác ----------
   // Ghi lại trạng thái trước một lượt đánh để tính hiệu ứng (số sát thương bay lên, rung).
   function snapBattle() {
-    return { mHp: P.battle.monster.hp, pHp: battleHp(), logLen: P.battle.log.length };
+    return { mHp: P.battle.monster.hp, pHp: battleHp(), logLen: P.battle.log.length, tail: P.battle.log.slice(-3) };
   }
 
   // Máu hiện ở màn trận: gục ngã thì 0 (server đã hồi một phần máu khi "về nhà trọ", thanh trên đầu trang hiện số đó).
@@ -4297,8 +4858,8 @@
 
   // số sát thương hai bên của lượt vừa rồi (so với ảnh chụp `before`)
   function fxOf(before, action) {
-    // Nhật ký giới hạn 60 dòng; khi đã đầy thì xem vài dòng cuối.
-    const newLog = before.logLen < 60 ? P.battle.log.slice(before.logLen) : P.battle.log.slice(-4);
+    // Nhật ký giới hạn 60 dòng: dòng mới tìm theo mấy dòng cuối của lần trước (`freshLines`)
+    const newLog = before.logLen ? freshLines(before.tail, P.battle.log) : P.battle.log.slice(-4);
     const struck = action === 'attack' || action === 'skill';
     return {
       mDmg: struck ? before.mHp - P.battle.monster.hp : null,
@@ -4313,15 +4874,20 @@
     const b = P.battle, m = b.monster, ev = [];
     const sk = action === 'skill' && skill ? skillById(skill) : null;
     if (f.mDmg > 0) {
-      ev.push(sk ? { type: 'skill', element: sk.element, crit: f.crit } : { type: 'attack', cls: P.cls, crit: f.crit });
+      ev.push(sk ? { type: 'skill', element: sk.element, crit: f.crit, dragon: sk.fx === 'dragons' } : { type: 'attack', cls: P.cls, crit: f.crit });
       ev.push({ type: 'ghost', from: Math.max(0, Math.min(100, (before.mHp / m.maxHp) * 100)) });
     } else if (sk && (SELF_FX.includes(sk.effect) || !f.mDmg)) {
       ev.push({ type: 'buff', element: sk.element, heal: ['holy', 'heal', 'regen'].includes(sk.effect) || battleHp() > before.pHp });
     } else if (action === 'attack' && f.mDmg === 0) ev.push({ type: 'miss' });
-    const newLog = before.logLen < 60 ? b.log.slice(before.logLen) : b.log.slice(-6);
+    const newLog = before.logLen ? freshLines(before.tail, b.log) : b.log.slice(-6);
     // kỹ năng quái theo hệ: luồng hạt màu hệ bay từ quái sang mình
     const msk = newLog.find((l) => l.who === 'foe' && l.el);
-    if (f.pDmg > 0 && !(b.over && b.result === 'win')) ev.push({ type: 'hurt', crit: f.pDmg > (P.view.derived.maxHp || 1) * 0.25, element: msk && msk.el, delay: 380 });
+    // đối thủ là người (đồ sát / đấu trực tiếp / đấu trường đánh bản sao `m.pvp`): kỹ năng của đối thủ bay về mình trước
+    // khi trúng, có vòng niệm chú dưới chân đối thủ, sóng + dấu dưới chân mình (trước đây đấu trường chỉ rung "bị đánh")
+    const pvp = (b.encounter && b.encounter.slay != null) || !!m.pvp;
+    const fsl = pvp && newLog.find((l) => l.who === 'foe' && l.dmg > 0 && foeSkillFx(l, 0));
+    if (fsl) ev.push(foeSkillFx(fsl, 650));
+    if (f.pDmg > 0 && !(b.over && b.result === 'win')) ev.push({ type: 'hurt', crit: f.pDmg > (P.view.derived.maxHp || 1) * 0.25, element: msk && msk.el, delay: fsl ? 1130 : pvp ? 650 : 380 });
     // thông thạo kỹ năng lên cấp
     const ml = newLog.find((l) => l.text.startsWith('📘') && / lên cấp \d+!/.test(l.text));
     if (ml) ev.push({ type: 'mastery', text: ml.text.replace(/^📘\s*/, ''), delay: 450 });
@@ -4390,7 +4956,7 @@
       case 'smith': return { act, slot: d.slot };
       case 'daily_claim': return { act, i: +d.i };
       case 'tower_enter': return { act, floor: +d.floor };
-      case 'ds_enter': case 'ds_buy': case 'bc_enter': case 'bc_buy': case 'cc_enter': case 'cc_buy': case 'kal_enter': case 'cs_enter': case 'cs_register': case 'kite_elder': case 'kite_craft': case 'le_long_phuong': case 'egg_hatch': return { act };
+      case 'ds_enter': case 'ds_buy': case 'bc_enter': case 'bc_buy': case 'cc_enter': case 'cc_buy': case 'kal_enter': case 'cs_enter': case 'cs_register': case 'kite_elder': case 'kite_craft': case 'egg_hatch': return { act };
       case 'skill': return { act, skill: d.skill };
       case 'skill_break': return { act, skill: d.skill, pay: d.pay };
       case 'mail_claim': return { act, id: +d.id };
@@ -4400,13 +4966,15 @@
       case 'pet_buy': case 'pet_tame': return { act, id: d.id };
       case 'pet_feed': return { act };
       case 'pet_choose': return { act, id: d.id || null };
+      case 'pet_seal': return { act, id: d.id };
+      case 'pet_unseal': return { act, uid: d.id };
       case 'title_set': return { act, id: d.id || null };
       default: return { act };
     }
   }
 
   // Âm thanh cho kết quả một lệnh.
-  const CMD_SOUND = { market_buy: 'coin', market_sell: 'coin', market_cancel: 'gather', pet_buy: 'rare', pet_tame: 'rare', pet_feed: 'coin', chest_buy: 'rare', chest_open: 'rare', rebirth: 'levelup', buy: 'coin', sell: 'coin', mail_claim: 'coin', mail_claim_all: 'coin', craft: 'brew', cook: 'brew', smith: 'forge', event_exchange: 'rare', upgrade: 'forge', chaos_upgrade: 'forge', life: 'forge', chaos: 'rare', store: 'gather', unstore: 'gather', gold_store: 'coin', gold_take: 'coin', storage_expand: 'coin', discard: 'gather', lock: 'gather', quest_turnin: 'quest', daily_claim: 'quest', elder_claim: 'quest', quest_accept: 'notice', rest: 'potion', use: 'potion', tower_enter: 'portal', ds_enter: 'portal', ds_buy: 'coin', bc_enter: 'portal', bc_buy: 'coin', cc_enter: 'portal', cc_buy: 'coin', kal_enter: 'portal', cs_enter: 'portal', cs_register: 'coin', potion: 'potion', kite_elder: 'quest', kite_craft: 'forge', le_long_phuong: 'rare', egg_hatch: 'levelup', star_pick: 'rare' };
+  const CMD_SOUND = { market_buy: 'coin', market_sell: 'coin', market_cancel: 'gather', pet_buy: 'rare', pet_tame: 'rare', pet_feed: 'coin', chest_buy: 'rare', chest_open: 'rare', rebirth: 'levelup', buy: 'coin', sell: 'coin', mail_claim: 'coin', mail_claim_all: 'coin', craft: 'brew', cook: 'brew', smith: 'forge', event_exchange: 'rare', upgrade: 'forge', chaos_upgrade: 'forge', life: 'forge', chaos: 'rare', store: 'gather', unstore: 'gather', gold_store: 'coin', gold_take: 'coin', storage_expand: 'coin', discard: 'gather', lock: 'gather', quest_turnin: 'quest', daily_claim: 'quest', elder_claim: 'quest', quest_accept: 'notice', rest: 'potion', use: 'potion', tower_enter: 'portal', ds_enter: 'portal', ds_buy: 'coin', bc_enter: 'portal', bc_buy: 'coin', cc_enter: 'portal', cc_buy: 'coin', kal_enter: 'portal', cs_enter: 'portal', cs_register: 'coin', potion: 'potion', kite_elder: 'quest', kite_craft: 'forge', egg_hatch: 'levelup', star_pick: 'rare' };
 
   function commandSound(cmd, r, old) {
     if (!r.ok) { Sound.play('error'); return; }
@@ -4423,10 +4991,23 @@
     if (old && P && P.level > old.level) setTimeout(() => Sound.play('levelup'), ended ? 700 : 100);
   }
 
+  // Nút trong trận bấm lúc lượt trước còn chờ server: giữ lần bấm mới nhất, chạy ngay khi trả lời về (trước đây bị bỏ
+  // qua, phải bấm lại, cảm giác nút chậm / khựng). Nút đã xếp hàng sáng lên (`.queued`).
+  let queuedCmd = null;
+  const BATTLE_ACTS = ['attack', 'skill', 'potion', 'mana', 'flee'];
   async function sendCommand(cmd) {
-    if (busy) return;
+    if (busy) {
+      if (BATTLE_ACTS.includes(cmd.act) && P && P.battle && !P.battle.over) {
+        queuedCmd = cmd;
+        document.querySelectorAll('.actions .queued').forEach((b) => b.classList.remove('queued'));
+        const sel = cmd.act === 'skill' ? `[data-act="skill"][data-skill="${cmd.skill}"]` : `[data-act="${cmd.act}"]`;
+        const btn = document.querySelector(`.actions ${sel}`);
+        if (btn) btn.classList.add('queued');
+      }
+      return;
+    }
     busy = true;
-    const battle = ['attack', 'skill', 'potion', 'mana', 'flee'].includes(cmd.act) && P && P.battle;
+    const battle = BATTLE_ACTS.includes(cmd.act) && P && P.battle;
     // đấu trường: chờ màn VS chiếu xong rồi mới ra đòn đầu
     if (battle && Date.now() < vsHold) await new Promise((ok) => setTimeout(ok, vsHold - Date.now()));
     const before = battle ? snapBattle() : null;
@@ -4453,6 +5034,7 @@
       if (r.ok) {
         if (cmd.act === 'leave' || cmd.act === 'create') tab = 'map';
         if (cmd.act === 'reset') tab = 'map';
+        if (cmd.act === 'train_start' || cmd.act === 'train_enter') { tab = 'map'; npc = null; }
         if (cmd.act === 'tower_enter' || cmd.act === 'ds_enter' || cmd.act === 'bc_enter' || cmd.act === 'cc_enter' || cmd.act === 'kal_enter' || cmd.act === 'cs_enter') { tab = 'map'; npc = null; }
         if (cmd.act.startsWith('market_')) market.data = null;
         if (cmd.act === 'rebirth' || cmd.act === 'guild_create' || cmd.act === 'guild_donate') board.at = 0;
@@ -4469,11 +5051,16 @@
     render();
     if (cmd.act === 'create' || cmd.act === 'reset') $('#view').scrollTop = 0;
     else if (!P || !P.battle) $('#view').scrollTop = scroll;
+    // lần bấm đã xếp hàng trong lúc chờ: chạy luôn nếu trận còn tiếp
+    const q = queuedCmd;
+    queuedCmd = null;
+    if (q && P && P.battle && !P.battle.over) sendCommand(q);
   }
 
   // ---------- Đi trên bản đồ ----------
   // Một bước: gửi lên server, server kiểm tra rồi trả vị trí mới (hoặc bắt đầu trận).
-  async function step(dir, confirm) {
+  // `cmd`: lệnh khác thay bước đi (đánh quái từ xa: { act: 'engage', x, y })
+  async function step(dir, confirm, cmd) {
     if (busy || !P || P.battle) return false;
     if (fishing) { stopFishing(); toast('Bạn đã thu cần.'); }
     if (kite) { stopKite(); toast('Bạn đã thu diều.'); redrawKite(); }
@@ -4483,7 +5070,7 @@
     let ok = false;
     try {
       // V9: gặp trùm vào trận luôn như quái thường (không hỏi Đấu / Thôi)
-      const r = await Net.send({ act: 'move', dir, confirm: true });
+      const r = await Net.send(cmd || { act: 'move', dir, confirm: true });
       P = r.player;
       if (r.msg) result(r);
       if (r.gather) Sound.play('gather');
@@ -4493,10 +5080,13 @@
       if (r.confirm === 'boss') dialog = { type: 'boss', dir, boss: r.boss };
       if (r.npc) {
         const n = WORLD.maps[P.pos.map].npcs.find((x) => x.id === r.npc);
-        npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
+        // hình nhân Võ Đường: đi đụng vào là đánh (không mở bảng NPC)
+        if (n.role === 'training_dummy') { trainBump = true; setTimeout(() => trainHit(n), 0); }
+        else npc = { map: P.pos.map, id: r.npc, line: npcLine(n) };
       }
       // lên tầng tháp cũng như sang bản đồ mới: dừng đường đi đang chạy (B2)
-      ok = r.ok && !P.battle && P.pos.map === mapBefore && (P.tower ? P.tower.floor : null) === floorBefore && !dialog && !npc;
+      ok = r.ok && !P.battle && P.pos.map === mapBefore && (P.tower ? P.tower.floor : null) === floorBefore && !dialog && !npc && !trainBump;
+      trainBump = false;
     } catch (e) {
       toast(e.msg, true);
     }
@@ -4507,26 +5097,109 @@
   }
 
   // Đi dần tới ô đích (hoặc đuổi theo con quái đã chạm vào), tính lại đường sau mỗi bước.
+  // tầm đánh theo cánh (server tính, `P.view.reach`); đánh từ xa chỉ ở bản đồ chung (không tháp / phòng sự kiện)
+  const myReach = () => (P && P.view && P.view.reach) || 1;
+  // đánh từ xa ở mọi nơi có quái, kể cả Tháp / phòng sự kiện (server kiểm tầm)
+  const canEngage = () => !!P;
+  // Đi bộ mượt (DECISIONS "Đi bộ đi trước ở máy"): trước đây mỗi bước chờ server trả lời rồi mới đi bước sau, mạng trễ
+  // (hay máy chậm) thì nhân vật đi – khựng – đi. Nay nhân vật đi đều nhịp WALK_MS ở máy (ô kế tiếp tính theo bản đồ),
+  // gửi lệnh đi ngay không chờ, tối đa WALK_AHEAD lệnh chưa có trả lời. Server vẫn quyết định từng bước: bước nào bị từ
+  // chối, gặp quái / NPC / cổng, hay server đặt chỗ khác thì dừng và lấy đúng chỗ của server.
+  // đi trước tối đa 3 lệnh chưa trả lời (mạng di động giật một nhịp vẫn đi đều; server cho dồn 4 bước, `@step_burst`)
+  const WALK_MS = 140, WALK_AHEAD = 3;
+  // đếm để đo (e2e/perf_walk.mjs): bước đã gửi, bước server trả về chỗ khác chỗ đã đi trước (giật lùi)
+  const walkStats = { sent: 0, off: 0, offWhy: {} };
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  async function walkStep(dir, me) {
+    const mapBefore = P.pos.map, floorBefore = P.tower ? P.tower.floor : null;
+    let r;
+    try {
+      r = await Net.send({ act: 'move', dir, confirm: true });
+    } catch (e) {
+      me.pending--;
+      if (walk === me) { walk = null; toast(e.msg, true); }
+      if (!me.pending) busy = false;
+      return false;
+    }
+    me.pending--;
+    const exp = me.expect.shift();
+    const live = walk === me;
+    P = r.player;
+    // còn lệnh đi chưa có trả lời: giữ chỗ đã đi trước ở máy (trả lời này là chỗ cũ hơn)
+    const sameSpot = exp && P.pos.x === exp.x && P.pos.y === exp.y;
+    walkStats.sent++;
+    if (!sameSpot) { walkStats.off++; const k = P.battle ? 'battle' : r.ok ? 'moved-elsewhere' : (r.msg || 'refused'); walkStats.offWhy[k] = (walkStats.offWhy[k] || 0) + 1; }
+    if (live && me.pending > 0 && sameSpot) P.pos = { ...P.pos, x: me.at.x, y: me.at.y };
+    if (!me.pending) busy = false;
+    // trả lời của lệnh đã gửi sau khi dừng (vd đang trong trận): chỉ lấy trạng thái, không báo lỗi
+    if (!live && !r.ok) { refresh(); return false; }
+    if (r.msg) result(r);
+    if (r.gather) Sound.play('gather');
+    else if (P.battle) Sound.play('encounter');
+    else if (P.pos.map !== mapBefore) Sound.play('portal');
+    else if (r.msg && r.ok) Sound.play('notice');
+    if (r.confirm === 'boss') dialog = { type: 'boss', dir, boss: r.boss };
+    if (r.npc) {
+      const n = WORLD.maps[P.pos.map].npcs.find((q) => q.id === r.npc);
+      if (n.role === 'training_dummy') setTimeout(() => trainHit(n), 0);
+      else npc = { map: P.pos.map, id: r.npc, line: npcLine(n) };
+    }
+    const newFloor = (P.tower ? P.tower.floor : null) !== floorBefore;
+    const ok = r.ok && sameSpot && !P.battle && P.pos.map === mapBefore && !newFloor && !dialog && !npc;
+    if (!ok) {
+      if (walk === me) walk = null;
+      if (me.pending) busy = true; // còn lệnh đã gửi: chờ trả lời hết rồi mới nhận trạng thái đẩy về
+      render();
+      if (npc) $('#view').scrollTop = 0;
+    } else refresh();
+    return ok;
+  }
+
   async function walkTo(x, y) {
     const target = Map_.monsterAt(x, y);
     if (!target) Map_.mark(x, y);
-    const me = { x, y, monster: target ? target.id : null, id: Symbol('walk') };
+    const me = { x, y, monster: target ? target.id : null, id: Symbol('walk'), pending: 0, expect: [], at: null };
     walk = me;
+    if (busy || !P || P.battle) { if (walk === me) walk = null; return; }
+    if (fishing) { stopFishing(); toast('Bạn đã thu cần.'); }
+    if (kite) { stopKite(); toast('Bạn đã thu diều.'); redrawKite(); }
+    dialog = null;
     // B2: trong tháp, lên tầng vẫn là bản đồ `tower`; tầng đổi thì dừng (không đi tiếp tới cùng toạ độ ở tầng mới)
-    const floor0 = P && P.tower ? P.tower.floor : null;
+    const floor0 = P.tower ? P.tower.floor : null;
+    const flight = [];
+    let next = performance.now();
     for (let i = 0; i < 200 && walk === me && P && !P.battle && (P.tower ? P.tower.floor : null) === floor0; i++) {
       if (me.monster != null) {
         const q = Map_.monsterById(me.monster);
         if (!q) break;
         me.x = q.x; me.y = q.y;
+        // trong tầm cánh (không cánh: sát bên; cánh cấp 1 / 2 / 3 = 3 / 5 / 8 ô): đánh luôn, không chạy tới ô quái
+        if (canEngage() && Math.max(Math.abs(q.x - P.pos.x), Math.abs(q.y - P.pos.y)) <= myReach()) {
+          // chờ các bước đã gửi xong, đứng đúng chỗ server rồi mới đánh
+          if (!(await Promise.all(flight)).every(Boolean) || walk !== me) break;
+          flight.length = 0;
+          await step(null, true, { act: 'engage', x: q.x, y: q.y, confirm: true });
+          break;
+        }
       }
       const dir = Map_.nextStep(P, me.x, me.y);
       if (!dir) break;
-      const started = Date.now();
-      if (!(await step(dir))) break;
-      const wait = 130 - (Date.now() - started);
-      if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+      const [dx, dy] = window.HLLogic.DIRS[dir];
+      me.at = { x: P.pos.x + dx, y: P.pos.y + dy };
+      me.expect.push(me.at);
+      me.pending++;
+      busy = true;
+      // đi trước ở máy: bản đồ vẽ nhân vật trượt sang ô mới ngay
+      P.pos = { ...P.pos, x: me.at.x, y: me.at.y };
+      Map_.draw();
+      flight.push(walkStep(dir, me));
+      // tối đa WALK_AHEAD lệnh chưa trả lời: chờ lệnh cũ nhất
+      if (flight.length >= WALK_AHEAD && !(await flight.shift())) break;
+      next += WALK_MS;
+      const wait = next - performance.now();
+      if (wait > 0) await sleep(wait); else next = performance.now();
     }
+    await Promise.all(flight);
     if (walk === me) walk = null;
   }
 
@@ -4568,7 +5241,7 @@
   }
 
   function onKey(e) {
-    if (window.TL && window.TL.isOpen()) return;
+    if ((window.TL && window.TL.isOpen()) || (window.XD && window.XD.isOpen()) || (window.BC && window.BC.isOpen())) return;
     if (!P || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === 'Escape') { if (hotkeyEscape()) e.preventDefault(); return; }
@@ -4608,6 +5281,9 @@
       render();
       return;
     }
+    // Võ Đường: chạm hình nhân / bao cát là đánh
+    const tn = trainNpcAt(x, y);
+    if (tn) { trainHit(tn); return; }
     // Đồi Sáo Diều: chạm khoảng trời thả diều / giữ dây, chạm Mảnh Sao đi tới nhặt
     if (kiteTap(x, y)) return;
     // chạm vào mặt nước: thả câu (phao rơi đúng ô đó), đang câu thì giật cần
@@ -4625,21 +5301,57 @@
     secQ = undefined; secForm = false;
     if (r && r.select) { charSel = { del: null }; P = null; loading = false; busy = false; npc = null; dialog = null; render(); return; }
     charSel = null;
+    // dữ liệu theo người (chợ, danh sách online, quản trị): đổi tài khoản / nhân vật trên cùng tab thì bỏ, khỏi hiện của người cũ
+    resetPerUser();
     P = r ? r.player : null;
     if (r) { Map_.setUser(r.user_id); Net.userId = r.user_id; Net.isAdmin = r.admin; Net.role = r.role || 'player'; blocked = r.blocked || []; mail = { unread: r.mail || 0, list: null, open: false, filter: 'all' }; party = r.party || null; trade = r.trade || null; friendsUi = { open: false, data: null, chat: null, dm: r.dm || 0 }; notes.open = false; loadNotes(); Net.friends('list').then((d) => { friendsUi.data = d; friendsUi.dm = d.unread; refreshHud(); }).catch(() => {}); }
     tab = 'map';
     loading = false;
     render();
+    // đang ngồi bàn bài (tải lại trang / ra app khác lâu): tự mở lại bàn, không cần bấm
+    if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); if (window.BC && BC.resume) BC.resume(); }
   }
+
+  function resetPerUser() {
+    market = { tab: 'buy', data: null, q: '', loading: false, kind: 'all', sort: 'new' };
+    onlineList = null;
+    adm = { reports: null, user: null, loading: false, audit: null, alog: null, glog: null, online: null };
+  }
+
+  // Quản trị → Đang online: tự cập nhật (mỗi ADM_ONLINE_MS khi đang mở tab, trang đang hiện), không cần nút tải lại;
+  // chỉ vẽ lại khi danh sách đổi
+  const ADM_ONLINE_MS = 5000;
+  let admOnlineBusy = false;
+  async function admOnline() {
+    if (admOnlineBusy || !Net.isAdmin) return;
+    admOnlineBusy = true;
+    try {
+      const r = await Net.admin('online', {});
+      const changed = JSON.stringify(r.online) !== JSON.stringify(adm.online);
+      adm.online = r.online;
+      // chỉ thay thẻ "Đang online": vẽ lại cả trang làm các form quản trị đang nhập dở về mặc định
+      const card = changed && onMenu('admin') && document.getElementById('adm-online');
+      if (card) card.outerHTML = viewAdmOnline();
+      else if (changed && onMenu('admin')) render();
+    } catch (e) { /* lần sau thử lại */ }
+    admOnlineBusy = false;
+  }
+  setInterval(() => { if (P && onMenu('admin') && document.visibilityState === 'visible') admOnline(); }, ADM_ONLINE_MS);
+
+  // người trên bản đồ hết 🛡 bảo vệ / tên đỏ (map.js đếm ngược): vẽ lại tab Quanh đây / bảng chọn để nút Đồ sát sáng lại
+  window.addEventListener('hl-players-changed', () => { if (P && (tab === 'people' || pickUi)) render(); });
 
   function logout() {
     Net.logout();
+    resetPerUser();
     P = null;
     charSel = null;
     npc = null; dialog = null; pwForm = false;
     render();
   }
 
+  // 3 nút trên cùng (Bạn bè, Thông báo, Hộp thư): mở bảng này thì đóng bảng kia (màn hình chỉ hiện một bảng)
+  const hudClose = () => { friendsUi.open = false; notes.open = false; mail.open = false; };
   function onClick(e) {
     const t = e.target.closest('button, [role="button"][data-act]');
     if (!t) return;
@@ -4659,9 +5371,25 @@
     if (act === 'icon-set') { setPref('hl-icons', t.dataset.set); render(); return; }
     if (act === 'loot-filter') { const f = (P.view.autoCfg || {}).filter || {}; sendCommand({ act: 'loot_filter', on: f.on !== true, keep: Array.isArray(f.keep) ? f.keep : (AUTO.keep_default || []) }); return; }
     if (act === 'mob-names') { setPref('hl-mobname', Map_.mobNames() ? '0' : '1'); render(); return; }
+    if (act === 'doll-gear') { setPref('hl-doll-gear', window.Doll.gearOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
+    if (act === 'doll-anim') { setPref('hl-doll-anim', window.Doll.animOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
     if (act === 'map-fx') { setPref('hl-fx', Map_.fxOn() ? '0' : '1'); render(); return; }
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }
+    // Võ Đường
+    if (act === 'train-enter') { sendCommand({ act: 'train_enter' }); return; }
+    if (act === 'train-start' || act === 'train-again') {
+      const tr = P.battle && P.battle.encounter && P.battle.encounter.training;
+      const foe = act === 'train-again' && tr ? tr.foe : t.dataset.foe;
+      const c = act === 'train-again' && tr ? tr : trainFoeCfg(['self', 'custom'].includes(foe) ? 'dk' : foe);
+      const go = () => sendCommand({ act: 'train_start', foe, k: c.k, mode: c.mode, back: c.back });
+      if (act === 'train-again') sendCommand({ act: 'leave' }).then(go); else go();
+      return;
+    }
+    if (act === 'train-other') {
+      sendCommand({ act: 'leave' }).then(() => { npc = null; tab = 'map'; render(); });
+      return;
+    }
     if (act === 'auto-on') { autoUi.open = false; sendCommand({ act: 'auto', on: true, target: autoUi.target, hp: +autoUi.hp, mp: +autoUi.mp, loot: autoUi.loot, keep: autoUi.keep, range: +autoUi.range, skills: autoUi.skills }); return; }
     if (act === 'auto-off') { sendCommand({ act: 'auto', on: false }); return; }
     if (act === 'auto-toggle') { if (P.auto) sendCommand({ act: 'auto', on: false }); else { autoUi.open = false; sendCommand({ act: 'auto', on: true, target: autoUi.target, hp: +autoUi.hp, mp: +autoUi.mp, loot: autoUi.loot, keep: autoUi.keep, range: +autoUi.range, skills: autoUi.skills }); } return; }
@@ -4688,7 +5416,8 @@
     if (act === 'combo-add') { const st = (comboEdit || comboSteps()).slice(); if (st.length < QUICK.max_steps) st.push({ id: (mySkills()[0] || {}).id || 'attack', once: false }); comboEdit = st; render(); return; }
     if (act === 'combo-rm') { const st = (comboEdit || comboSteps()).slice(); st.splice(+t.dataset.i, 1); comboEdit = st; render(); return; }
     if (act === 'combo-up') { const st = (comboEdit || comboSteps()).slice(), i = +t.dataset.i; if (i > 0) [st[i - 1], st[i]] = [st[i], st[i - 1]]; comboEdit = st; render(); return; }
-    if (act === 'combo-reset') { comboEdit = null; sendCommand({ act: 'combo_set', steps: [] }); return; }
+    // điền lại theo bộ kỹ năng (ô 1 → ô 5) để sửa; bấm Lưu combo mới lưu
+    if (act === 'combo-reset') { comboEdit = setSteps(); render(); return; }
     if (act === 'combo-save') { const steps = comboEdit || []; comboEdit = null; sendCommand({ act: 'combo_set', steps }); return; }
     if (act === 'lang') { if (window.I18N && t.dataset.lang !== window.I18N.lang) window.I18N.set(t.dataset.lang); return; }
     if (act === 'logout') return logout();
@@ -4733,7 +5462,12 @@
     }
     if (act === 'trade-op' && pickUi) pickUi = null;
     if (act === 'trade-op') { const d = t.dataset; tradeOp(d.op, d.uid ? { uid: +d.uid } : {}); return; }
-    if (act === 'slay') { slay(+t.dataset.uid); return; }
+    // hồ sơ → 🗡 Đồ sát: như Quanh đây (cùng bản đồ: trong tầm thì đánh, xa thì sang bản đồ chạy tới rồi đánh)
+    if (act === 'slay') {
+      const u = +t.dataset.uid;
+      if (P && pickPerson(u)) { profileUi = { open: false, info: null }; pickSlay(u); } else slay(u);
+      return;
+    }
     if (act === 'trade-rm') {
       const d = t.dataset;
       tradeOffer((o) => { if (d.kind === 'item') delete o.items[d.id]; else if (d.kind === 'gear') o.gear = o.gear.filter((u) => u !== d.id); else o.gold = 0; });
@@ -4744,17 +5478,31 @@
     if (act === 'party-invite') { partyOp('invite', { uid: +t.dataset.uid }); return; }
     if (act === 'party-accept') { partyOp('accept'); return; }
     if (act === 'party-decline') { partyOp('decline'); return; }
-    if (act === 'party-leave') { partyOp('leave'); return; }
+    if (act === 'party-leave') { partyOpen = false; partyOp('leave'); return; }
+    if (act === 'party-view') { partyOpen = !partyOpen; const el = $('#party-card'); if (el) el.outerHTML = viewParty(); return; }
     if (act === 'party-kick') { partyOp('kick', { uid: +t.dataset.uid }); return; }
     if (act === 'npc-close') { npc = null; market.data = null; render(); return; }
     if (act === 'tl-open') { window.TL.open(); return; }
+    if (act === 'tl-shop') { window.TL.shop(); return; }
     if (act === 'tl-join') { friendsUi.open = false; window.TL.join(t.dataset.id); return; }
-    if (act === 'friends-open') { friendsUi.open = !friendsUi.open; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
+    if (act === 'xd-join') { friendsUi.open = false; window.XD.openJoin(t.dataset.id); return; }
+    if (act === 'friends-open') { const on = !friendsUi.open; hudClose(); friendsUi.open = on; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
     if (act === 'friends-close') { friendsUi.open = false; friendsUi.chat = null; render(); return; }
     if (act === 'friend-op') { friendsUi.confirm = null; friendOp(t.dataset.op, { uid: +t.dataset.uid }); return; }
     if (act === 'friend-ask') { friendsUi.confirm = +t.dataset.uid; render(); return; }
     if (act === 'dm-open') { openChat(+t.dataset.uid); return; }
     if (act === 'dm-back') { friendsUi.chat = null; loadFriends(); return; }
+    if (act === 'friends-tab') { friendsUi.tab = t.dataset.ftab; render(); return; }
+    if (act === 'dm-del') {
+      Net.dm('delete', { id: +t.dataset.id }).then(() => { if (friendsUi.chat) openChat(friendsUi.chat.uid); }, (e) => toast(e.msg, true));
+      return;
+    }
+    if (act === 'dm-clear') {
+      if (!confirm('Xóa cả cuộc trò chuyện (cho cả hai bên)?')) return;
+      const u = +t.dataset.uid;
+      Net.dm('clear', { uid: u }).then((r) => { toast(r.msg); if (friendsUi.chat && friendsUi.chat.uid === u) openChat(u); else loadFriends(); }, (e) => toast(e.msg, true));
+      return;
+    }
     if (act === 'chat-open') { toggleChat(!chatOpen); return; }
     if (act === 'chat-wide') { chatWide = !chatWide; const ov = $('#chat-ov'); if (ov) ov.classList.toggle('open', chatOpen || chatWide); if (chatWide) { const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight; } return; }
     if (act === 'menu-back') { menuSec = null; render(); return; }
@@ -4770,6 +5518,8 @@
     if (act === 'pick-sel') { if (pickUi) pickUi.sel = +t.dataset.uid; render(); return; }
     if (act === 'pick-mob') { const m = pickUi && pickUi.mob; pickUi = null; render(); if (m) walkTo(m.x, m.y); return; }
     if (act === 'pick-slay') { pickSlay(+t.dataset.uid); return; }
+    if (act === 'bm-go') { travelTo(RULES.bloodMoon.map); return; }
+    if (act === 'bm-top') { bmOpen = !bmOpen; drawBloodChip(); return; }
     if (act === 'people-pin') { Map_.pin(+t.dataset.uid); goTab('map'); return; }
     if (act === 'players-mode') { setPref('hl-players', t.dataset.mode); render(); return; }
     if (act === 'skill-pick-open') { skillPick = (P.view.skillSet || []).slice(); render(); return; }
@@ -4791,10 +5541,10 @@
     if (act === 'profile-close') { profileUi = { open: false, info: null }; render(); return; }
     // rời hồ sơ khi vào trận
     if (profileUi.open && act === 'pvp_challenge') profileUi = { open: false, info: null };
-    if (act === 'notes-open') { notes.open = !notes.open; mail.open = false; walk = null; if (notes.open) { notes.list.forEach((n) => { n.read = true; }); saveNotes(); } render(); $('#view').scrollTop = 0; return; }
+    if (act === 'notes-open') { const on = !notes.open; hudClose(); notes.open = on; walk = null; if (notes.open) { notes.list.forEach((n) => { n.read = true; }); saveNotes(); } render(); $('#view').scrollTop = 0; return; }
     if (act === 'notes-close') { notes.open = false; render(); return; }
     if (act === 'notes-clear') { notes.list = []; saveNotes(); render(); return; }
-    if (act === 'mail-open') { mail.open = !mail.open; walk = null; render(); $('#view').scrollTop = 0; if (mail.open) loadMail(); return; }
+    if (act === 'mail-open') { const on = !mail.open; hudClose(); mail.open = on; walk = null; render(); $('#view').scrollTop = 0; if (mail.open) loadMail(); return; }
     if (act === 'mail-close') { mail.open = false; render(); return; }
     if (act === 'fish-cast') { walk = null; castLine(); return; }
     if (act === 'sound-toggle') { Sound.toggle(); render(); return; }
@@ -4955,6 +5705,19 @@
       Net.arenaFind(q).then((r) => { arenaFind = { q, found: r.found }; render(); }).catch((err) => toast(err.msg, true));
       return;
     }
+    if (e.target.id === 'adm-acc-search') {
+      e.preventDefault();
+      admAcc.q = $('#adm-acc-q').value; admAcc.bots = !!($('#adm-acc-bots') || {}).checked; admAcc.page = 1; admAcc.del = null;
+      admAccLoad();
+      return;
+    }
+    if (e.target.classList && e.target.classList.contains('adm-del-acc')) {
+      e.preventDefault();
+      Net.admin('delete_account', { uid: +e.target.dataset.uid, confirm: ($('#adm-del-confirm') || {}).value || '' })
+        .then((r) => { toast(r.msg); admAcc.del = null; admAccLoad(); })
+        .catch((err) => toast(err.msg, true));
+      return;
+    }
     if (e.target.id === 'adm-lookup') {
       e.preventDefault();
       Net.admin('lookup', { name: $('#adm-name').value }).then((r) => { adm.user = r.user; render(); }).catch((err) => toast(err.msg, true));
@@ -5063,7 +5826,8 @@
       // server chuyển sang bản đồ khác khi đang nói chuyện với NPC: vẽ lại để đóng hội thoại cũ
       if (npc && P && npc.map !== P.pos.map) render(); else refresh();
       celebrate(old, P);
-      if (before && (before.mHp !== nb.monster.hp || before.pHp !== battleHp() || nb.over)) {
+      // ⚡ đánh trên bản đồ: hiệu ứng đã dựng ở `quickTrack` (bám vào bản đồ); thêm ở đây thì mỗi đòn / lần gục phát hai lần
+      if (before && !mapFight() && (before.mHp !== nb.monster.hp || before.pHp !== battleHp() || nb.over)) {
         const act = before.mHp !== nb.monster.hp ? 'attack' : 'potion';
         BattleFx.run(battleEvents(before, act, null, fxOf(before, act)));
       }
@@ -5073,6 +5837,7 @@
     Net.onWorldBoss(onWorldBoss);
     Net.onLake(onLake);
     Net.onSky(onSky);
+    Net.onBloodMoon(onBloodMoon);
     Net.onInvasion(onInvasion);
     Net.onNotice((msg) => {
       note(msg, /hết hạn|từ chối|hủy/.test(msg) ? 'info' : 'good');
@@ -5108,6 +5873,11 @@
       if (P && !P.battle) render();
     });
     if (window.TL) window.TL.init();
+    if (window.XD) window.XD.init();
+    if (window.BC) window.BC.init();
+    // chế độ Tết đổi (quản trị): Làng, giao thừa, sòng đổi ngay; pháo hoa thử
+    Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); if (tab === 'menu' && !menuSec) render(); });
+    Net.onTetFw((m) => { if (window.TetFx) window.TetFx.giaoThua((m && m.seconds) || 12); });
     Net.onDuelInvite((m) => {
       Sound.play('mail');
       dialog = { type: 'duel', from: m.from, name: m.name, level: m.level };
@@ -5128,6 +5898,8 @@
       const enc = P && P.battle && !P.battle.over && P.battle.encounter;
       if (!enc || (enc.shared || enc.room_key) !== m.key) return;
       P.battle.monster.hp = m.hp;
+      // máu chung tăng khi người mạnh vào đánh (trùm Thức Tỉnh)
+      if (m.max) P.battle.monster.maxHp = m.max;
       sharedN = m.n;
       sharedKey = m.key;
       render();
@@ -5160,6 +5932,10 @@
     document.addEventListener('change', (e) => {
       if (e.target.matches('form.adm-char[data-op="give_gear"] select[name="base"]')) syncGearForm();
       if (e.target.matches('form.gift-form select[name="gbase"]')) syncGearForm(e.target.closest('form'));
+      if (e.target.dataset.trainCls) {
+        const c = trainCfgs()[e.target.dataset.trainCls], k = e.target.dataset.trainKey;
+        if (c) { c[k] = k === 'back' ? e.target.checked : k === 'k' ? +e.target.value : e.target.value; trainSave(); }
+      }
       if (e.target.id === 'volume') { Sound.setVolume(e.target.value / 100); Sound.play('coin'); }
       if (e.target.id === 'music-volume') Sound.setMusicVolume(e.target.value / 100);
       if (e.target.dataset.chaosPick) { chaosPick[e.target.dataset.chaosPick] = e.target.value; render(); }
@@ -5182,7 +5958,13 @@
       bar.textContent = st === 'version' ? (msg || 'Đã có bản cập nhật, đang tải lại trang...') : 'Mất kết nối, đang kết nối lại…';
     });
     // vào lại sau khi mất mạng: lấy trạng thái mới nhất từ server
-    Net.onRejoin((r) => { P = r.player; walk = null; render(); });
+    Net.onRejoin((r) => {
+      P = r.player; walk = null; render();
+      // mất kết nối / ra app khác rồi vào lại: tự ngồi lại bàn Tiến Lên / Xì Dách (còn trong 30 giây thì vẫn trong ván)
+      if (window.TL && window.TL.rejoin) window.TL.rejoin();
+      if (window.XD && window.XD.rejoin) window.XD.rejoin();
+      if (window.BC && window.BC.rejoin) window.BC.rejoin();
+    });
     Net.onKicked((msg) => {
       $('#netbar').hidden = true;
       toast(msg, true);
@@ -5214,6 +5996,10 @@
         mail: mail.open, notes: notes.open, unreadNotes: notesUnread(), friends: friendsUi.open, guild: guildUi.open, walking: !!walk,
       }),
       world: () => copy(Map_.world()),
+      mapStats: () => Map_.stats(),
+      walkStats: () => copy(walkStats),
+      renderStats: () => copy(renderStats),
+      refreshStats: () => copy(refreshStats),
       chats: () => copy(chats),
       npcs: (map) => copy(WORLD.maps[map || (P && P.pos.map)].npcs),
       // đi tới ô (x, y) bằng đúng đường đi của người chơi khi chạm vào bản đồ; xong thì trả vị trí
@@ -5222,6 +6008,8 @@
       send: async (cmd) => { await sendCommand(cmd); return copy(P); },
       tab: (id) => goTab(id),
       menu: (sec) => { goTab('menu'); menuSec = sec || null; render(); },
+      // e2e: nạp trạng thái Huyết Nguyệt (như server đẩy `blood_moon`) để chụp dải với tên dài
+      bloodMoon: (st) => onBloodMoon(st),
       closeNpc: () => { npc = null; render(); },
       inspect: (uid) => openPlayer({ id: uid }),
     };

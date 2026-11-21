@@ -35,7 +35,7 @@ defmodule HacLong.Game.Journey do
   """
 
   alias HacLong.Bots.Brain
-  alias HacLong.Game.{Chaos, Data, Engine, Gear, Mastery, Pets, Quests, Tower}
+  alias HacLong.Game.{Chaos, CsScale, Data, Engine, Gear, Mastery, Pets, Quests, Tower}
   alias HacLong.World
   alias HacLong.World.Maps
 
@@ -188,10 +188,20 @@ defmodule HacLong.Game.Journey do
   defp rebirth(p, st) do
     st = snapshot(st, p, "Trước chuyển sinh #{rb(p) + 1}")
     st = if st.opts.players, do: %{st | tiers: Map.put(st.tiers, rb(p), p)}, else: st
-    {r, p} = Engine.rebirth(p)
-    st = event(st, p, if(r.ok, do: r.msg, else: "Không chuyển sinh được: #{r.msg}"))
-    {p, %{st | gear_key: nil, ban: %{}, hist: %{}}}
+
+    # hành trình dài nhiều ngày: giới hạn chuyển sinh mỗi ngày (`character.rebirth_per_day`) coi như đã sang ngày mới
+    {r, p} = p |> new_rebirth_day() |> Engine.rebirth()
+
+    if r.ok do
+      {p, %{event(st, p, r.msg) | gear_key: nil, ban: %{}, hist: %{}}}
+    else
+      # không chuyển sinh được thì dừng hẳn, không lặp mãi ở cấp tối đa
+      {p, %{event(st, p, "Dừng: không chuyển sinh được: #{r.msg}") | done: true}}
+    end
   end
+
+  defp new_rebirth_day(%{daily: %{} = d} = p), do: %{p | daily: Map.put(d, :rebirths, 0)}
+  defp new_rebirth_day(p), do: p
 
   # ---------- Hồi máu ----------
 
@@ -360,11 +370,41 @@ defmodule HacLong.Game.Journey do
     lv0 = p.level
     max0 = Engine.derived(p).maxHp
 
+    # quái thường mạnh theo chuyển sinh người đánh như trên bản đồ thật (DECISIONS "Quái co giãn theo chuyển sinh người
+    # đánh"); chúa tể đã có hệ số riêng
+    # quái thường cấp thấp đánh đau hơn như trên bản đồ (DECISIONS "Quái thường: công cao hơn ở cấp thấp")
+    spec =
+      if spec[:lord], do: spec, else: spec |> CsScale.low_atk() |> CsScale.adjust(rb(p))
+
     {r, p} =
       case kind do
         :boss -> Engine.start_battle(p, map.zone, true)
         :zone -> Engine.start_encounter(p, map.zone, spec, false)
         :side -> Engine.start_side_encounter(p, spec, map.name, map.theme)
+      end
+
+    # quái thường thích ứng theo sức người đánh như trên bản đồ thật (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng")
+    # trùm vùng mạnh theo chuyển sinh rồi Thức Tỉnh, chúa tể Thức Tỉnh như trên bản đồ (DECISIONS "Trùm vùng, chúa tể
+    # Thức Tỉnh")
+    s = HacLong.Adaptive.settings()
+
+    p =
+      cond do
+        not r.ok ->
+          p
+
+        kind == :boss ->
+          p = Engine.scale_event(p, rb(p))
+
+          if HacLong.Adaptive.zone_boss_awaken?(p, Data.zone(map.zone).boss),
+            do: HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target}),
+            else: p
+
+        spec[:lord] ->
+          HacLong.Game.Awaken.maybe(p, "lord", %{min_turns: s.lord_target})
+
+        true ->
+          put_in(p.battle.monster, HacLong.Adaptive.apply(p, p.battle.monster))
       end
 
     if r.ok do
@@ -420,16 +460,18 @@ defmodule HacLong.Game.Journey do
     boss_target(p, st) || lord_target(p, st) || map_target(p, st)
   end
 
-  # cần hạ chúa tể để chuyển sinh tiếp và đã ở cấp tối đa: tới bản đồ của chúa tể thử mỗi `lord_every / 4` trận
+  # cần hạ chúa tể để chuyển sinh tiếp và đã ở cấp tối đa: tới phòng trùm có chúa tể (DECISIONS "Bỏ bản đồ chuyển
+  # sinh") thử mỗi `lord_every / 4` trận
   defp lord_target(p, st) do
     with true <- rb(p) < Engine.max_rebirths(),
-         %{id: id} <- Engine.rebirth_need(p),
+         %{realm: k} <- Engine.rebirth_need(p),
          true <- p.level >= Engine.max_level(),
-         %{} = m <- Enum.find(all_maps(), &Enum.any?(&1.spawns, fn s -> s.monster == id end)),
-         true <- World.can_travel?(p, m),
+         room when is_binary(room) <- CsScale.lord_room(k),
+         %{} = m <- Maps.get(room),
+         %{} = spec <- CsScale.lord_spec(room, rb(p)),
          every = max(1, div(st.opts.lord_every, 4)),
          true <- st.fights - Map.get(st.lord_at, m.id, -every) >= every do
-      {:side, m, Map.put(Data.side_monster(id), :lord, true)}
+      {:side, m, spec}
     else
       _ -> nil
     end
@@ -462,15 +504,19 @@ defmodule HacLong.Game.Journey do
           not m.private and m.event == nil and m.id != "tower" and m.spawns != [],
           World.can_travel?(p, m),
           Map.get(st.ban, m.id, 0) <= st.fights,
-          specs = map_specs(m),
+          specs = map_specs(m, p.level),
           specs != [],
-          m.realm != nil or Enum.max(Enum.map(specs, & &1.level)) <= p.level + 2,
+          Enum.max(Enum.map(specs, & &1.level)) <= p.level + 2,
           do: {xp_score(p, normal_specs(m, specs)), m, specs}
 
-    case Enum.max_by(maps, &elem(&1, 0), fn -> nil end) do
+    # bản đồ bằng điểm (10 vùng tự do như nhau) thì chọn ngẫu nhiên trong số đó
+    best = Enum.max_by(maps, &elem(&1, 0), fn -> nil end)
+    top = best && Enum.filter(maps, &(elem(&1, 0) >= elem(best, 0) * 0.999))
+
+    case top && Enum.random(top) do
       nil ->
         m = Maps.get("forest_1")
-        {:zone, m, hd(map_specs(m))}
+        {:zone, m, hd(map_specs(m, p.level))}
 
       {_, m, specs} ->
         {kind, spec} = pick_spec(p, st, m, specs)
@@ -478,16 +524,21 @@ defmodule HacLong.Game.Journey do
     end
   end
 
-  defp map_specs(%{side: true} = m),
-    do: m.spawns |> Enum.map(&Data.side_monster(&1.monster)) |> Enum.reject(&is_nil/1)
+  # vùng tự do: cấp quái theo cấp người đánh (`CsScale.free_level/3`)
+  defp map_specs(%{side: true} = m, lv),
+    do:
+      m.spawns
+      |> Enum.map(&Data.side_monster(&1.monster))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.map(&%{&1 | level: CsScale.free_level(&1.level, m, lv)})
 
-  defp map_specs(%{zone: zi} = m) when is_integer(zi) do
+  defp map_specs(%{zone: zi} = m, _lv) when is_integer(zi) do
     z = Data.zone(zi)
     ids = Enum.map(m.spawns, & &1.monster)
     Enum.filter(z.monsters, &(&1.id in ids))
   end
 
-  defp map_specs(_), do: []
+  defp map_specs(_, _lv), do: []
 
   # chúa tể vùng chuyển sinh (`lord: true`, ở bản đồ cuối của vùng, scripts/gen_realms.py)
   defp lord(%{realm: k}, specs) when is_integer(k), do: Enum.find(specs, & &1[:lord])
@@ -566,10 +617,8 @@ defmodule HacLong.Game.Journey do
   defp boss_result(st, _p, _kind, _m, _res), do: st
 
   defp lord_result(st, p, map, m, res) do
-    specs = map_specs(map)
-    l = lord(map, specs)
-
-    if l && l.id == m.id do
+    # chúa tể vùng tự do (DECISIONS "Chúa tể ở vùng tự do")
+    if map[:boss] && map.boss[:monster] == m.id do
       st = %{st | lord_at: Map.put(st.lord_at, map.id, st.fights)}
       word = if res == "win", do: "🏆 Hạ", else: "💀 Thua"
       event(st, p, "#{word} chúa tể #{m.name} (#{map.name}).")
@@ -960,9 +1009,11 @@ defmodule HacLong.Game.Journey do
 
           for hand <- hands.(it),
               {%{ok: true}, q} <- [Engine.equip(q, id, hand)],
-              # chỉ thay khi hơn hẳn: món bị tháo ép càng cao càng cần mạnh hơn nhiều (người chơi tiếc ngọc đã ép)
+              # chỉ thay khi hơn hẳn: món bị tháo ép càng cao càng cần mạnh hơn nhiều (người chơi tiếc ngọc đã ép);
+              # món xịn đã cất chờ đủ cấp sau chuyển sinh (`st.keep`) thì hơn là mặc lại, không cần vượt ngưỡng
               gain = score(q) / base,
-              gain > 1 + swap_margin(p, q, st),
+              # món cấp cao hơn món bị tháo cũng vậy (người chơi thấy đồ cấp cao mạnh hơn là mặc, ép lại sau)
+              gain > 1 + if(MapSet.member?(st.keep, id), do: 0, else: swap_margin(p, q, st, it)),
               do: {gain, id, price, hand}
         else
           []
@@ -1007,17 +1058,17 @@ defmodule HacLong.Game.Journey do
   end
 
   # mức hơn tối thiểu để thay đồ: `swap_margin` + `swap_per_up` × cấp ép cao nhất của món bị tháo ra
-  defp swap_margin(p, q, st) do
+  defp swap_margin(p, q, st, it) do
     kept = MapSet.new(Map.values(q.equip))
+    off = p.equip |> Map.values() |> Enum.reject(&(&1 == nil or MapSet.member?(kept, &1)))
+    up = off |> Enum.map(&Engine.upgrade_level(p, &1)) |> Enum.max(fn -> 0 end)
 
-    up =
-      p.equip
-      |> Map.values()
-      |> Enum.reject(&(&1 == nil or MapSet.member?(kept, &1)))
-      |> Enum.map(&Engine.upgrade_level(p, &1))
-      |> Enum.max(fn -> 0 end)
+    off_level =
+      off |> Enum.map(&((Gear.item(p, &1) || %{level: 0}).level || 0)) |> Enum.max(fn -> 0 end)
 
-    st.opts.swap_margin + st.opts.swap_per_up * up
+    if off != [] and (it.level || 0) > off_level,
+      do: 0,
+      else: st.opts.swap_margin + st.opts.swap_per_up * up
   end
 
   # bán đồ thừa trong túi; giữ một món đã ép cao nhất (vũ khí / giáp / khiên) làm nguyên liệu cánh

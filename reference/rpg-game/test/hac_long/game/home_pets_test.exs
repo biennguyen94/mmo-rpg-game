@@ -1,7 +1,7 @@
 defmodule HacLong.Game.HomePetsTest do
   use ExUnit.Case, async: true
 
-  alias HacLong.Game.{Engine, Pets}
+  alias HacLong.Game.{Engine, Gear, Pets}
   alias HacLong.World.Maps
 
   defp player(gold \\ 100_000) do
@@ -49,19 +49,21 @@ defmodule HacLong.Game.HomePetsTest do
   test "ngoại hình theo đồ đang mặc" do
     p = player()
 
-    assert Engine.look(p) == %{
-             hair: "hair/knot_red",
-             body: nil,
-             weapon: "hand1/club_slant",
-             armor: "body/shirt_vest",
-             wing: nil,
-             shield: nil,
-             pet: nil,
-             aura: 0
-           }
+    # hình theo bảng gán (DECISIONS "Hình nhân vật LPC"): đồ khởi đầu bộ Da (mũ da hở, thấy tóc)
+    d = HacLong.Game.Data.lpc()
+    da = d["sets"]["Da"]
+    w = Gear.item(p, p.equip.weapon)
+    c = d["classes"]["dk"]
 
-    # Tiên Nữ: thân nữ, tóc vàng
-    assert %{body: "base/elf_f", hair: "hair/fem_yellow"} = Engine.look(%{p | cls: "elf"})
+    assert %{body: "m", hair: hair, helm: helm, armor: armor, weapon: weapon} = l = Engine.look(p)
+    assert %{wing: nil, shield: nil, pet: nil, aura: 0} = l
+    assert hair == c["hair"]
+    assert {helm, armor} == {da["helm"], da["armor"]}
+    assert weapon == d["weapons"][w.base]["m"]
+
+    # Tiên Nữ: thân nữ, tóc riêng
+    assert %{body: "f", hair: h} = Engine.look(%{p | cls: "elf"})
+    assert h == d["classes"]["elf"]["hair"]
   end
 
   test "thú không đánh trong trận, chỉ cộng chỉ số; ba nhóm Chiến / Hộ vệ / Tài lộc" do

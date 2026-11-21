@@ -1,6 +1,6 @@
 {
   "id": "side_25",
-  "name": "Cao Nguyên Tuyết 5",
+  "name": "Cao Nguyên Tuyết 2",
   "zone": null,
   "side": true,
   "theme": "mountain",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_24",
+      "to": "side_21",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "polar_bear",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "ice_beast",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "harpy",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "gnoll_sergeant",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "griffon",
       "max": 4,
       "respawn": 25
     }

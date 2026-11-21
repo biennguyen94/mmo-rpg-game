@@ -1,0 +1,28 @@
+{
+  "id": "ho_ty_thi",
+  "name": "Hồ Tỷ Thí",
+  "zone": null,
+  "floor": "tiles/grass",
+  "event": "duel",
+  "tiles": [
+    "TTTTTTTTTTTTTTTTTTT",
+    "T,*,,J,,,G,,,J,,*,T",
+    "T:::::::::::::::::T",
+    "T:,,M~~~~~~~~~M,,:T",
+    "T:,~~Q~~~~~~~Q~~,:T",
+    "T:,~~~~~===~~~~~,:T",
+    "T::EEEEEEEEEEEEE::T",
+    "T:,~~~~~===~~~~~,:T",
+    "T:,~~Q~~~~~~~Q~~,:T",
+    "T:,,M~~~~~~~~~M,,:T",
+    "T:::::::::::::::::T",
+    "T,*,,J,,,Y,,,J,,*,T",
+    "TTTTTTTTTTTTTTTTTTT"
+  ],
+  "portals": [],
+  "spawns": [],
+  "_doc": "DECISIONS \"Đấu trực tiếp ở Hồ Tỷ Thí\": bố cục Hồ Long Vương cũ; nhận lời mời đấu trực tiếp thì hai người xuất hiện ở hai đầu (RULES.arena.duel_map), tự đi lại gần trong tầm cánh rồi đồ sát nhau; xong trận về chỗ cũ.",
+  "sourceType": "DESIGN",
+  "version": 2,
+  "verified": false
+}

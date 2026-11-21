@@ -1,0 +1,1494 @@
+{
+ "LPC": {
+  "_doc": "DECISIONS \"Hình nhân vật LPC\": ngoại hình theo đồ đang mặc (Engine.look). classes: thân (m / f), base (thân, đầu, tai), tóc, râu, under (đồ lót khi ô trống); sets.<tên bộ>: helm (open: mũ không che tóc), armor (danh sách: giáp + vai giáp), pants, gloves, boots, cloak; weapons / shields theo mã món: mảnh theo thân m / f, attack: kiểu ra đòn; basic_armor: giáp cửa hàng cũ. Mảnh = file trong priv/static/assets/lpc (parts.json). Sinh bằng scripts/lpc/build.py từ scripts/lpc/mapping.py, không sửa tay.",
+  "sourceType": "DESIGN",
+  "version": 1,
+  "verified": false,
+  "classes": {
+   "dk": {
+    "body": "m",
+    "base": [
+     "body.light",
+     "heads_human_male.light"
+    ],
+    "hair": "hair_plain.dark_brown",
+    "beard": null,
+    "under": {
+     "armor": [
+      "torso_clothes_longsleeve.brown"
+     ],
+     "pants": "legs_pants.brown",
+     "boots": "feet_boots_basic.brown"
+    }
+   },
+   "dw": {
+    "body": "m",
+    "base": [
+     "body.light",
+     "heads_human_male_elderly.light"
+    ],
+    "hair": "hair_long.white",
+    "beard": "beards_winter.white",
+    "under": {
+     "armor": [
+      "torso_clothes_longsleeve.brown"
+     ],
+     "pants": "legs_pants.brown",
+     "boots": "feet_boots_basic.brown"
+    }
+   },
+   "elf": {
+    "body": "f",
+    "base": [
+     "body.light.f",
+     "heads_human_female.light",
+     "head_ears_elven.light"
+    ],
+    "hair": "hair_long.blonde",
+    "beard": null,
+    "under": {
+     "armor": [
+      "torso_clothes_longsleeve.green.f"
+     ],
+     "pants": "legs_pants.forest.f",
+     "boots": "feet_boots_basic.brown.f"
+    }
+   },
+   "mg": {
+    "body": "m",
+    "base": [
+     "body.amber",
+     "heads_human_male.amber"
+    ],
+    "hair": "hair_buzzcut.red",
+    "beard": null,
+    "under": {
+     "armor": [],
+     "pants": "legs_pants.maroon",
+     "boots": "feet_boots_basic.brown"
+    }
+   }
+  },
+  "sets": {
+   "Da": {
+    "body": "m",
+    "helm": "hat_cap_leather.leather",
+    "open": true,
+    "armor": [
+     "torso_armour_leather.leather"
+    ],
+    "pants": "legs_pants.brown",
+    "gloves": "arms_bracers.bronze",
+    "boots": "feet_boots_basic.brown"
+   },
+   "Đồng": {
+    "body": "m",
+    "helm": "hat_helmet_kettle.bronze",
+    "open": false,
+    "armor": [
+     "torso_chainmail.bronze"
+    ],
+    "pants": "legs_pants.brown",
+    "gloves": "arms_gloves.bronze",
+    "boots": "feet_boots_revised.brown"
+   },
+   "Vảy": {
+    "body": "m",
+    "helm": "hat_helmet_nasal.iron",
+    "open": false,
+    "armor": [
+     "torso_armour_legion.iron"
+    ],
+    "pants": "legs_pants.black",
+    "gloves": "arms_bracers.iron",
+    "boots": "feet_boots_rim.black"
+   },
+   "Đồng Thau": {
+    "body": "m",
+    "helm": "hat_helmet_barbarian_viking.brass",
+    "open": false,
+    "armor": [
+     "torso_armour_legion.brass",
+     "shoulders_legion.brass"
+    ],
+    "pants": "legs_pants.maroon",
+    "gloves": "arms_gloves.brass",
+    "boots": "feet_boots_revised.brown"
+   },
+   "Thép Tấm": {
+    "body": "m",
+    "helm": "hat_helmet_bascinet.steel",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.steel"
+    ],
+    "pants": "legs_armour.steel",
+    "gloves": "arms_armour.steel",
+    "boots": "feet_armour.steel"
+   },
+   "Rồng": {
+    "body": "m",
+    "helm": "hat_helmet_horned.steel",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.steel",
+     "shoulders_pauldrons.green"
+    ],
+    "pants": "legs_armour.steel",
+    "gloves": "arms_armour.steel",
+    "boots": "feet_armour.steel",
+    "cloak": "cape_solid.green"
+   },
+   "Ánh Bạc": {
+    "body": "m",
+    "helm": "hat_helmet_close.silver",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.silver"
+    ],
+    "pants": "legs_armour.silver",
+    "gloves": "arms_armour.silver",
+    "boots": "feet_armour.silver",
+    "cloak": "cape_solid.white"
+   },
+   "Hắc Long": {
+    "body": "m",
+    "helm": "hat_helmet_horned.iron",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.iron",
+     "shoulders_pauldrons.charcoal"
+    ],
+    "pants": "legs_armour.iron",
+    "gloves": "arms_armour.iron",
+    "boots": "feet_armour.iron",
+    "cloak": "cape_tattered.black"
+   },
+   "Kim Cương": {
+    "body": "m",
+    "helm": "hat_helmet_greathelm.silver",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.silver",
+     "shoulders_pauldrons.sky"
+    ],
+    "pants": "legs_armour.silver",
+    "gloves": "arms_armour.silver",
+    "boots": "feet_armour.silver",
+    "cloak": "cape_solid.sky"
+   },
+   "Quạ Tro": {
+    "body": "m",
+    "helm": "hat_helmet_barbuta.iron",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.iron"
+    ],
+    "pants": "legs_armour.iron",
+    "gloves": "arms_gloves.iron",
+    "boots": "feet_armour.iron",
+    "cloak": "cape_solid.gray"
+   },
+   "Vinh Quang": {
+    "body": "m",
+    "helm": "hat_helmet_armet.steel",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.steel",
+     "shoulders_pauldrons.yellow"
+    ],
+    "pants": "legs_armour.steel",
+    "gloves": "arms_armour.gold",
+    "boots": "feet_armour.steel",
+    "cloak": "cape_solid.red"
+   },
+   "Phượng Hoàng Đen": {
+    "body": "m",
+    "helm": "hat_helmet_spangenhelm.iron",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.iron",
+     "shoulders_pauldrons.purple"
+    ],
+    "pants": "legs_armour.iron",
+    "gloves": "arms_armour.iron",
+    "boots": "feet_armour.iron",
+    "cloak": "cape_solid.purple"
+   },
+   "Thép Đen": {
+    "body": "m",
+    "helm": "hat_helmet_close.iron",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.iron"
+    ],
+    "pants": "legs_armour.iron",
+    "gloves": "arms_armour.iron",
+    "boots": "feet_armour.iron",
+    "cloak": "cape_tattered.charcoal"
+   },
+   "Titan": {
+    "body": "m",
+    "helm": "hat_helmet_maximus.copper",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.copper",
+     "shoulders_pauldrons.orange"
+    ],
+    "pants": "legs_armour.copper",
+    "gloves": "arms_armour.copper",
+    "boots": "feet_armour.copper",
+    "cloak": "cape_solid.red"
+   },
+   "Dũng Sĩ": {
+    "body": "m",
+    "helm": "hat_helmet_barbarian_viking.gold",
+    "open": false,
+    "armor": [
+     "torso_armour_legion.gold",
+     "shoulders_legion.gold"
+    ],
+    "pants": "legs_armour.steel",
+    "gloves": "arms_bracers.gold",
+    "boots": "feet_boots_revised.brown",
+    "cloak": "cape_solid.blue"
+   },
+   "Đại Long": {
+    "body": "m",
+    "helm": "hat_helmet_horned.gold",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.gold",
+     "shoulders_pauldrons.yellow"
+    ],
+    "pants": "legs_armour.gold",
+    "gloves": "arms_armour.gold",
+    "boots": "feet_armour.gold",
+    "cloak": "cape_solid.yellow"
+   },
+   "Hắc Chủ": {
+    "body": "m",
+    "helm": "hat_helmet_xeon.iron",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.iron",
+     "shoulders_pauldrons.maroon"
+    ],
+    "pants": "legs_armour.iron",
+    "gloves": "arms_armour.iron",
+    "boots": "feet_armour.iron",
+    "cloak": "cape_tattered.maroon"
+   },
+   "Long Kỵ Sĩ": {
+    "body": "m",
+    "helm": "hat_helmet_armet.silver",
+    "open": false,
+    "armor": [
+     "torso_armour_plate.silver",
+     "shoulders_pauldrons.yellow"
+    ],
+    "pants": "legs_armour.silver",
+    "gloves": "arms_armour.silver",
+    "boots": "feet_armour.gold",
+    "cloak": "cape_solid.blue"
+   },
+   "Ánh Dương": {
+    "body": "m",
+    "helm": "hat_formal_crown.crown_gold",
+    "open": true,
+    "armor": [
+     "torso_armour_plate.gold",
+     "shoulders_pauldrons.yellow"
+    ],
+    "pants": "legs_armour.gold",
+    "gloves": "arms_armour.gold",
+    "boots": "feet_armour.gold",
+    "cloak": "cape_solid.yellow"
+   },
+   "Bá Vương": {
+    "body": "m",
+    "helm": "hat_formal_crown.crown_red",
+    "open": true,
+    "armor": [
+     "torso_armour_plate.silver",
+     "shoulders_pauldrons.red"
+    ],
+    "pants": "legs_armour.silver",
+    "gloves": "arms_armour.gold",
+    "boots": "feet_armour.gold",
+    "cloak": "cape_solid.red"
+   },
+   "Vải Bông": {
+    "body": "m",
+    "helm": "hat_hood_cloth.white",
+    "open": false,
+    "armor": [
+     "torso_clothes_longsleeve.white"
+    ],
+    "pants": "legs_pants.white",
+    "boots": "feet_boots_basic.brown"
+   },
+   "Xương": {
+    "body": "m",
+    "helm": "hat_hood_cloth.gray",
+    "open": false,
+    "armor": [
+     "torso_clothes_longsleeve.gray"
+    ],
+    "pants": "legs_skirts_plain.gray",
+    "boots": "feet_boots_basic.brown"
+   },
+   "Bí Ẩn": {
+    "body": "m",
+    "helm": "hat_magic_wizard.brown",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.brown"
+    ],
+    "pants": "legs_pants.brown",
+    "boots": "feet_boots_basic.brown"
+   },
+   "Nhân Sư": {
+    "body": "m",
+    "helm": "hat_magic_large.brown",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.yellow"
+    ],
+    "pants": "legs_pants.orange",
+    "boots": "feet_boots_basic.tan"
+   },
+   "Huyền Thoại": {
+    "body": "m",
+    "helm": "hat_magic_wizard.blue",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.blue"
+    ],
+    "pants": "legs_pants.blue",
+    "boots": "feet_boots_basic.black"
+   },
+   "Cánh Đỏ": {
+    "body": "m",
+    "helm": "hat_magic_wizard.red",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.red"
+    ],
+    "pants": "legs_skirts_plain.red",
+    "boots": "feet_boots_rim.maroon"
+   },
+   "Nhật Thực": {
+    "body": "m",
+    "helm": "hat_hood_cloth.black",
+    "open": false,
+    "armor": [
+     "torso_clothes_longsleeve.black",
+     "shoulders_mantal.maroon"
+    ],
+    "pants": "legs_skirts_plain.maroon",
+    "boots": "feet_boots_rim.black",
+    "cloak": "cape_solid.black"
+   },
+   "Cổ Đại": {
+    "body": "m",
+    "helm": "hat_magic_wizard.forest",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.forest",
+     "shoulders_mantal.tan"
+    ],
+    "pants": "legs_pants.forest",
+    "boots": "feet_boots_basic.brown",
+    "cloak": "cape_solid.brown"
+   },
+   "Đại Linh Hồn": {
+    "body": "m",
+    "helm": "hat_magic_celestial.blue",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.teal",
+     "shoulders_mantal.sky"
+    ],
+    "pants": "legs_skirts_plain.teal",
+    "boots": "feet_boots_rim.black",
+    "cloak": "cape_solid.sky"
+   },
+   "Hồng Đen": {
+    "body": "m",
+    "helm": "hat_magic_wizard.black",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.maroon",
+     "shoulders_mantal.black"
+    ],
+    "pants": "legs_skirts_plain.maroon",
+    "boots": "feet_boots_rim.black",
+    "cloak": "cape_solid.red"
+   },
+   "Hồn Bóng Tối": {
+    "body": "m",
+    "helm": "hat_hood_cloth.charcoal",
+    "open": false,
+    "armor": [
+     "torso_clothes_longsleeve.charcoal",
+     "shoulders_mantal.black"
+    ],
+    "pants": "legs_pants.black",
+    "boots": "feet_boots_rim.black",
+    "cloak": "cape_tattered.black"
+   },
+   "Diêm Vương": {
+    "body": "m",
+    "helm": "hat_helmet_horned.iron",
+    "open": false,
+    "armor": [
+     "torso_clothes_longsleeve.black",
+     "shoulders_pauldrons.maroon"
+    ],
+    "pants": "legs_pants.black",
+    "boots": "feet_boots_rim.black",
+    "cloak": "cape_tattered.maroon"
+   },
+   "Huệ Tây": {
+    "body": "m",
+    "helm": "hat_magic_celestial.white",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.white",
+     "shoulders_mantal.sky"
+    ],
+    "pants": "legs_skirts_plain.white",
+    "boots": "feet_boots_rim.white",
+    "cloak": "cape_solid.white"
+   },
+   "Sương Độc": {
+    "body": "m",
+    "helm": "hat_magic_celestial_moon.green",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.green",
+     "shoulders_mantal.forest"
+    ],
+    "pants": "legs_skirts_plain.green",
+    "boots": "feet_boots_rim.forest",
+    "cloak": "cape_solid.green"
+   },
+   "Hào Quang": {
+    "body": "m",
+    "helm": "hat_magic_celestial.black",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.black",
+     "shoulders_mantal.yellow"
+    ],
+    "pants": "legs_pants.black",
+    "boots": "feet_boots_rim.black",
+    "cloak": "cape_solid.yellow"
+   },
+   "Nữ Hoàng": {
+    "body": "m",
+    "helm": "hat_formal_crown.crown_gold",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.purple",
+     "shoulders_mantal.lavender"
+    ],
+    "pants": "legs_skirts_plain.white",
+    "boots": "feet_boots_rim.purple",
+    "cloak": "cape_solid.purple"
+   },
+   "Dây Leo": {
+    "body": "f",
+    "helm": "hat_hood_cloth.forest",
+    "open": false,
+    "armor": [
+     "torso_clothes_longsleeve.green.f"
+    ],
+    "pants": "legs_pants.forest.f",
+    "boots": "feet_boots_basic.brown.f"
+   },
+   "Lụa": {
+    "body": "f",
+    "helm": "hat_formal_tiara.tiara_silver",
+    "open": true,
+    "armor": [
+     "torso_clothes_longsleeve.white.f"
+    ],
+    "pants": "legs_skirts_plain.white.f",
+    "boots": "feet_boots_basic.white.f"
+   },
+   "Gió": {
+    "body": "f",
+    "helm": "hat_cap_leather.green",
+    "open": true,
+    "armor": [
+     "torso_armour_leather.leather.f"
+    ],
+    "pants": "legs_skirts_plain.green.f",
+    "gloves": "arms_bracers.bronze.f",
+    "boots": "feet_boots_fold.brown.f"
+   },
+   "Linh Hồn": {
+    "body": "f",
+    "helm": "hat_hood_cloth.sky",
+    "open": false,
+    "armor": [
+     "torso_clothes_tunic.blue.f"
+    ],
+    "pants": "legs_skirts_plain.blue.f",
+    "boots": "feet_boots_rim.navy.f"
+   },
+   "Hộ Vệ": {
+    "body": "f",
+    "helm": "hat_helmet_nasal.bronze",
+    "open": false,
+    "armor": [
+     "torso_chainmail.steel.f",
+     "torso_jacket_tabard.forest.f"
+    ],
+    "pants": "legs_pants.forest.f",
+    "gloves": "arms_bracers.bronze.f",
+    "boots": "feet_boots_fold.brown.f"
+   },
+   "Diên Vĩ": {
+    "body": "f",
+    "helm": "hat_formal_tiara.tiara_silver",
+    "open": true,
+    "armor": [
+     "torso_clothes_tunic.navy.f"
+    ],
+    "pants": "legs_skirts_plain.green.f",
+    "boots": "feet_boots_rim.forest.f",
+    "cloak": "cape_solid.blue"
+   },
+   "Thần Thánh": {
+    "body": "f",
+    "helm": "hat_formal_tiara.tiara_gold",
+    "open": true,
+    "armor": [
+     "torso_armour_legion.silver.f"
+    ],
+    "pants": "legs_skirts_plain.white.f",
+    "gloves": "arms_bracers.silver.f",
+    "boots": "feet_boots_rim.white.f",
+    "cloak": "cape_solid.white"
+   },
+   "Linh Hồn Đỏ": {
+    "body": "f",
+    "helm": "hat_formal_tiara.tiara_bronze",
+    "open": true,
+    "armor": [
+     "torso_armour_leather.red.f"
+    ],
+    "pants": "legs_skirts_plain.red.f",
+    "gloves": "arms_bracers.copper.f",
+    "boots": "feet_boots_rim.maroon.f",
+    "cloak": "cape_solid.red"
+   },
+   "Thiên Sứ": {
+    "body": "f",
+    "helm": "hat_formal_tiara.tiara_gold",
+    "open": true,
+    "armor": [
+     "torso_armour_plate.gold.f"
+    ],
+    "pants": "legs_armour.gold.f",
+    "gloves": "arms_armour.gold.f",
+    "boots": "feet_armour.gold.f",
+    "cloak": "cape_solid.white"
+   },
+   "Đức Tin": {
+    "body": "f",
+    "helm": "hat_hood_cloth.white",
+    "open": false,
+    "armor": [
+     "torso_armour_legion.silver.f",
+     "shoulders_mantal.sky.f"
+    ],
+    "pants": "legs_skirts_plain.white.f",
+    "gloves": "arms_bracers.silver.f",
+    "boots": "feet_boots_rim.white.f",
+    "cloak": "cape_solid.sky"
+   },
+   "Tia Tiên": {
+    "body": "f",
+    "helm": "hat_formal_tiara.tiara_purple",
+    "open": true,
+    "armor": [
+     "torso_armour_plate.silver.f",
+     "shoulders_pauldrons.lavender.f"
+    ],
+    "pants": "legs_armour.silver.f",
+    "gloves": "arms_armour.silver.f",
+    "boots": "feet_armour.gold.f",
+    "cloak": "cape_solid.lavender"
+   },
+   "Quạ Bão": {
+    "body": "m",
+    "armor": [
+     "torso_armour_legion.iron",
+     "shoulders_legion.iron"
+    ],
+    "pants": "legs_pants.charcoal",
+    "gloves": "arms_bracers.iron",
+    "boots": "feet_boots_revised.black",
+    "cloak": "cape_tattered.gray"
+   },
+   "Dũng Mãnh": {
+    "body": "m",
+    "armor": [
+     "torso_armour_plate.copper",
+     "shoulders_pauldrons.orange"
+    ],
+    "pants": "legs_armour.copper",
+    "gloves": "arms_bracers.copper",
+    "boots": "feet_boots_revised.brown",
+    "cloak": "cape_solid.maroon"
+   },
+   "Ưng Sấm": {
+    "body": "m",
+    "armor": [
+     "torso_armour_plate.silver",
+     "shoulders_pauldrons.sky"
+    ],
+    "pants": "legs_armour.silver",
+    "gloves": "arms_armour.silver",
+    "boots": "feet_armour.silver",
+    "cloak": "cape_solid.sky"
+   },
+   "Cuồng Phong": {
+    "body": "m",
+    "armor": [
+     "torso_armour_plate.steel",
+     "shoulders_pauldrons.yellow"
+    ],
+    "pants": "legs_armour.steel",
+    "gloves": "arms_armour.steel",
+    "boots": "feet_armour.gold",
+    "cloak": "cape_solid.blue"
+   },
+   "Núi Lửa": {
+    "body": "m",
+    "armor": [
+     "torso_armour_plate.copper",
+     "shoulders_pauldrons.red"
+    ],
+    "pants": "legs_armour.copper",
+    "gloves": "arms_armour.gold",
+    "boots": "feet_armour.copper",
+    "cloak": "cape_solid.red"
+   },
+   "Hủy Diệt": {
+    "body": "m",
+    "armor": [
+     "torso_armour_plate.iron",
+     "shoulders_pauldrons.black"
+    ],
+    "pants": "legs_armour.iron",
+    "gloves": "arms_armour.iron",
+    "boots": "feet_armour.iron",
+    "cloak": "cape_tattered.black"
+   },
+   "Bóng Ma": {
+    "body": "m",
+    "armor": [
+     "torso_armour_plate.silver"
+    ],
+    "pants": "legs_armour.silver",
+    "gloves": "arms_armour.silver",
+    "boots": "feet_armour.silver",
+    "cloak": "cape_tattered.white"
+   }
+  },
+  "weapons": {
+   "item_0_0": {
+    "m": "weapon_sword_dagger.dagger",
+    "f": "weapon_sword_dagger.dagger",
+    "attack": "slash"
+   },
+   "item_0_1": {
+    "m": "weapon_sword_arming.bronze",
+    "f": "weapon_sword_arming.bronze",
+    "attack": "slash"
+   },
+   "item_0_2": {
+    "m": "weapon_sword_rapier.rapier",
+    "f": "weapon_sword_rapier.rapier",
+    "attack": "thrust"
+   },
+   "item_0_3": {
+    "m": "weapon_sword_katana.katana",
+    "f": "weapon_sword_katana.katana",
+    "attack": "slash"
+   },
+   "item_0_4": {
+    "m": "weapon_sword_dagger.dagger",
+    "f": "weapon_sword_dagger.dagger",
+    "attack": "slash"
+   },
+   "item_0_5": {
+    "m": "weapon_sword_saber.saber",
+    "f": "weapon_sword_saber.saber",
+    "attack": "slash"
+   },
+   "item_0_6": {
+    "m": "weapon_sword_arming.iron",
+    "f": "weapon_sword_arming.iron",
+    "attack": "slash"
+   },
+   "item_0_7": {
+    "m": "weapon_sword_scimitar.scimitar",
+    "f": "weapon_sword_scimitar.scimitar",
+    "attack": "slash"
+   },
+   "item_0_8": {
+    "m": "weapon_sword_arming.steel",
+    "f": "weapon_sword_arming.steel",
+    "attack": "slash"
+   },
+   "item_0_9": {
+    "m": "weapon_sword_longsword_alt.longsword_alt",
+    "f": "weapon_sword_longsword_alt.longsword_alt",
+    "attack": "slash"
+   },
+   "item_0_10": {
+    "m": "weapon_sword_glowsword.blue",
+    "f": "weapon_sword_glowsword.blue",
+    "attack": "slash"
+   },
+   "item_0_11": {
+    "m": "weapon_sword_longsword.longsword",
+    "f": "weapon_sword_longsword.longsword",
+    "attack": "slash"
+   },
+   "item_0_12": {
+    "m": "weapon_sword_arming.silver",
+    "f": "weapon_sword_arming.silver",
+    "attack": "slash"
+   },
+   "item_0_13": {
+    "m": "weapon_sword_longsword_alt.longsword_alt.gold",
+    "f": "weapon_sword_longsword_alt.longsword_alt.gold",
+    "attack": "slash"
+   },
+   "item_0_14": {
+    "m": "weapon_sword_arming.gold",
+    "f": "weapon_sword_arming.gold",
+    "attack": "slash"
+   },
+   "item_0_15": {
+    "m": "weapon_sword_longsword.longsword.gold",
+    "f": "weapon_sword_longsword.longsword.gold",
+    "attack": "slash"
+   },
+   "item_0_16": {
+    "m": "weapon_sword_glowsword.red",
+    "f": "weapon_sword_glowsword.red",
+    "attack": "slash"
+   },
+   "item_0_17": {
+    "m": "weapon_sword_longsword.longsword.iron",
+    "f": "weapon_sword_longsword.longsword.iron",
+    "attack": "slash"
+   },
+   "item_0_18": {
+    "m": "weapon_sword_katana.katana",
+    "f": "weapon_sword_katana.katana",
+    "attack": "slash"
+   },
+   "item_0_19": {
+    "m": "weapon_sword_longsword_alt.longsword_alt.silver",
+    "f": "weapon_sword_longsword_alt.longsword_alt.silver",
+    "attack": "slash"
+   },
+   "item_0_20": {
+    "m": "weapon_sword_longsword.longsword.copper",
+    "f": "weapon_sword_longsword.longsword.copper",
+    "attack": "slash"
+   },
+   "item_0_21": {
+    "m": "weapon_sword_longsword.longsword.gold",
+    "f": "weapon_sword_longsword.longsword.gold",
+    "attack": "slash"
+   },
+   "item_0_22": {
+    "m": "weapon_sword_scimitar.scimitar",
+    "f": "weapon_sword_scimitar.scimitar",
+    "attack": "slash"
+   },
+   "item_0_23": {
+    "m": "weapon_sword_arming.gold",
+    "f": "weapon_sword_arming.gold",
+    "attack": "slash"
+   },
+   "item_0_24": {
+    "m": "weapon_sword_longsword_alt.longsword_alt.iron",
+    "f": "weapon_sword_longsword_alt.longsword_alt.iron",
+    "attack": "slash"
+   },
+   "item_0_25": {
+    "m": "weapon_sword_glowsword.blue",
+    "f": "weapon_sword_glowsword.blue",
+    "attack": "slash"
+   },
+   "item_0_26": {
+    "m": "weapon_sword_saber.saber",
+    "f": "weapon_sword_saber.saber",
+    "attack": "slash"
+   },
+   "item_0_27": {
+    "m": "weapon_sword_saber.saber.gold",
+    "f": "weapon_sword_saber.saber.gold",
+    "attack": "slash"
+   },
+   "item_0_28": {
+    "m": "weapon_sword_longsword.longsword.gold",
+    "f": "weapon_sword_longsword.longsword.gold",
+    "attack": "slash"
+   },
+   "item_0_31": {
+    "m": "weapon_sword_glowsword.red",
+    "f": "weapon_sword_glowsword.red",
+    "attack": "slash"
+   },
+   "item_1_0": {
+    "m": "tool_axe.iron",
+    "f": "tool_axe.iron.f",
+    "attack": "slash"
+   },
+   "item_1_1": {
+    "m": "tool_axe.steel",
+    "f": "tool_axe.steel.f",
+    "attack": "slash"
+   },
+   "item_1_2": {
+    "m": "weapon_blunt_waraxe.waraxe",
+    "f": "weapon_blunt_waraxe.waraxe",
+    "attack": "slash"
+   },
+   "item_1_3": {
+    "m": "tool_axe.bronze",
+    "f": "tool_axe.bronze.f",
+    "attack": "slash"
+   },
+   "item_1_4": {
+    "m": "weapon_blunt_waraxe.waraxe",
+    "f": "weapon_blunt_waraxe.waraxe",
+    "attack": "slash"
+   },
+   "item_1_5": {
+    "m": "weapon_blunt_waraxe.waraxe.iron",
+    "f": "weapon_blunt_waraxe.waraxe.iron",
+    "attack": "slash"
+   },
+   "item_1_6": {
+    "m": "weapon_blunt_waraxe.waraxe.silver",
+    "f": "weapon_blunt_waraxe.waraxe.silver",
+    "attack": "slash"
+   },
+   "item_1_7": {
+    "m": "weapon_blunt_waraxe.waraxe.copper",
+    "f": "weapon_blunt_waraxe.waraxe.copper",
+    "attack": "slash"
+   },
+   "item_1_8": {
+    "m": "weapon_blunt_waraxe.waraxe.gold",
+    "f": "weapon_blunt_waraxe.waraxe.gold",
+    "attack": "slash"
+   },
+   "item_2_0": {
+    "m": "weapon_blunt_mace.mace",
+    "f": "weapon_blunt_mace.mace",
+    "attack": "slash"
+   },
+   "item_2_1": {
+    "m": "weapon_blunt_flail.flail",
+    "f": "weapon_blunt_flail.flail",
+    "attack": "slash"
+   },
+   "item_2_2": {
+    "m": "weapon_blunt_flail.flail.iron",
+    "f": "weapon_blunt_flail.flail.iron",
+    "attack": "slash"
+   },
+   "item_2_3": {
+    "m": "weapon_blunt_mace.mace.iron",
+    "f": "weapon_blunt_mace.mace.iron",
+    "attack": "slash"
+   },
+   "item_2_4": {
+    "m": "weapon_blunt_flail.flail.gold",
+    "f": "weapon_blunt_flail.flail.gold",
+    "attack": "slash"
+   },
+   "item_2_5": {
+    "m": "weapon_blunt_waraxe.waraxe.bronze",
+    "f": "weapon_blunt_waraxe.waraxe.bronze",
+    "attack": "slash"
+   },
+   "item_2_6": {
+    "m": "weapon_blunt_waraxe.waraxe",
+    "f": "weapon_blunt_waraxe.waraxe",
+    "attack": "slash"
+   },
+   "item_2_7": {
+    "m": "weapon_blunt_mace.mace.copper",
+    "f": "weapon_blunt_mace.mace.copper",
+    "attack": "slash"
+   },
+   "item_2_8": {
+    "m": "weapon_magic_s.brass",
+    "f": "weapon_magic_s.brass",
+    "attack": "thrust"
+   },
+   "item_2_9": {
+    "m": "tool_hammer.steel",
+    "f": "tool_hammer.steel.f",
+    "attack": "slash"
+   },
+   "item_2_10": {
+    "m": "weapon_blunt_mace.mace.gold",
+    "f": "weapon_blunt_mace.mace.gold",
+    "attack": "slash"
+   },
+   "item_2_11": {
+    "m": "weapon_magic_loop.silver",
+    "f": "weapon_magic_loop.silver",
+    "attack": "thrust"
+   },
+   "item_2_12": {
+    "m": "weapon_magic_loop.gold",
+    "f": "weapon_magic_loop.gold",
+    "attack": "thrust"
+   },
+   "item_2_13": {
+    "m": "weapon_magic_s.red",
+    "f": "weapon_magic_s.red",
+    "attack": "thrust"
+   },
+   "item_2_14": {
+    "m": "weapon_magic_diamond.red",
+    "f": "weapon_magic_diamond.red",
+    "attack": "thrust"
+   },
+   "item_2_15": {
+    "m": "weapon_magic_diamond.light",
+    "f": "weapon_magic_diamond.light",
+    "attack": "thrust"
+   },
+   "item_2_16": {
+    "m": "weapon_magic_diamond.steel",
+    "f": "weapon_magic_diamond.steel",
+    "attack": "thrust"
+   },
+   "item_2_17": {
+    "m": "weapon_magic_s.dark",
+    "f": "weapon_magic_s.dark",
+    "attack": "thrust"
+   },
+   "item_2_18": {
+    "m": "weapon_magic_loop.brass",
+    "f": "weapon_magic_loop.brass",
+    "attack": "thrust"
+   },
+   "item_3_0": {
+    "m": "weapon_polearm_spear.bronze",
+    "f": "weapon_polearm_spear.bronze",
+    "attack": "thrust"
+   },
+   "item_3_1": {
+    "m": "weapon_polearm_spear.iron",
+    "f": "weapon_polearm_spear.iron",
+    "attack": "thrust"
+   },
+   "item_3_2": {
+    "m": "weapon_polearm_longspear.steel",
+    "f": "weapon_polearm_longspear.steel",
+    "attack": "thrust"
+   },
+   "item_3_3": {
+    "m": "weapon_polearm_trident.steel",
+    "f": "weapon_polearm_trident.steel",
+    "attack": "thrust"
+   },
+   "item_3_4": {
+    "m": "weapon_polearm_trident.silver",
+    "f": "weapon_polearm_trident.silver",
+    "attack": "thrust"
+   },
+   "item_3_5": {
+    "m": "weapon_polearm_halberd.halberd",
+    "f": "weapon_polearm_halberd.halberd",
+    "attack": "thrust"
+   },
+   "item_3_6": {
+    "m": "weapon_polearm_halberd.halberd.gold",
+    "f": "weapon_polearm_halberd.halberd.gold",
+    "attack": "thrust"
+   },
+   "item_3_7": {
+    "m": "weapon_polearm_longspear.silver",
+    "f": "weapon_polearm_longspear.silver",
+    "attack": "thrust"
+   },
+   "item_3_8": {
+    "m": "weapon_polearm_scythe.scythe",
+    "f": "weapon_polearm_scythe.scythe",
+    "attack": "thrust"
+   },
+   "item_3_9": {
+    "m": "weapon_polearm_dragonspear.steel",
+    "f": "weapon_polearm_dragonspear.steel",
+    "attack": "thrust"
+   },
+   "item_3_10": {
+    "m": "weapon_polearm_longspear.gold",
+    "f": "weapon_polearm_longspear.gold",
+    "attack": "thrust"
+   },
+   "item_3_11": {
+    "m": "weapon_polearm_dragonspear.gold",
+    "f": "weapon_polearm_dragonspear.gold",
+    "attack": "thrust"
+   },
+   "item_4_0": {
+    "m": "weapon_ranged_bow_normal.light",
+    "f": "weapon_ranged_bow_normal.light",
+    "attack": "shoot"
+   },
+   "item_4_1": {
+    "m": "weapon_ranged_bow_normal.medium",
+    "f": "weapon_ranged_bow_normal.medium",
+    "attack": "shoot"
+   },
+   "item_4_2": {
+    "m": "weapon_ranged_bow_recurve.light",
+    "f": "weapon_ranged_bow_recurve.light",
+    "attack": "shoot"
+   },
+   "item_4_3": {
+    "m": "weapon_ranged_bow_recurve.medium",
+    "f": "weapon_ranged_bow_recurve.medium",
+    "attack": "shoot"
+   },
+   "item_4_4": {
+    "m": "weapon_ranged_bow_great.light",
+    "f": "weapon_ranged_bow_great.light",
+    "attack": "shoot"
+   },
+   "item_4_5": {
+    "m": "weapon_ranged_bow_normal.steel",
+    "f": "weapon_ranged_bow_normal.steel",
+    "attack": "shoot"
+   },
+   "item_4_6": {
+    "m": "weapon_ranged_bow_great.medium",
+    "f": "weapon_ranged_bow_great.medium",
+    "attack": "shoot"
+   },
+   "item_4_8": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_9": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_10": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_11": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_12": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_13": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_14": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_16": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_17": {
+    "m": "weapon_ranged_bow_recurve.silver",
+    "f": "weapon_ranged_bow_recurve.silver",
+    "attack": "shoot"
+   },
+   "item_4_18": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_19": {
+    "m": "weapon_ranged_crossbow.crossbow",
+    "f": "weapon_ranged_crossbow.crossbow",
+    "attack": "thrust"
+   },
+   "item_4_20": {
+    "m": "weapon_ranged_bow_recurve.gold",
+    "f": "weapon_ranged_bow_recurve.gold",
+    "attack": "shoot"
+   },
+   "item_4_21": {
+    "m": "weapon_ranged_bow_great.silver",
+    "f": "weapon_ranged_bow_great.silver",
+    "attack": "shoot"
+   },
+   "item_4_22": {
+    "m": "weapon_ranged_bow_recurve.red",
+    "f": "weapon_ranged_bow_recurve.red",
+    "attack": "shoot"
+   },
+   "item_4_23": {
+    "m": "weapon_ranged_bow_great.gold",
+    "f": "weapon_ranged_bow_great.gold",
+    "attack": "shoot"
+   },
+   "item_4_24": {
+    "m": "weapon_ranged_bow_great.steel",
+    "f": "weapon_ranged_bow_great.steel",
+    "attack": "shoot"
+   },
+   "item_5_0": {
+    "m": "weapon_magic_simple.simple",
+    "f": "weapon_magic_simple.simple",
+    "attack": "thrust"
+   },
+   "item_5_1": {
+    "m": "weapon_magic_simple.simple",
+    "f": "weapon_magic_simple.simple",
+    "attack": "thrust"
+   },
+   "item_5_2": {
+    "m": "weapon_magic_gnarled.light",
+    "f": "weapon_magic_gnarled.light",
+    "attack": "thrust"
+   },
+   "item_5_3": {
+    "m": "weapon_magic_gnarled.medium",
+    "f": "weapon_magic_gnarled.medium",
+    "attack": "thrust"
+   },
+   "item_5_4": {
+    "m": "weapon_magic_s.dark",
+    "f": "weapon_magic_s.dark",
+    "attack": "thrust"
+   },
+   "item_5_5": {
+    "m": "weapon_magic_loop.brass",
+    "f": "weapon_magic_loop.brass",
+    "attack": "thrust"
+   },
+   "item_5_6": {
+    "m": "weapon_magic_diamond.steel",
+    "f": "weapon_magic_diamond.steel",
+    "attack": "thrust"
+   },
+   "item_5_7": {
+    "m": "weapon_magic_gnarled.bronze",
+    "f": "weapon_magic_gnarled.bronze",
+    "attack": "thrust"
+   },
+   "item_5_8": {
+    "m": "weapon_magic_gnarled.dark",
+    "f": "weapon_magic_gnarled.dark",
+    "attack": "thrust"
+   },
+   "item_5_9": {
+    "m": "weapon_magic_diamond.silver",
+    "f": "weapon_magic_diamond.silver",
+    "attack": "thrust"
+   },
+   "item_5_10": {
+    "m": "weapon_magic_gnarled.gold",
+    "f": "weapon_magic_gnarled.gold",
+    "attack": "thrust"
+   },
+   "item_5_11": {
+    "m": "weapon_magic_s.red",
+    "f": "weapon_magic_s.red",
+    "attack": "thrust"
+   },
+   "item_5_12": {
+    "m": "weapon_magic_gnarled.light",
+    "f": "weapon_magic_gnarled.light",
+    "attack": "thrust"
+   },
+   "item_5_13": {
+    "m": "weapon_magic_loop.silver",
+    "f": "weapon_magic_loop.silver",
+    "attack": "thrust"
+   },
+   "item_5_14": {
+    "m": "weapon_polearm_cane.cane",
+    "f": "weapon_polearm_cane.cane.f",
+    "attack": "thrust"
+   },
+   "item_5_15": {
+    "m": "weapon_polearm_cane.cane",
+    "f": "weapon_polearm_cane.cane.f",
+    "attack": "thrust"
+   },
+   "item_5_16": {
+    "m": "weapon_magic_diamond.red",
+    "f": "weapon_magic_diamond.red",
+    "attack": "thrust"
+   },
+   "item_5_17": {
+    "m": "weapon_magic_crystal.blue",
+    "f": "weapon_magic_crystal.blue",
+    "attack": "thrust"
+   },
+   "item_5_18": {
+    "m": "weapon_magic_s.dark",
+    "f": "weapon_magic_s.dark",
+    "attack": "thrust"
+   },
+   "item_5_19": {
+    "m": "weapon_magic_diamond.steel",
+    "f": "weapon_magic_diamond.steel",
+    "attack": "thrust"
+   },
+   "item_5_20": {
+    "m": "weapon_magic_loop.gold",
+    "f": "weapon_magic_loop.gold",
+    "attack": "thrust"
+   },
+   "item_5_30": {
+    "m": "weapon_magic_crystal.purple",
+    "f": "weapon_magic_crystal.purple",
+    "attack": "thrust"
+   },
+   "item_5_31": {
+    "m": "weapon_magic_loop.silver",
+    "f": "weapon_magic_loop.silver",
+    "attack": "thrust"
+   },
+   "item_5_32": {
+    "m": "weapon_magic_crystal.yellow",
+    "f": "weapon_magic_crystal.yellow",
+    "attack": "thrust"
+   },
+   "item_5_33": {
+    "m": "weapon_magic_crystal.red",
+    "f": "weapon_magic_crystal.red",
+    "attack": "thrust"
+   },
+   "item_5_34": {
+    "m": "weapon_magic_s.dark",
+    "f": "weapon_magic_s.dark",
+    "attack": "thrust"
+   },
+   "club": {
+    "m": "weapon_blunt_mace.mace.bronze",
+    "f": "weapon_blunt_mace.mace.bronze",
+    "attack": "slash"
+   },
+   "dagger": {
+    "m": "weapon_sword_dagger.dagger",
+    "f": "weapon_sword_dagger.dagger",
+    "attack": "slash"
+   },
+   "broadsword": {
+    "m": "weapon_sword_arming.steel",
+    "f": "weapon_sword_arming.steel",
+    "attack": "slash"
+   },
+   "mace": {
+    "m": "weapon_blunt_mace.mace",
+    "f": "weapon_blunt_mace.mace",
+    "attack": "slash"
+   },
+   "battleaxe": {
+    "m": "weapon_blunt_waraxe.waraxe",
+    "f": "weapon_blunt_waraxe.waraxe",
+    "attack": "slash"
+   },
+   "greatsword": {
+    "m": "weapon_sword_longsword.longsword",
+    "f": "weapon_sword_longsword.longsword",
+    "attack": "slash"
+   },
+   "waraxe": {
+    "m": "weapon_blunt_waraxe.waraxe",
+    "f": "weapon_blunt_waraxe.waraxe",
+    "attack": "slash"
+   },
+   "relic": {
+    "m": "weapon_sword_glowsword.blue",
+    "f": "weapon_sword_glowsword.blue",
+    "attack": "slash"
+   }
+  },
+  "shields": {
+   "item_6_0": {
+    "m": "shield_round.brown",
+    "f": "shield_round.brown"
+   },
+   "item_6_1": {
+    "m": "shield_round.black",
+    "f": "shield_round.black"
+   },
+   "item_6_2": {
+    "m": "shield_kite.kite_gray",
+    "f": "shield_kite.kite_gray.f"
+   },
+   "item_6_3": {
+    "m": "shield_kite.kite_gray_green",
+    "f": "shield_kite.kite_gray_green.f"
+   },
+   "item_6_4": {
+    "m": "shield_round.yellow",
+    "f": "shield_round.yellow"
+   },
+   "item_6_5": {
+    "m": "shield_kite.kite_red_gray",
+    "f": "shield_kite.kite_red_gray.f"
+   },
+   "item_6_6": {
+    "m": "shield_spartan.spartan",
+    "f": "shield_spartan.spartan"
+   },
+   "item_6_7": {
+    "m": "shield_round.silver",
+    "f": "shield_round.silver"
+   },
+   "item_6_8": {
+    "m": "shield_kite.kite_orange",
+    "f": "shield_kite.kite_orange.f"
+   },
+   "item_6_9": {
+    "m": "shield_kite.kite_gray_gray",
+    "f": "shield_kite.kite_gray_gray.f"
+   },
+   "item_6_10": {
+    "m": "shield_round.gold",
+    "f": "shield_round.gold"
+   },
+   "item_6_11": {
+    "m": "shield_kite.kite_blue_gray",
+    "f": "shield_kite.kite_blue_gray.f"
+   },
+   "item_6_12": {
+    "m": "shield_heater_wood.oak",
+    "f": "shield_heater_wood.oak"
+   },
+   "item_6_14": {
+    "m": "shield_two_engrailed.two_engrailed",
+    "f": "shield_two_engrailed.two_engrailed.f"
+   },
+   "item_6_15": {
+    "m": "shield_kite.kite_gray_blue",
+    "f": "shield_kite.kite_gray_blue.f"
+   },
+   "item_6_16": {
+    "m": "shield_plus.plus",
+    "f": "shield_plus.plus.f"
+   },
+   "item_6_17": {
+    "m": "shield_crusader.crusader",
+    "f": "shield_crusader.crusader.f"
+   },
+   "item_6_18": {
+    "m": "shield_round.green",
+    "f": "shield_round.green"
+   },
+   "item_6_19": {
+    "m": "shield_kite.kite_blue_blue",
+    "f": "shield_kite.kite_blue_blue.f"
+   },
+   "item_6_20": {
+    "m": "shield_crusader.crusader",
+    "f": "shield_crusader.crusader.f"
+   },
+   "item_6_21": {
+    "m": "shield_scutum.scutum",
+    "f": "shield_scutum.scutum.f"
+   },
+   "round": {
+    "m": "shield_round.brown",
+    "f": "shield_round.brown"
+   },
+   "checked": {
+    "m": "shield_kite.kite_gray_orange",
+    "f": "shield_kite.kite_gray_orange.f"
+   },
+   "spiked": {
+    "m": "shield_spartan.spartan",
+    "f": "shield_spartan.spartan"
+   },
+   "dragonshield": {
+    "m": "shield_round.gold",
+    "f": "shield_round.gold"
+   }
+  },
+  "basic_armor": {
+   "vest": {
+    "m": [
+     "torso_clothes_vest.brown"
+    ],
+    "f": [
+     "torso_clothes_vest.brown"
+    ]
+   },
+   "leather": {
+    "m": [
+     "torso_armour_leather.leather"
+    ],
+    "f": [
+     "torso_armour_leather.leather.f"
+    ]
+   },
+   "chain": {
+    "m": [
+     "torso_chainmail.steel"
+    ],
+    "f": [
+     "torso_chainmail.steel.f"
+    ]
+   },
+   "scale": {
+    "m": [
+     "torso_armour_legion.iron"
+    ],
+    "f": [
+     "torso_armour_legion.iron.f"
+    ]
+   },
+   "lamellar": {
+    "m": [
+     "torso_armour_legion.steel"
+    ],
+    "f": [
+     "torso_armour_legion.steel.f"
+    ]
+   },
+   "breastplate": {
+    "m": [
+     "torso_armour_plate.steel"
+    ],
+    "f": [
+     "torso_armour_plate.steel.f"
+    ]
+   }
+  }
+ }
+}

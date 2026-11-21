@@ -278,42 +278,42 @@
   {
    "id": "vn_ma_rung_tre",
    "name": "Ma Rừng Tre",
-   "level": 14
+   "level": 13
   },
   {
    "id": "vn_ho_xam",
    "name": "Hổ Xám",
-   "level": 15
+   "level": 14
   },
   {
    "id": "vn_ran_ho_mang",
    "name": "Rắn Hổ Mang",
-   "level": 16
+   "level": 15
   },
   {
    "id": "vn_chuot_dong",
    "name": "Chuột Đồng Khổng Lồ",
-   "level": 20
+   "level": 21
   },
   {
    "id": "vn_chau_chau",
    "name": "Châu Chấu Khổng Lồ",
-   "level": 21
+   "level": 22
   },
   {
    "id": "vn_trau_dien",
    "name": "Trâu Điên",
-   "level": 22
+   "level": 23
   },
   {
    "id": "vn_bu_nhin",
    "name": "Bù Nhìn Ma",
-   "level": 23
+   "level": 24
   },
   {
    "id": "vn_co_ma",
    "name": "Cò Ma Đồng",
-   "level": 24
+   "level": 25
   },
   {
    "id": "vn_ca_sau",
@@ -343,58 +343,58 @@
   {
    "id": "vn_thach_su",
    "name": "Thạch Sư Gác Đền",
-   "level": 34
+   "level": 36
   },
   {
    "id": "vn_hon_tuong",
    "name": "Hồn Tướng Cổ",
-   "level": 35
+   "level": 37
   },
   {
    "id": "vn_hau_vuong",
    "name": "Hầu Vương Đá",
-   "level": 36
+   "level": 38
   },
   {
    "id": "vn_rong_da",
    "name": "Rồng Đá Đền",
-   "level": 37
+   "level": 39
   },
   {
    "id": "vn_dao_si",
    "name": "Đạo Sĩ Tà",
-   "level": 38
+   "level": 40
   },
   {
    "id": "vn_tinh_linh_dong",
    "name": "Tinh Linh Động",
-   "level": 40
+   "level": 41
   },
   {
    "id": "vn_nhen_ngoc",
    "name": "Nhện Ngọc",
-   "level": 41
+   "level": 42
   },
   {
    "id": "vn_doi_ma",
    "name": "Dơi Ma Tím",
-   "level": 42
+   "level": 43
   },
   {
    "id": "vn_nguoi_da",
    "name": "Người Đá Tinh Thể",
-   "level": 43
+   "level": 44
   },
   {
    "id": "vn_thach_long",
-   "name": "Thạch Long Ẩn",
-   "level": 44
+   "name": "Thạch Long Non",
+   "level": 45
   },
   {
    "id": "vn_thach_long_than",
    "name": "Thạch Long Ẩn",
-   "level": 46,
-   "mult": 1.4,
+   "level": 54,
+   "mult": 2.0,
    "jewel_chance": 1.0,
    "hidden": true
   }
@@ -535,5 +535,37 @@
    "monsters/vn_thach_long_than",
    "hue-rotate(250deg) saturate(1.6) brightness(0.9)"
   ]
- ]
+ ],
+ "SIDE_MAP_MOVED": {
+  "side_02": "side_01",
+  "side_03": "side_01",
+  "side_04": "side_05",
+  "side_07": "side_06",
+  "side_08": "side_06",
+  "side_09": "side_10",
+  "side_12": "side_11",
+  "side_13": "side_11",
+  "side_14": "side_15",
+  "side_17": "side_16",
+  "side_18": "side_16",
+  "side_19": "side_20",
+  "side_22": "side_21",
+  "side_23": "side_21",
+  "side_24": "side_25",
+  "side_27": "side_26",
+  "side_28": "side_26",
+  "side_29": "side_30",
+  "side_32": "side_31",
+  "side_33": "side_31",
+  "side_34": "side_35",
+  "side_37": "side_36",
+  "side_38": "side_36",
+  "side_39": "side_40",
+  "side_42": "side_41",
+  "side_43": "side_41",
+  "side_44": "side_45",
+  "side_47": "side_46",
+  "side_48": "side_46",
+  "side_49": "side_50"
+ }
 }

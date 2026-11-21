@@ -21,7 +21,14 @@ const hud = (X) => X.page.evaluate(() => window.MapView.hudLines());
 
 // ---------- C1 / C2: trùm thế giới ----------
 await admin('world_boss_off', A.name).catch(() => null);
-await admin('world_boss', A.name).catch(() => null);
+// gọi Cổ Long: quản trị được trả lời rõ; người chơi khác (đang ở tab nào cũng vậy) thấy dải báo
+await C.page.click('#tabs [data-tab="menu"]').catch(() => null);
+const call = await admin('world_boss', A.name).catch(() => ({}));
+R.check('quản trị gọi Cổ Long: có thông báo "Đã gọi …"', /Đã gọi .*Tế Đàn/.test(call.msg || ''), JSON.stringify(call.msg || call));
+const tick = await C.page.waitForFunction(() => [...document.querySelectorAll('.ticker')].some((e) => /xuất hiện ở Tế Đàn/.test(e.textContent)), null, { timeout: 8000 }).then(() => true).catch(() => false);
+R.check('Cổ Long xuất hiện: người chơi khác (tab Menu) thấy dải báo', tick);
+const again = await admin('world_boss', A.name).catch(() => ({}));
+R.check('gọi lần nữa khi đang có: báo "đang ở Tế Đàn rồi"', /đang ở Tế Đàn rồi/.test(again.msg || ''), JSON.stringify(again.msg || again));
 await send(A.page, { act: 'travel', to: 'altar' }).catch(() => null);
 await A.page.waitForFunction(() => window.__hl.player().pos.map === 'altar', null, { timeout: 8000 }).catch(() => null);
 await A.page.click('#tabs [data-tab="map"]').catch(() => null);
@@ -52,7 +59,8 @@ for (let i = 0; i < 20; i++) {
 }
 
 // ---------- F1: chiến bang ----------
-const tagA = 'A' + String(Date.now()).slice(-3), tagC = 'C' + String(Date.now()).slice(-3);
+// ký hiệu ngẫu nhiên (3 số cuối giờ hay trùng bang của lần chạy trước trong cùng database)
+const sfx = Math.random().toString(36).slice(2, 5).toUpperCase(), tagA = 'A' + sfx, tagC = 'C' + sfx;
 await send(A.page, { act: 'guild_create', name: 'Bang ' + tagA, tag: tagA });
 await send(C.page, { act: 'guild_create', name: 'Bang ' + tagC, tag: tagC });
 const war = await A.page.evaluate((t) => window.Net.guild('war_declare', { tag: t }).then(() => 'ok', (e) => e.msg), tagC);
@@ -90,11 +98,18 @@ await shot(A.page, 'eventviz-cs.png');
 // D3: chạm người bang khác trong Công Thành → đồ sát ngay (không mở menu)
 const cpos = await C.page.evaluate(() => window.__hl.player().pos);
 await A.page.waitForFunction(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [cpos.x, cpos.y, C.name], { timeout: 6000 }).catch(() => null);
+// người kia ở ngoài màn hình điện thoại (chỗ xuất hiện ngẫu nhiên): đi lại gần đến khi thấy rồi mới chạm
+const onScreen = () => A.page.evaluate(([x, y]) => { const s = window.MapView.screenOf(x, y); return s.x > 20 && s.x < innerWidth - 20 && s.y > 80 && s.y < innerHeight - 120; }, [cpos.x, cpos.y]);
+if (!(await onScreen())) {
+  await A.page.evaluate(([x, y]) => window.__hl.walkTo(x, y), [cpos.x, cpos.y]);
+  for (let i = 0; i < 60 && !(await onScreen()); i++) await A.page.waitForTimeout(250);
+}
 const sc = await A.page.evaluate(([x, y]) => window.MapView.screenOf(x, y), [cpos.x, cpos.y]);
 await A.page.mouse.click(sc.x, sc.y);
-await A.page.waitForFunction(() => { const b = window.__hl.player().battle; return !!(b && b.encounter && b.encounter.slay != null); }, null, { timeout: 12000 }).catch(() => null);
+// tầm đánh theo cánh (không cánh: sát bên): ở xa thì nhân vật chạy lại gần rồi mới đánh
+await A.page.waitForFunction(() => { const b = window.__hl.player().battle; return !!(b && b.encounter && b.encounter.slay != null); }, null, { timeout: 40000 }).catch(() => null);
 const d3 = await A.page.evaluate(() => ({ slay: !!((window.__hl.player().battle || {}).encounter || {}).slay, pop: !!document.querySelector('.pick-pop') }));
-R.check('Công Thành: chạm người bang khác → đồ sát ngay, không menu', d3.slay && !d3.pop, JSON.stringify(d3));
+R.check('Công Thành: chạm người bang khác → đồ sát ngay, không menu', d3.slay && !d3.pop, JSON.stringify({ ...d3, a: await A.page.evaluate(() => window.__hl.player().pos), c: cpos, toast: await A.page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ')) }));
 await shot(A.page, 'eventviz-cs-slay.png');
 
 await browser.close();

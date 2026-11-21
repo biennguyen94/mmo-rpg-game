@@ -19,14 +19,26 @@ defmodule HacLong.Bots.Brain do
   11. Cấp tối đa, đủ điều kiện → về Làng chuyển sinh (Trưởng Làng); cần hạ chúa tể vùng chuyển sinh trước thì đi vùng đó.
   12. Rảnh mà dư vàng, có ngọc → về Làng ép đồ / thêm dòng / ghép, nâng cánh (`forge_job/2`, DECISIONS "Bot ép đồ,
       chuyển sinh"). Đang chờ ghép cánh (cánh đã tháo ra túi) thì làm trước cả bước mặc đồ.
+      Rèn đi trước chuyển sinh và mọi sự kiện; từ `forge.chaos_from_rebirths` lần chuyển sinh bot nào cũng ép +10 / +11
+      (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long"). Món trong túi chỉ số gốc hơn hẳn món đang mặc (`spares/1`) thì ép
+      món đó trước, hơn món đang mặc kể cả cấp ép thì thay; cánh đủ cấp ép để ghép bậc kế thì thôi ép, để dành ngọc
+      (DECISIONS "Bot ép món dự bị, để dành ngọc ghép cánh").
   13. Túi trang bị gần đầy → về Làng bán đồ thừa ở Thợ Rèn (`sell_job/1`); cho thú ăn mỗi vài phút (`opts.feed_due`).
   14. Gục nhiều lần ở một chỗ (phòng trùm đánh không lại, bản đồ quá mạnh) → tạm tránh chỗ đó (`opts.avoid`, tiến trình
       bot ghi bằng `note_death/3`); chuyển sinh tối đa + cấp tối đa → luyện ở vùng chuyển sinh, khó dần
       (`realm_target/2`; DECISIONS "Bot cuối game").
 
+  16. Sự kiện (DECISIONS "Bot đi sự kiện", `RULES.bots.events`): Cổ Long còn sống (`opts.world_boss`) → về Tế Đàn đánh;
+      Mảnh Sao trên Đồi Sáo Diều (`opts.stars`) → nhặt; Golden Invasion (`opts.invasion`, bản đồ còn quái vàng) → sang
+      bản đồ hợp cấp, đánh quái vàng trước.
+
   15. Câu cá (DECISIONS "Bot câu cá, bot try hard"): Long Vương nổi thì bot săn rồng (`chaser?/1`, chưa có Ngài) bỏ việc
-      rảnh, kể cả đang leo Tháp Vô Tận, ra Hồ Long Vương thả trúng ô Ngài; tới lượt ra hồ (`opts.fishing`) thì câu ở ô
+      rảnh, kể cả đang leo Tháp Vô Tận, ra Biển Long Vương thả trúng ô Ngài; tới lượt ra hồ (`opts.fishing`) thì câu ở ô
       Đàn Cá Vàng hoặc ô nước cạnh bên, câu đủ cá thì nhận việc Ông Lão. Bot try hard (`tryhard?/1`) chơi dồn dập hơn.
+
+  17. Săn Hắc Long (`hac_seeker?/1`, `RULES.bots.hac`): từ `min_rebirths` lần chuyển sinh, chưa có Hắc Long → Long Vương nổi
+      hay Chim Lạc lượn đều đi săn; có con nào chưa cấp tối đa thì dắt con đó (`hac_lead/1`), cho ăn khi vàng dư >
+      `hac.feed_mult` × giá; đủ hai con cấp tối đa thì về Lão Hỗn Nguyên ghép (`hac_job/1`).
 
   Vừa gục (số lần chết tăng) thì nghỉ ngẫu nhiên `RULES.bots.rest_after_death_s` giây ([ít nhất, nhiều nhất]) trước
   khi đi luyện tiếp (`rest_until/4`, `resting?/3`); không thì bot dịch chuyển về chỗ cũ ngay sau vài giây, trông như
@@ -34,12 +46,14 @@ defmodule HacLong.Bots.Brain do
   """
   alias HacLong.Game.{
     BloodCastle,
+    CsScale,
     Data,
     DevilSquare,
     Engine,
     Fishing,
     Gear,
     Kalima,
+    Mastery,
     Pets,
     Rng,
     Tower
@@ -87,7 +101,7 @@ defmodule HacLong.Bots.Brain do
 
     cond do
       p.points > 0 ->
-        %{"act" => "alloc", "stat" => @main[p.cls] || "str", "n" => min(p.points, 99)}
+        alloc(p)
 
       # đã thả câu, tiến trình bot hẹn giờ giật cần (`opts.reeling`): đứng yên chờ
       opts[:reeling] == true and (p[:fishing] != nil or p[:kite] != nil) ->
@@ -99,6 +113,10 @@ defmodule HacLong.Bots.Brain do
 
       g = better_gear(p) ->
         g
+
+      # đột phá thông thạo, đổi bộ kỹ năng khi mở kỹ năng mới (không cần tới NPC)
+      job = skill_job(p) ->
+        do_job(p, job, snap)
 
       p.hp < d.maxHp * 0.45 and Engine.best_potion(p, d.maxHp - p.hp) ->
         %{"act" => "use", "id" => Engine.best_potion(p, d.maxHp - p.hp)}
@@ -121,34 +139,185 @@ defmodule HacLong.Bots.Brain do
       p.hp < d.maxHp * 0.45 ->
         heal(p, d, snap)
 
+      # rèn đồ đi trước chuyển sinh, sự kiện (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long"): có ngọc, dư vàng là ép
+      job = forge_job(p, opts) ->
+        do_job(p, job, snap)
+
       rebirth_ready?(p) ->
         at_village_npc(p, "quests", snap, fn -> %{"act" => "rebirth"} end)
 
       cmd = fish_job(p, snap, opts, :chase) ->
         cmd
 
+      cmd = world_boss_job(p, d, opts) ->
+        cmd
+
+      cmd = star_job(p, snap, opts) ->
+        cmd
+
       job = event_job(p, d) ->
+        if job == :heal, do: heal(p, d, snap), else: do_job(p, job, snap)
+
+      # Tháp Vô Tận tới lượt: đi trước bán đồ / thú nuôi / câu cá lúc rảnh (trước đây đứng cuối nên bot lúc nào cũng
+      # có việc khác, kỷ lục Tháp mãi 0, không có kỹ năng Tháp; DECISIONS "Bot leo Tháp, đột phá, bộ kỹ năng")
+      job = tower_job(p, d, opts) ->
         if job == :heal, do: heal(p, d, snap), else: do_job(p, job, snap)
 
       job = sell_job(p) ->
         do_job(p, job, snap)
 
-      job = pet_job(p, opts) ->
+      job = hac_job(p) ->
         do_job(p, job, snap)
 
-      job = forge_job(p, opts) ->
+      job = pet_job(p, opts) ->
         do_job(p, job, snap)
 
       cmd = fish_job(p, snap, opts, :idle) ->
         cmd
 
-      job = tower_job(p, d, opts) ->
-        if job == :heal, do: heal(p, d, snap), else: do_job(p, job, snap)
-
       true ->
-        roam(p, snap, opts[:seed] || 0, opts[:avoid] || [])
+        roam(p, snap, opts)
     end
   end
+
+  @doc """
+  Huyết Nguyệt (DECISIONS "Pháp Trường Huyết Nguyệt"), bot `me` được gọi vào Pháp Trường, ngoài trận:
+
+  - trận vừa xong thì rời trận; đang đánh quái / leo Tháp (`Session.teleport/2` kết thúc trận như bỏ chạy, rời tháp) thì
+    bỏ ngang đi luôn;
+  - chưa ở Pháp Trường: còn bị khóa (`locked_s` > 0, vừa gục) thì chờ; máu thấp thì uống bình; rồi `{:teleport, ô}`
+    (một ô đất ngẫu nhiên trên sân);
+  - ở Pháp Trường: máu thấp thì uống bình; người gần nhất (không phải mình, không đang được bảo vệ, đủ cấp đồ sát) trong
+    tầm đánh thì `{:slay, uid}`, xa thì đi tới; không có ai thì đi lang thang.
+  """
+  def blood_job(p, snap, me, locked_s, altar \\ nil) do
+    d = Engine.derived(p)
+    pot = p.hp < d.maxHp * 0.45 && Engine.best_potion(p, d.maxHp - p.hp)
+    map_id = HacLong.BloodMoon.map_id()
+
+    cond do
+      match?(%{battle: %{over: true}}, p) ->
+        %{"act" => "leave"}
+
+      p.battle != nil and p.pos.map == map_id ->
+        fight(p)
+
+      pot && p.battle == nil ->
+        %{"act" => "use", "id" => pot}
+
+      p.pos.map != map_id and locked_s > 0 ->
+        nil
+
+      p.pos.map != map_id ->
+        {:teleport, Enum.random(HacLong.BloodMoon.map_spawns())}
+
+      true ->
+        blood_target(p, snap, me, altar)
+    end
+  end
+
+  # Bàn thờ đang sáng (`altar`: các ô): người trong tầm thì đánh, không thì ra bàn thờ đứng giữ (đã đứng trên đó thì chờ)
+  defp blood_target(p, snap, me, altar) do
+    min = Data.rules().slay.min_level
+    at = fn o -> max(abs(o.x - p.pos.x), abs(o.y - p.pos.y)) end
+
+    foes =
+      ((snap && snap.players) || [])
+      |> Enum.reject(&(&1.id == me or &1.safe or &1.level < min))
+      |> Enum.sort_by(at)
+
+    on_altar = altar != nil and {p.pos.x, p.pos.y} in altar
+
+    case foes do
+      [o | _] when is_map(o) ->
+        cond do
+          at.(o) <= Gear.reach(p) -> {:slay, o.id}
+          on_altar -> nil
+          altar != nil -> walk(p, Maps.get(p.pos.map), altar, snap) || wander(p)
+          true -> walk(p, Maps.get(p.pos.map), [{o.x, o.y}], snap) || wander(p)
+        end
+
+      [] ->
+        cond do
+          on_altar -> nil
+          altar != nil -> walk(p, Maps.get(p.pos.map), altar, snap) || wander(p)
+          true -> wander(p)
+        end
+    end
+  end
+
+  @doc """
+  Cộng điểm (DECISIONS "Máu theo chuyển sinh"): khoảng `RULES.bots.vit_share` số điểm đã cộng vào Thể lực, còn lại vào
+  chỉ số chính của lớp.
+  """
+  def alloc(p) do
+    base = Data.class(p.cls).base
+    spent = Enum.sum(Map.values(p.stats)) - Enum.sum(Map.values(base))
+
+    need =
+      Map.get(base, :vit, 0) + round(@shop.vit_share * (spent + p.points)) -
+        Map.get(p.stats, :vit, 0)
+
+    # mỗi lần tối đa 99 điểm (server từ chối số lớn hơn): trước đây nhánh Thể Lực không chặn, vừa chuyển sinh (hàng trăm
+    # điểm) là gửi mãi một lệnh bị từ chối, bot đứng kẹt ở Làng
+    if need > 0,
+      do: %{"act" => "alloc", "stat" => "vit", "n" => Enum.min([p.points, need, 99])},
+      else: %{"act" => "alloc", "stat" => @main[p.cls] || "str", "n" => min(p.points, 99)}
+  end
+
+  # ---------- Sự kiện (DECISIONS "Bot đi sự kiện") ----------
+  @ev Data.rules().bots.events
+
+  @doc "Cổ Long còn sống (`opts.world_boss`): bot đủ cấp, đủ máu về Tế Đàn, bước vào ô trùm (vào trận luôn)."
+  def world_boss_job(p, d, opts) do
+    wb = @ev.world_boss
+    altar = opts[:world_boss] == true && Maps.get(wb.map)
+
+    cond do
+      !altar or altar.world_boss == nil -> nil
+      p.level < wb.min_level or p.hp < d.maxHp * wb.hp_pct -> nil
+      p.pos.map != altar.id -> go_to(p, altar.id)
+      true -> walk(p, altar, [altar.world_boss], nil)
+    end
+  end
+
+  @doc "Mảnh Sao (`opts.stars`, `[[x, y]]`) trên Đồi Sáo Diều, bot đang ở đồi: đứng cạnh thì nhặt, xa thì đi tới."
+  def star_job(p, snap, opts) do
+    stars = for [x, y] <- opts[:stars] || [], do: {x, y}
+    hill = HacLong.Game.Kite.map_id()
+
+    if @ev.star and stars != [] and p.pos.map == hill do
+      me = {p.pos.x, p.pos.y}
+      {x, y} = Enum.min_by(stars, &dist(me, &1))
+
+      if dist(me, {x, y}) <= 1,
+        do: %{"act" => "star_pick", "x" => x, "y" => y},
+        else: walk(p, Maps.get(hill), [{x, y}], snap)
+    end
+  end
+
+  @doc """
+  Golden Invasion đang chạy (`opts.invasion`: `%{id bản đồ => "run" | "boss" | "done"}`): bản đồ còn quái vàng, hợp cấp
+  (như `target_map/2`: quái không quá cấp mình + 1), chọn bản đồ quái cao nhất; nil nếu không có.
+  """
+  def invasion_map(p, inv) when is_map(inv) and map_size(inv) > 0 do
+    if @ev.invasion do
+      for {id, st} <- inv,
+          st in ["run", "boss"],
+          m = Maps.get(id),
+          m != nil and reachable?(p, m),
+          lo = World.min_level(m),
+          lo != nil and lo <= p.level,
+          hi = max_level(m),
+          hi <= p.level + 1 do
+        {hi, id}
+      end
+      |> Enum.max(fn -> nil end)
+      |> then(&(&1 && elem(&1, 1)))
+    end
+  end
+
+  def invasion_map(_p, _inv), do: nil
 
   # ---------- Câu cá, săn Long Vương (DECISIONS "Bot câu cá, bot try hard") ----------
   @fish Data.rules().bots.fish
@@ -165,15 +334,19 @@ defmodule HacLong.Bots.Brain do
   def chaser?(_), do: false
 
   @doc """
-  Câu cá ở Hồ Long Vương. `mode` `:chase`: Long Vương đang nổi (`opts.dragon`, ô `{x, y}`), bot săn rồng chưa có Ngài →
+  Câu cá ở Biển Long Vương. `mode` `:chase`: Long Vương đang nổi (`opts.dragon`, ô `{x, y}`), bot săn rồng chưa có Ngài →
   ra hồ, đứng trong tầm câu, thả trúng ô Ngài. `:idle`: đang trong lượt ra hồ (`opts.fishing`, tiến trình bot hẹn) →
   câu ở ô Đàn Cá Vàng nếu có (`opts.school`), không thì ô nước cạnh bên; câu đủ cá thì nhận việc Ông Lão. Chưa đủ cấp
   vào hồ thì nil.
   """
   def fish_job(p, snap, opts, mode) do
-    if mode == :idle and opts[:fishing] == true and kiter?(opts[:seed]),
-      do: kite_job(p, snap, opts),
-      else: lake_job(p, snap, opts, mode)
+    cond do
+      mode == :idle and opts[:fishing] == true and kiter?(opts[:seed]) -> kite_job(p, snap, opts)
+      cmd = lake_job(p, snap, opts, mode) -> cmd
+      # Chim Lạc lượn: bot săn Hắc Long ra đồi thả trúng ô chim (`kite_job/3` nhắm Chim Lạc khi chưa có)
+      mode == :chase and bird_chasing?(p, opts) -> kite_job(p, snap, opts)
+      true -> nil
+    end
   end
 
   @doc """
@@ -286,12 +459,20 @@ defmodule HacLong.Bots.Brain do
   defp plain_tower?(%{tower: %{} = t}), do: t[:ds] == nil and t[:bc] == nil and t[:kal] == nil
   defp plain_tower?(_), do: false
 
-  @doc "Long Vương đang nổi (`opts.dragon`), bot này săn rồng và chưa có Ngài, đủ cấp vào Hồ Long Vương."
+  @doc "Long Vương đang nổi (`opts.dragon`), bot này săn rồng và chưa có Ngài, đủ cấp vào Biển Long Vương."
   def chasing?(p, opts) do
     lake = Maps.get(HacLong.LakeEvent.map_id())
 
-    opts[:dragon] != nil and chaser?(opts[:seed]) and lake != nil and
+    opts[:dragon] != nil and (chaser?(opts[:seed]) or hac_seeker?(p)) and lake != nil and
       p.level >= (lake[:min_level] || 1) and @dragon_pet not in (Map.get(p, :pets) || [])
+  end
+
+  @doc "Chim Lạc đang lượn (`opts.bird`), bot săn Hắc Long (`hac_seeker?/1`) chưa có Chim Lạc, đủ cấp lên Đồi Sáo Diều."
+  def bird_chasing?(p, opts) do
+    hill = Maps.get(HacLong.Game.Kite.map_id())
+
+    opts[:bird] != nil and hac_seeker?(p) and hill != nil and p.level >= (hill[:min_level] || 1) and
+      HacLong.Game.Kite.rules().bird.pet not in (Map.get(p, :pets) || [])
   end
 
   defp elder_ready?(p) do
@@ -362,12 +543,15 @@ defmodule HacLong.Bots.Brain do
   @forge Data.rules().bots.forge
   @life Data.rules().upgrade.life
   @max_level Data.rules().character.max_level
-  @max_rebirths Data.rules().character.max_rebirths
+  # bot chuyển sinh tới trần riêng (DECISIONS "Bot chuyển sinh quá 10, chọn vùng theo thang")
+  @bot_rebirths Data.rules().bots.max_rebirths
+  @per_day Data.rules().character.rebirth_per_day
 
   # bot dừng ở mốc chuyển sinh tối đa (không chuyển sinh vô hạn, DECISIONS "Chuyển sinh vô hạn"): quá mốc thì không
   # còn chúa tể phải hạ
+  # chúa tể cần hạ trước lần chuyển sinh tới (cả khi quá mốc 10: hạ lại chúa tể vùng cuối); đã tới trần của bot thì không
   defp need(p),
-    do: if((Map.get(p, :rebirths) || 0) >= @max_rebirths, do: nil, else: Engine.rebirth_need(p))
+    do: if((Map.get(p, :rebirths) || 0) >= @bot_rebirths, do: nil, else: Engine.rebirth_need(p))
 
   # vàng được tiêu cho rèn (giữ lại `gold_keep_per_level` × cấp để mua bình)
   defp spare_gold(p), do: p.gold - @forge.gold_keep_per_level * p.level
@@ -378,8 +562,8 @@ defmodule HacLong.Bots.Brain do
 
   @doc "Cấp tối đa, đủ điều kiện chuyển sinh (đã hạ chúa tể nếu cần, chưa chuyển sinh tối đa)."
   def rebirth_ready?(p) do
-    p.level >= @max_level and (Map.get(p, :rebirths) || 0) < @max_rebirths and
-      need(p) == nil
+    p.level >= @max_level and (Map.get(p, :rebirths) || 0) < @bot_rebirths and
+      need(p) == nil and Engine.rebirths_today(p) < @per_day
   end
 
   @doc """
@@ -391,20 +575,119 @@ defmodule HacLong.Bots.Brain do
 
     # chưa có cánh: làm cánh trước (không thì Ngọc Ước Nguyện cứ bị dùng ép lại đồ mới mặc, không bao giờ đủ cho
     # món làm cánh); có cánh rồi thì ép đồ, cánh như thường rồi mới nâng cánh
+    # món dự bị (`spare_job/3`) đi trước ép món đang mặc: món cũ +11 không giữ chỗ mãi (DECISIONS "Bot ép món dự bị,
+    # để dành ngọc ghép cánh")
     cond do
-      spare <= 0 -> nil
-      p.equip[:wing] == nil -> wing_job(p, spare) || upgrade_job(p, spare, opts) || life_job(p)
-      true -> upgrade_job(p, spare, opts) || life_job(p) || wing_job(p, spare)
+      spare <= 0 ->
+        nil
+
+      p.equip[:wing] == nil ->
+        make_chaos_job(p, spare) || wing_job(p, spare) || spare_job(p, spare, opts) ||
+          upgrade_job(p, spare, opts) || life_job(p)
+
+      true ->
+        make_chaos_job(p, spare) || spare_job(p, spare, opts) || upgrade_job(p, spare, opts) ||
+          life_job(p) || exc_job(p, spare) || luck_job(p, spare) || wing_job(p, spare) ||
+          smith_job(p, spare)
     end
   end
+
+  defp daring?(p, opts) do
+    seed = opts[:seed] || 1
+
+    rem(seed, @forge.daring_every) == 0 or tryhard?(seed) or
+      (Map.get(p, :rebirths) || 0) >= @forge.chaos_from_rebirths
+  end
+
+  # ô đồ một món trong túi sẽ thay khi mặc (nhẫn: ô nhẫn yếu hơn)
+  defp spare_slot(p, %{slot: "ring"}),
+    do: Enum.min_by([:ring1, :ring2], &worth(p, Gear.item(p, p.equip[&1])))
+
+  defp spare_slot(p, it), do: Engine.equip_slot(p, it)
+
+  @doc """
+  Món dự bị tốt nhất cho mỗi ô: `%{ô => món}`. Món trong túi mặc được, chỉ số gốc (`power/1`) ≥ (1 + `forge.spare_better`)
+  × món đang mặc nhưng chưa hơn món đó kể cả cấp ép (hơn rồi thì bước mặc đồ đã thay); vũ khí phải cùng kiểu 1 tay / 2 tay
+  với vũ khí đang cầm. Mỗi ô lấy món mạnh nhất kể cả cấp ép (món đang ép dở không bị bỏ khi rơi món gốc nhỉnh hơn).
+  """
+  def spares(p) do
+    p
+    |> Gear.bag()
+    |> Enum.map(&Gear.resolve/1)
+    |> Enum.filter(
+      &(&1.slot in Engine.gear_slots() and not &1.locked and Engine.can_wear?(p, &1))
+    )
+    |> Enum.flat_map(fn it ->
+      slot = spare_slot(p, it)
+      cur = Gear.item(p, p.equip[slot])
+
+      same_hand =
+        slot != :weapon or cur == nil or Engine.two_handed?(it) == Engine.two_handed?(cur)
+
+      if cur && same_hand && power(it) >= power(cur) * (1 + @forge.spare_better) &&
+           worth(p, it) <= worth(p, cur),
+         do: [{slot, it}],
+         else: []
+    end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {slot, its} ->
+      {slot, Enum.max_by(its, &{worth(p, &1), power(&1)})}
+    end)
+  end
+
+  # ép món dự bị (Thợ Rèn; +10 / +11 ở Máy Hỗn Nguyên như món đang mặc: chỉ bot liều). Món thấp cấp ép nhất đi trước.
+  defp spare_job(p, spare, opts) do
+    daring = daring?(p, opts)
+
+    p
+    |> spares()
+    |> Enum.flat_map(fn {_slot, it} ->
+      lv = Engine.upgrade_level(p, it.uid)
+      cost = Engine.upgrade_cost(it, lv)
+
+      if cost && cost.gold <= spare &&
+           has?(p, cost.items, if(cost.fail, do: @forge.spare, else: 0)) && risk_ok?(p, cost) &&
+           (cost.at == "smith" or daring),
+         do: [{lv, it.uid, cost.at}],
+         else: []
+    end)
+    |> Enum.sort()
+    |> case do
+      [] -> nil
+      [{_, uid, "smith"} | _] -> {"shop", %{"act" => "upgrade", "id" => uid, "confirm" => true}}
+      [{_, uid, _} | _] -> {"chaos", %{"act" => "chaos_upgrade", "id" => uid, "confirm" => true}}
+    end
+  end
+
+  # bước có thể hỏng về +0 (+7 trở lên): chỉ liều khi còn dư `forge.risk_reserve` Ngọc Ước Nguyện (ngoài số bước này
+  # tốn) để ép lại từ đầu; không thì giữ +6, đưa các món khác lên +6 trước (DECISIONS "Bot chỉ liều ép khi dư ngọc")
+  defp risk_ok?(_p, %{fail: nil}), do: true
+
+  defp risk_ok?(p, cost) do
+    need =
+      Enum.find_value(cost.items, 0, fn {k, n} -> if to_string(k) == "jewel_bless", do: n end)
+
+    Map.get(p.inv, "jewel_bless", 0) >= @forge.risk_reserve + need
+  end
+
+  # cánh đã đủ cấp ép để ghép lên bậc kế (`wing_job/2`): thôi ép, để dành ngọc cho công thức (ghép xong cánh mới về +0)
+  defp wing_hold?(p, :wing) do
+    id = p.equip[:wing]
+    r = id && wing_recipe(wing_tier(p, id) + 1)
+    r != nil and Engine.upgrade_level(p, id) >= r.gear.min_up
+  end
+
+  defp wing_hold?(_p, _slot), do: false
 
   defp has?(p, items, extra \\ 0),
     do: Enum.all?(items, fn {m, n} -> Map.get(p.inv, to_string(m), 0) >= n + extra end)
 
   defp upgrade_job(p, spare, opts) do
-    daring = rem(opts[:seed] || 1, @forge.daring_every) == 0 or tryhard?(opts[:seed] || 1)
+    daring = daring?(p, opts)
+    held = p |> spares() |> Map.keys()
 
     p.equip
+    |> Enum.reject(fn {slot, _} -> slot in held or wing_hold?(p, slot) end)
     |> Enum.flat_map(fn {slot, id} ->
       it = id && Gear.item(p, id)
       lv = if id, do: Engine.upgrade_level(p, id), else: 0
@@ -412,7 +695,7 @@ defmodule HacLong.Bots.Brain do
 
       ok =
         cost && cost.gold <= spare &&
-          has?(p, cost.items, if(cost.fail, do: @forge.spare, else: 0)) &&
+          has?(p, cost.items, if(cost.fail, do: @forge.spare, else: 0)) && risk_ok?(p, cost) &&
           (cost.at == "smith" or daring)
 
       if ok, do: [{lv + focus_lead(slot), slot, cost.at}], else: []
@@ -435,15 +718,111 @@ defmodule HacLong.Bots.Brain do
   defp focus_lead(slot),
     do: if(to_string(slot) in @forge.focus_slots, do: 0, else: @forge.focus_lead)
 
-  defp life_job(p) do
+  # Ngọc Sinh Mệnh (DECISIONS "Bot nâng đồ đủ kiểu"): mọi món đang mặc, món đáng giá (`life_slots`, rồi `focus_slots`)
+  # trước, món ít dòng trước
+  @worn ~w(weapon armor wing shield helm pants gloves boots ring1 ring2 pendant)
+  @doc false
+  def life_job(p) do
     if Map.get(p.inv, @life.jewel, 0) >= 1 do
-      Enum.find_value(@forge.life_slots, fn slot ->
-        id = p.equip[String.to_existing_atom(slot)]
-        g = id && Gear.instance?(id) && Gear.find(p, id)
-        lines = (g && g[:opt]) || 0
+      for {slot, i} <- Enum.with_index(@worn),
+          id = p.equip[String.to_existing_atom(slot)],
+          id != nil,
+          g = (Gear.instance?(id) && Gear.find(p, id)) || %{},
+          lines = g[:opt] || 0,
+          lines < @life.max_lines do
+        rank =
+          if(slot in @forge.life_slots,
+            do: 0,
+            else: if(slot in @forge.focus_slots, do: 1, else: 2)
+          )
 
-        if id && lines < @life.max_lines,
-          do: {"shop", %{"act" => "life", "slot" => slot}}
+        {rank, lines, i, slot}
+      end
+      |> Enum.min(fn -> nil end)
+      |> then(fn
+        nil -> nil
+        {_, _, _, slot} -> {"shop", %{"act" => "life", "slot" => slot}}
+      end)
+    end
+  end
+
+  # Pha May mắn (DECISIONS "Bot nâng đồ đủ kiểu"): như Pha Excellent, món chưa có May mắn, ép từ min_up
+  @doc false
+  def luck_job(p, spare) do
+    chaos_line_job(p, spare, Data.chaos("add_luck"), fn g, _it -> g[:luck] != true end)
+  end
+
+  # Ngọc Hỗn Nguyên từ 10 Quặng Mithril + 1 Vảy Cổ Long (luôn làm khi đủ: quặng hiếm, vảy chỉ dùng vào việc này)
+  @doc false
+  def make_chaos_job(p, spare) do
+    r = Data.chaos("make_chaos")
+    if r && r.gold <= spare && has?(p, r.items), do: {"chaos", %{"act" => "chaos", "id" => r.id}}
+  end
+
+  # Rèn đồ ở Thợ Rèn (nghề Rèn): đủ quặng, vàng, túi còn chỗ; giữ đủ Quặng Mithril làm Ngọc Hỗn Nguyên khi đã có Vảy Cổ
+  # Long; vũ khí trước, rồi giáp, khiên
+  @doc false
+  def smith_job(p, spare) do
+    costs = Data.rules().crafting.smith_costs
+    mc = Data.chaos("make_chaos")
+
+    keep =
+      if mc && Map.get(p.inv, "dragon_scale", 0) > 0,
+        do: Map.get(mc.items, :ore_rare, Map.get(mc.items, "ore_rare", 0)),
+        else: 0
+
+    if HacLong.Game.Crafting.smith_gold(p) <= spare and length(Gear.bag(p)) < Gear.max_bag() - 2 do
+      Enum.find_value(~w(weapon armor shield), fn slot ->
+        cost = costs[String.to_atom(slot)] || costs[slot]
+
+        ok =
+          cost &&
+            Enum.all?(cost, fn {k, n} ->
+              k = to_string(k)
+              Map.get(p.inv, k, 0) >= n + if(k == "ore_rare", do: keep, else: 0)
+            end)
+
+        if ok, do: {"shop", %{"act" => "smith", "slot" => slot}}
+      end)
+    end
+  end
+
+  # Pha Excellent (DECISIONS "Bot pha Excellent"): món đang mặc ép từ min_up, còn thiếu dòng
+  @doc false
+  def exc_job(p, spare) do
+    chaos_line_job(p, spare, Data.chaos("add_exc"), fn g, it ->
+      length(g[:exc] || []) < length(Gear.exc_pool(it.slot))
+    end)
+  end
+
+  # thêm dòng ở Máy Hỗn Nguyên (`r`: add_exc / add_luck) cho món đang mặc ép từ min_up thỏa `need?`: món đáng giá trước, ít
+  # dòng Excellent trước; giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp
+  defp chaos_line_job(p, spare, r, need?) do
+    next = wing_recipe(wing_tier(p, p.equip[:wing]) + 1)
+
+    keep =
+      if next,
+        do: Enum.find_value(next.items, 0, fn {k, n} -> to_string(k) == "jewel_chaos" && n end),
+        else: 0
+
+    if r && r.gold <= spare && has?(p, r.items) &&
+         Map.get(p.inv, "jewel_chaos", 0) >= keep + 1 do
+      r.gear.slots
+      |> Enum.flat_map(fn slot ->
+        for k <- [String.to_atom(slot), String.to_atom(slot <> "1"), String.to_atom(slot <> "2")],
+            uid = p.equip[k],
+            uid && Gear.instance?(uid),
+            g = Gear.find(p, uid),
+            it = Gear.resolve(g),
+            g[:locked] != true,
+            Engine.upgrade_level(p, uid) >= r.gear.min_up,
+            need?.(g, it),
+            do: {if(slot in @forge.focus_slots, do: 0, else: 1), length(g[:exc] || []), uid}
+      end)
+      |> Enum.min(fn -> nil end)
+      |> then(fn
+        nil -> nil
+        {_, _, uid} -> {"chaos", %{"act" => "chaos", "id" => r.id, "gear" => uid}}
       end)
     end
   end
@@ -491,14 +870,17 @@ defmodule HacLong.Bots.Brain do
   end
 
   # một món trong túi (vũ khí / giáp / khiên) ép tới +min_up rồi bỏ vào máy
+  # món dự bị (`spares/1`) chỉ làm cánh khi không còn món nào khác
   defp first_wing(p, r, spare, ready) do
+    held = p |> spares() |> Map.values() |> Enum.map(& &1.uid)
+
     bag =
       for g <- Gear.bag(p),
           !g[:locked],
           Gear.resolve(g).slot in r.gear.slots,
-          do: {Engine.upgrade_level(p, g.uid), g.uid}
+          do: {g.uid not in held, Engine.upgrade_level(p, g.uid), g.uid}
 
-    case Enum.sort(bag, :desc) do
+    case bag |> Enum.sort(:desc) |> Enum.map(&Tuple.delete_at(&1, 0)) do
       [{up, uid} | _] when up >= r.gear.min_up ->
         if ready, do: {"chaos", %{"act" => "chaos", "id" => r.id, "gear" => uid}}
 
@@ -565,6 +947,31 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
+  # ---------- Săn Hắc Long (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long") ----------
+  @hac Data.rules().bots.hac
+  @hac_pets HacLong.Game.DragonEgg.pets()
+  @hac_parts [@dragon_pet, HacLong.Game.Kite.rules().bird.pet]
+
+  @doc "Bot săn Hắc Long: từ `bots.hac.min_rebirths` lần chuyển sinh, chưa có Hắc Long / Hắc Long Chân Thân."
+  def hac_seeker?(p) do
+    (Map.get(p, :rebirths) || 0) >= @hac.min_rebirths and
+      not Enum.any?(@hac_pets, &(&1 in (Map.get(p, :pets) || [])))
+  end
+
+  @doc "Thú bot săn Hắc Long cần dắt để lên cấp: Long Vương rồi Chim Lạc, con đã có mà chưa cấp tối đa; nil nếu không."
+  def hac_lead(p) do
+    if hac_seeker?(p) do
+      owned = Map.get(p, :pets) || []
+      Enum.find(@hac_parts, &(&1 in owned and Pets.level(p, &1) < Pets.max_level(&1)))
+    end
+  end
+
+  @doc "Đủ Long Vương + Chim Lạc cấp tối đa: về Lão Hỗn Nguyên ghép Hắc Long (`{vai NPC, lệnh}` hoặc nil)."
+  def hac_job(p) do
+    if hac_seeker?(p) and HacLong.Game.DragonEgg.combine_missing(p) == [],
+      do: {"chaos", %{"act" => "hac_combine"}}
+  end
+
   @doc """
   Thú cưng như `HacLong.Game.Journey`: thú mạnh hơn hẳn (`Pets.power/3` > `play.pet_better` × thú mạnh nhất đang có)
   mà giá ≤ `play.pet_budget` vàng dư → mua ở cửa hàng / thuần phục; dắt con mạnh nhất; vàng dư > `play.feed_mult` × giá
@@ -594,16 +1001,21 @@ defmodule HacLong.Bots.Brain do
 
     feed = Pets.feed_cost(p)
 
+    # săn Hắc Long: dắt Long Vương / Chim Lạc chưa cấp tối đa thay con mạnh nhất, cho ăn rộng tay hơn
+    lead = hac_lead(p)
+    pick = lead || best
+    mult = if lead != nil and lead == p[:pet], do: @hac.feed_mult, else: @play.feed_mult
+
     cond do
       match?({_, _, pw} when pw > cur * @play.pet_better, cand) ->
         {act, id, _} = cand
         {"pets", %{"act" => act, "id" => id}}
 
-      best && best != p[:pet] ->
-        {nil, %{"act" => "pet_choose", "id" => best}}
+      pick && pick != p[:pet] ->
+        {nil, %{"act" => "pet_choose", "id" => pick}}
 
       # cho ăn từ từ như người thật: tiến trình bot hẹn giờ (`feed_due`, `play.feed_every_min`)
-      feed && spare > feed * @play.feed_mult && Map.get(opts, :feed_due, true) ->
+      feed && spare > feed * mult && Map.get(opts, :feed_due, true) ->
         {"pets", %{"act" => "pet_feed"}}
 
       true ->
@@ -714,45 +1126,31 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
-  # Vùng chuyển sinh (DECISIONS "Bot cuối game"): cấp tối đa mà cần hạ chúa tể thì đi các bản đồ của vùng đó; đã chuyển sinh
-  # tối đa thì luyện ở vùng chuyển sinh (mọi vùng đã mở, khó dần) thay vì bản đồ thường. Đi lần lượt: hạ đủ `realm_kills`
-  # quái ở bản đồ trước mới sang bản đồ sau; bản đồ đang tránh (`avoid`, vừa chết nhiều) thì dừng ở bản đồ trước nó
-  # (bản đồ đầu tiên đã tránh: nil, luyện bản đồ thường).
+  # Chúa tể vùng chuyển sinh (DECISIONS "Bot cuối game", "Bỏ bản đồ chuyển sinh"): cấp tối đa mà cần hạ chúa tể trước lần
+  # chuyển sinh tới thì tới phòng trùm có chúa tể đó (`CsScale.lord_room/1`); phòng đang tránh (gục nhiều) thì luyện bản
+  # đồ thường như mọi lúc (quái bản đồ thường mạnh theo chuyển sinh của bot).
   @doc false
   def realm_target(p, avoid \\ []) do
-    cond do
-      p.level < @max_level ->
-        nil
-
-      need = need(p) ->
-        realm_walk(p, realm_maps(p, &(&1 == need.realm)), avoid)
-
-      (Map.get(p, :rebirths) || 0) >= @max_rebirths ->
-        realm_walk(p, realm_maps(p, &is_integer/1), avoid)
-
-      true ->
-        nil
+    with true <- p.level >= @max_level,
+         %{realm: k} <- need(p),
+         room when is_binary(room) <- HacLong.Game.CsScale.lord_room(k),
+         false <- room in avoid do
+      room
+    else
+      _ -> nil
     end
   end
 
-  defp realm_maps(p, realm?) do
-    Maps.ids()
-    |> Enum.map(&Maps.get/1)
-    |> Enum.filter(&(realm?.(&1.realm) and World.realm_open?(p, &1)))
-    |> Enum.sort_by(&{&1.realm, &1.id})
-  end
+  # ---------- Sức thật so với bãi ----------
+  @doc """
+  Bot đánh nổi bãi `map` không. Trước đây xét vùng chuyển sinh (DECISIONS "Bot chọn bãi theo sức thật"); nay không còn
+  bản đồ chuyển sinh, quái bản đồ thường mạnh theo chuyển sinh của chính bot (DECISIONS "Bỏ bản đồ chuyển sinh"): luôn đánh
+  nổi, chọn theo cấp.
+  """
+  def fit?(_p, _map), do: true
 
-  defp realm_walk(p, maps, avoid) do
-    Enum.reduce_while(maps, nil, fn m, prev ->
-      kills = m.spawns |> Enum.map(&HacLong.Game.Bestiary.count(p, &1.monster)) |> Enum.sum()
-
-      cond do
-        m.id in avoid -> {:halt, prev}
-        kills < @forge.realm_kills -> {:halt, m.id}
-        true -> {:cont, m.id}
-      end
-    end)
-  end
+  # khóa "cả vùng" trong danh sách tránh (`note_death/3`)
+  defp realm_key(r), do: "realm:#{r}"
 
   # ---------- Chết nhiều ở một chỗ: tạm tránh ----------
   @avoid Data.rules().bots.play.avoid
@@ -763,6 +1161,17 @@ defmodule HacLong.Bots.Brain do
   tránh chỗ đó `hours` giờ (DECISIONS "Bot cuối game").
   """
   def note_death(st, map, now) do
+    st = note_one(st, map, now)
+
+    # gục rải rác ở nhiều bản đồ của cùng một vùng chuyển sinh cũng tính (trước đây mỗi bản đồ đếm riêng, bot chết khắp
+    # vùng 1–4 mà không lần nào đủ 3 lần ở một bản đồ)
+    case map && Maps.get(map) do
+      %{realm: r} when r != nil -> note_one(st, realm_key(r), now)
+      _ -> st
+    end
+  end
+
+  defp note_one(st, map, now) do
     win = @avoid.window_min * 60_000
     recent = [now | Enum.filter(Map.get(st.fails, map, []), &(now - &1 < win))]
 
@@ -784,8 +1193,9 @@ defmodule HacLong.Bots.Brain do
 
   @doc """
   Túi trang bị gần đầy (≥ `bots.sell.full_at` món) thì về Làng bán đồ thừa ở Thợ Rèn; đang ở Làng thì bán tiếp tới khi
-  còn `down_to` món. Đồ thừa: chưa khóa, chưa ép, không Excellent / May mắn / đồ Thần, không phải cánh, và mặc không được
-  (lớp khác) hoặc không hơn món đang mặc ở ô đó. Chưa có cánh thì giữ một món làm cánh (`first_wing/4`).
+  còn `down_to` món. Đồ thừa: chưa khóa, không Excellent / May mắn / đồ Thần, không phải cánh, và: chưa ép mà mặc không được (lớp
+  khác), không hơn món đang mặc ở ô đó, hoặc kém món dự bị tốt nhất cùng ô (`spares/1`); đã ép mà chỉ số gốc lẫn sức
+  kể cả cấp ép đều kém món đang mặc (đồ cũ thay bằng món dự bị). Chưa có cánh thì giữ một món làm cánh (`first_wing/4`).
   """
   def sell_job(p) do
     bag = Gear.bag(p)
@@ -794,23 +1204,38 @@ defmodule HacLong.Bots.Brain do
 
     if n >= min(@sell.full_at, @gear_bag) or (village? and n > @sell.down_to) do
       keep = wing_material(p, bag)
+      sp = spares(p)
 
       Enum.find_value(bag, fn g ->
         it = Gear.resolve(g)
-        if g.uid != keep and junk?(p, it), do: {"shop", %{"act" => "sell", "id" => g.uid}}
+        if g.uid != keep and junk?(p, it, sp), do: {"shop", %{"act" => "sell", "id" => g.uid}}
       end)
     end
   end
 
-  defp junk?(p, it) do
+  defp junk?(p, it, sp) do
     plain =
       not it.locked and not it.stored and it.slot != "wing" and not it.excellent and not it.luck and
-        not it.anc and Engine.upgrade_level(p, it.uid) == 0
+        not it.anc
 
-    plain and
-      (not Engine.can_wear?(p, it) or
-         (it.slot in Engine.gear_slots() and
-            power(it) <= power(Gear.item(p, p.equip[Engine.equip_slot(p, it)]))))
+    up = Engine.upgrade_level(p, it.uid)
+    cur = it.slot in Engine.gear_slots() && Gear.item(p, p.equip[spare_slot(p, it)])
+
+    cond do
+      not plain -> false
+      not Engine.can_wear?(p, it) -> up == 0
+      it.slot not in Engine.gear_slots() -> false
+      # đồ cũ đã ép (vd thay bằng món dự bị): bán khi chỉ số gốc thấp hơn và không hơn kể cả cấp ép
+      up > 0 -> power(it) < power(cur) and worth(p, it) < worth(p, cur)
+      power(it) <= power(cur) -> true
+      # món dự bị kém hơn món dự bị tốt nhất cùng ô (`spares/1`)
+      true -> spare_extra?(p, it, sp)
+    end
+  end
+
+  defp spare_extra?(p, it, sp) do
+    best = Map.get(sp, spare_slot(p, it))
+    best != nil and best.uid != it.uid
   end
 
   # món giữ lại để ghép cánh đầu tiên (như `first_wing/4`: món ép cao nhất trong các ô của công thức)
@@ -818,9 +1243,11 @@ defmodule HacLong.Bots.Brain do
     r = p.equip[:wing] == nil && wing_recipe(1)
 
     if r do
+      held = p |> spares() |> Map.values() |> Enum.map(& &1.uid)
+
       bag
       |> Enum.filter(&(!&1[:locked] and Gear.resolve(&1).slot in r.gear.slots))
-      |> Enum.max_by(&{Engine.upgrade_level(p, &1.uid), &1.uid}, fn -> nil end)
+      |> Enum.max_by(&{&1.uid not in held, Engine.upgrade_level(p, &1.uid), &1.uid}, fn -> nil end)
       |> then(&(&1 && &1.uid))
     end
   end
@@ -893,6 +1320,45 @@ defmodule HacLong.Bots.Brain do
     rest = avail |> Enum.reject(&(&1 == sustain)) |> Enum.sort_by(&skill_power/1, :desc)
     picked = if sustain, do: [sustain | Enum.take(rest, n - 1)], else: Enum.take(rest, n)
     picked |> Enum.sort_by(&skill_power/1) |> Enum.map(& &1.id)
+  end
+
+  @tower_loadout Data.rules().tower_skills.loadout
+
+  @doc """
+  Kỹ năng (DECISIONS "Bot leo Tháp, đột phá, bộ kỹ năng"): kỹ năng đang mang đủ điểm thông thạo mà kẹt ở mốc đột phá
+  (`RULES.skill_mastery.break`) thì đột phá — có Bí Kíp dùng Bí Kíp, không thì Ngọc Tâm Linh khi còn dư `forge.spare`
+  viên; bộ kỹ năng khác `loadout/2` (vd vừa mở kỹ năng Tháp) thì đổi. Trả `{nil, lệnh}` hoặc nil.
+  """
+  def skill_job(p) do
+    break_job(p) || set_job(p)
+  end
+
+  defp break_job(p) do
+    r = Mastery.rules()
+
+    p
+    |> Engine.skills()
+    |> Enum.sort_by(&skill_power/1, :desc)
+    |> Enum.find_value(fn k ->
+      e = Mastery.entry(p, k.id)
+      cost = Mastery.break_cost(e.lv + 1)
+
+      pay =
+        cond do
+          cost == nil or e.xp < Mastery.need(e.lv + 1) -> nil
+          Map.get(p.inv, r.item, 0) >= cost.cost -> "item"
+          Map.get(p.inv, r.alt_item, 0) >= cost.alt + @forge.spare -> "alt"
+          true -> nil
+        end
+
+      if pay, do: {nil, %{"act" => "skill_break", "skill" => k.id, "pay" => pay}}
+    end)
+  end
+
+  defp set_job(p) do
+    ids = loadout(p, @tower_loadout)
+    cur = p |> Engine.skills() |> Enum.map(& &1.id)
+    if ids != [] and ids != cur, do: {nil, %{"act" => "skill_set", "ids" => ids}}
   end
 
   defp sustain?(k), do: k[:effect] == "holy" or (k[:heal] || 0) > 0 or (k[:drain] || 0) > 0
@@ -969,11 +1435,17 @@ defmodule HacLong.Bots.Brain do
       %{"act" => "equip", "id" => it.uid}
       |> then(&if(hand, do: Map.put(&1, "hand", hand), else: &1))
 
-  @doc "Sức mạnh thô một món đồ (tấn công + phòng thủ + dòng cộng thêm), để so với món đang mặc."
+  @doc """
+  Sức mạnh thô một món đồ (tấn công + phòng thủ + dòng cộng thêm + dòng Excellent, mỗi dòng Excellent bằng
+  `bots.forge.exc_line_worth` dòng cộng thêm, May mắn bằng 1 dòng), để so với món đang mặc.
+  """
   def power(nil), do: 0
 
   def power(it),
-    do: (it[:atk] || 0) + (it[:def] || 0) + (it[:opt] || 0) * Engine.line_value(it)
+    do:
+      (it[:atk] || 0) + (it[:def] || 0) +
+        ((it[:opt] || 0) + length(it[:exc] || []) * @forge.exc_line_worth +
+           if(it[:luck] == true, do: 1, else: 0)) * Engine.line_value(it)
 
   # sức mạnh kể cả cấp ép (DECISIONS "Bot dùng ngọc khôn hơn"): món +5 không bị thay bằng món +0 nhỉnh hơn chút,
   # trước đây mất trắng 5 Ngọc Ước Nguyện mỗi lần thay đồ
@@ -1077,8 +1549,11 @@ defmodule HacLong.Bots.Brain do
   # ---------- Chọn nơi luyện, di chuyển ----------
 
   @doc """
-  Bản đồ luyện cho `p`: có quái, cấp quái thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 1; trong 3 bản đồ
-  cấp cao nhất thì mỗi bot (`seed`) chọn một cái để các bot không dồn về một chỗ.
+  Bản đồ luyện cho `p`: có quái, cấp quái thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 2 (bản đồ phụ gộp có 4 mức cấp,
+  DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"); trong 3 bản đồ
+  cấp cao nhất thì mỗi bot (`seed`) chọn một cái để các bot không dồn về một chỗ. Vùng tự do (quái theo cấp người đánh:
+  cấp mình −2 / 0 / +2, DECISIONS "Vùng tự do: quái theo cấp người đánh") hợp mọi cấp: thêm một vùng (theo `seed`) vào
+  danh sách như bản đồ quái cấp mình − 2 … cấp mình.
   """
   def target_map(p, seed \\ 0) do
     candidates =
@@ -1089,8 +1564,19 @@ defmodule HacLong.Bots.Brain do
           lo = World.min_level(m),
           lo != nil and lo <= p.level,
           hi = max_level(m),
-          hi <= p.level + 1,
+          hi <= p.level + 2,
           do: {hi, lo, id}
+
+    free = for id <- Maps.ids(), m = Maps.get(id), is_integer(m[:endgame]), do: id
+
+    candidates =
+      if free == [],
+        do: candidates,
+        else: [
+          {p.level, p.level - CsScale.rules().free_spread,
+           Enum.at(free, rem(div(seed, 3), length(free)))}
+          | candidates
+        ]
 
     case Enum.sort(candidates, :desc) do
       [] -> "forest_1"
@@ -1115,30 +1601,30 @@ defmodule HacLong.Bots.Brain do
   defp reachable?(p, %{zone: zi}) when is_integer(zi), do: Engine.zone_unlocked?(p, zi)
   defp reachable?(_p, _m), do: true
 
-  defp roam(p, snap, seed, avoid) do
+  defp roam(p, snap, opts) do
+    {seed, avoid} = {opts[:seed] || 0, opts[:avoid] || []}
     here = p.pos.map
     realm = realm_target(p, avoid)
-    target = boss_room(p, avoid) || realm || target_map(p, seed)
+    inv = !realm && invasion_map(p, opts[:invasion])
+    boss = boss_room(p, avoid)
+    target = boss || realm || inv || target_map(p, seed)
 
     cond do
       here != target ->
         go_to(p, target)
 
-      # vùng chuyển sinh: quái cấp cao hơn cấp tối đa, đánh mọi con (chúa tể trước)
-      realm ->
-        lord = (need(p) || %{})[:id]
-        hunt_first(p, snap, lord) || hunt(p, snap, fn _m, _map -> true end)
+      # trùm vùng / chúa tể (đứng cuối bản đồ 2 của vùng, DECISIONS "Bỏ phòng trùm"; người chuyển sinh gặp chúa tể):
+      # đánh trùm, trùm chưa hồi sinh thì đánh quái thường chờ
+      boss || realm ->
+        hunt_boss(p, snap) || hunt(p, snap)
+
+      # Golden Invasion: quái vàng trước
+      inv == here ->
+        hunt(p, snap, fn m, _map -> m[:gold] == true end, false) || hunt(p, snap)
 
       true ->
         hunt(p, snap)
     end
-  end
-
-  defp hunt_first(_p, nil, _kind), do: nil
-
-  defp hunt_first(p, snap, kind) do
-    t = Enum.filter(snap.monsters, &(&1.kind == kind and not &1.busy))
-    if t != [], do: walk(p, Maps.get(p.pos.map), Enum.map(t, &{&1.x, &1.y}), snap)
   end
 
   # tới bản đồ `target`: dịch chuyển nếu được và đủ vàng (giữ lại ít nhất gấp đôi giá), không thì đi bộ qua cổng
@@ -1187,7 +1673,10 @@ defmodule HacLong.Bots.Brain do
   defp open?(p, %{zone: zi}) when is_integer(zi), do: Engine.zone_unlocked?(p, zi)
   defp open?(_p, _m), do: true
 
-  @doc "Phòng trùm nên vào: trùm của vùng cuối đã mở chưa hạ và cấp mình ≥ cấp trùm + 1 (nil nếu không)."
+  @doc """
+  Bản đồ có trùm vùng nên đánh (bản đồ 2 của vùng, DECISIONS "Bỏ phòng trùm"): trùm của vùng cuối đã mở chưa hạ và cấp
+  mình ≥ cấp trùm + 1 (nil nếu không).
+  """
   def boss_room(p, avoid \\ []) do
     zones = Data.zones()
 
@@ -1195,13 +1684,26 @@ defmodule HacLong.Bots.Brain do
     |> Enum.with_index()
     |> Enum.find(fn {z, i} -> Engine.zone_unlocked?(p, i) and z.boss.id not in p.bosses end)
     |> case do
-      {z, _} when p.level >= z.boss.level + 1 ->
-        room = z.id <> "_boss"
-        if Maps.get(room) && room not in avoid, do: room
+      {z, i} when p.level >= z.boss.level + 1 ->
+        room = boss_map(i)
+        if room && room not in avoid, do: room
 
       _ ->
         nil
     end
+  end
+
+  # bản đồ có trùm của vùng `zi`
+  defp boss_map(zi) do
+    Enum.find(Maps.ids(), fn id -> (m = Maps.get(id)) && m.zone == zi && m.boss != nil end)
+  end
+
+  # đi tới trùm của bản đồ (không ai đang đánh); không có thì nil
+  defp hunt_boss(_p, nil), do: nil
+
+  defp hunt_boss(p, snap) do
+    t = for m <- snap.monsters, m.boss, not m.busy, do: {m.x, m.y}
+    if t != [], do: walk(p, Maps.get(p.pos.map), t, snap)
   end
 
   @doc """
@@ -1214,22 +1716,35 @@ defmodule HacLong.Bots.Brain do
   def hunt(p, snap, keep, wander?) do
     me = {p.pos.x, p.pos.y}
     map = Maps.get(p.pos.map)
-    keep = keep || fn m, map -> monster_level(map, m.kind) <= p.level + 1 end
+    keep = keep || fn m, map -> monster_level(map, m.kind, p.level) <= p.level + 1 end
 
     targets =
       snap.monsters
-      |> Enum.reject(&(&1.busy or (&1.boss and map.spawns != [])))
+      # trùm vàng Golden Invasion (`gold`) thì đánh, trùm thường của bản đồ có quái hồi sinh thì bỏ qua
+      |> Enum.reject(&(&1.busy or (&1.boss and map.spawns != [] and &1[:gold] != true)))
       |> Enum.filter(&keep.(&1, map))
       |> Enum.sort_by(&dist(me, {&1.x, &1.y}))
       |> Enum.map(&{&1.x, &1.y})
 
-    case targets do
-      [] -> if(wander?, do: wander(p))
-      _ -> walk(p, map, Enum.take(targets, 3), snap) || if(wander?, do: wander(p))
+    # con gần nhất đã trong tầm cánh (DECISIONS "Tầm đánh theo cánh": không cánh sát bên, cánh 1 / 2 / 3 = 3 / 5 / 8 ô):
+    # đánh từ xa luôn, không chạy tới sát (Tự đánh, bot)
+    reach = HacLong.Game.Gear.reach(p)
+
+    in_reach =
+      Enum.find(targets, fn {x, y} -> max(abs(x - p.pos.x), abs(y - p.pos.y)) <= reach end)
+
+    cond do
+      targets == [] -> if(wander?, do: wander(p))
+      in_reach && reach > 1 -> engage_cmd(in_reach)
+      true -> walk(p, map, Enum.take(targets, 3), snap) || if(wander?, do: wander(p))
     end
   end
 
-  @doc "Cấp loại quái `kind` trên bản đồ `map` (99 nếu không biết)."
+  defp engage_cmd({x, y}), do: %{"act" => "engage", "x" => x, "y" => y, "confirm" => true}
+
+  @doc "Cấp loại quái `kind` trên bản đồ `map` (99 nếu không biết); vùng tự do: cấp gặp khi người cấp `lv` đánh."
+  def monster_level(map, kind, lv), do: CsScale.free_level(monster_level(map, kind), map, lv)
+
   def monster_level(%{side: true}, kind), do: (Data.side_monster(kind) || %{level: 99}).level
 
   def monster_level(%{zone: zi}, kind) when is_integer(zi) do

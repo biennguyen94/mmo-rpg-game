@@ -20,7 +20,7 @@
     "Y:###,,,,,,,:,,W,,,,###,T",
     "O:#D#,,,,*,,:,,*,,,,#D#,Y",
     "TY,,,*,,,,Y,:,Y,,,,*,,,YT",
-    "YYTTYTYTTTYTTYTTYTTYTTTYT"
+    "YYTTYTYTTTYTOYTTYTTYTTTYT"
   ],
   "portals": [
     {
@@ -109,6 +109,17 @@
       "spawn": [
         1,
         8
+      ]
+    },
+    {
+      "at": [
+        12,
+        16
+      ],
+      "to": "phap_truong",
+      "spawn": [
+        30,
+        37
       ]
     }
   ],
@@ -317,20 +328,6 @@
       ]
     },
     {
-      "id": "dealer",
-      "name": "Bà Chủ Sòng",
-      "sprite": "dealer",
-      "at": [
-        14,
-        9
-      ],
-      "role": "tienlen",
-      "lines": [
-        "Ghé chơi một ván Tiến Lên không cưng? Thiếu người thì có máy ngồi cùng.",
-        "Bàn có máy thì chơi vui. Muốn ăn vàng thì rủ người thật vào, đặt cược hẳn hoi."
-      ]
-    },
-    {
       "id": "wardrobe",
       "name": "Thủ Kho",
       "sprite": "wardrobe",
@@ -344,18 +341,21 @@
       ]
     },
     {
-      "id": "chest",
-      "name": "Rương Gia Truyền",
-      "sprite": "home_chest",
+      "id": "vo_su",
+      "name": "Võ Sư",
+      "sprite": "vo_su",
       "at": [
-        13,
-        12
+        17,
+        14
       ],
-      "role": "chest",
+      "role": "training",
       "lines": [
-        "Rương gỗ cũ của làng. Mỗi ngày mở ra lại thấy có thứ gì đó."
+        "Muốn biết sức mình tới đâu thì vào đánh thử với hình nhân của ta.",
+        "Võ Đường có bốn hình nhân, đồ sát bao nhiêu cũng được, không mất gì mà cũng chẳng được gì.",
+        "Muốn xem hiệu ứng thì bật Đánh nhanh, đứng ngay trong phòng mà xem."
       ]
     }
   ],
-  "spawns": []
+  "spawns": [],
+  "version": 2
 }

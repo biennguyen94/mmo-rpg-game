@@ -97,6 +97,13 @@ defmodule HacLong.TienLen.Lobby do
   """
   def room_view(room_id, player_id), do: RoomServer.view(room_id, player_id)
 
+  @doc "Bàn `player_id` đang ngồi (tải lại trang / mất kết nối rồi vào lại), hoặc nil."
+  def room_of(player_id) do
+    HacLong.TienLen.RoomRegistry
+    |> Registry.select([{{:"$1", :_, :_}, [], [:"$1"]}])
+    |> Enum.find(&RoomServer.seated?(&1, player_id))
+  end
+
   @doc "Rooms shown in the lobby list: private rooms are hidden (G11)."
   def public_rooms, do: Enum.reject(list_rooms(), & &1.private)
 

@@ -1945,3 +1945,1189 @@ Số ở `RULES.secret`, `HacLong.World.Secret`, `HacLong.World.SecretWatch` (ca
 - (2026-11-09, anh duyệt) Đổi `potion_mult` 0,5 → 1, `potion_cap_pct` / `mana_cap_pct` 35% → 25%: với ×0,5 người máu trên ~2.570 không
   chạm trần (Bình Lớn chỉ 25% với 3.652 máu, 18% với 5.000); nay mỗi Bình Lớn hồi đúng 25% máu tối đa ở mọi cấp (máu ≤ ~7.200),
   hồi trung bình ~8% / lượt nên trận không dài thêm. Mana như vậy.
+
+## Đợt sửa lỗi nhỏ — Phase 1 (2026-11-11, anh duyệt kế hoạch 7 phase)
+- ⚡ Đánh nhanh, combo chưa lưu: đánh đúng thứ tự bộ kỹ năng ô 1 → ô 5 (buff đang còn thì bỏ qua), không còn "buff trước, rồi mạnh
+  nhất" (trước đánh ô 5 → 1). Màn combo điền sẵn theo bộ kỹ năng để người chơi tự sửa, nút "Theo bộ kỹ năng" chỉ điền lại, Lưu mới lưu.
+- Đổi tài khoản / nhân vật trên cùng tab: bỏ dữ liệu chợ, danh sách online, quản trị của người cũ (trước vẫn thấy hàng của tài khoản cũ).
+- Bộ tên / tiếng Anh: chữ vẽ trên bản đồ (canvas) và chữ trong ô chọn cũng qua lớp đổi tên.
+- Dấu X khi đánh nhanh: con quái mình đang đánh không vẽ tia chém giả nữa (chỉ hiệu ứng đòn thật); quái người khác đánh vẫn có.
+  Server gửi thêm `by` (ai đang đánh) trong thông tin quái trên bản đồ.
+- Quản trị → Đang online: tự cập nhật mỗi 5 giây khi đang mở tab, bỏ nút Tải lại.
+- Kiểm 12 dòng Excellent (vũ khí: atk_pct, crit, heal_kill, mp_kill, atk_lvl, ar_pct; giáp: hp_pct, dmg_red, gold_pct, mp_pct,
+  reflect, def_rate): đều có tác dụng; thêm `test/hac_long/game/exc_lines_test.exs`.
+
+## Tầm đánh theo cánh; đồ sát ở Hồ / Đồi theo giờ sự kiện — Phase 2 (2026-11-11, anh duyệt)
+- Đánh quái và đồ sát dùng chung tầm `RULES.slay.reach_by_wing` theo bậc cánh đang mặc (`Gear.reach/1`, gửi client ở
+  `view.reach`): không cánh 1 ô (đứng sát bên), cánh cấp 1 / 2 / 3 = 3 / 5 / 8 ô (Chebyshev). Thay số cố định 8 ô trước đó.
+- Đánh quái từ xa: lệnh mới `engage {x, y}` (`World.engage/5`, `MapServer.engage/4`): trong tầm thì khóa con quái và vào trận,
+  người không di chuyển; ô không còn quái thì báo "Không còn quái ở đó." Chỉ bản đồ chung (tháp / phòng sự kiện vẫn bước vào ô
+  quái). Bấm quái ngoài tầm: chạy lại gần, vào tầm thì đánh.
+- Đồ sát từ tab Quanh đây: bấm là đánh; người kia ở xa (chưa hiện trong khung bản đồ) thì tự chạy lại gần cho vào tầm cánh rồi đánh
+  (chờ tối đa ~40 giây).
+- Hồ Long Vương và Đồi Sáo Diều: mặc định không được đồ sát. `RULES.slay.event_pk.warn_min` (10) phút trước khi Long Vương nổi /
+  Chim Lạc tới thì báo cả server và mở đồ sát trên bản đồ đó; lúc xuất hiện thì đóng (`LakeEvent.pk_open?/0`,
+  `SkyEvent.pk_open?/0`), tránh người mạnh đứng đồ sát cả bản đồ không cho ai câu / thả diều.
+
+## Hồ Tỷ Thí (đấu trực tiếp) và Biển Long Vương — Phase 3 (2026-11-11, anh duyệt)
+- Bố cục Hồ Long Vương cũ thành bản đồ **Hồ Tỷ Thí** (`ho_ty_thi`, `event: "duel"`, không cổng / NPC / câu cá), thay bản đồ
+  Đấu Trường Trực Tiếp. Nhận lời mời đấu trực tiếp: hai người được đưa tới hai đầu hồ (`RULES.arena.duel_map` a / b), **chưa vào
+  trận**; tự đi lại gần trong tầm đánh theo cánh rồi bấm Đồ sát nhau (`Slay.duel_attack/2`) thì vào trận đấu trực tiếp (không
+  chết, không mất vàng, đổi Elo). `wait_s` (180) giây không đánh thì cả hai về chỗ cũ. Ở hồ chỉ đánh được đối thủ của mình.
+  Xong trận / hủy: về đúng chỗ cũ, máu cũ (chỗ và máu lưu lúc nhận lời mời).
+- **Biển Long Vương** thay Hồ Long Vương, giữ mã bản đồ `long_vuong_lake` (cổng, Ông Lão Câu Cá, Bia, sự kiện, bot không đổi):
+  làng chài phía bắc, bãi cát (`s`, đi được), dừa (`P`), ba cầu tàu ra biển, nước nông rồi nước sâu tới chân trời. Vẽ bằng code
+  (`style: "sea"`): cát có vân / hạt, dừa lay theo gió, nước chuyển màu theo độ sâu (trung bình cột cạnh nhau, chuyển dần trong ô),
+  gợn sóng và đốm nắng, sóng bọt trắng dạt lên bờ rồi rút để lại vệt cát ướt (lệch nhịp theo cột), thuyền dập dềnh, hải âu bay.
+
+## Trùm mạnh theo chuyển sinh; chuyển sinh tối đa mỗi ngày — Phase 4 (2026-11-11, anh duyệt)
+- Trùm vùng (kể cả trùm ở bản đồ riêng như Cổ Long Ba Đầu, giữ bản đồ riêng) và trùm đêm Động Bí Ẩn (Thạch Long Ẩn, trước cấp 46
+  ×1,4 nên rất yếu với nhân vật đã chuyển sinh) mạnh lên theo số lần chuyển sinh của người đánh, cùng công thức quái sự kiện
+  (`Engine.scale_event/2`: máu / thủ × (1 + hp_per_rebirth × k), công × (1 + atk_per_rebirth × k), thưởng × (1 + reward_per_rebirth
+  × k)). Vùng chuyển sinh không áp (đã có chúa tể theo mốc).
+- Chuyển sinh tối đa `RULES.character.rebirth_per_day` (2) lần mỗi ngày (giờ Việt Nam), đếm trong `daily.rebirths`.
+
+## Thú thành vật phẩm; bỏ Long Phượng Hội, Rương Gia Truyền, Đài Phúc Lành — Phase 5 (2026-11-11, anh duyệt)
+- Mỗi thú có món **Ấn** (`seal_<id>`, slot `petcard`, đồ riêng từng món giữ `xp` của thú; tên hiện "Ấn <thú> · cấp N"). Tab Thú cưng:
+  📦 Đóng ấn (thú rời danh sách, đang dắt thì cho ở nhà). Túi đồ: 🐾 Mở ấn (chưa có con cùng loại). Ấn bán chợ / giao dịch như đồ
+  riêng (`Gear.load` giữ `xp`). Nên một nhân vật có thể có nhiều Long Vương / Chim Lạc / Hắc Long (dạng Ấn).
+- Câu được Long Vương / thả diều được Chim Lạc khi đã có: con mới vào túi dạng Ấn (cấp 1), bỏ đền bù Cá Chép Vàng / Mảnh Sao;
+  vẫn ghi Bia (chủ thứ n).
+- **Bỏ Long Phượng Hội** (`RULES.sky.hoi.enabled: false`). Hắc Long ghép ở **Lão Hỗn Nguyên** (`hac_combine`,
+  `DragonEgg.combine/1`): có Long Vương và Chim Lạc cấp tối đa → 100%, mất cả hai, nhận Hắc Long (`egg.rare_chance` ra Chân Thân);
+  đã có Hắc Long thì con mới vào túi dạng Ấn. Trứng đang ấp vẫn nở như cũ.
+- **Bỏ Rương Gia Truyền** (NPC ở Làng; `chest_open` báo đã bỏ). Rương Gỗ / Bạc / Vàng bán ở Thợ Rèn là món khác, giữ.
+- **Bỏ Đài Phúc Lành**: ô W là Đá Dịch Chuyển, chạm chỉ ghi nhận (không ban phúc, không còn điểm hồi sinh cạnh đài: gục về Làng).
+
+## Quản trị là bạn mặc định; Tiến Lên: quản trị xem bài — Phase 6 (2026-11-11, anh duyệt)
+- Mọi nhân vật có tài khoản vai trò `admin` là bạn mặc định (không lưu dòng `friends`; `Friends.friends?/2` coi Quản trị là bạn
+  của mọi người): đứng đầu danh sách bạn với huy hiệu 👑 Quản trị, nhắn riêng hai chiều được, **không xóa được**.
+- Bên Quản trị: mục Bạn bè tách 2 tab **Bạn bè** (bạn thật) và **Người chơi nhắn** (người đã nhắn tin, không phải bạn thật; số tin
+  mới; danh sách cuộn). Tin chưa đọc của Quản trị tính mọi người nhắn tới.
+- Tin riêng: nút ✕ xóa từng tin, 🗑 xóa cả cuộc trò chuyện (xóa cho cả hai; `dm` op `delete` / `clear`).
+- Tiến Lên: chỉ tài khoản `admin`, đang ngồi trong bàn, có nút 👁 mờ ở góc bàn: bật thì server gửi riêng bài trên tay của các ghế
+  khác (`RoomServer.peek/2`, op `peek`), lật ngửa ở chỗ ghế đó, tự cập nhật mỗi lượt; bấm lần nữa thì úp lại. Không đổi trạng thái
+  bàn, người khác không thấy và không biết. Người xem bàn (không ngồi) không dùng được.
+
+## Hiệu ứng kỹ năng theo nguyên tố — Phase 7 (2026-11-11, anh duyệt)
+Lấy Sét làm chuẩn (nhiều lớp, chớp màn, rung), làm lại các hệ khác (`fx.js` `EV.skill`, hạt mới `flame`, `shard`, `frost`,
+`tornado`, `tendril`, `twinkle`):
+- **Lửa**: cầu lửa kéo đuôi tàn lửa → nổ, vòng nhiệt, 7 lưỡi lửa bốc lên, tàn lửa bay, chớp cam, rung khi chí mạng.
+- **Băng** (trước chưa có, dùng cầu mặc định): ba mũi băng bay tới → 10 mảnh băng tỏa tròn, bông tuyết sáu cánh, vòng sương, chớp xanh nhạt.
+- **Gió**: ba lưỡi gió → lốc xoáy dựng đứng nhiều vòng xoay quanh mục tiêu, cuốn hạt.
+- **Đất**: 5 tảng đá rơi → đất nứt tỏa dưới chân, vòng bụi, đá vụn bắn lên, rung mạnh.
+- **Bóng Tối**: cầu tối → 6 xúc tu tím quấn vào tâm, hút, chớp tím.
+- **Ánh Sáng**: cột sáng + tia tỏa, vòng vàng, sao bốn cánh lấp lánh.
+
+## Sửa sau 7 phase (2026-11-11, anh báo)
+- Tầm đánh theo cánh áp dụng cả ở Tháp và phòng sự kiện (Quảng Trường Quỷ, Lâu Đài Máu, Kalima): `World.engage/5` đánh quái
+  của tầng từ xa (dùng đường bước-vào-ô-quái của tầng rồi trả người về chỗ cũ).
+- Đánh nhanh: quái bị xóa khỏi bản đồ trước khi hiệu ứng kỹ năng bay tới → `MapView.fightSpots` nhớ vị trí con đang đánh ~1,5 giây;
+  hình quái gục chờ 0,35 giây (đứng nguyên) rồi mới mờ dần, để đòn trúng trước.
+- Tab Thú cưng: nút Dắt theo / Đóng ấn xếp dọc (trước tràn ngang trên điện thoại).
+- Biển Long Vương vẽ liền một mảng như chân trời Đồi Sáo Diều (`seaWorld`), không còn chia ô: mép cỏ → cát và đường bờ là
+  đường cong mềm (mép theo cột, nối smoothstep + gợn sin); cát là một tấm vân lặp liền mạch; biển một mảng màu theo khoảng cách
+  ra khơi, dải nước nông ôm bờ, gợn / nắng rải theo tọa độ thế giới; sóng dạt bờ chạy liền dọc đường bờ. Cầu tàu, dừa vẽ đè lên;
+  thuyền thành thuyền thúng tròn vẽ bằng code (hình cũ có nền vuông). Hai cột mép bản đồ ở bãi cát / biển bỏ cây cho bờ liền.
+- Biển Long Vương mở rộng 29×20 → **44×26** (ô đi được 208 → 419, hơn Đồi Sáo Diều 285): làng rộng có đền nhỏ + tượng rồng ở giữa,
+  hàng dừa, đèn lồng; bờ biển có vịnh lõm và mũi cát nhô ra (ghềnh đá ở mũi); 5 cầu tàu dài ngắn khác nhau; 5 thuyền thúng.
+  Cổng giữ hai đầu đường làng (Rừng Mê 1 bên trái, Đồi Sáo Diều bên phải; ô xuất hiện của hai bản đồ kia cập nhật).
+- Phần làng liền mạch: đường đất vẽ thành dải liền (mỗi ô một đốm tròn nối sang ô bên cạnh, viền tối mềm, vân đất lặp liền);
+  đá vẽ bằng code thành ghềnh tròn có rêu, bọt sóng quanh chân khi đứng trong nước (hình đá vuông cũ lộ ô).
+- Sửa: đấu trực tiếp xong, người chơi (nhất là người thua) mất khỏi danh sách người trên bản đồ (không thấy ai trong Quanh đây).
+  Nguyên nhân: (1) về chỗ cũ gọi `World.warp` trong tiến trình chốt trận, mà bản đồ theo dõi tiến trình gọi vào → tiến trình đó
+  xong là bị xóa; (2) đóng màn kết quả, người thua bị `finish_encounter` tính như gục ngã (rời bản đồ, về chỗ hồi sinh). Nay chốt
+  trận chỉ đổi `pos`, Session đổi bản đồ khi nhận lại nhân vật (`release`); thua đấu trực tiếp không tính gục ngã.
+- Sửa: hết giờ bảo vệ (🛡 sau khi gục) / tên đỏ mà nút Đồ sát (bản đồ, Quanh đây) vẫn mờ. Bản đồ chỉ gửi lại danh sách người khi
+  có thay đổi nên cờ `safe` / `red` bị giữ cũ; nay gửi kèm số giây còn lại (`safe_s`, `red_s`), client tự đếm ngược, hết giờ thì
+  bỏ cờ và vẽ lại tab Quanh đây / bảng chọn.
+- Đồ sát người ở xa từ Quanh đây: tự sang tab Bản đồ, báo "🏃 Đang chạy tới …", bám theo người kia (họ đi thì đổi đích), vào tầm
+  cánh thì đánh; không có đường / người kia rời bản đồ / quá ~40 giây thì báo rõ (trước chạy ngầm không báo gì, nhắm ô cũ).
+
+- Tiến Lên: mức cược tối đa `RULES.tienlen.stake_max` 100.000 → 10.000.000 vàng (anh yêu cầu, 2026-11-11).
+- Đồ sát / đấu trực tiếp: đối thủ dùng kỹ năng thì hiệu ứng theo hệ bay **từ đối thủ về mình** rồi mới trúng (`EV.skill` với `rev`;
+  tên kỹ năng tra trong mọi lớp), cả ở màn trận lẫn ⚡ trên bản đồ.
+- Đấu trực tiếp bật ⚡: đánh ngay trên bản đồ như đồ sát nhanh (trước luôn mở màn trận riêng), hiệu ứng như đồ sát.
+- Hồ Tỷ Thí thu nhỏ 29×20 → 19×13: hồ sen nhỏ giữa có cầu gỗ bắc ngang, lối đi vòng quanh; hai người xuất hiện hai đầu cầu (1, 6) / (17, 6), cách 16 ô.
+- ⚡ Đánh nhanh: (vốn đã) mỗi lượt duyệt combo từ bước 1, dùng bước đầu tiên dùng được, nên hết vòng tự quay lại kỹ năng đầu khi
+  hồi chiêu xong; chỉ đánh thường khi mọi bước đang hồi chiêu / thiếu MP. Thêm: còn kỹ năng hồi chiêu xong mà chỉ thiếu MP và có bình
+  mana uống được thì uống mana (kể cả MP còn trên ngưỡng %), không đánh thường. Màn combo nhắc đặt Đòn thường cuối danh sách.
+
+## Nhịp đánh người (2026-11-12, anh yêu cầu: "người 1 vừa xuất chiêu đã thấy người 2 đánh trả, làm thật hơn")
+- ⚡ khi đánh người (đồ sát, đấu trực tiếp): server ra lệnh mỗi `quick.pvp_tick_ms` = 1100 ms thay vì `tick_ms` 600 ms (`QuickFight.tick_ms/1`).
+  Hai bên cùng nhịp nên vẫn công bằng; trận dài hơn khoảng gấp đôi. Đánh quái giữ nguyên 600 ms.
+- Phía trình duyệt: hiệu ứng của mình trúng hẳn (650 ms) rồi đối thủ mới vung chiêu (480 ms) và trúng mình. Lượt mới tới
+  khi hiệu ứng lượt trước chưa xong thì xếp hàng phía sau, trễ tối đa ~1,5 s (quá thì bỏ phần trễ để hình không lệch xa máu thật).
+- Môi trường test dùng 600 ms (`config :hac_long, :quick_pvp_tick_ms`): chạy cả bộ với 1100 ms thì bài đấu trực tiếp trong
+  `slay_test` hay lỗi (chạy riêng thì qua). Chưa tìm ra gốc; có thể là trận ⚡ của bài test trước còn chạy dở.
+
+## Bỏ hẳn Long Phượng Hội; báo Cổ Long khi gọi (2026-11-12, anh yêu cầu)
+- Long Phượng Hội gỡ khỏi code: lệnh `le_long_phuong`, `DragonEgg.ritual/3`, hội trong `SkyEvent` (`summon(:hoi)`, nhịp kiểm),
+  `RULES.sky.hoi`, nút quản trị "Mở Long Phượng Hội", nút làm lễ và vòng sáng ở Tế Đàn. Hắc Long chỉ ghép ở Lão Hỗn Nguyên.
+  Bọc Trăm Trứng ai còn giữ vẫn ấp / nở như cũ (`sky.egg`).
+- Gọi Cổ Long trong quản trị trả lời rõ (đã gọi / đang có rồi, còn bao nhiêu phút). Trùm thế giới vừa xuất hiện thì mọi
+  người thấy dải thông báo + âm thanh ở bất kỳ màn hình nào (trước chỉ hiện khi đang ở tab Bản đồ, ngoài trận).
+
+## Bot đi sự kiện (2026-11-12, anh yêu cầu "sửa luôn")
+- `RULES.bots.events`: Cổ Long còn sống → bot từ cấp 25, máu ≥ 60% về Tế Đàn bước vào trùm đánh (đánh xong, hồi máu rồi quay lại tới khi trùm gục / bay đi).
+  Mảnh Sao: bot đang ở Đồi Sáo Diều thì nhặt. Golden Invasion: bot hợp cấp sang bản đồ còn quái vàng (chọn bản đồ quái cao nhất), đánh quái vàng trước.
+- Chưa làm: Hỗn Chiến Thành, Công Thành, đồ sát trong giờ PK. Những việc này cần bot đánh người thật (Công Thành còn cần bang), phải bàn luật trước.
+- `view.hacMissing` đổi sang điều kiện ghép (`DragonEgg.combine_missing/1`). e2e Hắc Long chuẩn bị nhân vật bằng `scripts/hacprep.exs` (rpc vào server `--sname mu`).
+
+## Máu theo chuyển sinh (2026-11-12, anh chọn hướng A)
+- Vấn đề: cấp tối đa 50, mỗi lần chuyển sinh chỉ +25 điểm (dồn hết Thể lực mới +250 máu), trong khi quái vùng chuyển
+  sinh mỗi vùng mạnh thêm ~12% công → càng chuyển sinh nhân vật càng mỏng so với vùng của mình.
+- Máu tối đa × (1 + `character.rebirth_hp_pct` × n), `rebirth_hp_pct` = 0.08 (CS10: +80%); quá 10 lần mỗi lần thêm
+  `endless_hp_pct` = 0.02. Nhân sau mọi phần cộng (đồ, cánh, thú, Excellent), trước máu cộng thẳng của thú.
+- Bot cộng điểm: khoảng `bots.vit_share` = 30% vào Thể lực (trước: dồn hết vào chỉ số chính).
+- Màn chuyển sinh ghi "+8% máu tối đa". Bảng hệ số đồ sát (`pvp.class_taken_by_rebirth`) chạy lại sau thay đổi này.
+- Chạy lại cân bằng PvP (`scripts/pvp/tune.exs`): trước thay đổi bảng đã lệch 16–38% từ CS1, sau +8% máu Elf thắng
+  91–99%. `TUNE=1 WRITE=1` cho cả đồ sát và Đấu trường (`PVP=arena`); chỉnh tay đồ sát CS2 (MG 0.77) và CS6 (Elf 1.05).
+  Kết quả: đồ sát lệch ≤10% mọi mốc, Đấu trường ≤10% mọi mốc (test `--only balance` cho phép 15%).
+- Mô phỏng hành trình (`mix hac_long.journey`) bị treo từ Phase 4 ("chuyển sinh tối đa mỗi ngày"): lần thứ 3 bị từ
+  chối, vòng lặp gọi chuyển sinh mãi không qua trận nào. Sửa: hành trình coi mỗi lần chuyển sinh là ngày mới
+  (`daily.rebirths` về 0), chuyển sinh thất bại thì dừng hẳn. 10 lần chuyển sinh × 2 lớp × trước/sau: ~5 phút.
+- Kết quả (seed 1, 10 lần chuyển sinh): DK chết 28 → 6, DW chết 261 → 31 (trước đây DW kẹt ở CS8–CS9: 154 + 78 lần
+  chết, máu mất 52% / trận); số trận cả hành trình DW 15119 → 12651, DK 12891 → 12427. Máu mất mỗi trận thắng sau
+  CS2 còn 5–11%: quái vùng chuyển sinh không còn nguy hiểm nhiều nhưng chưa tới mức vô hại.
+  Elf chết 39 → 18 (máu mất / trận sau CS5 còn 2–4%), MG chết 117 → 17 (trước kẹt CS8–CS9: 22 + 61 lần chết; sau
+  CS4 còn 5–7%). Không tăng công quái.
+- Chạy lại sau sửa mặc đồ hành trình (giáp cấp 40 từ CS1; seed 1, 10 lần chuyển sinh, chưa → có +8% máu):
+  DK chết 14 → 2, DW 27 → 23, Elf 33 → 10, MG 30 → 19; cả 4 lớp đủ CS10. Không còn lớp nào kẹt; số chết trước đây
+  cao chủ yếu vì hành trình mặc giáp đồng. Vẫn không tăng công quái.
+
+## Mô phỏng hành trình: mặc lại đồ xịn sau chuyển sinh, đồ cấp cao hơn thì mặc (2026-11-13)
+- Lỗi: hồ sơ đồ PvP tạo lại (`scripts/pvp/profile.exs`) cho giáp cấp 3–7 tới CS10 (hồ sơ 26/10: 7 → 17).
+- Nguyên nhân 1 (từ "Đồ quá cấp sau chuyển sinh không có tác dụng"): sau chuyển sinh hành trình tạm mặc đồ thấp, món xịn
+  cất trong `st.keep`; đủ cấp thì món xịn phải vượt ngưỡng thay đồ (`swap_margin` 5% + 2%/cấp ép) mới mặc lại, không vượt
+  → bị bán. Sửa: món trong `st.keep` hơn là mặc lại.
+- Nguyên nhân 2: điểm `Journey.score/1` tính giáp rất nhẹ (giáp cấp 7 → cấp 48 chỉ +2–5%), không bao giờ vượt ngưỡng.
+  Sửa: món mới cấp cao hơn món bị tháo thì hơn là mặc (như người chơi, ép lại sau); ngưỡng chỉ áp dụng khi cùng / thấp cấp.
+- Chỉ đổi công cụ mô phỏng, không đổi luật game.
+- Sau sửa: tạo lại `scripts/pvp/tier_profile.json` (`FRESH=1 SEEDS=3`): giáp cấp 40 từ CS1 (trước 7–17), CS0 cấp 12.
+  Bảng `pvp.class_taken_by_rebirth` và `class_taken_arena_by_rebirth` lệch 30–50% với hồ sơ mới → chỉnh lại bằng
+  `scripts/pvp/tune.exs` (TUNE=1 WRITE=1; Đấu trường r0–r8 lấy gợi ý của lượt chỉnh bị ngắt, r9 chỉnh riêng `KS=9`,
+  r1 chỉnh tay). Kiểm N=48: đồ sát lệch ≤ 9% trừ r0 12%, r8 13%; Đấu trường ≤ 9% trừ r3 11%, r7/r9 13% (test cho 15%).
+  Elf rất nhạy: đổi 0.05 hệ số Elf làm tỉ lệ thắng lệch tới 30%.
+
+
+## Hiệu ứng: quái gục sau khi đòn trúng (2026-11-13)
+- Lỗi (người chơi báo, kiểm bằng `e2e/killfx.mjs`): lượt hạ quái, hiệu ứng "gục" (`fx-dying`, mờ dần) cố định ở 320 ms,
+  trong khi đòn kỹ năng trúng muộn hơn: Hỏa Cầu / Kiếm Lửa ~400 ms, lưỡi gió cuối / băng ~420 ms, Bóng Tối ~640 ms
+  → quái biến mất khi đòn còn đang bay. Trên bản đồ (⚡ đánh nhanh), hình quái chờ gục vẽ mờ 80% kèm hạt tan ngay.
+- Sửa (chỉ client): `BattleFx.run` tính thời điểm đòn cuối của lượt trúng theo loại đòn / hệ (bảng `IMPACT` khớp
+  `EV.attack` / `EV.skill`), `kill` chờ tới đó + 160 ms, `loot` sau `kill` 330 ms như cũ. Bản đồ: quái chờ gục vẽ nguyên
+  vẹn, bắt đầu tan ở max(0,35 giây, đòn cuối trúng + 160 ms), tối đa 2 giây.
+
+## Pháp Trường Huyết Nguyệt (Phase 8, 2026-11-13)
+- Người dùng yêu cầu trực tiếp (ngoài danh sách phase trong KB, coi là Phase 8), duyệt đề xuất: bản đồ đẹp rộng không quái;
+  sự kiện ~10 phút đồ sát người chơi; hạ người có xác suất rơi ngọc (mọi ngọc có sẵn: Ước Nguyện, Tâm Linh, Hỗn Nguyên,
+  Sinh Mệnh); bảng xếp hạng, top 3 được tặng ngọc; tab Quản trị mở sự kiện và gọi tất cả bot vào.
+- Bản đồ `phap_truong` (60×40, sinh bằng `scripts/gen_phap_truong.py`, seed cố định, kiểm mọi ô đi được nối với cổng):
+  rừng tre bao quanh, sân đấu tròn có vòng cột, 4 tượng rồng, đèn lồng, 4 miếu đổ ở 4 góc, suối cạn có cầu gỗ. Kiểu vẽ
+  `style: "arena"` (cây vẽ thành tre như `bamboo`, khói hương ở tượng rồng như `temple`); lúc sự kiện mở: trăng máu, màn đỏ,
+  sương đỏ, đèn lồng rực (`map.js bloodMoonFx`). Cổng ở mép dưới Làng (ô 12,16). NPC Quan Giám Trảm, Bảng Huyết Nguyệt
+  (vai `blood_moon`: luật, bảng xếp hạng đang diễn ra / lần trước). Không phải bản đồ `event` (đi tới bằng Chọn map được,
+  vào lại game vẫn đứng đó).
+- `HacLong.BloodMoon` (số ở `RULES.blood_moon`): ngày thường an toàn (`Slay.check`); mở (quản trị 1..`minutes_max` phút,
+  hoặc lịch `daily_at` HH:MM giờ Việt Nam, báo trước `warn_min` phút) thì đồ sát tự do kể cả cùng tổ đội. Gục: không mất
+  vàng (`Engine.lose` như bản đồ sự kiện), không tên đỏ / không bảo vệ / không chuyển vàng, về Làng, khóa vào lại
+  `relock_s` giây (cổng và Chọn map). Hạ người: +1 mạng; rơi ngọc `drop_pct` × (1 + `rebirth_step` × (CS người gục − CS người
+  hạ)) chặn [0, `rebirth_max`] × `repeat_decay`^(số lần đã hạ người đó), ngọc vào túi trong cùng transaction chốt trận. Bot
+  không rơi / không làm rơi ngọc (chống nuôi bot lấy ngọc), chỉ tính điểm. Hết giờ: xếp hạng theo mạng (bằng nhau ai đạt
+  trước đứng trên); `top_rewards` gửi thư cho người thật đứng đầu, bot bị bỏ qua và người sau đôn lên, cần ≥ `min_kills`.
+- Quyết định nhỏ: thưởng top (`top_rewards`): hạng 1 mỗi loại ngọc 3 viên, hạng 2: 2, hạng 3: 1 (người dùng chỉ nói "top 3
+  được tặng ngọc"). Bot gọi vào bỏ ngang trận đánh quái / lượt Tháp (Session.teleport kết thúc như bỏ chạy), không bỏ trận
+  đồ sát đang dở; bỏ nghỉ sau khi chết, chỉ chờ hết khóa. Trạng thái sự kiện chỉ trong bộ nhớ (như Long Vương); lịch hằng
+  ngày lưu ở dòng `admin_log` op `blood_moon_daily` mới nhất (như Động Bí Ẩn).
+- Client: dải 🩸 (`#bm-chip`) cuối bản đồ ở tab Bản đồ khi sắp mọc / đang mở (ẩn ở màn trận, NPC, Menu để không đè nút);
+  thẻ quản trị 🩸 Huyết Nguyệt. Test: `test/hac_long_web/blood_moon_test.exs`, e2e `e2e/bloodmoon.mjs`.
+- Sửa sau (người dùng duyệt đề xuất): quà top 1 / 2 / 3 chỉnh ở Quản trị (bảng hạng × ngọc, 0..`reward_max`, lệnh
+  `blood_moon_rewards`, lưu ở `admin_log`; lần lưu sai bị từ chối nên khi nạp lại bỏ qua dòng sai; hạng toàn 0 không có
+  quà). Dải 🩸 hai hàng rộng gần hết màn hình: hàng 1 giờ còn / mạng / hạng của mình (ở Pháp Trường bỏ chữ "Huyết Nguyệt"
+  cho gọn) + 🏆 (top 10 ngay trên bản đồ); hàng 2 top 3 mỗi người một ô, điểm không bao giờ bị cắt (tên dài cắt tên). Dải
+  ẩn cả lúc còn bảng kết quả trận (trước chỉ ẩn khi trận chưa xong, đè nút Về Làng).
+
+## Review sự kiện theo chuyển sinh (2026-11-13)
+- Đo bằng `scripts/kho_do/event_monsters.exs` (quái sự kiện mạnh nhất so với nhân vật cùng mốc, đồ theo hồ sơ hành trình;
+  CS10 = đồ tối đa). Người dùng chọn A, C, D:
+- **A. `event_scale` version 3:** máu / thủ 0.4 → 0.28, công 0.15 → 0.2 mỗi mốc chuyển sinh. CS9 trước: trùm Quảng Trường
+  Quỷ 65–96 đòn thường, Kundun 170–255 (trâu mà không nguy hiểm hơn); sau: 46–67, 120–173; quái đánh 24–45% máu / đòn
+  (trước 20–38%). Áp cho mọi chỗ dùng `Engine.scale_event/2`: phòng sự kiện, Hỗn Chiến Thành, Vương Miện (k cố định 10:
+  máu thấp hơn, công cao hơn), trùm vùng / trùm Động Bí Ẩn theo chuyển sinh người đánh.
+- **C. `RULES.starter_events`:** Golden Invasion và xâm lăng mỗi đợt thêm `realm_pick` bản đồ đầu vùng chuyển sinh ngẫu nhiên
+  (`realm_maps`): quái vàng là quái của bản đồ đó (`invasion_count` con, không có trùm vàng: hết là xong); đầu đàn / lính
+  xâm lăng dựng từ quái mạnh nhất bản đồ (`Raids.spec/3` nhận bản đồ: cấp, `stat_level`, hệ số + `level_bonus`, × `mult`).
+  Ở bản đồ không phải vùng chuyển sinh, trùm vàng và đầu đàn xâm lăng chỉ rơi ngọc / đồ thêm cho người chuyển sinh dưới
+  `jewel_max_rebirths` (3) lần (`World.starter_guard`, quái mang `no_drops`; nhật ký trận ghi một dòng giải thích); vàng,
+  kinh nghiệm vẫn nhận.
+- **D. `RULES.world_boss`:** Cổ Long máu gốc (config, 20000) + `hp_per_fighter` (15000) cho mỗi người mới vào đánh trong
+  `grow_minutes` (2) phút đầu, tối đa `hp_cap` (400000) (`WorldBoss.grown/5`; quản trị / test `spawn_now(grow: false)` tắt).
+  Ai gây ≥ `join_min_share` (1%) máu tối đa nhận thêm `join_items` (1 Ngọc Ước Nguyện), ngoài vàng / kinh nghiệm theo phần
+  sát thương và quà top 3 như cũ.
+- Không làm B (mốc "Ác mộng" cho người đồ tối đa).
+
+## Hiệu ứng kỹ năng trên mặt đất (2026-11-13)
+- Người dùng duyệt đề xuất: cả 3 lớp, ở cả màn trận và bản đồ, dấu để lâu ở Pháp Trường / Hỗn Chiến Thành. Chỉ client.
+- `GroundFx` (fx.js) vẽ dẹt theo phối cảnh mặt đất: **cast** vòng niệm chú (vòng ký tự + sao sáu cánh xoay) dưới người ra
+  chiêu lúc phát; **wave** hai vòng sóng + bụi loang từ chân mục tiêu lúc trúng; **mark** dấu theo hệ, hiện 1,8 giây rồi mờ:
+  lửa cháy sém + than + lửa nhỏ, băng mảng băng + vết rạn + gai, sét vết cháy ngoằn ngoèo + tia điện, gió vệt xoáy + lá,
+  đất vết nứt + đá vụn bật lên, bóng tối vũng tím viền gợn + xúc tu, ánh sáng hai vòng + ký tự vàng; đòn thường: vết chém
+  (Kiếm Sĩ, Đấu Sĩ), mũi tên cắm đất (Tiên Nữ), vết cháy nhỏ (Pháp Sư). Chí mạng: dấu to ×1,4. Kỹ năng quái theo hệ trúng
+  mình: sóng + dấu dưới chân mình (bản đồ). Thời điểm trúng theo bảng `IMPACT` đã có.
+- Màn trận: canvas `.stage canvas.bfx-ground` chèn đầu sân đấu (trên nền tối, dưới hình quái và chữ), chèn lại khi sân vẽ lại
+  mỗi lượt; cỡ dấu theo chiều rộng sân (1/8, 30–72px) vì hình quái có khi chỉ 32px; nền sân tối nên dấu cộng sáng thêm một lớp
+  màu hệ (`dark`). Dưới chân mình (hàng `.me`) chỉ vòng niệm chú / sóng trên canvas phủ. Bản đồ (⚡): `MapView.groundMark`
+  lưu dấu theo tọa độ thế giới, vẽ sau ô đất trước nhân vật; Pháp Trường (`style: arena`) / Hỗn Chiến Thành dấu 5 giây.
+  Tối đa 14 dấu. Tắt "Hiệu ứng động" / giảm chuyển động: không vẽ (như hiệu ứng trận).
+- e2e `e2e/groundfx.mjs`: mặt đất sân có vẽ lúc trúng và còn dấu sau ~1,3 giây (6 kỹ năng 3 lớp), ⚡ bản đồ có dấu, bảng mẫu
+  8 kiểu (ảnh).
+- Sửa (người dùng báo): (1) trăng lặn khi còn đang đồ sát → kẹt. Nguyên nhân: đóng sự kiện / Rút bot về / quản trị đưa về
+  Làng dịch chuyển người đang đồ sát (`Session.relocate`) chỉ xóa trận phía họ, `HacLong.Slay` vẫn giữ trận, đối thủ chờ mãi.
+  Sửa: dịch chuyển giữa trận đồ sát / đấu trực tiếp thì báo `Slay.flee` (tính bỏ chạy, trận chốt như thường); đóng sự kiện
+  không kéo bot đang đánh dở (bot đánh xong tự về Làng vì trăng đã lặn). (2) Trận bắt đầu lúc trăng mọc mà chốt sau khi trăng
+  lặn từng tính luật thường (mất vàng, tên đỏ): trận ghi `blood` lúc bắt đầu, chốt theo luật sự kiện (không mất vàng, không
+  tên đỏ, về Làng); sau khi trăng lặn không tính mạng / ngọc. (3) Trang Quản trị tự vẽ lại (danh sách online mỗi 5 giây,
+  trạng thái sự kiện) trả ô đang nhập về số cũ: `render()` giữ các ô có id đã sửa / đang gõ (cả con trỏ) và trả lại sau khi
+  vẽ, cho mọi ô nhập của game; lệnh đặt lại (quà top về mặc định, tắt lịch) thì lấy giá trị mới.
+
+## Huyết Nguyệt: săn người, điểm, bàn thờ (2026-11-13)
+- Người dùng thấy Hỗn Chiến Thành (sinh tồn, gục là loại) và Pháp Trường na ná nhau; chọn a + b + c cho Pháp Trường thành
+  "săn người, tranh điểm nóng". Số ở `RULES.blood_moon.points / streak / altar`.
+- **b. Điểm:** mỗi mạng `base` + `step` × (CS người gục − CS người hạ), chặn [`min`, `max`] (1 + 0,5/CS, 0,5–3). Xếp hạng và
+  quà top theo điểm (bằng điểm: ai đạt trước); vẫn ghi số mạng; quà top cần ≥ `min_kills` mạng.
+- **a. Huyết Sát:** hạ `streak.min` (3) người liên tiếp không gục → Huyết Sát: báo kênh thế giới, trên bản đồ cột sáng đỏ +
+  chữ "🩸 HUYẾT SÁT" dưới / trên người đó (cả chính mình), dải 🩸 ghi tên. Ai hạ Huyết Sát: +`bounty_points` điểm, cơ hội
+  ngọc × `bounty_drop_mult`; người gục chuỗi về 0.
+- **c. Bàn thờ Huyết Ngọc:** các ô đi được quanh cột giữa sân (bán kính 1). Mỗi `every_s` (120) giây sáng `window_s` (40)
+  giây (báo kênh thế giới; quản trị có nút 🔥 Thắp Bàn thờ). Mỗi giây: đúng một người rảnh tay (không đồ sát) đứng trên
+  bàn thờ thì +1 giây (`altar_step/3`, hàm thuần), đủ `hold_s` (10) giây nhận 1 ngọc ngẫu nhiên vào túi (bot giữ: bàn thờ
+  tắt, không ngọc); hai người trở lên: tạm dừng; người giữ rời / vào trận: đếm lại. Bản đồ: ô đỏ rực, cột sáng, vòng tiến
+  độ và tên người giữ. Bot được gọi: không ai trong tầm thì kéo ra giữ bàn thờ.
+
+## Thang vùng co giãn theo server (2026-11-13)
+- Vấn đề (người dùng): server lâu năm, người chơi hầu hết quá chuyển sinh 10 thì chỉ còn Thiên Giới Hỗn Mang 5 hợp sức, 49
+  bản đồ vùng chuyển sinh còn lại bỏ trống. Người dùng chọn "bản đồ tự điều chỉnh theo công thức của người chơi", cách 1:
+  thang vùng co giãn theo phân bố chuyển sinh cả server, duyệt chi tiết (tính lại mỗi ngày, ±2 mỗi lần, đỡ đòn người tụt
+  hậu, phân vị 10%…97%).
+- `HacLong.RealmLadder` (số ở `RULES.realms.ladder`): mẫu = nhân vật chơi trong `sample_days` (7) ngày, cấp ≥ 40, không bot /
+  quản trị / mod, mỗi tài khoản nhân vật nhiều chuyển sinh nhất. Vùng r: `k_hl(r) = max(r, CS ở phân vị percentiles[r−1],
+  k_hl(r−1) + 1)`, mỗi lần đổi tối đa ±`max_step` (2) so với thang tự động lần trước, không dưới r; mẫu dưới `min_sample` (20)
+  thì giữ. Tính lại mỗi ngày `recompute_at` (05:00 giờ Việt Nam); quản trị: Tính lại ngay, Đóng băng, Đặt tay từng vùng (đè lên
+  thang tự động, bỏ đặt tay thì về thang tự động). Thang lưu ở dòng `admin_log` op `realm_ladder` mới nhất, đọc nhanh qua
+  `:persistent_term`; đổi thang thì báo kênh thế giới và đẩy `realm_ladder` cho client.
+- Quái: `RealmLadder.adjust/5` lúc vào trận (`World.spec_of`, cả quái xâm lăng / quái vàng ở vùng chuyển sinh) dời mức bản đồ
+  `ke` (trường `rich` đã có) thêm `k_hl − r`; máu / thủ, công, kinh nghiệm theo đường cong hai đoạn (`curve/3`: tới 10 như
+  `mult_per_realm` cũ, sau 10 dốc `hp_after` 0,025 / `atk_after` 0,0375 / `xp_after` 0,05); cấp hiện + 10 mỗi mức; rơi đồ, ngọc
+  theo mức mới (ngọc ≤ `jewel_max` 25%); chúa tể như cũ × `boss_mult`. Thang gốc thì dữ liệu quái không đổi.
+- Dốc sau 10 chỉnh bằng `scripts/realm_ladder/tune.exs` (SEARCH=1): người chơi sau 10 mạnh lên rất chậm (+10 điểm, +2% máu
+  mỗi lần), đồ tối đa CS 10 → 30 đánh vùng cùng mức đều ~7 đòn thường, ~3% máu / đòn quái (lệch ≤ 5%). Nghĩa là thang chủ yếu
+  kéo vùng thấp lên ngang mức người chơi (mọi vùng có nhóm hợp sức), không làm cuối game khó dần. `scripts/pvp/build.exs`:
+  `Max.build(cls, rebirths: k)`.
+- Người tụt hậu: điều kiện vào vùng vẫn theo mức gốc; người chuyển sinh thấp hơn mức bản đồ thì công quái chỉ tính tới CS + 
+  `underdog_margin` (2), máu quái giữ.
+- Không áp: sự kiện theo phòng, đồ sát, đấu trường. Client: tên bản đồ "Vùng chuyển sinh r · ≈ CS k", Chọn bản đồ ghi ≈ CS k,
+  thẻ quản trị 🗺 Thang vùng chuyển sinh. Test `test/hac_long/realm_ladder_test.exs`, e2e `e2e/ladder.mjs`.
+
+## Bot chuyển sinh quá 10, chọn vùng theo thang (2026-11-13)
+- Người dùng: cho bot cày tới CS 20–25 (trước đây bot dừng ở CS 10), bot tự chọn bản đồ theo thang vùng co giãn.
+- `RULES.bots.max_rebirths` (25): bot chuyển sinh tới trần này như người (quá 10: hạ lại chúa tể vùng cuối đủ số lần,
+  tối đa `rebirth_per_day` lần / ngày; `rebirth_ready?` kiểm cả lượt trong ngày).
+- `Brain.ladder_realm/2`: vùng cao nhất đã mở (chuyển sinh ≥ số vùng) có mức thang hiện tại ≤ CS + `bots.ladder_margin` (1).
+  `realm_target/2` ở cấp tối đa: (1) cần hạ chúa tể → các bản đồ vùng đó; vùng đó đang tránh (gục nhiều, thang dời quá mạnh)
+  thì luyện vùng hợp sức; (2) không chuyển sinh được lúc này (tới trần, hết lượt hôm nay) hoặc đã quá 10 → vùng hợp sức; vùng
+  hợp sức đang tránh thì lùi vùng thấp hơn (không về bản đồ thường như trước).
+
+## Bot ưu tiên rèn đồ, săn Hắc Long (2026-11-13, anh yêu cầu)
+Trước đây bước rèn (`Brain.forge_job/2`) nằm sau chuyển sinh, câu cá, sự kiện, bán đồ, thú nuôi nên bot ít khi rèn; bot chỉ
+săn Long Vương / Chim Lạc tình cờ (bot săn rồng 1/3, bot thả diều chỉ trong lượt ra đồi) và không bao giờ ghép Hắc Long.
+- **Rèn trước**: `forge_job` chạy ngay sau mua bình / hồi máu, trước chuyển sinh và mọi sự kiện (có ngọc, dư vàng quá
+  `gold_keep_per_level` × cấp là về Làng ép). Từ `bots.forge.chaos_from_rebirths` (5) lần chuyển sinh, bot nào cũng ép
+  +10 / +11 ở Máy Hỗn Nguyên (vẫn cần dư `spare` viên mỗi loại ngọc); dưới mốc giữ luật bot liều như cũ.
+- **Săn Hắc Long** (`RULES.bots.hac`): bot từ `min_rebirths` (1) lần chuyển sinh, chưa có Hắc Long / Hắc Long Chân Thân:
+  - Long Vương nổi → ra Biển Long Vương thả trúng ô Ngài (như bot săn rồng); Chim Lạc lượn → ra Đồi Sáo Diều thả trúng ô
+    chim (`Brain.bird_chasing?/2`), không chờ lượt ra hồ / ra đồi;
+  - có Long Vương / Chim Lạc chưa cấp tối đa → dắt con đó thay con mạnh nhất (Long Vương trước, `Brain.hac_lead/1`), cho ăn
+    khi vàng dư > `hac.feed_mult` (3) × giá (thú thường: `play.feed_mult` 20);
+  - đủ hai con cấp tối đa → về Lão Hỗn Nguyên `hac_combine` (`Brain.hac_job/1`), xong dắt Hắc Long (bước chọn thú mạnh nhất).
+
+## Cánh: bay lơ lửng, cánh ánh sáng (2026-11-14, anh duyệt đề xuất)
+Cánh rồng ghép vào hình 32px trông xấu, che giáp / khiên. Nay không ghép hình cánh: `Doll.fly` (doll.js) vẽ trên bản đồ, mượt
+ở độ phân giải màn hình, màu theo lớp (Kiếm Sĩ đỏ, Phù Thủy xanh, Tiên Nữ vàng, Đấu Sĩ tím):
+- cấp 1: nhân vật bay lơ lửng (nhấp nhô 0–3 điểm ảnh) + vòng sáng dưới chân + vài hạt sáng bay lên;
+- cấp 2: thêm đôi cánh ánh sáng trong suốt sau lưng, vỗ nhẹ;
+- cấp 3: cánh to, sáng hơn, nhiều hạt sáng hơn.
+Tắt hiệu ứng (giảm chuyển động) thì đứng yên, không hạt. Hình tĩnh 32px (hồ sơ, chọn nhân vật, màn trận): một khung cố
+định (vòng chân, cấp 2+ cánh nhỏ). Bỏ ảnh `doll/wing/`, hạt cánh cũ ở `heroAura`.
+
+## Bot chọn bãi theo sức thật (2026-11-14, anh duyệt mục A)
+Quan sát 8 bot 10 phút: Phù Thủy CS 12 (công 790, thủ 114, 2.024 máu, đồ +0) chết 94 lần, còn 4 vàng — bot chọn vùng chuyển
+sinh theo CS (thang vùng, ≈ vùng 10) chứ không theo sức; gục rải rác ở vùng 1–4 nên luật "3 lần ở một bản đồ" không bắt.
+- `Brain.fit?/2`: với con quái mạnh nhất bản đồ vùng chuyển sinh (chỉ số sau thang vùng theo CS của bot), số đòn quái cần
+  để hạ bot ≥ `bots.fit.margin` (3) × số đòn bot cần để hạ quái (đòn bot × `skill_mult` 1,5; công thức `Engine.damage` bỏ
+  phần ngẫu nhiên). Bản đồ quá sức coi như đang tránh: dừng ở bản đồ trước, hết thì lùi vùng thấp hơn, tới bản đồ thường
+  (chọn theo cấp như cũ) — bot cày vàng / đồ ở đó.
+- Gục `play.avoid.deaths` lần trong `window_min` phút ở cùng một vùng (khác bản đồ cũng tính, khóa `realm:<số>`) thì tránh
+  cả vùng `hours` giờ.
+- Kèm sửa lỗi: bot cộng điểm mỗi lần tối đa 99 (vừa chuyển sinh bot gửi mãi lệnh 102 điểm bị từ chối, kẹt ở Làng).
+
+## Bot chơi theo phiên (2026-11-14, anh duyệt mục B)
+Bot trước online 24/24, gửi lệnh đều mỗi 0,4–1 giây. Nay (`RULES.bots.schedule`): mỗi phiên online 2–6 giờ rồi thoát hẳn 1–4
+giờ (tắt tiến trình "tab" gắn vào Session như người đóng trình duyệt: biến khỏi bản đồ, danh sách online); chỉ thoát lúc
+rảnh (không trận, không ở tháp / phòng sự kiện, không đồ sát, không bị gọi vào Huyết Nguyệt). Khởi động server thì 30 % bot
+đang offline, vào lại sau một quãng ngẫu nhiên. Trong phiên mỗi 20–60 phút đứng treo 2–6 phút ở chỗ không có trận. Quản trị
+gọi bot vào Huyết Nguyệt thì bot offline vào lại ngay (kiểm mỗi phút).
+
+## Tiến Lên: bot dễ biết chặt 2 (2026-11-14, anh báo)
+Bot "dễ" trước đây không bao giờ chặt (gặp 2 là bỏ lượt dù cầm tứ quý), trông như bot không biết luật. Nay tới lượt mà
+trên bàn là 2 (hoặc bộ vừa chặt 2) và có bom (tứ quý, ba / bốn đôi thông hợp lệ) thì chặt bằng bom yếu nhất; còn lại vẫn
+"dễ": đánh lá yếu nhất, không giữ bài, không chặt ngoài lượt. Bot "thường" như cũ (đã chặt).
+
+## Tiến Lên: nút Đánh không ghi lý do (2026-11-14, anh báo)
+Nút Đánh khi chưa đánh được trước đây đổi chữ thành lý do ("Hãy chọn lá bài", "Bộ bài không hợp lệ"…) nên trông như một nút
+riêng, vô nghĩa. Nay nút luôn ghi "Đánh" (mờ khi chưa đánh được); lý do hiện thành dòng chữ nhỏ dưới các nút, chỉ khi đã
+chọn bài mà bộ đó không đánh được.
+
+## Hình nhân vật Dungeon Crawl đủ lớp (2026-11-14, anh duyệt bảng gán)
+> Đã thay bằng "Hình nhân vật LPC" (2026-11-15): bỏ `doll.json`, `assets/doll/`, `scripts/doll_map.py`.
+
+Hình nhân vật vẫn ghép lớp 32px từ bộ tile Dungeon Crawl Stone Soup (CC0) nhưng dùng đủ kho `player/` (bản Full +
+Supplemental trên OpenGameArt) thay vì vài hình: anh chọn hướng này thay LPC (64px, CC-BY-SA, phải sửa cách vẽ bản đồ).
+- Bảng gán ở `scripts/doll_map.py` → `priv/game_data/doll.json` (khóa `DOLL`, sinh ra, không sửa tay) và chép đúng 301
+  hình dùng tới vào `priv/static/assets/doll/` (hình trùng tên mà khác ảnh đặt `…_dc`). Bản duyệt: artifact "Bảng gán
+  hình nhân vật". Không đụng `items_mu.json` (sinh bằng `mix hac_long.items.build`).
+- 54 bộ giáp: mỗi bộ gán mũ / giáp / quần / găng / giày; `Engine.look` lấy theo **món đang mặc ở từng ô** (bộ của món),
+  mặc lẫn bộ thì hiện lẫn. Áo choàng không phải ô đồ: theo bộ của giáp đang mặc (bộ từ cấp 22). Mũ kín ẩn tóc (băng đô,
+  lông vũ, vương miện: `open`). Thân, tóc, râu theo lớp (`classes`). 127 vũ khí, 25 khiên theo mã món; giáp cửa hàng cũ
+  theo `basic_armor`; món không có trong bảng dùng `doll` cũ của món.
+- `doll.js`: lớp (dưới lên trên) cánh, áo choàng, thân, giày, quần, giáp, găng, tóc, râu, mũ, vũ khí, khiên; quần, giày
+  trống dùng mặc định. Hào quang đồ +7/+9/+11, đồ Thần giữ như cũ.
+- **Cánh**: xem "Cánh: bay lơ lửng, cánh ánh sáng" (cánh rồng của bộ tile dùng thử rồi bỏ: anh thấy xấu).
+
+## Thang vùng: tính cả bot (2026-11-14, anh yêu cầu)
+Thẻ 🗺 Thang vùng chuyển sinh (Quản trị) có nút **🤖 Tính cả bot** (mặc định tắt, lưu cùng trạng thái thang trong `admin_log`
+op `realm_ladder`). Bật: mẫu gồm cả nhân vật bot (mỗi bot một tài khoản; vẫn bỏ quản trị, vẫn cấp ≥ `min_level`, chơi
+trong `sample_days` ngày) và chỉ cần `realms.ladder.min_sample_bots` (1) nhân vật thay vì `min_sample` (20) người thật;
+bấm là tính lại ngay. Tắt: như cũ (chỉ người thật, đủ 20 người).
+
+## Bot leo Tháp, đột phá, bộ kỹ năng (2026-11-14, anh báo: người gần max ⚡ luôn thắng bot)
+Kiểm tra bot trên server: **mọi bot kỷ lục Tháp 0** (không có kỹ năng Tháp nào, người chơi tối đa có thêm 10 kỹ năng Tháp,
+mang 5), **thông thạo kẹt cấp 4** (mốc 5 cần đột phá, bot không bao giờ đột phá; Kiếm Sĩ CS 18 dư 892 điểm, có 80 Ngọc Tâm
+Linh), bộ kỹ năng để mặc định.
+- **Leo Tháp**: `tower_job` trước đây đứng cuối `decide` (sau bán đồ, thú nuôi, câu cá lúc rảnh) nên tới lượt cũng không
+  bao giờ đi. Nay ngay sau sự kiện. Lượt leo như cũ (`play.tower_every_min`, mỗi lượt một chặng 10 tầng).
+- **Đột phá** (`Brain.skill_job/1`, ngay sau bước mặc đồ, không cần NPC): kỹ năng đang mang đủ điểm mà kẹt ở mốc đột phá
+  thì đột phá — có Bí Kíp dùng Bí Kíp, không thì Ngọc Tâm Linh khi còn dư `forge.spare` viên.
+- **Bộ kỹ năng**: khác `Brain.loadout/2` (giữ một kỹ năng hồi máu / hút máu, còn lại hệ số cao nhất; vd vừa mở kỹ năng
+  Tháp) thì đổi (`skill_set`).
+Chạy bot thật: đột phá ngay (Kiếm Sĩ CS 18 cấp 4 → 8 / 9, Phù Thủy CS 12 → 6 / 7); Phù Thủy vào Tháp, leo tầng 1 → 10, mở
+kỹ năng Tháp đầu tiên. Lên đủ 100 tầng cần ~10 lượt (vài giờ chơi), như người.
+
+## Hiệu ứng kỹ năng đối thủ ở đấu trường (2026-11-14, anh báo)
+Đấu trường (đánh bản sao người chơi khác, `monster.pvp`, đối thủ máy `battle.mirror`): chiêu của đối thủ không có hiệu ứng
+(chỉ rung "bị đánh"), không như đồ sát. Hai nguyên nhân:
+- server: `Engine.mirror_strike` chép nhật ký của đối thủ máy sang trận mình chỉ lấy chữ, bỏ phần cấu trúc (`who`, `act`,
+  `dmg`, `crit`…). Nay giữ, đổi sang góc nhìn của mình (`who` "foe", `name` tên đối thủ; `foe_parts/2`); nhật ký dễ đọc
+  cũng hiện "X dùng Cầu Lửa ⚔ 388" như quái;
+- client: `battleEvents` chỉ dựng chiêu đối thủ (hạt theo hệ bay về mình, vòng niệm chú, sóng + dấu dưới chân mình) khi
+  đồ sát / đấu trực tiếp; nay cả đấu trường (`m.pvp`).
+e2e `arenafx`.
+
+## Đấu trực tiếp: giữ màn kết quả sau khi về chỗ cũ (2026-11-14)
+Chốt trận đấu trực tiếp (`Slay.settle_duel`): `duel_end` đặt chỗ cũ, `Session.release` đổi bản đồ, rồi còn gọi
+`Session.teleport` về chỗ cũ, mà `relocate` coi như bị gián đoạn trận nên xóa luôn màn kết quả của cả hai (người chơi
+không kịp xem thắng / thua; test `slay_test` chập chờn vì chỉ đọc được trong khe vài mili giây). Nay chỉ dịch chuyển khi
+chưa về đúng chỗ cũ (dự phòng lúc giữ quá giờ, lần nhả bị bỏ qua); test kiểm màn kết quả còn sau khi về chỗ cũ.
+
+## Bot chỉ liều ép khi dư ngọc (2026-11-14, anh duyệt phương án a)
+Chạy bot thật (Kiếm Sĩ CS 18, 60 Ngọc Ước Nguyện): bot cứ có ngọc là ép, tới +7 (50 %) hỏng về +0, ép lại, hỏng tiếp: hết 60
+viên trong ~1 phút, món vẫn +1 / +2. Bot CS 12–18 trên server toàn đồ +0. Lên +9 từ +6 trung bình ~40 Ngọc Ước Nguyện.
+- Bước có thể hỏng về +0 (+7 … +11, `fail` trong upgrade.json) bot chỉ thử khi còn dư `bots.forge.risk_reserve` (12)
+  Ngọc Ước Nguyện ngoài số bước đó tốn (đủ ép lại từ +0 lên +6 hai lần), cùng điều kiện dư `spare` viên như cũ; +10 / +11
+  vẫn chỉ bot liều / từ `chaos_from_rebirths`.
+- Chưa đủ dư: giữ +6 (luôn thành công, mỗi cấp +8 % chỉ số gốc), ngọc dùng đưa các món khác lên +6.
+- Luật ép cho người chơi không đổi (kiểu MU, B-13).
+
+## Hiệu ứng đòn cuối trên bản đồ (2026-11-14, anh báo lỗi)
+Nhân vật rất mạnh (CS 10, đồ, thú tối đa) ⚡ đánh trên bản đồ: hiệu ứng đòn cuối tới sau khi đối phương đã biến mất, hoặc
+không có hiệu ứng khi đối phương bị hạ ngay. Nguyên nhân và cách sửa (chỉ là hình, server không đổi):
+- **Bản đồ xóa đối phương trước khi kết quả đòn tới** (gói bản đồ đến trước gói trận): hình gục (`mobFx` 'die') tính lúc bắt
+  đầu mờ ngay khi quái biến mất, lúc đó đòn chưa xếp lịch. Nay tính lại mỗi khung theo `BattleFx.hitUntil()` (tối đa 2,5
+  giây kể từ lúc biến mất), hình giữ đứng tới lúc đòn cuối trúng; trong lúc đó vị trí vẫn ghi vào `mpos` nên đòn, số sát
+  thương bám đúng chỗ.
+- **Người bị hạ biến mất ngay** (server đưa về Làng): trước không có hình gục cho người. Nay người mình vừa đánh
+  (`lastFoe`) biến khỏi bản đồ thì giữ hình (hình nhân vật) rồi mờ như quái.
+- **Hạ ngay lần trả đầu tiên**: `quickTrack` chỉ dựng hiệu ứng khi đã thấy trận ở lần vẽ trước. Nay lần đầu thấy trận
+  dựng từ tối đa `FRESH_MAX` (6) dòng nhật ký cuối, có số sát thương; trận vừa xử lý (`quickSeen`, 5 giây) thì nối tiếp,
+  không phát lại.
+- **Mỗi đòn / lần gục phát hai lần**: đường "server đẩy trạng thái trận" (dành cho màn trận) cũng chạy khi đánh ⚡ trên bản
+  đồ, phát thêm một lần không bám chỗ. Nay bỏ qua khi là trận trên bản đồ.
+- Vị trí dự phòng của con đang đánh (`fightSpots`) gắn theo mã con đó: sang con khác không bay về chỗ con cũ.
+e2e `mapkill`: CS 10, chỉ số rất cao hạ quái rừng một đòn (3 con) và đồ sát người cấp 20; code cũ trượt 4 kiểm tra.
+- **Trận dài mất hiệu ứng** (2026-11-14, anh báo: đồ sát nhanh hai người ngang nhau): nhật ký server chỉ giữ 60 dòng; dòng
+  mới tính theo số dòng nên nhật ký đầy là số dòng đứng yên, mọi lượt sau không có hiệu ứng. Nay tìm vị trí 3 dòng cuối
+  của lần trước trong nhật ký mới (`freshLines`, ui.js; cả màn trận thường). e2e `slaylong` (code cũ: 0 hiệu ứng sau khi đầy).
+
+## Bot ép món dự bị, để dành ngọc ghép cánh (2026-11-14, anh duyệt)
+Trước đây bot chỉ ép món **đang mặc** và chỉ thay đồ khi món mới hơn kể cả cấp ép. +11 cộng 180 % chỉ số gốc nên món cũ
++11 (≈ 2,8 × gốc) gần như không bao giờ bị thay; món mới tốt hơn nằm trong túi mãi, không ép, làm đầy túi. Cánh: bước ép
+đi trước bước ghép nên Ngọc Ước Nguyện / Tâm Linh bị đổ vào ép cánh cũ lên +10 / +11, ghép xong cánh mới về +0.
+- **Món dự bị** (`Brain.spares/1`): món trong túi mặc được, chưa khóa, chỉ số gốc ≥ (1 + `bots.forge.spare_better` 0,3) ×
+  món đang mặc ở ô đó nhưng chưa hơn kể cả cấp ép; vũ khí cùng kiểu 1 tay / 2 tay với vũ khí đang cầm; nhẫn so với ô nhẫn
+  yếu hơn. Mỗi ô lấy món mạnh nhất kể cả cấp ép (chạy bot thật: rơi món gốc nhỉnh hơn thì bot bỏ món đang ép +2 dở, ép lại từ +0).
+- **Ép món dự bị trước** (`spare_job/3`, trong `forge_job/2` trước bước ép món đang mặc): cùng luật ép như món đang mặc
+  (Thợ Rèn +1…+9, dư `spare` viên khi bước có thể hỏng; +10 / +11 ở Máy Hỗn Nguyên chỉ bot liều / từ
+  `chaos_from_rebirths`). Ô có món dự bị thì không ép món đang mặc. Món dự bị hơn món đang mặc kể cả cấp ép thì bước mặc
+  đồ thay ngay.
+- **Để dành ngọc ghép cánh**: cánh đang mặc đã đủ `min_up` để ghép bậc kế (cánh 1 → 2: +5, cánh 2 → 3: +9) thì thôi ép;
+  cánh bậc cuối (cánh 3) ép tiếp tới +11.
+- **Dọn túi** (`sell_job/1`): món dự bị kém hơn món dự bị tốt nhất cùng ô là đồ thừa; đồ đã ép mà chỉ số gốc lẫn sức kể cả
+  cấp ép đều kém món đang mặc (đồ cũ vừa thay) cũng bán. Chưa có cánh: món làm cánh đầu tiên ưu tiên món không phải dự bị.
+
+## Quái vùng chuyển sinh: bớt máu, đánh đau hơn (2026-11-13, anh duyệt phương án B)
+Đo bằng nhân vật chơi thật (`HacLong.Game.Journey`, 4 lớp) đánh vùng cùng số chuyển sinh: số đòn để hạ tăng 6,7 → 16,2 (vùng 1 →
+10) mà mỗi đòn quái chỉ mất ~14% máu ở mọi vùng (quái ×k ở Quảng Trường: ~26–30%) — máu tăng 40% / vùng, công chỉ 15%.
+Theo công thức ×k của tháp / sự kiện (máu 0,28, công 0,2), đánh đau hơn chút vì quái vùng gốc yếu hơn:
+- `RULES.realms.mult_per_realm` 0.4 → **0.28**, `atk_mult_per_realm` 0.15 → **0.25** (chạy lại `scripts/gen_realms.py`; bản đồ
+  không đổi, chỉ `realms.json`). Vùng 10: máu ×3,8 (trước ×5), công ×3,5 (trước ×2,5); chúa tể vẫn × `boss_mult`.
+- Thang vùng sau mức 10: dò lại bằng `scripts/realm_ladder/tune.exs` (SEARCH=1) → `ladder.atk_after` 0.0375 → **0.05**
+  (`hp_after` giữ 0.025). Đồ tối đa CS 10 → 30: ~5,2 đòn thường, ~4,9% máu / đòn quái (trước ~7 đòn, ~3%), lệch ≤ 1%.
+- Đo lại bằng nhân vật chơi thật (vùng 1 / 3 / 5 / 7 / 10): quái thường 5,6 / 7,6 / 7,8 / 9,8 / 11,4 đòn, mỗi đòn quái mất
+  16,0 / 17,8 / 18,4 / 18,5 / 17,7% máu (trước 6,7 → 16,2 đòn, ~14%); chúa tể 9,7 → 23,3 đòn, 29–35% máu / đòn.
+- **Chúa tể** (2026-11-14, anh cho tự chỉnh): công × `boss_mult` 1,8 làm chúa tể khó hẳn (`scripts/pvp/lords.exs`, đồ theo hồ sơ
+  mốc: Phù Thủy thắng vùng 7 / 9 từ 95% còn 55% / 45%). Thêm `RULES.realms.lord_atk_mult` **1.5** (công chúa tể; máu, thủ, kinh
+  nghiệm vẫn × `boss_mult`), cả `gen_realms.py` và `RealmLadder.adjust/5`. Tỉ lệ thắng (dk / dw / elf / mg), trước → nay:
+  vùng 1 80/70/75/90 → 95/80/90/90; vùng 3 80/30/90/85 → 85/45/95/90; vùng 5 100 → 100; vùng 7 100/95/100/85 → 100/85/100/90;
+  vùng 9 95/95/100/100 → 100/80/100/85. Trận ngắn hơn (vùng 9: 9–12 lượt → 5–7).
+
+## Thạch Long Ẩn: sửa lỗi đánh như quái thường, mạnh lên; quái thường đổi tên (2026-11-14, anh duyệt "đổi tên quái thường, trùm làm B")
+- **Lỗi:** chạm trùm đêm trên bản đồ, `MapServer.public/1` bỏ mất cờ `night_boss` nên trận dựng Thạch Long Ẩn như quái thường
+  (không máu ×2,4 / công ×1,15 / thủ ×1,2 của trùm), chỉ còn phần mạnh theo chuyển sinh. Anh thấy ở CS 10: máu 14.022, công 1.278,
+  thủ 494 thay vì 33.653 / 1.470 / 593. Nay giữ cờ; test `secret_test` bước vào trùm và kiểm chỉ số.
+- **Quái thường trong động** `vn_thach_long` (cấp 44) trùng tên trùm, đổi tên "Thạch Long Non" (chỉ số không đổi).
+- **Trùm đêm** `vn_thach_long_than`: cấp 46 ×1,4 → cấp 54 ×2,0 (phương án B). Ở CS 10: máu 60.621, công 2.454, thủ 996
+  (Kundun 116.793 / 1.956 / 760, Hiệp Sĩ Máu 78.630 / 1.677 / 650). Thưởng không đổi.
+- Đo bằng trận thật (bot tự đánh, `Brain.fight`), 16 nhân vật CS 10 máu 4.650–6.905 × 3 trận: thắng 100% mọi trùm; Thạch Long Ẩn
+  mới ~3 lượt (cũ ~2), Hiệp Sĩ Máu ~4, Kundun ~5 — kỹ năng Tháp ở CS 10 gây 12–31 nghìn mỗi đòn nên mọi trùm sự kiện đều chết nhanh.
+  Ước tính "số lượt" ban đầu (đòn thường × 1,5) sai lệch; cân bằng trùm sự kiện so với kỹ năng CS 10 là việc riêng, chưa làm.
+
+## Cân bằng trùm sự kiện theo trận thật (2026-11-14, anh chọn "Thạch Long theo cuối game")
+- **Cách đo** (`scripts/balance/event_bosses.exs`): nhân vật chơi thật từ `Journey` (`tmp/journey_tiers`, 4 lớp × 3 seed, mốc
+  CS 0–10) và nhân vật cuối game CS 10 (tháp 100, đồ ép cao, giống nhân vật anh; `tmp/endgame_cs10.bin` xuất từ DB dev), đánh
+  một mình từng trùm dựng bằng đúng hàm của game; bot tự đánh, uống bình khi máu dưới 50%.
+- **Phát hiện:** người vừa CS 10 và nhân vật cuối game chênh ~14 lần sát thương mỗi lượt (cánh +70%, chí mạng 67%, công ×1,7,
+  kỹ năng tháp 100). Với người thường trùm sự kiện đã khó (Kundun 19–81%, Hiệp Sĩ Máu ~97% nhưng ~50 lượt); cuối game hạ mọi
+  trùm trong 2–5 lượt.
+- **Trùm Quảng Trường Quỷ** lệch hẳn: người thường thắng 0–22% ở mọi mốc. `devil_square.boss_mult` 1,4 → 1,0, `boss_hp` 3 → 4:
+  thắng 78–97%, 20–32 lượt.
+
+## Cánh nhân vật nam sẫm màu (2026-11-14, anh yêu cầu)
+- Kiếm Sĩ, Phù Thủy, Đấu Sĩ (nhân vật nam): cánh cấp 2–3 thân sẫm gần đặc (đỏ sẫm / xanh đêm / tím than, đầu cánh ngả màu
+  lớp), viền phát sáng màu lớp, gân cánh tối (`DARK` trong `doll.js`). Tiên Nữ giữ cánh ánh sáng trong suốt. Vòng chân, hạt sáng
+  không đổi.
+
+## Trùm Thức Tỉnh theo sức người đánh (2026-11-14, anh duyệt "như em đề xuất")
+- Lý do: nhân vật cuối game gây sát thương ~14 lần người vừa CS 10; chỉ tăng trùm theo chuyển sinh thì hoặc cuối game hạ
+  trong 3 lượt, hoặc người thường cần ~39 người mới hạ được.
+- `HacLong.Game.Awaken`: lúc vào trận (sau khi nhân theo chuyển sinh) ước tính số lượt người đánh cần để hạ bản thường
+  (kỹ năng mạnh nhất đang mang × thông thạo × cánh × sát thương kỹ năng × kỳ vọng chí mạng, trừ thủ như `Engine.damage/4`).
+  ≤ `RULES.awaken.trigger_turns` (6) thì gặp bản **Thức Tỉnh**: tên thêm " Thức Tỉnh", máu ×3, thủ ×2, công ×3,2, kinh nghiệm / vàng ×2,
+  hạ được thêm 2 Ngọc Ước Nguyện + 1 Ngọc Tâm Linh (ngoài thưởng thường). Một dòng nhật ký báo trùm thức tỉnh.
+- Ước tính tách rõ hai nhóm: người chơi Journey cần 9,9–37,5 lượt ở mọi mốc CS; nhân vật cuối game CS 10 cần 2,3–2,8 lượt.
+- Bật cho trùm đêm Thạch Long Ẩn (`bosses.secret`). Đo trận thật: cuối game CS 10 thắng ~79%, ~16 lượt, ~4 bình
+  (trước 100%, 3 lượt, 0 bình); người thường không đổi.
+- (2026-11-14, anh: "đó là cái đặc biệt của kẻ mạnh, không đổi; cho máu quái, phòng thủ tăng lên cho phù hợp") Bật thêm cho
+  trùm phòng sự kiện: trùm Quảng Trường Quỷ (quái `elite`), Hiệp Sĩ Máu, Kundun (`bosses.ds / bc / kal`, cùng mức, không thêm vật
+  phẩm; kinh nghiệm / vàng trận ×2). Thêm thủ ×2 (máu ×3, công ×3,2 giữ). Sức đánh người mạnh không bị giảm.
+  - **Máu chung** (phòng sự kiện `EventRoom`, tổ đội `Party`): máu gốc do người chạm đầu đặt; mỗi người mạnh vào trận cộng thêm
+    phần Thức Tỉnh của mình (máu gốc × 2) **một lần** (`Awaken.shared_max/4`); mọi người thấy cùng máu tối đa (tin
+    `shared_hp` / `room_hp` mang thêm máu tối đa). Trước đây Thạch Long Ẩn đánh chung tổ đội bị lệch (máu chung theo người mở).
+  - **Công, thủ, tên "Thức Tỉnh", dòng nhật ký** chỉ trong trận của người mạnh; người thường bị trùm đánh như cũ.
+  - Đo trận thật (một mình, cuối game CS 10): Thạch Long Ẩn 77% / 17 lượt / 4 bình; trùm Quảng Trường Quỷ 88% / 9 / 2;
+    Hiệp Sĩ Máu 100% / 15 / 2; Kundun 100% / 24 / 6 (trước 2 / 4 / 5 lượt). Người thường (Journey CS 0–10) không đổi.
+
+## Mô phỏng trùm sự kiện nhiều người (2026-11-15, anh yêu cầu "test tất cả trường hợp")
+- `HacLong.Game.EventSim`: nhiều người cùng đánh một trùm như server — trận riêng mỗi người (bản trùm của mình, Thức
+  Tỉnh nếu đủ mạnh), một thanh máu chung (`Awaken.shared_max/4`), mỗi vòng mỗi người một lệnh (`Brain.fight/2`, uống bình
+  dưới 50% máu), gục thì ra; có vào trễ. Một vòng ≈ 0,6 giây với ⚡, ~1,5 giây bấm tay.
+- Nhân vật: `yếu` = vừa đạt mốc (`Max.tier(cls, k, max: false)`, hồ sơ chơi thật), `khá` = cày thêm (+7, 2 dòng, 2
+  Excellent, cánh 2 +7, tháp +30, May mắn), `mạnh` = đồ tối đa ở mốc đó (`Max.build(cls, rebirths: k)`); lớp xoay vòng.
+- Đội hình (`scripts/balance/event_cases.exs`): 1–3 yếu, 1/3 khá, 1–3 mạnh, mạnh + yếu (hai thứ tự), mạnh + 2 yếu,
+  mạnh + khá + yếu, 2 yếu + mạnh vào vòng 5; phòng (Quảng Trường Quỷ, Lâu Đài Máu) thêm 6 yếu, mạnh + 5 yếu, 3 mạnh +
+  3 yếu. Tổ đội (Thạch Long Ẩn, Kalima) tối đa 3 người.
+- 8 tiêu chí "hấp dẫn" (`EventCases.violations/1`): không chết dưới 6 vòng; không quá 60 vòng; người mạnh có thử thách
+  (Thức Tỉnh, ≥ 8 vòng, có uống bình); tổ 3 người thường có đường thắng; không "vách đá" ở ngưỡng Thức Tỉnh; thêm người
+  không tệ đi; xen kẽ công bằng (người yếu góp ≥ 3%, gục ≤ 50%); thứ tự vào không đổi kết quả nhiều.
+- Chạy: `mix run --no-start scripts/balance/event_sim.exs` (báo cáo, ~40 giây, tmp/event_sim/report.md);
+  `mix test --only balance test/balance/event_boss_balance_test.exs` (kiểm tiêu chí). Test nhanh cơ chế:
+  `test/hac_long/game/event_sim_test.exs` (chạy cùng `mix test`).
+- Lần chạy đầu (N = 12): 103 tiêu chí không đạt (vách đá Thức Tỉnh ở người "khá", nhóm đông hạ trùm quá nhanh, người
+  mạnh ở CS thấp vẫn hạ trong 3–6 vòng) → sửa ở mục dưới, nay đạt hết.
+- So sánh tương đối giữa hai đội hình chỉ tính khi chênh quá 15% (20 trận mỗi ô: sai số tỉ lệ thắng ~±11%; với 12 trận
+  test đỏ ngẫu nhiên). Tiêu chí 7: người yếu gục ≤ 50%, hoặc không nhiều hơn tổ toàn người yếu cùng cỡ quá 15% (Thạch Long
+  Ẩn CS 10 vốn làm người yếu gục 85% khi đánh một mình).
+
+## Thức Tỉnh theo mức chênh, máu chung theo số người (2026-11-15, anh duyệt "làm cả hai")
+- Thay hệ số cố định (máu ×3, thủ ×2, công ×3,2 khi ước tính ≤ 6 lượt) bằng mức chênh (`HacLong.Game.Awaken`,
+  `RULES.awaken` version 2):
+  - **Máu:** trùm luôn chịu được ít nhất `min_turns` (9) lượt ước tính của người đánh: hệ số = 9 / số lượt ước tính, trong
+    [1, `hp_cap` 30]. Người cần ≥ 9 lượt gặp bản thường; vừa dưới thì nhích nhẹ (hết "vách đá"); càng mạnh càng trâu, nên
+    người mạnh ở CS 0 cũng có thử thách như ở CS 10.
+  - **Mức thức tỉnh** w = 1 − lượt / 9: công nhích về mức hạ người đó trong `die_turns` (3) lượt ước tính, nhưng đòn lớn
+    nhất (chiêu đặc biệt hoặc chí mạng) không quá `burst` × máu tối đa người đó (0,5; Hiệp Sĩ Máu / Kundun không có chiêu
+    đặc biệt nên 0,65) — không bị hạ một phát. Thủ × (1 + w), thưởng kinh nghiệm / vàng × (1 + w).
+  - **Máu chung** (`Awaken.join/3`, phòng sự kiện và tổ đội): người vào đầu đặt máu (máu gốc + phần thức tỉnh); mỗi người
+    vào sau cộng `per_player` × máu gốc (0,35; Thạch Long Ẩn 0,2 vì người yếu gục nhanh) + phần thức tỉnh; mỗi người một
+    lần. Tin `shared_hp` / `room_hp` mang máu tối đa mới.
+- Trùm Quảng Trường Quỷ ×0,9, máu ×4,5 (trước ×1,0 / ×4): phòng CS 0–1 dùng mốc 1 nên người CS 0 gặp trùm như CS 1,
+  tổ 3 người yếu CS 0 thua hết.
+- Kết quả (`mix run --no-start scripts/balance/event_sim.exs`, 20 trận mỗi ô): người mạnh một mình ~10–13 vòng ở mọi sự
+  kiện và mọi mốc CS, thắng ~100%, dùng 1–2 bình; người "khá" không còn kém người yếu; nhóm đông ≥ 6 vòng; đạt cả 8 tiêu chí.
+
+## Quản trị: cập nhật online không làm mất form đang nhập (2026-11-15, anh báo)
+- Lỗi: thẻ "Đang online" tự cập nhật mỗi 5 giây bằng `render()` cả trang; cơ chế giữ ô nhập khi vẽ lại (`keepInputs`)
+  chỉ áp cho ô có `id`, mà phần lớn ô quản trị (ô chọn, ô tick, ô số trong Dựng tối đa, Chỉnh nhân vật…) chỉ có `name`
+  → về mặc định.
+- Nay: cập nhật online chỉ thay đúng thẻ `#adm-online` (`viewAdmOnline`); ở trang Quản trị, mọi lần vẽ lại giữ cả ô chỉ
+  có `name` / không tên (khóa = phần tử cha gần nhất có id + name + thứ tự). Màn khác giữ như cũ (chỉ ô có id).
+- e2e `adminkeep`: chỉnh dở ô chọn / ô số / ô tick không id và ô chữ, người mới vào game (danh sách online đổi) + một lần vẽ
+  lại cả trang → giữ nguyên (mã cũ: 3 ô bị trả về mặc định).
+
+## Pháp Trường: Bàn thờ không đếm lại khi người giữ vào trận đồ sát (2026-11-15, anh báo)
+- Trước: người đang đồ sát bị loại khỏi danh sách đứng trên Bàn thờ → người giữ vừa vào trận là coi như rời, đếm lại từ 0.
+- Nay (`BloodMoon.altar_step/4`, thêm `busy` = người đang đồ sát mà vẫn đứng trên ô Bàn thờ): người giữ vào trận đồ sát
+  trên Bàn thờ thì đồng hồ tạm dừng, đánh xong còn đứng đó thì đếm tiếp. Người khác lên trong lúc đó tính như hai người
+  (tạm dừng, không cướp lượt). Rời khỏi ô Bàn thờ thì vẫn đếm lại. Người khác đang đánh trên Bàn thờ không giữ chỗ cho ai.
+
+## Bản đồ mượt khi đông người (2026-11-15, anh báo "giật giật kể cả khi tắt hiện người khác")
+- Đo (Playwright, 40 người giả đi lại ở Làng, nhân vật đi qua lại, CPU chậm ×4 như điện thoại):
+  trước ~7 fps (cả "tắt" lẫn "tất cả"); bản đồ vẽ ~132 lần / giây ở màn 60 Hz = ~2,2 lần / khung — mỗi ảnh bản đồ từ server
+  (tới 20 lần / giây, mỗi khi ai bước một ô) vẽ ngay, hoạt ảnh đi vẽ mỗi khung, vòng hiệu ứng vẽ ~30 lần / giây, chồng nhau.
+  Tắt hiện người khác không đỡ vì ảnh bản đồ vẫn tới và mỗi lần vẫn vẽ lại.
+- Sửa (`map.js`, chỉ phía trình duyệt): mọi nơi gọi `draw()` chỉ đánh dấu cần vẽ, vẽ một lần ở khung kế tiếp
+  (requestAnimationFrame), tối đa ~60 lần / giây kể cả màn 90–120 Hz; canvas tối đa 2× điểm ảnh (màn 3× tô bớt ~2,25 lần);
+  cài đặt (hiệu ứng, người khác, tên quái, thu nhỏ…) đọc qua bộ nhớ đệm 0,5 giây thay vì localStorage + matchMedia mỗi
+  khung (`setPref` báo bản đồ đọc lại ngay); `ui.js` chỉ thay HTML HUD / thanh tên bản đồ khi khác lần trước.
+- Sau: 60 lần vẽ / giây; CPU ×4: ~40 fps có 40 người (không người: ~44 fps). `MapView.stats()` (số lần vẽ, ms). e2e
+  `mapperf`: đi lại ở cả "tắt" và "tất cả" thì số lần vẽ ≤ số khung và vẫn vẽ đều.
+
+## Tổ đội trên bản đồ gọn một hàng (2026-11-15, anh yêu cầu "gom lại 1 hàng như Pháp Trường, nút nhỏ để rời / xem thành viên")
+- Trước: thẻ "Tổ đội (n/3)" dưới thanh 🤖 ⚡, mỗi thành viên một dòng + thanh máu + dòng hướng dẫn → chiếm ~1/4 màn điện
+  thoại, bản đồ (vừa khít phần còn lại) nhỏ đi.
+- Nay: một hàng `👥 n/max`, mỗi thành viên một ô (★ đội trưởng, tên cắt gọn, vạch máu 3px; ô của mình viền vàng), nút
+  👁 (xem thành viên) và 🚪 (rời). 👁 mở bảng nổi ngay trên hàng, đè lên bản đồ (không đẩy bố cục): tên, cấp, bản đồ, thanh
+  máu, "Mời ra" (đội trưởng), dòng hướng dẫn; bấm lại thì đóng.
+- e2e `partybar` (điện thoại 412×915): hàng ≤ 48px, bản đồ không nhỏ đi quá 48px, bảng nổi không đổi chiều cao bản đồ, 🚪 rời.
+
+## Hình nhân vật LPC (2026-11-15, anh duyệt bản xem thử, chọn 75%; sau đó thấy hơi to → 65%)
+Hình nhân vật đổi từ ô 32px Dungeon Crawl sang **Universal LPC Spritesheet** (khung 64px, có hoạt ảnh đi 4 hướng, chém,
+đâm, bắn). Anh xem bản thử, chọn vẽ 75% (48px); chơi thử thấy hơi to nên nay vẽ **65%** (42px, `HERO` trong `map.js`,
+chân ở đáy ô).
+- Bảng gán ở `scripts/lpc/mapping.py` (lớp, 54 bộ, 127 vũ khí, 25 khiên, giáp cửa hàng cũ, bộ đặc trưng, 17 NPC);
+  `scripts/lpc/build.py <kho LPC>` đọc dữ liệu kho LPC (chỉ json / png / csv, không chạy mã của kho), đổi màu theo bảng
+  màu, xuất mỗi mảnh thành một tấm PNG (các hoạt ảnh xếp dọc, 4 hướng) vào `priv/static/assets/lpc/` (~4 MB, 663 tấm)
+  + `parts.json` (lớp, z, vị trí hoạt ảnh), và `priv/game_data/lpc.json` (khóa `LPC`, sinh ra, không sửa tay) cho server.
+  `scripts/lpc/preview.py` vẽ ảnh duyệt (bộ đồ, vũ khí, khiên, NPC).
+- `Engine.look`: thân, đầu, tóc, râu theo lớp (Kiếm Sĩ tóc nâu, Phù Thủy già tóc + râu trắng, Tiên Nữ thân nữ tai nhọn tóc
+  vàng, Đấu Sĩ da ngăm đầu đinh đỏ); mũ / giáp (+ giáp vai) / quần / găng / giày theo bộ của món ở từng ô, ô trống mặc đồ
+  lót của lớp; áo choàng theo bộ của giáp; mũ kín ẩn tóc (`open`: mũ hở); vũ khí, khiên theo mã món (thân nam / nữ) và
+  `attack` (kiểu ra đòn theo loại vũ khí: kiếm, rìu, chùy chém; giáo, kiếm mảnh, nỏ, gậy phép đâm; cung bắn). Gậy phép
+  của LPC không có khung niệm phép (gậy đứng yên khi tay giơ) nên Phù Thủy ra đòn đâm gậy; hiệu ứng phép theo nguyên tố vẫn có. Găng
+  của bộ áo choàng (Phù Thủy, Tiên Nữ) không vẽ (tay trần). Trường `doll` cũ trong dữ liệu món không còn dùng.
+- Bản đồ (`map.js`): quay theo hướng đi, bước chân khi đi, ra đòn đúng kiểu vũ khí khi ⚡ đánh (theo nhịp hiệu ứng trận,
+  cả đòn hạ một phát) và khi người khác đánh quái (máu quái tụt). Đồ sát: mình và đối thủ đều quay về phía nhau và vung
+  đòn theo từng dòng nhật ký trận (`heroSwing` / `foeSwing`); người đứng xem thấy hai bên vung khi % máu đồ sát tụt. NPC người vẽ bằng LPC đứng nhìn xuống, cả ở bảng NPC khi bấm vào; hai người dân đi dạo ở Làng (Thợ Mộc, Thợ Săn)
+  đi đúng hướng, có bước chân (bảng tin, rương
+  giữ hình cũ). Hình tĩnh (hồ sơ, Quanh đây, chọn nhân vật, màn trận, VS): khung nhìn xuống cắt sát 48×48.
+- **Cài đặt** (máy này): "Hình nhân vật theo đồ đang mặc" (`hl-doll-gear`; tắt: mọi người hiện bộ đặc trưng cuối game
+  của lớp: Vinh Quang, Đại Linh Hồn, Thần Thánh, Cuồng Phong, cầm vũ khí đặc trưng) và "Nhân vật chuyển động"
+  (`hl-doll-anim`; tắt: đứng yên nhìn xuống). Cánh, thú, hào quang giữ nguyên.
+- Ảnh lớp tải hỏng: tải lại 1 / 3 / 8 s, hỏng hẳn thì bỏ lớp đó; các lớp tải song song.
+- Hiệu năng (anh báo đi ở Làng bị giật): vẽ 8–12 lớp mỗi nhân vật / NPC mỗi khung chiếm ~3/4 thời gian vẽ bản đồ ở Làng
+  (CPU chậm ×4: 20 ms / lần vẽ). `doll.js` ghép sẵn mỗi khung (khóa: mảnh, hoạt ảnh, hướng, khung, cỡ, độ nét canvas)
+  thành một tấm, giữ 400 tấm gần nhất; look cùng đối tượng thì khỏi ghép khóa lại. Còn ~7–9 ms / lần vẽ (e2e `mapperf`).
+- Giấy phép: ảnh LPC theo OGA-BY / CC-BY-SA / GPL (tùy file), ghi công từng nhóm file ở `priv/static/assets/lpc/CREDITS.txt`
+  (sinh từ `CREDITS.csv` của kho LPC); ảnh đã đổi màu / cắt vẫn theo giấy phép gốc (CC-BY-SA: chia sẻ tương tự).
+- Test `doll_test.exs` (mọi mảnh trong bảng có ảnh, mọi món có hình, mặc đủ bộ, mũ kín / hở, đồ lót); e2e `lpc.mjs`.
+
+## Đi bộ đi trước ở máy (2026-11-15, anh báo đi vẫn giật)
+Đo: khung hình bản đồ đã nhẹ (xem "Hình nhân vật LPC"), cái giật còn lại là **nhịp bước**: mỗi bước chờ server trả lời
+rồi mới đi bước sau, hoạt ảnh một bước 130 ms nhưng một bước thật = độ trễ mạng + xử lý trả lời (~11 KB trạng thái) →
+mạng trễ 150 ms thì bước 160–270 ms, nhân vật đi – khựng – đi.
+- `walkTo` (ui.js): nhân vật đi đều nhịp `WALK_MS` = 140 ms ở máy (ô kế tiếp theo bản đồ), gửi lệnh `move` ngay không
+  chờ, tối đa `WALK_AHEAD` = 2 lệnh chưa có trả lời; hoạt ảnh bước `DUR.me` = 140 ms khớp nhịp. Không đổi giao thức:
+  server vẫn nhận từng lệnh `move`, vẫn giới hạn tốc độ (`@step_ms` 90) và quyết định mọi thứ.
+- Trả lời về: còn lệnh chưa trả lời và server ở đúng ô máy đã tính thì giữ chỗ đi trước; bị từ chối, gặp quái / NPC / cổng
+  / hội thoại trùm, hay server đặt chỗ khác thì dừng ngay, lấy đúng chỗ server. Trả lời của lệnh gửi sau khi đã dừng (vd
+  vừa vào trận) chỉ lấy trạng thái, không báo lỗi. Trạng thái server đẩy về bị bỏ qua khi còn lệnh đi chưa trả lời.
+- Tốc độ đi gần như cũ (trước ~135 ms / bước khi mạng nhanh).
+- e2e `walksmooth`: giả lập mạng trễ 75–225 ms, khoảng cách giữa hai bước p90 ≤ 180 ms (code cũ: 236 ms); đi xong chỗ máy
+  = chỗ server; vào NPC, vào quái như cũ.
+
+## Gộp bản đồ phụ: 2 bản mỗi nhóm (2026-11-15, anh duyệt)
+Anh thấy bản đồ rải rác quá nhiều, cấp sát nhau (bản đồ phụ: 10 nhóm × 5 bản, mỗi bản hơn bản trước 1 cấp). Bước 1 của kế
+hoạch gom bản đồ (bước 2: quái co giãn theo chuyển sinh người đánh; bước 3: bỏ bản đồ chuyển sinh, giữ 10 bản đẹp cấp 45–50,
+chúa tể vào phòng trùm vùng chính — làm sau, mỗi bước anh duyệt).
+- `scripts/gen_side_maps.py`: mỗi nhóm 2 bản, cỡ giữ 24×16. Nhóm g có 7 loài cấp b..b+6 (b = 5g + 1): bản 1 (mã `side_b`,
+  bố cục như bản 1 cũ) 4 loài cấp b..b+3, bản 2 (mã `side_{b+4}`, bố cục như bản 5 cũ) 4 loài cấp b+3..b+6; mỗi loài 3 con
+  (12 quái mỗi bản, bằng mật độ cũ). Không bỏ loài nào; cấp 1..52 đều có quái đúng cấp ở bản đồ phụ.
+- 30 mã cũ bỏ ghi ở `side.json` `SIDE_MAP_MOVED` (bản 2, 3 cũ → bản 1; bản 4 cũ → bản 2), `Data.map_moved/1`: vị trí lưu ở
+  mã cũ về điểm vào bản đồ mới (`World.valid_pos/1`), danh sách đã ghé đổi sang mã mới (`Characters`).
+- Bot chọn bản đồ luyện có quái cao nhất ≤ cấp mình + 2 (trước + 1; bản đồ gộp có 4 mức cấp).
+- Bản đồ phụ: 50 → 20; tổng bản đồ đánh quái ~125 → ~95 (chưa tính bước 3).
+- Test `world_test` (20 bản, cấp nối liền 1..52, cổng hai chiều, mã cũ chuyển đúng), e2e `sidemaps`.
+
+## Quái co giãn theo chuyển sinh người đánh (2026-11-15, anh duyệt; bước 2 gom bản đồ)
+Trước đây quái bản đồ thường cố định theo cấp: người chuyển sinh về cấp 1 (giữ điểm cộng chuyển sinh, quen đồ ép / dòng /
+cánh) đánh quá dễ (mô phỏng: CS 10 cấp 5 hạ quái trong 0,5 lượt, quái cần 118 lượt mới hạ được họ), còn bản đồ chuyển sinh
+cần cấp 40. Nay (`HacLong.Game.CsScale`, `RULES.cs_scale`):
+- Quái thường ở bản đồ thường (vùng chính, bản đồ phụ, bản đồ chất Việt, kể cả quái vàng / tinh anh) đánh với người chuyển
+  sinh k gặp "bản CS k": mức e = k_hl(k) (thang vùng co giãn theo server, quá 10 thì tiếp tục tăng); máu / thủ / công /
+  kinh nghiệm × đường cong thang vùng ở mức e, rơi đồ / ngọc như vùng chuyển sinh mức e. Cấp hiện không đổi. Trùm vùng,
+  trùm đêm (đã mạnh theo chuyển sinh), sự kiện, đột kích, bản đồ chuyển sinh: giữ cách cũ.
+- `full_level` = 1 (đủ mức ngay từ cấp 1): mô phỏng `scripts/balance/cs_scale.exs` (4 lớp, đồ đúng cấp theo hồ sơ chơi
+  thật của mốc CS): mọi mốc CS 0–10, mọi cấp 5–50 cần ~2–6 lượt hạ quái, bị hạ sau ~5–19 lượt, ngang người thường. Thử
+  `full_level` 40 (tăng dần theo cấp) thì cấp thấp người CS vẫn quá mạnh.
+- Cấp 50: quái bản đồ thường bản CS k khớp đúng quái vùng chuyển sinh k (lượt hạ, lượt bị hạ, kinh nghiệm), để bước 3 bỏ
+  bản đồ chuyển sinh không lệch.
+- Đánh chung tổ đội: mỗi người có bản quái của mình (công / thủ / thưởng theo CS mình), máu chung; người vào sau có bản máu
+  cao hơn thì máu chung nâng lên tới máu bản đó (`Awaken.join/3`, chỉ quái thường) — người CS cao không hạ nhanh con "bản
+  người thường" để lấy thưởng bản CS cao; người thường đi cùng không nhận thưởng bản CS cao.
+- Giao diện: đầu bản đồ "✦ CS k", số cấp quái có ✦, màn trận "Cấp L ✦ CS k".
+- Test `cs_scale_test.exs`, e2e `csscale`.
+
+## Bỏ bản đồ chuyển sinh: 10 bản đồ thường cấp 46–50 (2026-11-15, anh duyệt; bước 3 gom bản đồ)
+Sau bước 2 (quái co giãn theo chuyển sinh người đánh), bản đồ riêng cho người chuyển sinh không cần nữa.
+- `scripts/realms_to_normal.py` (gọi ở cuối `gen_realms.py`): giữ bản đồ 1 mỗi vùng (`realm_01…10`, anh chọn "giữ 10 bản
+  đẹp") làm bản đồ thường: bỏ `realm` / `min_rebirths` / `min_level`, thêm `endgame: k`, bỏ cổng vào nhánh sâu; 3 loài quái
+  của bản đồ thành quái thường cấp 46 / 48 / 50 (bỏ hệ số chuyển sinh, mạnh theo CS người đánh như mọi bản đồ thường). Cổng
+  Làng → vùng 1 → … → vùng 10 giữ nguyên; ai đủ cấp 46 đều vào được. Xóa 40 bản đồ `realm_KK_2…5`, mã cũ → `realm_KK`
+  (`REALM_MAP_MOVED`, `Data.map_moved/1`). Quái bản đồ sâu cũ và chúa tể giữ dữ liệu (Sổ quái, thú đã thuần, tháp 61+).
+- **Chúa tể** (anh duyệt "chuyển" vào phòng trùm vùng chính): `RULES.cs_scale.lord_rooms` — Rừng Mê 1, 7 · Trại Goblin 2, 8 ·
+  Nghĩa Địa Cổ 3, 9 · Núi Khổng Lồ 4, 10 · Đầm Lầy Rồng 5 · Hang Hắc Long 6. Người chuyển sinh c bước vào trùm của phòng gặp
+  chúa tể k lớn nhất ≤ c (`CsScale.lord_spec/2`, mạnh theo thang vùng như cũ, không nhân hệ số trùm / chuyển sinh lần nữa);
+  chưa chuyển sinh hoặc phòng không có chúa tể ≤ c: trùm vùng như cũ. Hộp hỏi "đánh trùm?" ghi tên chúa tể. Điều kiện chuyển
+  sinh (hạ chúa tể k) giữ nguyên, thông báo ghi phòng cần tới. Hạ chúa tể vẫn chắc rơi Bí Kíp lần đầu.
+- Sự kiện trên 10 bản đồ cuối game (xâm lăng, quái vàng) giữ luật vùng chuyển sinh cũ: quái dựng từ quái mạnh nhất của bản đồ
+  rồi mạnh theo CS người đánh, đầu đàn không nhân thêm hệ số trùm, ngọc cho mọi người, không có trùm vàng.
+- Bot: cần hạ chúa tể thì tới phòng trùm có chúa tể đó (gục nhiều ở đó thì tạm tránh, luyện bản đồ thường); bỏ chọn vùng chuyển
+  sinh theo thang (`ladder_realm`, `fit?` theo vùng). Mô phỏng hành trình (`Journey`) cũng vậy, quái thường theo CsScale.
+- Giao diện: Chọn bản đồ ẩn nhóm "Cần chuyển sinh" khi không còn bản đồ nào; đầu bản đồ "✦ CS k ≈ m" khi thang vùng dời.
+- Tổng bản đồ đánh quái: ~125 (đầu ngày) → ~54 (20 phụ + 18 vùng chính + 6 chất Việt + 10 cuối game).
+- Còn lại: trang Kho Đồ vẫn mô tả vùng chuyển sinh cũ, cần viết lại phần đó.
+
+## Vùng tự do: quái theo cấp người đánh (2026-11-15, anh duyệt)
+Anh thấy 10 bản đồ cuối game cấp 46 mới vào là trễ (và đi bộ qua cổng từ Làng thì không bị chặn cấp, người cấp thấp bước vào
+gặp quái 46–50). Nay 10 bản đồ này (`endgame`) là **vùng tự do**: không yêu cầu cấp (`World.min_level/1` = nil, giá dịch
+chuyển cơ bản); loài cấp dữ liệu d (46 / 48 / 50) gặp ở cấp người đánh + (d − `free_mid` 48), trong 1..cấp tối đa
+(`RULES.cs_scale.free_mid`, `free_spread`), rồi mạnh theo CS như mọi bản đồ thường; quái xâm lăng lấy mốc loài mạnh nhất. Kinh
+nghiệm theo cấp quái đã đổi (không bị phạt chênh cấp). Giao diện: đầu bản đồ "Vùng tự do · quái theo cấp bạn", Chọn bản đồ ghi
+như vậy và xếp cuối danh sách, số cấp trên đầu quái tính theo người xem. Bot vẫn chọn bản đồ cố định cấp. Test `realms_test`
+(cấp 5 gặp 3 / 5 / 7, cấp 45 gặp 43 / 45 / 47, mép 1 và 50).
+
+## Bản đồ thường theo dải 5 cấp (2026-11-15, anh duyệt)
+Cấp bản đồ chồng chéo (bản đồ phụ mỗi nhóm 7 cấp tràn sang nhóm sau, bản đồ chất Việt rải lệch). Nay chia 10 dải 5 cấp
+(1–5, …, 46–50):
+- Bản đồ phụ (`gen_side_maps.py`): nhóm g gọn trong dải 5g+1..5g+5; bản 1 ba loài cấp b..b+2, bản 2 ba loài b+2..b+4, mỗi loài
+  4 con (12 quái như cũ). Loài cấp 51, 52 không còn mọc (giữ dữ liệu).
+- Bản đồ chất Việt (`gen_vn_maps.py`, side.json): Rừng Tre 13–15, Ruộng Bậc Thang 21–25, Đền Cổ 36–40, Động Bí Ẩn 41–45 (cần
+  cấp 41, trước 38); Làng Chài 8–10, Đồng Bằng Sông Nước 26–30 giữ. Bố cục, cổng không đổi.
+- Vùng chính giữ nguyên (gắn trùm, mở vùng, nhiệm vụ).
+- Chọn bản đồ: tiêu đề từng dải, dải hợp cấp mình làm nổi ("hợp cấp bạn"), nhãn loại bản đồ (Vùng chính / Phụ / Chất Việt /
+  Phòng trùm / Tự do); bản đồ không quái ở đầu, vùng tự do ở cuối.
+- Test `world_test` (bản đồ phụ gọn trong dải, phủ 1..50; chất Việt gọn trong một dải), e2e `sidemaps`, `secret` (cấp 41).
+
+## Quái thường: công cao hơn ở cấp thấp; quái tinh anh trên bản đồ thường (2026-11-15, anh duyệt)
+Mô phỏng (`scripts/balance/cs_scale.exs FULL=1`, đồ +0 đúng cấp, 4 lớp): hạ quái cùng cấp 2,6–3,5 lượt (hợp lý), nhưng cấp
+thấp quá hiền (cấp 5: quái cần 16,7 lượt mới hạ được mình, cấp 15: 9,5) và đồ ép (+7, 2 dòng Excellent, cánh 1) thì quái hết
+đe dọa (12–33 lượt).
+- **Công cấp thấp** (`CsScale.low_atk/1`, `RULES.monster.low_atk`: ×1,6 ở cấp ≤ 5, giảm dần tới ×1 ở cấp 16): chỉ quái thường
+  bản đồ thường (trước khi nhân bản CS), máu / thủ / thưởng giữ. Sau: cấp 5 bị hạ sau 8,6 lượt, cấp 15 sau 8,8; cấp 25–50
+  không đổi (6–7,5). Thử ×1,8 thì cấp 5 còn 7,2 lượt (hơi gắt).
+- **Quái tinh anh trên bản đồ thường** (`RULES.elite`): quái mọc ở bản đồ thường (không phòng trùm / sự kiện; Động Bí Ẩn giữ
+  `RULES.secret`) có 7% là Tinh Anh: máu / thủ / công ×1,6, thưởng ×2, ngọc ×1,5, tên "… Tinh Anh", viền tím (như Động Bí Ẩn).
+- Sửa kèm: quái tinh anh / vàng / đêm chỉ nhân hệ số vào máu; với bản quái có hệ số công riêng (bản CS, công cấp thấp) thì
+  công không mạnh thêm. Nay `boost/2` nhân cả `mult`, `atk_mult`, `xp_mult`.
+- Sửa kèm: `gen_side_maps.py` chọn loài theo cấp trong cả quái chất Việt (cùng file, trùng cấp) → 12/20 bản đồ phụ mọc quái
+  chất Việt từ bước gộp bản đồ. Nay chỉ chọn quái bản đồ phụ; test chặn.
+- Không làm quái mạnh theo độ xịn của đồ (giữ cảm giác ép đồ là mạnh lên).
+- Test `cs_scale_test` (công cấp thấp, tinh anh cả bản CS), `world_test` (bản đồ phụ không lẫn quái chất Việt).
+
+## Bỏ phòng trùm: trùm đứng cuối bản đồ 2 của vùng (2026-11-15, anh: "phòng trùm để chi, không cần thì xóa")
+Phòng trùm (6 bản đồ 15×11 chỉ có trùm) không cần: mở vùng theo cấp, không theo trùm. Trùm vùng (thưởng hạ lần đầu, thưởng mỗi
+ngày, nhiệm vụ hạ trùm, thành tựu, Hắc Long) và chúa tể chuyển sinh vẫn cần nên chuyển ra bản đồ 2 của vùng.
+- `scripts/boss_rooms_merge.py`: cổng mép trên `<vùng>_2` thành tường; trùm đứng ngay ô dưới chỗ cổng cũ (`boss`: at,
+  respawn như phòng); xóa `<vùng>_boss.json`; mã cũ → `<vùng>_2` (zones.json `BOSS_ROOM_MOVED`, `Data.map_moved/1`).
+- `RULES.cs_scale.lord_rooms` đổi khóa sang `<vùng>_2`. Bot: tới bản đồ có trùm, đánh trùm trước (`hunt_boss`), trùm chưa hồi
+  sinh thì đánh quái thường chờ. Hướng dẫn tân thủ bỏ `forest_boss`. Chọn bản đồ: nhãn "Vùng chính · 👑 trùm".
+- Tổng bản đồ đánh quái: 54 → 48.
+
+## Tăng số quái bản đồ thường (2026-11-15, anh: "tăng số quái, thấy hơi ít")
+Trước: vùng chính 9–10 con / bản đồ 26×18, bản đồ phụ và vùng tự do 12 con, chất Việt 12–35 (≈1 con / 25–30 ô đi được). Nay
+số quái mỗi loài × `RULES.world.spawn_mult` = 1,6 (làm tròn) trên bản đồ thường (`MapServer.spawn_max/2`): vùng chính
+14–16, bản đồ phụ / vùng tự do ~19–20, Đồng Bằng / Ruộng Bậc Thang ~56. Sự kiện, Động Bí Ẩn, bản đồ riêng giữ đúng số. Thời
+gian hồi quái giữ 25 s. Vẽ Rừng Mê 1 (16 con) với CPU chậm ×4: ~6 ms / lần.
+
+## Chúa tể ở vùng tự do (2026-11-15, anh chọn "b")
+Trước ("Bỏ bản đồ chuyển sinh", "Bỏ phòng trùm"): chúa tể vùng chuyển sinh k thay trùm vùng chính (cuối bản đồ 2 của vùng,
+`RULES.cs_scale.lord_rooms`), người chuyển sinh c gặp chúa tể k lớn nhất ≤ c của vùng đó; chúa tể 7–10 ở chung vùng với 1–4.
+Nay chúa tể k đứng trên vùng tự do thứ k (`realm_KK`, `boss.monster` trong bản đồ, ô đi được xa cổng / Đài Phúc Lành nhất,
+hồi sau 60 s; `scripts/realms_to_normal.py`). Chỉ người chuyển sinh ≥ k đánh được (chưa đủ: báo, không vào trận); chúa tể
+mạnh theo thang vùng như cũ (`CsScale.lord_spec`, không theo cấp người đánh, không nhân hệ số trùm lần nữa). Trùm vùng chính
+chỉ là trùm vùng cho mọi người (người chuyển sinh gặp bản CS như trước). Bỏ `RULES.cs_scale.lord_rooms`.
+
+## Bỏ nhãn chính / phụ / tự do (2026-11-15, anh duyệt, giữ "Chất Việt")
+Bản đồ thường nào cũng là chỗ luyện theo dải cấp, nhãn "Vùng chính" / "Phụ" / "Tự do" là cách chia trong mã, người chơi
+không cần. Chọn bản đồ chỉ ghi 👑 trùm (vùng tự do: 👑 chúa tể) và Chất Việt; dải cuối vẫn là "Vùng tự do · quái theo cấp
+bạn" (khác thật: quái theo cấp người đánh). Dòng dưới tên bản đồ đang đứng: "Quái cấp a–b" cho mọi bản đồ thường (bỏ "Bản đồ
+phụ ·"); vùng tự do giữ "Vùng tự do · quái theo cấp bạn". Thư viện không ghi "Bản đồ phụ" / "Vùng tự do" ở dòng phụ (đã có cấp).
+Làm tiếp (anh: "sửa hết"): Sổ tay quái vật chia theo dải 5 cấp (cấp loài), rồi 👑 Trùm vùng, 👑 Chúa tể (thay "Vùng chính" /
+"Bản đồ phụ"); bỏ khỏi sổ (và thành tựu "đủ mọi loài", `Bestiary.species`) 90 loài bản đồ sâu vùng chuyển sinh cũ (`depth`)
+vì không còn xuất hiện ở đâu, nếu không thành tựu này không thể đạt. Thư viện: quái không ghi "Bản đồ phụ". Bảng Thuần phục:
+"quái thường (trừ trùm, chúa tể); quái vùng tự do cho thú thuần mạnh hơn". Câu chat bot "Bản đồ phụ vui phết" đổi.
+
+## Bot và mô phỏng hành trình dùng vùng tự do (2026-11-15, anh: "bot chưa chọn vùng tự do, chỉnh lại")
+Trước: `Brain.target_map` bỏ qua vùng tự do (không có cấp tối thiểu); bot lạc vào vùng tự do bỏ qua mọi quái vì so cấp dữ
+liệu 46–50; Tự đánh "quái hợp cấp" cũng vậy; mô phỏng hành trình coi quái vùng tự do là cấp 46–50 (chỉ dùng từ cấp 48) và
+quên công cao ở cấp thấp (`low_atk`). Nay: cấp gặp ở vùng tự do tính một chỗ (`CsScale.free_level/3`, World dùng lại); bot
+thêm một vùng tự do (theo `seed`, rải đều 10 vùng) vào danh sách chọn như bản đồ quái cấp mình − 2 … cấp mình (khoảng 1/3
+bot ở vùng tự do, mọi cấp); săn quái và Tự đánh "hợp cấp" so theo cấp gặp; hành trình dùng cấp gặp, `low_atk` như bản đồ
+thật, ghi trận chúa tể theo `boss.monster` của vùng tự do.
+
+## Quái theo chuyển sinh: thêm máu (2026-11-15, anh chọn A; công, thủ giữ)
+Anh: CS 10 cấp 50 không đồ hạ quái thích ứng sau 2–3 đòn. Mô phỏng `scripts/balance/cs_scale.exs` trước đây bỏ sót kỹ năng
+Tháp (mạnh ~2× kỹ năng lớp); tính kỷ lục tháp theo hồ sơ mốc chuyển sinh (CS 0: 29 … CS 10: 58) thì CS 10 cấp 50 có đồ hạ
+quái trong ~4 lượt, cấp 15–25 ~2–3 lượt. Nay quái thường co giãn (`CsScale.adjust`) máu thêm × (1 + `RULES.cs_scale.hp_extra`
+× e), hp_extra = 0,05 (CS 10 ×1,5), qua trường `hp_mult` của quái (chỉ máu). Không tăng công: trận dài hơn đã làm người
+đánh mất máu nhiều hơn (tăng công 2% / mức thì CS 10 có đồ chỉ chịu ~3,8 đòn mà cần 6 đòn để hạ); không tăng thủ: thủ phạt
+người yếu nặng hơn người mạnh (sát thương = đòn² / (đòn + thủ)), kết quả gần như máu mà khó đoán hơn. Sau đổi (trung bình 4
+lớp, có đồ + tháp theo hồ sơ): CS 10 cấp 15 / 25 / 50 cần 3,4 / 4,2 / 6,0 lượt (trước 2,3 / 2,8 / 4,0); không đồ 4,3 / 6,4 /
+11,3. CS 0 không đổi. Hành trình 4 lớp tới CS 3: số trận mỗi chặng gần như cũ (~650–750), chết 2–16 cả hành trình.
+
+## Bỏ thang vùng, thay bằng quái thích ứng (2026-11-15, anh: "ok làm tất cả như e đề xuất")
+Thang vùng co giãn theo server (DECISIONS "Thang vùng co giãn theo server") sinh ra để rải người chơi ra 10 bản đồ vùng chuyển
+sinh. Bản đồ chuyển sinh đã bỏ; thang chỉ còn đẩy mức quái của người chuyển sinh thấp lên theo phân bố cả server (người đi sau
+bị làm khó, chúa tể mạnh lên), không làm khó riêng người đầu tư mạnh. Nay:
+- **Bỏ thang:** mức hiệu lực của chuyển sinh k luôn là k (`RealmLadder.ks/0` = thang gốc, chỉ còn hàm thuần `curve`,
+  `adjust`); bỏ GenServer, lịch 5 giờ sáng, đặt tay / đóng băng / tính cả bot, thông báo đổi thang, dấu "≈ CS" trên bản đồ và
+  Chọn bản đồ, thẻ quản trị Thang vùng. `RULES.realms.ladder` giữ các hệ số đường cong (`*_after`, `jewel_max`).
+- **Quái thích ứng (`HacLong.Adaptive`, `RULES.adaptive`):** quái thường trên bản đồ thường (không trùm, chúa tể, quái vàng, đột
+  kích, trùm đêm; không sự kiện, Động Bí Ẩn, bản đồ riêng), lúc vào trận ước tính số lượt người đánh cần (`Awaken.turns`) là t;
+  t < `target` (5) thì máu × f = min(target / t, `hp_cap` 2), công × min(√f, `atk_cap` 1,3), kinh nghiệm và vàng × f; thẻ quái
+  ghi ⚡ ×f, nhật ký ghi dòng "thích ứng sức bạn". Quản trị chỉnh ở thẻ ⚡ Quái thích ứng (lưu admin_log `adaptive_set`). Hành
+  trình mô phỏng áp như bản đồ thật.
+- **Mô phỏng** (`scripts/balance/cs_fight.exs`, đánh thật 30 trận mỗi lớp, quái cấp 50 bản CS k): CS 10 điển hình (tháp 58,
+  cánh 1) không đổi: 6,6–8,1 lượt, mất 43–81% máu / con. CS 10 đầu tư mạnh (tháp 100, cánh 2, đồ +9, 2 dòng Excellent): trước
+  3,3–3,7 lượt, 6–31% máu; nay 5,9–6,8 lượt, 44–72% máu, 0,2–0,8 bình / con. Trần công 1,15 thì 5,8–6,8 lượt, 37–69%; 1,0 thì
+  29–54%. Người CS 3 đầu tư mạnh (tháp 80): 3,1–4,0 lượt (chạm trần máu ×2; ước tính `Awaken.turns` cao hơn thực tế ở mức này).
+Làm tiếp: hành trình mô phỏng 4 lớp tới CS 3 cho thấy người chưa chuyển sinh cũng bị quái thích ứng (ước tính
+`Awaken.turns` lạc quan với nhân vật cấp thấp: ít MP, kỹ năng hồi chiêu), chết 40–64 lần / hành trình (trước 2–16), Phù Thủy cấp
+1–20 thua 50/205 trận. Nay chỉ áp cho người đã chuyển sinh ít nhất `RULES.adaptive.min_rebirths` = 1 lần. Hành trình (seed 1)
+với 5 / ×2 / ×1,3: chặng chưa chuyển sinh như cũ; sau chuyển sinh số trận mỗi chặng ~350–530 (trước ~650–750, kinh nghiệm ×f),
+máu mất mỗi trận thắng: Kiếm Sĩ ~45–60%, Phù Thủy ~60–80% (trước 21–27%), chết cả hành trình 0 / 30 / 18 / 16. Thử khác: trần công
+×1,0 → Phù Thủy ~55–60%, chết 19; ×1,15 → ~60%, chết 25; mục tiêu 4 lượt (×1,3) → ~40–50%, chết 20. Giữ 5 / ×2 / ×1,3 như anh
+duyệt, chỉnh được ngay ở thẻ ⚡ Quái thích ứng.
+
+## Trùm vùng, chúa tể Thức Tỉnh; quái lính đột kích theo chuyển sinh (2026-11-15, anh: "ok làm hết")
+Mô phỏng (Kiếm Sĩ cấp 50): trùm 6 vùng chính cấp cố định 6–36 nên người CS 10 hạ trong 0,6–3,2 lượt (điển hình 1,1–6,4);
+chúa tể đúng mốc người đầu tư mạnh hạ trong 2–4 lượt; quái lính đột kích ở vùng chính giữ số gốc. Nay:
+- **Trùm vùng Thức Tỉnh** (`RULES.awaken.bosses.zone`, cơ chế như trùm đêm Động Bí Ẩn): chỉ khi **đánh lại** trùm đã từng hạ
+  (lần đầu là cửa mở vùng / thắng game: giữ nguyên; test "hạ Hắc Long lần đầu" bắt được) và người đã chuyển sinh ≥ 1 hoặc cao
+  hơn trùm ≥ 10 cấp. Mục tiêu 9 lượt, máu tới ×20, thủ tới ×1,5, thưởng tới ×2, công để chịu ~3 đòn, đòn lớn nhất ≤ 50% máu.
+- **Chúa tể Thức Tỉnh** (`RULES.awaken.bosses.lord`): mục tiêu 6 lượt, máu tới ×3, thủ tới ×1,3, thưởng tới ×1,5.
+- `Awaken` nhận mục tiêu lượt riêng mỗi trùm (`min_turns`) và đè từ quản trị; thẻ ⚡ Quái thích ứng thêm ô "Mục tiêu lượt trùm
+  vùng" (9), "Mục tiêu lượt chúa tể" (6), 0 = tắt (`HacLong.Adaptive` `boss_target`, `lord_target`).
+- **Quái lính đột kích ở vùng chính** (Lính Orc của Phù Thủy Trắng) mạnh theo chuyển sinh người đánh (`CsScale.adjust`); đầu đàn
+  vẫn theo chuyển sinh như trùm; luật ngọc "giữ cho người mới" giữ nguyên.
+- Giữ: sự kiện theo phòng (đã có Thức Tỉnh), Hỗn Chiến Thành, Công Thành, trùm thế giới, quái vàng, tháp.
+Sau đổi (ước tính): CS 10 điển hình / mạnh đánh lại trùm vùng ~9 lượt, chịu 4–7 đòn; chúa tể 10: điển hình 8,4 lượt (không đổi),
+mạnh 6,0 (trước 3,9). Hành trình 4 lớp tới CS 3: chết 0 / 36 / 14 / 16, số trận như trước; có trận "chúa tể … Thức Tỉnh".
+
+## Bản đồ khựng, Tự đánh có cánh, nút trong trận chậm (2026-11-16, anh báo)
+Đo bằng `e2e/perf_walk.mjs` / `e2e/perf_battle.mjs` (CPU chậm ×4 như điện thoại, giả độ trễ mạng RTT): vẽ bản đồ 4–7 ms / khung
+cả ở bản đồ 55 quái, không có lần vẽ lại DOM khi đi, gói vị trí quái ~4 KB/giây: **không phải do quái nhiều**. Tìm ra:
+- **Gửi nhân vật theo phần đổi:** mỗi bước đi (~7 bước / giây) server trả về cả nhân vật, 11 KB (mới tạo) tới 20–37 KB
+  (nhân vật bot đã chơi lâu), ~200 KB/giây chỉ để đi; mạng di động chậm trả lời làm nhân vật đứng chờ. Nay client xin `patch`
+  lúc vào kênh, server nhớ bản đã gửi trên kết nối đó và chỉ gửi khóa cấp 1 đã đổi (với `view`: khóa cấp 2), `gone` /
+  `view_gone` là khóa bỏ; net.js ghép vào bản đầy đủ đúng thứ tự nhận, giao diện nhận bản sao riêng. Một bước đi giờ chỉ
+  gửi `{pos}`. Test / công cụ không xin `patch` vẫn nhận bản đầy đủ.
+- **Trượt theo nhịp bước thực tế:** hoạt ảnh nhân vật mình trượt 140 ms đúng bằng nhịp bước; bước tới trễ (máy bận, mạng
+  giật) là đứng rồi giật. Nay thời gian trượt bám nhịp thực tế (140–260 ms). Đi trước tối đa 3 lệnh chưa trả lời (trước 2).
+  RTT 150 ms: nhịp bước trung vị 140–160 ms (trước, RTT 250: 175–190).
+- **Tự đánh mang cánh** (`Brain.hunt`, dùng chung bot): quái gần nhất đã trong tầm cánh thì `engage` từ xa, không đi tới sát.
+- **Nút trong trận khi không bật ⚡:** bấm lúc lượt trước còn chờ server bị bỏ qua (phải bấm lại). Nay giữ lần bấm mới nhất
+  (nút sáng viền vàng `.queued`), chạy ngay khi trả lời về. Bấm 2 lần cách 120 ms: lần 2 được tính 2/2 (trước 0).
+- Đo: `__hl.mapStats`, `walkStats`, `renderStats`, `refreshStats`; e2e `autowing.mjs` (Tự đánh có cánh).
+
+## Quái chính xác theo chuyển sinh (2026-11-16, anh duyệt đề xuất 1 + 3)
+Anh: Tiên Nữ CS 10 (né 40%) đánh quái cấp 48–50 thấy quái trượt rất nhiều. Né của người chỉ theo Nhanh nhẹn (trần 40%, Excellent
+60%) cộng buff né (Tăng Sức Mạnh +60%, Tinh Linh Hộ Vệ +100%, trần 85%), không phụ thuộc cấp / mức chuyển sinh của quái; kỹ năng
+quái thường chỉ 20% mỗi lượt. Mô phỏng 40 trận / lớp, CS 10, quái cấp 50: Tiên Nữ tháp 100 quái trượt 46%, kỹ năng 12%.
+- **Chính xác:** khi bị quái đánh (không PvP), né × (1 − `RULES.combat.dodge.monster_acc_per_cs` (3%) × mức CS của quái
+  (`cs_level`; không có, vd trùm / sự kiện, thì số lần chuyển sinh người đánh)), không dưới 1 − `monster_acc_max` (50%)
+  (`Engine.monster_acc/2`). Giữ trần buff né 85%.
+- **Kỹ năng:** quái co giãn theo CS (mức ≥ 1) dùng kỹ năng `RULES.cs_scale.skill_chance` (30%) mỗi lượt, từ cấp `skill_two_from`
+  (40) có 2 kỹ năng (`mskill_chance` / `mskill_count` của spec).
+Sau đổi: Tiên Nữ tháp 100 quái trượt 26%, kỹ năng 29%; các lớp khác trượt 10–21%, kỹ năng 20–32%. Hành trình 4 lớp tới CS 3 chết
+9 / 49 / 33 / 12 (trước 0 / 36 / 14 / 16); có thể giảm trần công quái thích ứng (thẻ ⚡) nếu thấy gắt.
+
+## Võ Đường: sân tập đánh thử (2026-11-16, anh: "như e đề xuất hết")
+
+- **Chỗ:** NPC **Võ Sư** (`vo_su`, role `training`) ở Làng (17,14), không làm bản đồ riêng: màn trận chính là phòng tập (đỡ một bản
+  đồ, không phải đồng bộ người khác). Mở từ `RULES.training.minLevel` (20), không giới hạn lượt.
+- **Đối thủ:** 4 hình nhân theo lớp dựng bằng `Training.dummy(cls, k, mode)` từ hồ sơ đồ `priv/game_data/profiles/tier_profile.json`
+  (chuyển từ `scripts/pvp/`, cùng cách dựng của `scripts/pvp/build.exs`); mức `typical` / `strong` / `max`; lưu `:persistent_term`.
+  **Bao cát** (`Training.bag/1`): máu 99.999.999, không đánh lại (`passive`), thủ theo hình nhân Kiếm Sĩ mốc đó. **Bản sao mình**.
+  Quản trị thêm "nhân vật đã chọn" (`training_vs`).
+- **Luật:** như Đấu trường (máy điều khiển bằng `Engine.mirror`, kỹ năng, buff, thú), không theo luật đồ sát lượt 10 giây.
+  Bỏ "đánh lại" → đối thủ `passive`. Bỏ chạy luôn thành công.
+- **Không mất, không được:** giữ bản nhân vật trước trận (`encounter.pre`), xong trận trả lại y nguyên, phần thưởng 0; chỉ giữ trận
+  đã xong kèm `encounter.report` (lượt, sát thương, đòn lớn nhất, tỉ lệ trúng, chí mạng, nhận, trượt, bình).
+- **Vòng tròn** (`Training.round_robin/3`, admin `training_rr`): 4 lớp đánh nhau từng cặp n trận, ra tỉ lệ thắng.
+- Test: `test/hac_long_web/training_test.exs`, e2e `e2e/training.mjs` (12 kiểm).
+
+## Võ Đường: phòng riêng, luật đồ sát (2026-11-16, anh: "chỉnh lại theo luật đồ sát, tạo bản đồ riêng…")
+
+Thay hai điểm của "Võ Đường: sân tập đánh thử" (bảng NPC ở Làng, luật Đấu trường):
+- **Bản đồ riêng** `vo_duong` (`private: true`, mỗi người một phòng, 15×11): Võ Sư ở Làng (`train_enter`, đứng cạnh, cấp ≥ 20)
+  đưa vào chỗ `RULES.training.spawn`; ra bằng cổng phía nam về cạnh Võ Sư. 4 hình nhân là NPC `training_dummy` (`cls`) đứng so le,
+  client vẽ như nhân vật mặc đồ (`look` của bộ Tối đa, gửi kèm `WORLD`, có cánh). Chạm vào → bảng chọn mốc / mức / đánh lại →
+  **🗡 Đồ sát**. Võ Sư trong phòng (`training_hall`): bao cát, bản sao mình, nhân vật quản trị chọn. `train_start` chỉ chạy trong
+  phòng. Test "cổng hai chiều" bỏ qua chiều ngược cho bản đồ riêng (vào bằng NPC).
+- **Luật đồ sát:** đối thủ `arena: false` → bảng hệ số lớp `class_taken_by_rebirth` của đồ sát; đòn mở màn ×0,5 như đồ sát.
+  Vẫn là đối thủ máy chạy như người (`Engine.mirror`): không cần lượt 10 giây vì không có người thật ở bên kia (em tự quyết).
+  Vòng tròn quản trị cũng theo luật này.
+- **⚡ Đánh nhanh:** `QuickFight.active?` nhận trận Võ Đường, nhịp `pvp_tick_ms` như đồ sát; client đánh ngay trên bản đồ (mục
+  tiêu `'n' + mã NPC`), hình nhân vung đòn về phía mình, máu trên đầu, xong trận báo tóm tắt (📜 xem lại).
+- **Tối đa:** mọi món +11, đủ 6 dòng Excellent, dòng cộng thêm tối đa (`Gear.max_opt`), May mắn, Kỹ năng (vũ khí): vũ khí (2 tay với
+  lớp cầm 2 vũ khí), bộ giáp, 2 nhẫn, dây chuyền, cánh 3 (+11, bỏ qua thủ); thú `RULES.training.max_pet` (Hắc Long Chân Thân) cấp
+  tối đa; tháp 100; thông thạo tối đa.
+- **Mốc cao hơn:** CS 0..`Training.max_k/0`, quản trị đặt ở tab Quản trị (op `training_cfg`, tới `max_k_limit` 100). Quá mốc
+  10 của hồ sơ đồ thì dùng đồ mốc 10, số lần chuyển sinh (điểm cộng, hệ số lớp) theo k.
+- Test: `training_test.exs` (4 test), e2e `e2e/training.mjs` (21 kiểm).
+
+### Võ Đường: cài ở Võ Sư, chạm là đánh (2026-11-16, anh: "cài đặt các nhân vật ở võ sư luôn, click vô nhân vật…")
+
+- **Sửa hình:** đối thủ hình nhân trước đây mang mã người `pvp: 0`, client coi 0 là "không phải người" nên vẽ hình quái mặc định
+  (`monsters/hero.png`, người trần) và tiêu đề vùng ("Trại Goblin"). Nay `pvp: -1`; tiêu đề màn trận "🥋 Võ Đường · luật đồ sát".
+- **Bao cát có hình** (tự vẽ, `scripts/gen_bao_cat.py`): đứng trong phòng (NPC `bao_cat`, `training_dummy` lớp `bag`), màn trận
+  dùng `monsters/training_bag.png`.
+- **Cài ở Võ Sư trong phòng:** mỗi hình nhân một dòng (mốc, mức, đánh lại), bao cát một dòng (mốc); lưu `localStorage`
+  `hl-train` (chỉ là tiện ích theo máy; server vẫn kiểm mốc / mức). Hình nhân không còn bảng riêng.
+- **Chạm là đánh:** chạm (hoặc đi đụng) hình nhân / bao cát: bật ⚡ thì đi tới khi vào tầm cánh (`P.view.reach`) rồi đánh ngay
+  trên bản đồ; tắt ⚡ thì lại sát bên (1 ô) rồi vào màn trận. Server kiểm tầm: ngoài `Gear.reach` thì từ chối ("Lại gần hơn").
+
+## Kỹ năng thú: Hắc Long Hỏa Chưởng (2026-11-16, anh: "mặc định ×2.5, cho admin chỉnh")
+
+- **Có khi dắt Hắc Long Chân Thân** (`RULES.pet_skill`, `HacLong.Game.PetSkill`): mọi lớp có thêm kỹ năng
+  `p_hac_long_hoa_chuong` (`Engine.available_skills/1` thêm vào, dạng kỹ năng tháp `floor: 0`). Bỏ dắt / đổi thú là mất khỏi
+  danh sách, bộ kỹ năng mang vào trận, combo ⚡, tự đánh (mọi nơi đều lấy từ `available_skills`). Chưa tự chọn bộ thì tự vào bộ.
+  Client nhận định nghĩa qua `view.petSkills` (không có trong `CLASSES`).
+- **Chỉ số:** hệ Lửa, hệ số tổng ×2,5 (mặc định, quản trị chỉnh 0,5–5 ở tab Quản trị, op `pet_skill_set`, dòng `admin_log` mới
+  nhất là trạng thái lưu), chia 3 đòn = 3 con rồng, 45 MP gốc (tăng theo cấp, theo lớp, theo thông thạo như mọi kỹ năng), **không
+  hồi chiêu** (`skill_cd` = 0, thông thạo thấp cũng không thêm). Đánh người: như mọi kỹ năng (hệ số lớp, chí mạng PvP).
+- Mô phỏng (bộ CS 10, dùng kỹ năng mạnh nhất đang sẵn mỗi lượt, rồng thay kỹ năng yếu nhất): ×2,0 → +7–14% sát thương trung
+  bình, ×2,4 → +14–25%; ×2,5 mạnh hơn hầu hết kỹ năng khác nên rồng thành đòn chính, MP là giới hạn (anh chọn).
+- **Hiệu ứng** (`fx.js` kiểu `dragon`, em tự vẽ bằng canvas, không lấy hình ngoài): 3 rồng lửa vàng cam (lõi vàng nhạt, viền cam
+  đỏ) thân uốn sóng, vảy lửa, đầu có sừng lửa và hàm phun lửa, lao theo hình quạt, cách nhau 130 ms, mỗi con trúng nổ bùng lửa;
+  chạy ở màn trận, ⚡ trên bản đồ, và khi đối thủ (hình nhân Võ Đường, người) dùng.
+- Test `test/hac_long/pet_skill_test.exs`, e2e `e2e/pet_skill.mjs`.
+- 2026-11-16 (anh: "lag, rồng quá to; trong kỹ năng không hiện"): thân rồng vẽ bằng một ảnh đốm sáng dựng sẵn (`dragonGlow`, không
+  tạo gradient / bóng mờ mỗi khung), 16 đốm thay 34, cỡ bằng ~60% cũ, ít tia lửa khi trúng. Tab Kỹ năng có mục "Kỹ năng thú"
+  (đang dắt: dùng được; không: ghi "dắt Hắc Long Chân Thân để dùng").
+- 2026-11-17 (anh: "hiệu ứng rồng xấu, không cần rồng, tự nghĩ hiệu ứng đẹp"): bỏ rồng. Hiệu ứng mới (`fx.js` kiểu `seal` +
+  hiệu ứng có sẵn): ấn lửa vàng dưới đối thủ (2 vòng, 8 tia, 2 tam giác lồng xoay ngược), 3 chưởng lửa giáng từ trên xuống liên
+  tiếp (mỗi chưởng một đòn: nổ, vòng sóng), chưởng cuối dựng cột sáng + lưỡi lửa, chớp cam, rung. Chỉ vẽ nét, nhẹ máy.
+
+## Quản trị: danh sách tài khoản, xóa tài khoản; sửa nút trên cùng; bot đánh trùm vàng (2026-11-20, anh báo)
+
+- **Tài khoản đã đăng ký** (tab Quản trị, op `accounts`, chỉ đọc): tài khoản (không tính dòng nhân vật thêm), mới đăng ký trước,
+  30 / trang, tìm theo tên đăng nhập hoặc tên nhân vật, ẩn bot (tick "Hiện cả bot"); mỗi dòng: ngày đăng ký, các nhân vật (CS, cấp),
+  Tra cứu, 🗑 Xóa. **Xóa** (op `delete_account`, ghi `admin_log`): phải gõ đúng tên đăng nhập; tắt Session + ngắt kết nối mọi nhân
+  vật, ghi nhật ký vàng / đồ (`DELETE`), xóa dòng `users` (bạn bè, thư, chợ, bang… xóa dây chuyền). Không xóa quản trị viên, chính
+  mình; có nhân vật là chủ bang thì phải nhường / giải tán trước (`Accounts.admin_delete_account/2`).
+- Bạn bè (quản trị): nút tab "Bạn bè / Người chơi nhắn" dùng `data-tab` trùng nút tab dưới đáy → bị bắt nhầm, mở Menu. Đổi `data-ftab`.
+- 3 nút trên cùng (Bạn bè, Thông báo, Hộp thư): mở bảng này thì đóng hai bảng kia (trước đây bảng ưu tiên cao hơn che bảng vừa mở).
+- Bot: khi chọn quái, bỏ qua trùm thường của bản đồ có quái hồi sinh nhưng **đánh trùm vàng Golden Invasion** (`gold`); trước đây bỏ
+  qua cả trùm vàng nên bot tới bản đồ có rồng vàng mà không đánh.
+
+## Tiến Lên: cóng, chặt heo người đã tới, bỏ chạy, cửa hàng (2026-11-20, anh báo)
+
+- **Cóng (nhốt 13 lá)**: port luật C11 / T24a của repo Tiến Lên Miền Nam (`Payout.cong/2`): ván kết thúc bình thường (không tới
+  trắng), người cuối còn bài mà còn nguyên 13 lá trả thêm **1×S cho Nhất** (cộng tiền hạng và thối heo), lý do `cong`. Người bị loại
+  không cóng.
+- **Chặt heo người đã tới**: đánh 2 về nhất (hết bài) rồi bị chặt thì người đã tới **không trả** tiền chặt (`Game.close_chain`: chuỗi
+  chặt có người trả đã tới thì bỏ). Chặt chồng tiếp sau đó thì người bị chặt cuối (còn bài) vẫn trả như cũ.
+- **Bỏ chạy**: kiểm lại bằng test (bàn 2 và 3 người, cược 100): người rời bàn giữa ván bị loại, xếp bét, **trả tiền hạng khi ván kết
+  thúc** (bàn 2 người: kết thúc ngay). Không thêm phạt riêng (chờ anh quyết nếu muốn trừ ngay lúc rời).
+- **Cửa hàng** (port `TienLen.Shop`, SH1): 9 mặt sau lá bài (cả bàn thấy, gửi kèm ghế khi ngồi) + 9 bàn chơi (chỉ mình thấy), chỉ là
+  CSS (chép từ repo gốc). Giá = giá xu repo gốc × `RULES.tienlen.shop_price_mult` (1000 → 400.000–1.500.000 vàng), mua bằng vàng
+  nhân vật (`Gold.spend`, nhật ký `TIENLEN`). Bảng mới `tienlen_items` (CHANGE_REASON trong migration). Sảnh → 🛍 Cửa hàng.
+- **Làm nổi lượt** (anh duyệt đề xuất): ghế đang tới lượt có vòng sáng nhấp nháy, ▶ trước tên, thanh thời gian chạy lùi dưới ghế
+  (≤ 5 giây đỏ, nhấp nháy nhanh); tới lượt mình: dải "🎯 Tới lượt bạn!" trên tay bài, viền bàn chơi sáng, kêu + rung nhẹ (nếu máy
+  cho); lượt người khác: "⏳ Lượt của X" trên tay bài. Chỉ là giao diện (`tienlen.js`, `style.css`); tắt chuyển động khi máy chọn
+  giảm chuyển động.
+
+## Xóa tài khoản chủ bang; Bot pha Excellent (2026-11-20, anh duyệt)
+
+- **Xóa tài khoản có nhân vật là chủ bang** (`Guilds.handover/1`, gọi từ `Accounts.admin_delete_account/2`): không còn chặn. Tự
+  nhường chủ bang cho phó bang góp nhiều nhất (không có phó: thành viên góp nhiều nhất; bằng nhau: vào trước), bang ghi tin hệ
+  thống; bang chỉ còn mình người đó thì giải tán. Xóa nhân vật do người chơi tự làm vẫn phải nhường trước như cũ.
+- **Bot pha Excellent** (`Brain.exc_job/2`, `RULES.bots.forge.exc_line_worth`): sau ép đồ và thêm dòng cộng thêm, đủ nguyên liệu
+  (1 Ngọc Hỗn Nguyên + 2 Ngọc Sinh Mệnh) và vàng thì bot pha thêm 1 dòng Excellent (công thức `add_exc`) cho món đang mặc ép từ
+  +5, chưa đủ dòng: món đáng giá (vũ khí, giáp, cánh, khiên) trước, món ít dòng trước; luôn giữ đủ Ngọc Hỗn Nguyên cho lần ghép cánh
+  kế tiếp. **So đồ**: mỗi dòng Excellent tính bằng 3 dòng cộng thêm (`exc_line_worth`), nên bot không thay món Excellent bằng món
+  thường nhỉnh hơn chút.
+
+## Bot nâng đồ đủ kiểu (2026-11-20, anh: "ok làm hết 1-5")
+
+Thêm vào `Brain.forge_job/2` (thứ tự khi đã có cánh: làm Ngọc Hỗn Nguyên → món dự bị → ép → Ngọc Sinh Mệnh → Pha Excellent → Pha May
+mắn → nâng cánh → rèn):
+1. **Ngọc Sinh Mệnh cho mọi món đang mặc** (trước chỉ vũ khí, giáp): `life_slots` trước, rồi `focus_slots`, rồi mũ, quần, găng,
+   giày, nhẫn, dây chuyền; món ít dòng trước.
+2. **Pha May mắn** (`add_luck`): món đang mặc ép từ +3 chưa có May mắn, món đáng giá trước; giữ Ngọc Hỗn Nguyên cho cánh kế tiếp
+   (chung `chaos_line_job` với Pha Excellent).
+3. **Làm Ngọc Hỗn Nguyên** (`make_chaos`): đủ 10 Quặng Mithril + 1 Vảy Cổ Long + vàng thì làm luôn.
+4. **So đồ**: May mắn tính bằng 1 dòng cộng thêm (`Brain.power/1`).
+5. **Rèn đồ** ở Thợ Rèn (nghề Rèn): đủ quặng, vàng, túi còn ≥ 3 chỗ: vũ khí trước, rồi giáp, khiên; có Vảy Cổ Long thì giữ đủ Quặng
+   Mithril làm Ngọc Hỗn Nguyên. Món rèn ra so như đồ nhặt được (`better_armor`).
+
+## Tiến Lên: mặt bàn do quản trị đặt, nút sáng / tối, đối chiếu luật với repo (2026-11-20, anh yêu cầu)
+
+- **Mặt bàn** không bán nữa: quản trị chọn một mặt bàn chung cho mọi bàn (tab Quản trị → thẻ "🃏 Tiến Lên: mặt bàn", op
+  `tienlen_table`, dòng `admin_log` mới nhất là trạng thái lưu; `Shop.table/0`). Ai vào sảnh cũng tải lại. Bàn đã mua trước đó
+  (`tienlen_items`) không còn dùng.
+- **Mặt sau lá bài**: giữ trong cửa hàng; "Cổ điển" ai cũng có sẵn, dùng mặc định (ghi "Có sẵn, mặc định").
+- **Nút sáng / tối** trong sòng bài như repo Tiến Lên (🖥 Theo máy → ☀️ Sáng → 🌙 Tối), lưu `localStorage` `hl-tl-theme`; chỉ đổi màu
+  trong màn Tiến Lên (`#tl-root[data-tl-theme=light]`).
+- **Đối chiếu luật** (so mã): `Card`, `Combination`, `Deck`, `Rules`, `InstantWin`, `Hint` giống hệt repo; `Game`, `Payout`, `Bot`
+  chỉ khác ở các chỗ đã cố ý đổi (người đã tới không trả tiền chặt, cóng, bot dễ biết chặt heo); `Room` khác ở hệ số vàng tối
+  thiểu (`min_balance_mult`) và ván có bot vẫn lưu xem lại. Không thiếu luật đánh bài nào (T1–T25). Phần **không mang sang** (không
+  phải luật): tiền thưởng hằng ngày / cứu trợ (T19, game dùng vàng Hắc Long), lì xì Tết / đèn Trung thu theo mùa, nhiệm vụ, mùa giải,
+  danh hiệu xấu hổ tuần, thống kê, bùa may.
+
+## Xì Dách: luật (2026-11-20, anh chốt)
+
+Đặt ngang Tiến Lên trong sòng Bà Chủ Sòng (không thêm NPC; sảnh có tab 🃏 Tiến Lên / 🂡 Xì Dách). Luật thuần ở
+`HacLong.XiDach.Game` (test `test/hac_long/xi_dach/game_test.exs`):
+
+- 1 bộ 52 lá, 1 nhà cái + 1–14 nhà con (2–15 người), mỗi người 2 lá.
+- Điểm: 2–10 theo số, J/Q/K = 10; **Át = 1, 10 hoặc 11** (chọn có lợi nhất, không quá 21 nếu được); **từ 4 lá Át chỉ tính 1**.
+- Lật ngay lúc chia: **Xì bàng** (2 Át) ăn ×2 > **Xì dách** (Át + 10/J/Q/K) ăn ×1. Cái có bài đặc biệt thì xử cả bàn
+  ngay (cùng loại hòa, nhà con mạnh hơn thắng theo bài mình, còn lại thua theo bài cái).
+- Nhà con rút tối đa 5 lá; **non (< 16) mà dằn thì thua ×2**. **Ngũ linh** (5 lá ≤ 21) thắng ×1, không tự lật, chờ cái
+  xét; cái cũng ngũ linh thì **ít điểm hơn thắng**.
+- **Quắc** (> 21) của nhà con: thua ×1, **trên 27 thua ×2**; cái cũng quắc thì **hòa**. Quắc nặng chỉ áp cho nhà con.
+- Nhà cái được **xét bài** khi 2 lá đủ **15**, từ 3 lá đủ **16** (đã quắc / ngũ linh thì xét được luôn). Xét từng người hoặc
+  xét hết; **kết quả tính ngay lúc xét**, cái rút thêm sau đó (kể cả quắc) không đổi kết quả đã xét.
+- Bài thường so điểm, bằng nhau hòa; cái quắc thì nhà con chưa quắc thắng ×1.
+
+## Xì Dách: bàn, nhà cái, tiền (2026-11-20)
+
+- Mỗi bàn một tiến trình `HacLong.XiDach.Room` (Registry `HacLong.XiDach.Registry`, `HacLong.XiDach.RoomSupervisor`), kênh
+  `"xd"` (`HacLongWeb.XiDachHandler`), client `priv/static/js/xidach.js`. Số ở `RULES.xidach`.
+- Nhà cái: người mở bàn chọn **Tôi làm cái** (cố định) hoặc **Xoay vòng** (mỗi ván người ngồi sau cái ván trước làm cái).
+  Trong bàn, chủ phòng bấm **🔄 Cái xoay vòng** hoặc **🎩 Đề xuất làm cái** một người; người đó phải bấm Đồng ý (máy thì nhận
+  luôn). Chỉ đổi giữa hai ván.
+- Cược S mỗi nhà con, trả bằng vàng nhân vật qua `HacLong.TienLen.Gold.settle/3` một lần khi ván xong (khóa
+  `xd:<bàn>:<lúc mở>:<ván>`, nhật ký vàng lý do `TIENLEN`, ref `XIDACH <bàn>`). Nhà con cần `min_balance_mult`×S để ngồi và
+  được chia; nhà cái cần `min_balance_mult`×S×số nhà con (thiếu thì không chia). Nhà con thiếu vàng ngồi ngoài ván đó.
+- Thời gian lượt `turn_ms` (20 giây). Hết giờ: nhà con non thì rút, đủ thì dằn; nhà cái chưa đủ điểm thì rút, đủ thì xét hết.
+- Rời bàn / mất kết nối quá `disconnect_ms` giữa ván: nhà con thua ×1; nhà cái thì mọi nhà con chưa xét thắng ×1.
+- Máy chơi chỉ ở bàn cược 0 (nhà con rút dưới 16; nhà cái rút tới `bot_dealer_stop` rồi xét hết).
+- Bài người khác chỉ gửi xuống khi đã lật (đã xét / bài đặc biệt / ván xong); nhà con thấy bài cái khi mình đã được xét.
+  Quản trị ngồi bàn bấm 👁 xem bài cả bàn (chỉ mình thấy), ⛔ đóng bàn (ván đang chơi hủy, không trả tiền). Dùng chung mặt sau
+  lá bài đã mua ở cửa hàng Tiến Lên và nút sáng / tối.
+
+## Lần đăng nhập gần nhất, Tiến Lên lật bài cuối ván, Xì Dách khoe bài (2026-11-21, anh yêu cầu)
+
+- **Tài khoản đã đăng ký** (quản trị): thêm "Đăng nhập gần nhất". Cột mới `users.last_login_at` (migration
+  `20261121000000_users_last_login`), ghi ở dòng tài khoản mỗi lần vào game (kết nối kênh, `Accounts.touch_login/1`).
+  Tài khoản chưa vào lại từ khi có cột hiện "chưa ghi nhận".
+- **Tiến Lên**: ván xong, bài còn lại của mọi người lật lên cho cả bàn (cả người xem), hiện ở ghế như ô 👁 của quản trị
+  (`Game.view/2` trả `revealed`).
+- **Xì Dách khoe bài**: trong ván, bấm chọn một hoặc vài lá của mình rồi bấm "👀 Khoe … lá cho cả bàn"; cả bàn thấy các lá
+  đó ngửa, lá còn lại vẫn úp (lệnh `show`). Khoe chỉ là để vui, không đổi kết quả. Ván mới thì hết khoe.
+- **Xì Dách quản trị xem bài**: đã có từ bản đầu (nút 👁 mờ ở góc trên khi quản trị ngồi bàn, như Tiến Lên).
+
+## Mặt sau lá bài mặc định Heo đất (2026-11-21, anh yêu cầu)
+
+Tiến Lên và Xì Dách: mặt sau mặc định là **Heo đất** (trước là Cổ điển), có sẵn miễn phí cho mọi người (trước bán 400 × hệ số).
+Cổ điển vẫn miễn phí; chọn món miễn phí giờ cũng ghi một dòng `tienlen_items` để nhớ lựa chọn. Máy chơi và người chưa chọn
+hiện Heo đất. Ai đã mua và đang dùng mặt sau khác thì giữ nguyên.
+
+## Sòng bài: Bà Chủ Sòng "Vào sòng", cửa hàng chung, bàn Xì Dách thật (2026-11-21, anh yêu cầu)
+
+- Bà Chủ Sòng: nút **Vào sòng** (sảnh có tab 🃏 Tiến Lên / 🂡 Xì Dách / 🛍 Cửa hàng) và **🛍 Cửa hàng**; Menu đổi tên **Sòng bài**.
+  Cửa hàng mặt sau lá bài là chung cho cả hai trò (`TL.shop()`), tiêu đề "Cửa hàng sòng bài".
+- Xì Dách: bàn bầu dục ở giữa (mặt bàn chung quản trị đặt), bộ bài úp giữa bàn (số lá còn lại), ghế xếp quanh bàn, mình luôn
+  ở dưới; 🎩 CÁI trên ghế nhà cái; lá bay từ bộ bài tới ghế khi chia / rút; tem Thắng / Thua / Hòa đóng dấu khi bị xét; tiền
+  +/- nổi trên ghế khi ván xong; bài mình hiện to ở dưới bàn (bấm chọn lá để khoe). Trên 7 người thì ghế thu nhỏ.
+
+## Xì Dách: Dằn / Dừng, chia bài theo vòng (2026-11-21, anh yêu cầu)
+
+- 2 lá gọi **Dằn**, từ 3 lá gọi **Dừng** (nút, nhãn ghế, lý do phạt "Dằn non" / "Dừng non").
+- Chia bài: lá bay theo vòng như chia thật (mỗi người 1 lá, 2 vòng, bắt đầu từ người ngồi sau nhà cái). Lớp lá bay nằm
+  ngoài nội dung bàn nên máy chơi đánh nhanh (bàn vẽ lại) cũng không cắt ngang hiệu ứng.
+
+## Xì Dách: giờ lượt nhà cái (2026-11-21, anh chọn A)
+
+Lượt nhà cái = `dealer_turn_ms` (30 giây) + `dealer_per_player_ms` (3 giây) × số nhà con chưa xét, tối đa
+`dealer_turn_max_ms` (60 giây); đặt lại sau mỗi lần cái rút / xét (`Room.turn_length/1`). Nhà con vẫn 20 giây. Hết giờ như cũ:
+cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời gian theo độ dài lượt server gửi (`turn_ms_total`).
+
+## Tiến Lên: bàn như thật, chia bài, đánh bài bay vào giữa (2026-11-21, anh yêu cầu)
+
+- Bàn bầu dục (mặt bàn quản trị đặt), 4 ghế quanh bàn: mình dưới, phải / trên / trái theo thứ tự ngồi. Ghế hiện mặt sau bài xòe
+  theo số lá còn lại.
+- Giữa bàn: bộ vừa đánh ở trên, tối đa 4 bộ trước trong vòng nằm chồng lệch mờ dần bên dưới; hết vòng dọn bàn. Tới trắng: lật
+  bài người tới trắng ở giữa bàn.
+- Hiệu ứng: ván mới chia theo vòng từng lá tới mọi ghế (≈ 2 giây), bài mình lật ngửa dần; đánh thì các lá bay từ ghế (tay mình)
+  vào giữa, chặt thì xoay mạnh + bàn rung. Lá bay ở lớp riêng nên bàn vẽ lại không cắt ngang. Chỉ là giao diện, luật không đổi;
+  màn xem lại ván giữ kiểu cũ.
+
+## Xì Dách: nhận làm cái thì thành chủ phòng; ghế tới lượt không bị đẩy lên trên iPad (2026-11-21, anh yêu cầu)
+
+- Đồng ý đề xuất làm cái (cố định) thì nhận luôn chủ phòng (chia bài, thêm máy, đổi cách làm cái). Máy được chỉ định làm cái
+  thì chủ phòng giữ nguyên (máy không làm chủ phòng).
+- Lỗi iPad: luật `.tl-seat.current` (làm sáng ghế tới lượt của Tiến Lên) đặt `position: relative`, đè lên ghế Xì Dách nên ghế
+  tới lượt rời chỗ. Ghế Xì Dách giữ `position: absolute`; e2e kiểm mọi ghế.
+
+## Sòng bài: mất kết nối 30 giây vẫn còn trong ván, tự vào lại; Xì Dách có đủ nút chủ phòng như Tiến Lên (2026-11-21, anh yêu cầu)
+
+- Tiến Lên và Xì Dách: mất kết nối / ra app khác giữa ván, vào lại trong `disconnect_ms` (30 giây, `RULES.tienlen` và
+  `RULES.xidach`) thì vẫn còn trong ván; quá thì bị loại như cũ. Trong lúc vắng, tới lượt mà hết giờ thì server đánh thay như cũ.
+- Tự vào lại, không cần bấm: kênh nối lại thì client ngồi lại bàn (`TL.rejoin` / `XD.rejoin`); trang bị tải lại thì lúc vào game
+  client hỏi `resume` (server tìm bàn người chơi đang ngồi) và tự mở lại bàn. Quay lại app (trang hiện lại / có mạng lại) thì
+  nối lại ngay, không đợi lượt chờ thử lại.
+- Xì Dách bàn chờ: + Máy dễ / + Máy thường (máy dễ hay rút thêm ở 16–17, làm cái đủ điểm là xét luôn), 🔒 Ẩn khỏi sảnh,
+  👥 Mời bạn (tin riêng `🂡 … [mã]`, người nhận có nút 🂡 Vào bàn), đổi mức cược (bàn có máy chỉ cược 0), mã bàn.
+
+Đổi 2026-11-21 (anh yêu cầu): thời gian chờ vào lại bàn bài tăng từ 30 lên **60 giây** (`disconnect_ms` = 60000 ở `RULES.tienlen`, `RULES.xidach`).
+
+## Xì Dách: ván đã chơi; thanh trên cùng sòng bài gọn trên điện thoại (2026-11-21, anh yêu cầu)
+
+- Mỗi ván Xì Dách xong (có người thật) lưu ở bảng `xidach_games` (migration `20261121010000_xidach_games`, `HacLong.XiDach.Records`):
+  bài cả bàn, điểm, kết quả, tiền +/-. Sảnh → 📜 Ván đã chơi (30 ván gần nhất) → Xem: đủ bài và kết quả cả bàn. Chỉ người đã ngồi
+  trong ván xem được. Không có xem lại từng bước như Tiến Lên (Xì Dách ít nước, xem bài cuối là đủ).
+- Thanh trên cùng (cả hai trò, mọi màn): hàng 1 luôn một dòng (‹ Bản đồ, tên, nút sáng / tối), hàng 2 các nút (📜 Ván đã chơi,
+  Sảnh, Rời bàn…) canh phải; màn rộng gộp một dòng. Sảnh chung tên "🎴 Sòng bài"; tab Tiến Lên / Xì Dách / Cửa hàng chia đều.
+
+## Tiến Lên: bỏ thổi bài, ném đồ bay giữa hai ghế, sửa lố khung trên điện thoại (2026-11-21, anh yêu cầu)
+
+- Bỏ nút Thổi bài (lệnh `blow` ở server vẫn còn nhưng không còn nút gọi).
+- Ném đồ: món bay theo đường cong (xoay vòng) từ ghế người ném tới ghế người nhận, tới nơi mới hiện dấu trên ghế (cả bàn thấy).
+- Ghế xòe tối đa 7 mặt sau + số lá (không lố khung ghế); ghế đang mở menu ném đồ nằm trên các ghế khác.
+
+## Xì Dách đồng bộ Tiến Lên: thanh trên, âm thanh, biểu cảm, ném đồ, chat bàn (2026-11-21, anh yêu cầu)
+
+- Tiêu đề bàn chỉ "🂡 Xì Dách"; mã bàn, ván, cược ở dòng thông tin bên dưới (như Tiến Lên). Nút: 👁 (quản trị), ⛔ (quản trị),
+  🔊 / 🔇 âm thanh, Sảnh / Rời bàn (đang xem: Thôi xem).
+- Hàng biểu cảm, 💬 Chat bàn (câu có sẵn + gõ chữ, cấm chat thì không gửi được), bấm ghế người khác để ném đồ: dùng chung
+  `HacLong.TienLen.Chat` / `Throws`, tốn vàng như Tiến Lên (`Gold.spend`, lý do `throw`); món bay từ ghế người ném tới ghế người nhận.
+
+- 2026-11-21: lời mời làm cái hiện ngay dưới thanh tiêu đề (khung vàng nhấp nháy, dính trên cùng khi cuộn), kêu + rung lúc tới; người
+  mời thấy dòng "Đang chờ … trả lời".
+
+## Mặt sau lá bài, mặt bàn giống repo Tiến Lên (2026-11-21, anh yêu cầu)
+
+- Mặt sau mua ở cửa hàng có biểu tượng của món nằm giữa lá như repo (🐷 Heo đất, 🐱 Mèo ú, 🧧 Bao lì xì, 🐉 Rồng vàng…; `RULES.tlBackIcons`
+  lấy từ `TienLen.Shop.items/0`), co theo cỡ lá. Mặt bàn quản trị đặt: hình trang trí (🧧 🌸, 🏮 🐇…) nằm trong bàn bầu dục (trước
+  bị đẩy ra góc ngoài bàn), ở cả Tiến Lên và Xì Dách.
+
+## Sòng bài: chế độ Tết (2026-11-21, anh duyệt A + B + C2)
+
+- **Bật / tắt** (`HacLong.TienLen.Tet`, `RULES.tet`): quản trị → "🧧 Sòng bài: chế độ Tết" chọn Tự động / Bật ngay / Tắt (lệnh
+  `tet_mode`, dòng `admin_log` cuối là trạng thái lưu lại). Tự động: `auto_from`–`auto_to` theo ngày Việt Nam (2027-01-30 → 2027-02-15,
+  23 tháng Chạp → mùng 10 Tết Đinh Mùi). Năm sau chỉ cần sửa hai ngày này.
+- **A. Giao diện** (chỉ lúc Tết): sảnh / bàn đổi màu Tết (tối: đỏ son viền vàng; sáng: hồng điều nhạt), dải chúc chạy chữ ở sảnh,
+  câu đối hai bên (màn rộng), đèn lồng lắc lư (màn rộng), hoa mai / đào rơi (nút 🌸 bật tắt, lưu ở máy; máy chọn giảm chuyển động thì
+  không rơi). Mặt bàn mặc định (nỉ xanh) tự thành **Chiếu hoa ngày Tết**; quản trị chọn mặt bàn khác thì giữ. Cửa hàng thêm mặt bàn
+  Chiếu hoa, Mâm ngũ quả và mặt sau 🐐 Dê vàng Đinh Mùi, 🎍 Bánh chưng, 🧧 Câu đối đỏ, 🧨 Pháo tép (bán quanh năm). Bà Chủ Sòng chào
+  Tết. Biểu cảm thêm 🧧 🎆 🐐 🌸, câu chat có sẵn thêm câu chúc Tết.
+- **B. Hiệu ứng** (`priv/static/js/tetfx.js`, chỉ hình / tiếng, không đụng vàng, chỉ lúc Tết): hết ván Tiến Lên / tới trắng → pháo
+  hoa + pháo giấy + trống lân; chặt heo → heo đất vỡ, xu văng; Xì Dách xì bàng / xì dách / ngũ linh thắng → bao lì xì bung + "Phát
+  tài!", mình thắng lớn → pháo hoa; chia bài có vệt hoa mai; đồ ném Tết 🧨 Pháo tép (nổ lép bép), 🍊 Quýt Tết, 🧧 Bao rỗng (chọc). Tiếng
+  pháo hoa / pháo tép / trống lân tự tổng hợp bằng Web Audio (`sound.js`), không dùng file nhạc.
+- **C2. Lì xì thật trong ván** (`HacLong.TienLen.Lixi`, bảng `lixi_log`): bấm ghế người thật trong bàn → hàng 🧧 Lì xì 10.000 /
+  50.000 / 200.000 → xác nhận → người gửi mất, người nhận được (một lần, `Gold.settle`, ref `LIXI`), cả bàn thấy bao lì xì bay sang
+  và "+số vàng"; người nhận có thông báo. Chỉ lúc Tết, không lì xì máy / chính mình. Mỗi ngày (giờ Việt Nam) gửi tối đa 500.000, nhận
+  tối đa 1.000.000; 3 giây một lần. Các số ở `RULES.tet.lixi`.
+
+- 2026-11-21: menu ném đồ / lì xì thành khung nổi cố định giữa dưới màn hình (tên người nhận, nút ✕, món tự xuống dòng), không còn
+  nằm dưới ghế nên không tràn ngang khi ghế ở mép (Tiến Lên + Xì Dách).
+
+## Sòng bài: chat như trên bản đồ, bong bóng trên ghế; mặt sau xòe chỉ lá trên cùng có hình (2026-11-21, anh yêu cầu)
+
+- Bỏ mục chat dưới cùng bàn. Nút tròn 💬 nổi ở góc dưới phải (như bản đồ): khung biểu cảm, câu có sẵn, ô gõ; gửi xong tự đóng.
+  Tin của người (như máy chơi) hiện bong bóng trên ghế người nói ~5 giây (server gắn `seat` vào tin chat). Tiến Lên + Xì Dách.
+- Mặt sau xòe trên ghế / bộ bài giữa bàn: chỉ lá trên cùng hiện biểu tượng (trước mỗi lá một con heo, chồng lên nhau).
+
+## Tết: Làng trang trí, giao thừa, máy chơi nói câu Tết, quản trị bật / tắt từng mục (2026-11-21, anh duyệt 2 + 3 + 5)
+
+- Ba mục chạy khi đang Tết, quản trị bật / tắt từng mục ở ô "🧧 Sòng bài: chế độ Tết" (lệnh `tet_features`, mặc định bật); đổi
+  chế độ / mục thì phát ngay cho mọi người đang online (`Tet.broadcast/0`, kênh `tet`), không cần tải lại.
+- **Làng trang trí Tết** (`village`): cây nêu giữa quảng trường, đèn lồng lắc lư trên 4 cột đèn, chậu mai / đào quanh đài phun nước,
+  câu đối hai bên cửa nhà, mâm ngũ quả (`RULES.tet.village_decor`: ô, hình); chỉ vẽ, không chắn đường. NPC ở Làng chào Tết nửa số lần
+  (`npc_greetings`).
+- **Giao thừa** (`countdown`): trước `giao_thua` (2027-02-05T17:00Z = 0h mùng 1 giờ Việt Nam) `countdown_hours` giờ, đồng hồ đếm ngược
+  hiện trên đầu màn hình (theo giờ server); 0h pháo hoa khắp màn hình `fireworks_seconds` giây + "Chúc mừng năm mới". Vào game lúc
+  đang bắn vẫn xem phần còn lại. Quản trị có nút 🎆 Bắn pháo hoa thử (mọi người đang online thấy, lệnh `tet_fireworks`).
+- **Máy chơi Tiến Lên nói câu Tết** (`bots`): nửa số câu là câu Tết theo tình huống (`RULES.tet.bot_lines`).
+
+## Bầu Cua Tôm Cá (2026-11-21, anh yêu cầu)
+
+- Trò thứ ba trong sòng Bà Chủ Sòng (tab 🦀 Bầu Cua). Mở khi quản trị chọn **Mở**, hoặc **Tự động** theo lịch Tết (mặc định); **Đóng**
+  thì ẩn tab (lệnh `baucua_mode`, `Tet.baucua_open?/0`).
+- Luật (`HacLong.BauCua.Game`): nhà cái lắc 3 hột; đặt X vào ô, ô ra N hột ăn X × N, không ra mất X. Nhà cái là chủ bàn.
+- Bàn (`HacLong.BauCua.Room`, `RULES.baucua`): **cược vàng** (người thật; mỗi người đủ vàng cho tiền mình đặt; nhà cái đủ vàng cho
+  3 × tổng ô bị đặt nhiều nhất; trả một lần mỗi ván qua `Gold.settle`, ref `BAUCUA`) hoặc **chơi vui** (xu ảo 10.000 mỗi người,
+  hết xu xin lại; có máy chơi tự đặt). Đặt cược 20 giây từ chip đầu tiên, nhà cái bấm Lắc sớm được; lắc 2,6 giây; xem kết quả 6 giây.
+  Mỗi ván đặt tối đa 1.000.000. Chip vàng 1k / 5k / 10k / 50k / 100k; xu 10 / 50 / 100 / 500 / 1k.
+- Giao diện (`baucua.js`): chiếu đỏ viền vàng, 6 ô có hình vẽ SVG riêng (bầu, cua, tôm, cá, gà, nai), đĩa sứ men lam + bát úp,
+  chip theo mệnh giá; chip bay từ ghế lên ô, bát lắc lạch cạch, mở bát hột bật ra, ô ra hột sáng + ×N, ô trượt tối, tiền bay về ghế,
+  ba hột giống nhau bắn pháo hoa; dải các lần lắc gần đây; màu Tết + hoa rơi.
+
+## Tết: chọn ngày, máy chơi nói câu Tết cả ba trò, ô quản trị không tràn (2026-11-21, anh yêu cầu)
+
+- Ô quản trị Tết thêm **Từ ngày / Tới ngày** (chế độ Tự động) và **Mùng 1 Tết** (giao thừa = 0h ngày đó giờ Việt Nam), lưu cùng
+  lệnh `tet_mode` (`Tet.range/0`; chưa đặt thì theo `RULES.tet`).
+- Mục "máy chơi nói câu Tết" áp cho Tiến Lên, **Xì Dách** (lúc chia, lúc bị xét, xì bàng / xì dách / ngũ linh; `bot_lines_xd`) và
+  **Bầu Cua** (lúc đặt, lúc mở bát; `bot_lines_bc`), hiện bong bóng trên ghế.
+- Ô quản trị Tết sắp lại cho điện thoại: nút tự xuống dòng, chữ ngắn, không tràn ngang.
+
+- 2026-11-21: khung chat sòng bài (Tiến Lên, Xì Dách) nằm ở lớp riêng gắn vào body, chỉ tạo khi mở / xóa khi đóng: bàn vẽ lại (có người
+  đánh, rút bài) không còn làm mất ô đang gõ hay bật tắt bàn phím điện thoại.
+
+- 2026-11-21 (anh yêu cầu): Bầu Cua đặt cược **40 giây**; xong ván dừng ở màn kết quả, **nhà cái bấm 🎲 Ván mới** mới sang ván (`Room.next_round/2`);
+  thanh thời gian nền sáng, vàng → xanh, 10 giây cuối nhấp nháy (trước trùng màu chiếu đỏ).
+
+- 2026-11-21 (anh yêu cầu, thay luật trên): **nhà cái lắc trước** (úp bát) rồi mới cho đặt. Đặt xong bấm **✅ Sẵn sàng** (không đặt
+  thêm / bỏ cược được nữa); hết `bet_ms` (**30 giây**) thì ai chưa bấm cũng tự sẵn sàng, kể cả chưa đặt. Cả bàn sẵn sàng thì nhà cái
+  bấm **🔓 Mở bát**; xong nhà cái bấm **Lắc ván mới**. Cả bàn sẵn sàng mà nhà cái không bấm sau `open_ms` (**20 giây**, anh chốt
+  2026-11-21) thì tự mở bát, tránh bàn đứng khi nhà cái treo máy. Nhà cái rời trước khi mở bát: bỏ ván, chưa ai
+  mất gì. Máy chơi đặt rồi tự sẵn sàng. Bỏ `result_ms` và `Room.next_round/2`.
+
+- 2026-11-21 (anh chọn 2, 3, 5 trong đề xuất):
+  - **Giới hạn từng ô** thay mức trần 1M mỗi ván: mỗi người mỗi ô `cell_min`..`cell_max` = **1k–1M vàng** (chơi vui
+    `fun_cell_*` = 10–10.000 xu, em tự chọn theo xu đầu 10.000). Bỏ `max_bet_total`.
+  - **Nhà cái cố định / xoay vòng** (chọn lúc mở bàn, nhà cái đổi giữa hai ván). Xoay vòng: mở bát xong chuyển cái (và chủ bàn)
+    cho người thật kế tiếp theo thứ tự ngồi; máy không làm cái. **Bán cái / 🎩 Đề xuất làm cái** như Xì Dách: giữa hai ván nhà cái
+    mời một người thật, người đó **Đồng ý** mới thành nhà cái (cố định); dải mời nằm trên cùng, có chuông + rung. Lắc ván mới hay
+    người mời / được mời rời bàn thì bỏ lời mời.
+  - **Mở hé bát** (chỉ hiển thị, server không đổi): bát hé dần, hột lộ từng con mỗi 0,8 giây ("lên lên!"); lộ đủ 3 hột mới sáng ô,
+    hiện ăn / thua và lịch sử.
+
+## Bầu Cua: ván đã chơi; cửa hàng có tab Bầu Cua (2026-11-21, anh yêu cầu)
+
+- Mỗi lần mở bát (có người thật) lưu ở bảng `baucua_games` (migration `20261121030000_baucua_games`, `HacLong.BauCua.Records`): 3 hột,
+  tiền đặt từng ô, ăn / thua của cả bàn, loại bàn. Sảnh Bầu Cua → 📜 Ván đã chơi (30 ván gần nhất) → Xem. Chỉ người đã ngồi trong ván
+  (kể cả nhà cái) xem được.
+- Màn cửa hàng dùng chung dải tab sảnh (Tiến Lên / Xì Dách / Bầu Cua khi đang mở / Cửa hàng).
+
+## Sòng bài: bỏ NPC Bà Chủ Sòng, chỉ mở khi quản trị mở (2026-11-21, anh yêu cầu)
+
+- Bỏ NPC **Bà Chủ Sòng** khỏi Làng (`priv/maps/village.json`, id `dealer`); vào sòng chỉ qua **Menu → Sòng bài**.
+- Quản trị → ô "Sòng bài: chế độ Tết" → **🎴 Sòng bài: Mở / Đóng** (lệnh `casino_mode`, lưu ở `admin_log`; mặc định **Đóng**).
+  Đóng: nút Sòng bài trong Menu ẩn (đổi ngay cho người đang online), server từ chối `tl` / `xd` / `bc` (sảnh, mở bàn, vào bàn).
+  Người đang ngồi / đang xem bàn vẫn chơi tiếp, rời bàn, xem lại ván được; quản trị luôn vào được để quản lý bàn.

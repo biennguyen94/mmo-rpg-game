@@ -1,6 +1,6 @@
 {
   "id": "side_05",
-  "name": "Đồng Cỏ Xanh 5",
+  "name": "Đồng Cỏ Xanh 2",
   "zone": null,
   "side": true,
   "theme": "forest",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_04",
+      "to": "side_01",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "wild_hog",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "giant_newt",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "worker_ant",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "giant_frog",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "adder",
       "max": 4,
       "respawn": 25
     }

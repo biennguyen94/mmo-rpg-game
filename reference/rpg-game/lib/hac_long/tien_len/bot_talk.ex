@@ -180,7 +180,12 @@ defmodule HacLong.TienLen.BotTalk do
   end
 
   defp say(persona, trigger, rng) do
-    with lines when is_list(lines) and lines != [] <- persona.lines[trigger],
+    # Tết (HacLong.TienLen.Tet, mục "bots"): nửa số câu là câu Tết
+    tet = HacLong.TienLen.Tet.bot_lines(trigger)
+    own = persona.lines[trigger]
+    pool = if tet != [] and own not in [nil, []] and rng.roll.() < 0.5, do: tet, else: own || tet
+
+    with lines when is_list(lines) and lines != [] <- pool,
          chance when is_number(chance) <- persona.chance[trigger],
          true <- rng.roll.() < chance do
       rng.pick.(lines)

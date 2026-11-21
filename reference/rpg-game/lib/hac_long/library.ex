@@ -53,18 +53,22 @@ defmodule HacLong.Library do
         zone:
           cond do
             m.realm -> "Vùng đất chuyển sinh #{m.realm}"
-            m.side -> "Bản đồ phụ"
+            # DECISIONS "Bỏ bản đồ chuyển sinh": 10 bản đồ cuối game (cấp 46–50, mạnh theo chuyển sinh người đánh)
+            m[:endgame] -> "Vùng tự do"
             m.fish -> "Hồ câu, không có quái"
             true -> zone_name(m.zone, zones)
           end,
         # Phase 6 (B-30): vùng chuyển sinh cần chuyển sinh ≥ cs và cấp ≥ need
         cs: m.realm && m.min_rebirths,
         need: m.realm && m.min_level,
-        # bản đồ không có quái nhưng cần cấp (Hồ Long Vương): cấp vào ghi ở min / max
-        min: Enum.min(lv, fn -> if(!m.realm, do: m.min_level) end),
-        max: Enum.max(lv, fn -> if(!m.realm, do: m.min_level) end),
+        # bản đồ không có quái nhưng cần cấp (Biển Long Vương): cấp vào ghi ở min / max
+        # vùng tự do: quái theo cấp người xem, không ghi cấp (`free`)
+        min: if(!m[:endgame], do: Enum.min(lv, fn -> if(!m.realm, do: m.min_level) end)),
+        max: if(!m[:endgame], do: Enum.max(lv, fn -> if(!m.realm, do: m.min_level) end)),
+        free: m[:endgame] != nil,
         monsters: kinds,
-        boss: m.boss && zone && zone.boss.id,
+        # vùng tự do: chúa tể vùng chuyển sinh (DECISIONS "Chúa tể ở vùng tự do")
+        boss: m.boss && ((zone && zone.boss.id) || m.boss.monster),
         world_boss: m.world_boss != nil,
         to: m.portals |> Enum.map(& &1.to) |> Enum.uniq(),
         npcs: Enum.map(m.npcs, & &1.name),
@@ -94,7 +98,7 @@ defmodule HacLong.Library do
         name: spec.name,
         level: spec.level,
         boss: false,
-        zone: "Bản đồ phụ",
+        zone: nil,
         hp: m.maxHp,
         atk: m.atk,
         def: m.def,

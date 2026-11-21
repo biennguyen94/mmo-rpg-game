@@ -1,6 +1,6 @@
 {
   "id": "side_20",
-  "name": "Đầm Sương 5",
+  "name": "Đầm Sương 2",
   "zone": null,
   "side": true,
   "theme": "swamp",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_19",
+      "to": "side_16",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "wandering_mushroom",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "vine_stalker",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "thorn_hunter",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "scorpion",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "wild_yak",
       "max": 4,
       "respawn": 25
     }

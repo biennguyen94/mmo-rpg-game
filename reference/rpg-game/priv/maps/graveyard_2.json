@@ -4,7 +4,7 @@
   "zone": 2,
   "floor": "floors/graveyard",
   "tiles": [
-    "SSSSSSSSSSSSSASSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSS",
     "SKKISIII............K....S",
     "SI.....I.................S",
     "SI....II.................S",
@@ -33,17 +33,6 @@
       "spawn": [
         13,
         1
-      ]
-    },
-    {
-      "at": [
-        13,
-        0
-      ],
-      "to": "graveyard_boss",
-      "spawn": [
-        7,
-        9
       ]
     },
     {
@@ -96,5 +85,12 @@
       16,
       16
     ]
+  },
+  "boss": {
+    "at": [
+      13,
+      1
+    ],
+    "respawn": 30
   }
 }

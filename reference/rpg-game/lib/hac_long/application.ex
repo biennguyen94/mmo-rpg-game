@@ -20,6 +20,10 @@ defmodule HacLong.Application do
       HacLong.WorldBoss,
       HacLong.LakeEvent,
       HacLong.SkyEvent,
+      # Phase 8: Huyết Nguyệt ở Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt")
+      HacLong.BloodMoon,
+      # thang vùng chuyển sinh co giãn theo người chơi (DECISIONS "Thang vùng co giãn theo server")
+      HacLong.Adaptive,
       HacLong.World.SecretWatch,
       HacLong.Party,
       HacLong.Trade,
@@ -27,6 +31,10 @@ defmodule HacLong.Application do
       # Tiến Lên (Phase 17): mỗi phòng một tiến trình
       {Registry, keys: :unique, name: HacLong.TienLen.RoomRegistry},
       {DynamicSupervisor, name: HacLong.TienLen.RoomSupervisor, strategy: :one_for_one},
+      {Registry, keys: :unique, name: HacLong.XiDach.Registry},
+      {DynamicSupervisor, name: HacLong.XiDach.RoomSupervisor, strategy: :one_for_one},
+      {Registry, keys: :unique, name: HacLong.BauCua.Registry},
+      {DynamicSupervisor, name: HacLong.BauCua.RoomSupervisor, strategy: :one_for_one},
       HacLong.GuildWars,
       HacLong.Invasion,
       # Rồng Đỏ / Phù Thủy Trắng xâm lăng (B-20)

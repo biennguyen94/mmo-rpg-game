@@ -15,7 +15,7 @@ defmodule HacLong.Game.Tutorial do
   alias HacLong.World.Maps
 
   @quest "forest_kill"
-  @forest ~w(forest_1 forest_2 forest_boss)
+  @forest ~w(forest_1 forest_2)
   # quà ở `RULES.tutorial` (`priv/game_data/rules.json`)
   @reward Data.rules().tutorial.reward
 

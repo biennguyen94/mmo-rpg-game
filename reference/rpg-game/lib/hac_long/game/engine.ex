@@ -269,8 +269,10 @@ defmodule HacLong.Game.Engine do
 
     %{
       maxHp:
-        round((lin.(f.hp) + gear_hp + sb.hp + anc.hp + wo.hp) * pet.(:hp) * (1 + exc.hp_pct)) +
-          Pets.flat(p, :hp),
+        round(
+          (lin.(f.hp) + gear_hp + sb.hp + anc.hp + wo.hp) * pet.(:hp) * (1 + exc.hp_pct) *
+            rebirth_hp_mult(Map.get(p, :rebirths) || 0)
+        ) + Pets.flat(p, :hp),
       maxMp: round((lin.(f.mp) + wo.mp) * (1 + exc.mp_pct)) + Pets.flat(p, :mp),
       atk:
         round(
@@ -473,6 +475,8 @@ defmodule HacLong.Game.Engine do
       look: look(p),
       # Phase 3: kỹ năng mang vào trận (id, theo thứ tự) và mọi kỹ năng đã mở
       skillSet: Enum.map(skills(p), & &1.id),
+      # tầm đánh (ô) theo cánh đang mặc: đánh quái / đồ sát trong tầm không cần chạy sát bên
+      reach: Gear.reach(p),
       # thông thạo kỹ năng: cấp, điểm, mốc, cần đột phá; MP và hồi chiêu ở cấp hiện tại
       mastery:
         Map.new(Mastery.view(p), fn {id, v} ->
@@ -486,6 +490,8 @@ defmodule HacLong.Game.Engine do
            })}
         end),
       skillsOpen: Enum.map(available_skills(p), & &1.id),
+      # kỹ năng thú (đang dắt Hắc Long Chân Thân): định nghĩa gửi kèm vì không có trong `CLASSES`
+      petSkills: HacLong.Game.PetSkill.for(p),
       # cài đặt tự đánh đã lưu (lần bật gần nhất), để bảng cài đặt mở lại đúng như cũ
       autoCfg: Map.get(p, :auto_cfg),
       # Phase 2: Đài Phúc Lành đang có (phúc lành + điểm hồi sinh)
@@ -582,19 +588,33 @@ defmodule HacLong.Game.Engine do
       final: Map.get(spec, :final, false),
       special: Map.get(spec, :special) || lord_special(tier, element),
       # kỹ năng theo hệ (DECISIONS "Quái dùng kỹ năng theo hệ"): `mskills` (khóa riêng, `skills` là của bản sao người)
-      mskills: mskills(tier, element),
-      mskill_chance: if(tier, do: @mskills.tiers[tier].chance, else: 0),
+      # quái co giãn theo chuyển sinh người đánh dùng kỹ năng nhiều hơn (`spec.mskill_chance` / `mskill_count`, CsScale)
+      mskills: mskills(tier, element, Map.get(spec, :mskill_count)),
+      mskill_chance:
+        if(tier,
+          do: max(@mskills.tiers[tier].chance, Map.get(spec, :mskill_chance) || 0),
+          else: 0
+        ),
       on_hit: Map.get(spec, :on_hit),
       night: Map.get(spec, :night, false),
       golden: Map.get(spec, :golden, false),
       raid: Map.get(spec, :raid),
       jewel_chance: Map.get(spec, :jewel_chance),
-      maxHp: round((@mon.hp.base + sl * @mon.hp.level + sl * sl * @mon.hp.level_sq) * m * bm),
+      # `hp_mult`: chỉ máu (quái co giãn theo chuyển sinh người đánh, `RULES.cs_scale.hp_extra`)
+      maxHp:
+        round(
+          (@mon.hp.base + sl * @mon.hp.level + sl * sl * @mon.hp.level_sq) * m * bm *
+            Map.get(spec, :hp_mult, 1)
+        ),
       # vùng chuyển sinh: công nhân hệ số riêng `atk_mult` (nhẹ hơn máu), không có thì như máu
       atk: round((@mon.atk.base + sl * @mon.atk.level) * Map.get(spec, :atk_mult, m) * ba),
       def: round((@mon.def.base + sl * @mon.def.level) * m * bd),
       # Phase 6: vùng chuyển sinh rơi đồ quý hơn (`Gear.rich/2`)
       rich: Map.get(spec, :rich, 0),
+      # quái thường co giãn theo chuyển sinh người đánh: mức hiệu lực (DECISIONS "Quái co giãn theo chuyển sinh người đánh")
+      cs_level: Map.get(spec, :cs_level),
+      # chúa tể vùng chuyển sinh (ở phòng trùm vùng chính, DECISIONS "Bỏ bản đồ chuyển sinh")
+      lord: Map.get(spec, :lord) == true,
       crit: @mon.crit,
       # Phase 3 (B-29): nguyên tố riêng của quái, không có thì theo cấp
       element: element,
@@ -627,10 +647,11 @@ defmodule HacLong.Game.Engine do
   end
 
   @doc "Kỹ năng quái bậc `tier` hệ `element` (`count` kỹ năng đầu của hệ)."
-  def mskills(nil, _element), do: []
+  def mskills(tier, element, count \\ nil)
+  def mskills(nil, _element, _count), do: []
 
-  def mskills(tier, element),
-    do: Enum.take(@mskills_by[element] || [], @mskills.tiers[tier].count)
+  def mskills(tier, element, count),
+    do: Enum.take(@mskills_by[element] || [], max(@mskills.tiers[tier].count, count || 0))
 
   defp lord_special(:lord, element) do
     ls = @mskills.lord_special
@@ -921,6 +942,8 @@ defmodule HacLong.Game.Engine do
   end
 
   @doc "Hồi chiêu kỹ năng ở cấp thông thạo hiện tại (cấp thấp + `RULES.skill_mastery.cd_low` lượt)."
+  # kỹ năng không hồi chiêu (kỹ năng thú, DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): thông thạo thấp cũng không thêm
+  def skill_cd(_p, %{cooldown: 0}), do: 0
   def skill_cd(p, skill), do: skill.cooldown + Mastery.cd_extra(Mastery.level(p, skill.id))
 
   defp class_mp_mult(cls) do
@@ -956,7 +979,8 @@ defmodule HacLong.Game.Engine do
     best = Map.get(p, :tower_best) || 0
 
     Enum.filter(c.skills, &(&1.level <= p.level)) ++
-      Enum.filter(c[:tower_skills] || [], &(&1.floor <= best))
+      Enum.filter(c[:tower_skills] || [], &(&1.floor <= best)) ++
+      HacLong.Game.PetSkill.for(p)
   end
 
   # chưa chọn: `loadout` kỹ năng mạnh nhất (cuối danh sách: lớp theo cấp, rồi tháp theo tầng), giữ thứ tự
@@ -1037,6 +1061,16 @@ defmodule HacLong.Game.Engine do
       nil -> 0
       e -> e.power
     end
+  end
+
+  @doc """
+  Hệ số né của người khi bị quái đánh (DECISIONS "Quái chính xác theo chuyển sinh"): quái mạnh theo chuyển sinh (mức
+  `cs_level`, không có thì số lần chuyển sinh của người đánh) làm né × (1 − `monster_acc_per_cs` × mức), không dưới
+  1 − `monster_acc_max`. Người chưa chuyển sinh: ×1.
+  """
+  def monster_acc(p, m) do
+    k = m[:cs_level] || Map.get(p, :rebirths) || 0
+    max(1 - @combat.dodge.monster_acc_per_cs * k, 1 - @combat.dodge.monster_acc_max)
   end
 
   @doc "Tỉ lệ né đòn thường của quái trong trận: né (đã có trần) + buff né, tối đa `RULES.combat.dodge.max_with_buff`."
@@ -1161,7 +1195,9 @@ defmodule HacLong.Game.Engine do
   defp act_flee(p, d) do
     p = next_turn(p)
 
-    if chance(if p.battle.monster.boss, do: @combat.flee_chance_boss, else: @combat.flee_chance) do
+    # Võ Đường: luôn chạy được (DECISIONS "Võ Đường")
+    if p.battle.monster[:training] == true or
+         chance(if p.battle.monster.boss, do: @combat.flee_chance_boss, else: @combat.flee_chance) do
       p |> log("Bạn đã bỏ chạy thành công.", "info") |> finish("fled")
     else
       p |> log("Bỏ chạy thất bại!", "bad") |> monster_turn(d)
@@ -1667,6 +1703,9 @@ defmodule HacLong.Game.Engine do
   # đồ sát: đối thủ là người thật, tự ra đòn ở lượt của họ
   defp monster_turn(%{battle: %{live: true}} = p, _d), do: tick_round(p)
 
+  # bao cát Võ Đường (DECISIONS "Võ Đường"), hình nhân tắt "đánh lại": không ra đòn
+  defp monster_turn(%{battle: %{monster: %{passive: true}}} = p, _d), do: round_end(p)
+
   defp monster_turn(p, d) do
     p = copy_tick(p)
     b = p.battle
@@ -1830,7 +1869,7 @@ defmodule HacLong.Game.Engine do
 
       p =
         if not special and
-             chance(dodge_chance(p, d) * if(pvp, do: @pvp.dodge_mult, else: 1)) do
+             chance(dodge_chance(p, d) * if(pvp, do: @pvp.dodge_mult, else: monster_acc(p, m))) do
           log(p, "#{m.name}, Đòn thường, đánh trượt.", "info", %{
             who: "foe",
             name: m.name,
@@ -2052,15 +2091,19 @@ defmodule HacLong.Game.Engine do
     {dealt, p} = if dealt > 0, do: absorb_shield(p, dealt), else: {0, p}
     p = %{p | hp: max(0, p.hp - dealt)} |> survive(d) |> put_in([:battle, :last_hit], dealt)
 
+    # giữ phần cấu trúc của dòng (ai, kỹ năng, sát thương, chí mạng) đổi sang góc nhìn của mình: client dựng hiệu ứng
+    # kỹ năng của đối thủ theo hệ (trước đây chỉ có chữ nên đấu trường không có hiệu ứng chiêu đối thủ)
     lines =
       for l <- BattleText.view(mi.battle.log, m.name, p.name),
-          do: {l.text, if(l.kind in ~w(hit crit), do: "bad", else: "info")}
+          do: {l.text, if(l.kind in ~w(hit crit), do: "bad", else: "info"), foe_parts(l, m.name)}
 
-    lines = if lines == [], do: [{"#{m.name} ra đòn nhưng không trúng.", "info"}], else: lines
-    healed? = healed > 0 and not Enum.any?(lines, fn {t, _} -> t =~ ~r/hồi|Hút/u end)
+    lines =
+      if lines == [], do: [{"#{m.name} ra đòn nhưng không trúng.", "info", nil}], else: lines
+
+    healed? = healed > 0 and not Enum.any?(lines, fn {t, _, _} -> t =~ ~r/hồi|Hút/u end)
 
     p =
-      Enum.reduce(lines, p, fn {t, k}, p -> log(p, t, k) end)
+      Enum.reduce(lines, p, fn {t, k, parts}, p -> log(p, t, k, parts) end)
       |> then(&if(healed?, do: log(&1, "#{m.name} hồi #{healed} máu.", "info"), else: &1))
       |> then(
         &if(dealt != raw and raw > 0,
@@ -2089,6 +2132,15 @@ defmodule HacLong.Game.Engine do
 
     p
   end
+
+  # dòng nhật ký của đối thủ máy (góc nhìn của họ: `who` "me") → dòng của đối thủ trong trận mình
+  defp foe_parts(%{who: "me"} = l, name),
+    do:
+      l
+      |> Map.take([:act, :dmg, :crit, :hits, :miss, :heal, :dot, :potion, :note])
+      |> Map.merge(%{who: "foe", name: name})
+
+  defp foe_parts(_l, _name), do: nil
 
   @doc "Kỹ năng đang mang của `p` cho bản sao người (`HacLong.Arena.opponent/2`): hệ số, số đòn, hồi chiêu, MP."
   def copy_skills(p) do
@@ -2862,6 +2914,8 @@ defmodule HacLong.Game.Engine do
   end
 
   # Xâm lăng (B-20): con đầu đàn rơi thêm đồ theo `RULES.raids.<loại>.drops`
+  defp raid_drop(p, %{no_drops: true}, reward), do: {p, reward}
+
   defp raid_drop(p, %{raid: key, boss: true}, reward) when is_binary(key) do
     Enum.reduce(HacLong.Raids.drops(key), {p, reward}, fn {id, c}, {p, reward} ->
       if chance(c) do
@@ -3001,7 +3055,12 @@ defmodule HacLong.Game.Engine do
 
   defp lose(p) do
     # Hỗn Chiến Thành (B-19): gục là bị loại, không mất vàng
-    event? = (m = p[:pos] && HacLong.World.Maps.get(p.pos.map)) && m[:event] != nil
+    # Pháp Trường lúc Huyết Nguyệt mở (DECISIONS "Pháp Trường Huyết Nguyệt"): như vậy
+    event? =
+      ((m = p[:pos] && HacLong.World.Maps.get(p.pos.map)) && m[:event] != nil) ||
+        (p[:pos] != nil and HacLong.BloodMoon.active_at?(p.pos.map)) ||
+        match?(%{battle: %{blood_moon: true}}, p)
+
     lost = if event?, do: 0, else: floor(p.gold * @char.death_gold_loss)
     p = %{p | gold: p.gold - lost, deaths: p.deaths + 1}
 
@@ -3053,19 +3112,51 @@ defmodule HacLong.Game.Engine do
   # ---------- Ngoại hình ----------
 
   @doc """
-  Ngoại hình để vẽ nhân vật (và gửi cho người khác trên bản đồ): lớp tóc theo lớp nhân vật,
-  lớp hình của vũ khí, giáp, khiên đang mặc (`doll` trong dữ liệu đồ) và thú cưng đang dắt.
+  Ngoại hình để vẽ nhân vật (và gửi cho người khác trên bản đồ, DECISIONS "Hình nhân vật LPC"): mảnh hình LPC
+  (`lpc.json`, priv/static/assets/lpc) của thân / đầu / tóc theo lớp, đồ đang mặc theo bộ, vũ khí / khiên theo mã món,
+  kiểu ra đòn theo vũ khí; cánh, thú đang dắt, hào quang.
   """
   def look(p) do
-    doll = fn id -> (it = Gear.item(p, id)) && it[:doll] end
+    dl = Data.lpc()
+    eq = p.equip
+    item = fn slot -> (id = eq[slot]) && Gear.item(p, id) end
+    key = fn it -> it[:base] || it[:id] end
+    cls = get_in(dl, ["classes", p.cls]) || get_in(dl, ["classes", "dk"]) || %{}
+    body = cls["body"] || "m"
+    under = cls["under"] || %{}
+    set_of = fn it -> it && get_in(dl, ["sets", it[:set] || ""]) end
+
+    # mũ / giáp / quần / găng / giày: hình theo bộ của món ở ô đó (DECISIONS "Hình nhân vật LPC"); ô trống: đồ lót của lớp
+    piece = fn slot -> (s = set_of.(item.(slot))) && s[to_string(slot)] end
+
+    armor = item.(:armor)
+    helm_set = set_of.(item.(:helm))
+    weapon = item.(:weapon)
+    shield = item.(:shield)
+    w = weapon && get_in(dl, ["weapons", key.(weapon)])
+    sh = shield && get_in(dl, ["shields", key.(shield)])
 
     %{
-      hair: Data.class(p.cls)[:hair],
-      # thân theo lớp (Tiên Nữ: thân nữ), không có thì thân nam mặc định ở doll.js
-      body: Data.class(p.cls)[:body],
-      weapon: doll.(p.equip.weapon),
-      armor: doll.(p.equip.armor),
-      shield: doll.(p.equip.shield),
+      cls: p.cls,
+      body: body,
+      base: cls["base"] || [],
+      # đội mũ kín thì ẩn tóc (vương miện, vòng, mũ phù thủy, mũ da: vẫn thấy tóc)
+      hair:
+        if(helm_set && helm_set["helm"] && helm_set["open"] != true, do: nil, else: cls["hair"]),
+      beard: cls["beard"],
+      helm: piece.(:helm),
+      armor:
+        piece.(:armor) || (armor && get_in(dl, ["basic_armor", key.(armor), body])) ||
+          under["armor"] || [],
+      pants: piece.(:pants) || under["pants"],
+      gloves: piece.(:gloves),
+      boots: piece.(:boots) || under["boots"],
+      # áo choàng: theo bộ của giáp đang mặc (bộ từ cấp 22)
+      cloak: (s = set_of.(armor)) && s["cloak"],
+      weapon: w && w[body],
+      # tay trái cầm khiên (vũ khí thứ hai không vẽ: hình LPC chỉ có tay phải cầm vũ khí)
+      shield: sh && sh[body],
+      attack: (w && w["attack"]) || "slash",
       wing: wing_look(p),
       pet: Map.get(p, :pet),
       aura: aura(p)
@@ -4029,12 +4120,16 @@ defmodule HacLong.Game.Engine do
   def rebirth_bonus(n),
     do: @max_rebirths * @rebirth_points + (n - @max_rebirths) * @char.endless_points
 
-  # tên bản đồ có chúa tể `id` (bản đồ cuối của vùng chuyển sinh), nil nếu không thấy
+  # tên phòng trùm có chúa tể `id` (`r<k>_…`, DECISIONS "Bỏ bản đồ chuyển sinh"), nil nếu không thấy
   defp lord_map_name(id) do
-    Enum.find_value(HacLong.World.Maps.ids(), fn mid ->
-      m = HacLong.World.Maps.get(mid)
-      if Enum.any?(m.spawns, &(&1.monster == id)), do: m.name
-    end)
+    with "r" <> rest <- id,
+         {k, "_" <> _} <- Integer.parse(rest),
+         room when is_binary(room) <- HacLong.Game.CsScale.lord_room(k),
+         %{name: name} <- HacLong.World.Maps.get(room) do
+      name
+    else
+      _ -> nil
+    end
   end
 
   @doc "Chúa tể của vùng chuyển sinh `k` (quái `r<k>_…` có `lord: true`, scripts/gen_realms.py)."
@@ -4044,6 +4139,30 @@ defmodule HacLong.Game.Engine do
   end
 
   def rebirth_points, do: @rebirth_points
+
+  @doc """
+  Hệ số máu tối đa theo số lần chuyển sinh `n` (DECISIONS "Máu theo chuyển sinh"): `1 + rebirth_hp_pct × n` tới
+  `max_rebirths`, mỗi lần sau đó thêm `endless_hp_pct`.
+  """
+  def rebirth_hp_mult(n) when n <= @max_rebirths, do: 1 + @char.rebirth_hp_pct * n
+
+  def rebirth_hp_mult(n),
+    do: 1 + @char.rebirth_hp_pct * @max_rebirths + @char.endless_hp_pct * (n - @max_rebirths)
+
+  defp count_rebirth_today(p) do
+    n = rebirths_today(p) + 1
+    p = HacLong.Game.Daily.ensure(p, HacLong.Game.Daily.today())
+    if p[:daily], do: put_in(p, [:daily, :rebirths], n), else: p
+  end
+
+  @doc "Số lần chuyển sinh hôm nay (giờ Việt Nam)."
+  def rebirths_today(p) do
+    # lưu trong việc hằng ngày (`daily.rebirths`, đổi ngày thì về 0)
+    case Map.get(p, :daily) do
+      %{date: d} = dl -> if d == HacLong.Game.Daily.today(), do: dl[:rebirths] || 0, else: 0
+      _ -> 0
+    end
+  end
 
   @doc """
   Chuyển sinh (ở cấp tối đa): về cấp 1 với chỉ số gốc của lớp, nhận #{@rebirth_points} điểm
@@ -4060,9 +4179,13 @@ defmodule HacLong.Game.Engine do
       p.level < @max_level ->
         {err("Cần đạt cấp #{@max_level} mới chuyển sinh được."), p}
 
+      # DECISIONS "Chuyển sinh tối đa mỗi ngày"
+      rebirths_today(p) >= @char.rebirth_per_day ->
+        {err("Mỗi ngày chỉ chuyển sinh được #{@char.rebirth_per_day} lần, mai quay lại nhé."), p}
+
       need = rebirth_need(p) ->
         {err(
-           "Cần hạ #{need.name} ở vùng chuyển sinh #{need.realm}" <>
+           "Cần hạ #{need.name} ở #{lord_map_name(need.id) || "phòng trùm"}" <>
              if(need.times > 1, do: " (đã hạ #{need.have}/#{need.times} lần)", else: "") <>
              " trước khi chuyển sinh lần #{n + 1}."
          ), p}
@@ -4070,7 +4193,12 @@ defmodule HacLong.Game.Engine do
       true ->
         n = n + 1
         p = %{p | level: 1, xp: 0, stats: Data.class(p.cls).base, points: rebirth_bonus(n)}
-        p = Map.put(p, :rebirths, n)
+
+        p =
+          p
+          |> Map.put(:rebirths, n)
+          |> count_rebirth_today()
+
         d = derived(p)
 
         off = length(inactive_slots(p))

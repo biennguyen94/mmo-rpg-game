@@ -1,6 +1,6 @@
 {
   "id": "side_50",
-  "name": "Vực Quỷ 5",
+  "name": "Vực Quỷ 2",
   "zone": null,
   "side": true,
   "theme": "lair",
@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "side_49",
+      "to": "side_46",
       "spawn": [
         22,
         8
@@ -38,17 +38,17 @@
   ],
   "spawns": [
     {
+      "monster": "blizzard_demon",
+      "max": 4,
+      "respawn": 25
+    },
+    {
+      "monster": "balrug",
+      "max": 4,
+      "respawn": 25
+    },
+    {
       "monster": "titan",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "reaper",
-      "max": 4,
-      "respawn": 25
-    },
-    {
-      "monster": "ancient_lich",
       "max": 4,
       "respawn": 25
     }

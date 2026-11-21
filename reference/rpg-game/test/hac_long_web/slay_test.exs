@@ -52,13 +52,44 @@ defmodule HacLongWeb.SlayTest do
   defp strong, do: %{level: 40, stats: %{str: 400, agi: 100, vit: 300, ene: 20}}
 
   # chờ trận của `uid` được chốt (settle chạy ở tiến trình riêng)
-  defp settled(uid, n \\ 100) do
+  defp back_home(uid, map, n \\ 100) do
+    p = Session.get(uid)
+    if p.pos.map == map or n == 0, do: p, else: Process.sleep(20) && back_home(uid, map, n - 1)
+  end
+
+  # hai bên đánh luân phiên tới khi trận xong. Dừng khi trận của A đã xong: Slay dọn trận không đồng bộ nên ngay sau
+  # đòn kết liễu `peek` có lúc vẫn báo lượt A, gửi thêm "attack" vào trận đã xong là rời trận luôn (máy bận khi chạy cả
+  # bộ test thì hay gặp)
+  defp fight_out(sa, sb, uid) do
+    Enum.reduce_while(1..200, nil, fn _, _ ->
+      case not match?(%{battle: %{over: true}}, Session.get(uid)) && Slay.peek(uid) do
+        %{mine: true} -> {:cont, cmd(sa, %{"act" => "attack"})}
+        %{mine: false} -> {:cont, cmd(sb, %{"act" => "attack"})}
+        _ -> {:halt, :ok}
+      end
+    end)
+  end
+
+  # chạy cả bộ test máy bận: chờ tới ~30 giây
+  defp settled(uid, n \\ 1500) do
     p = Session.get(uid)
 
     cond do
-      p.battle && p.battle.over -> p
-      n == 0 -> flunk("trận đồ sát chưa được chốt")
-      true -> Process.sleep(20) && settled(uid, n - 1)
+      p.battle && p.battle.over ->
+        p
+
+      n == 0 ->
+        flunk(
+          "trận đồ sát chưa được chốt: " <>
+            inspect(%{
+              pos: p.pos,
+              battle: p.battle && Map.take(p.battle, [:over, :result, :encounter]),
+              peek: Slay.peek(uid)
+            })
+        )
+
+      true ->
+        Process.sleep(20) && settled(uid, n - 1)
     end
   end
 
@@ -135,13 +166,7 @@ defmodule HacLongWeb.SlayTest do
     ref = push(sb, "slay", %{"uid" => ua.id})
     assert_reply ref, :error, %{msg: _}
 
-    Enum.reduce_while(1..200, nil, fn _, _ ->
-      case Slay.peek(ua.id) do
-        nil -> {:halt, :ok}
-        %{mine: true} -> {:cont, cmd(sa, %{"act" => "attack"})}
-        %{mine: false} -> {:cont, cmd(sb, %{"act" => "attack"})}
-      end
-    end)
+    fight_out(sa, sb, ua.id)
 
     pa = settled(ua.id)
     pb = settled(ub.id)
@@ -313,13 +338,7 @@ defmodule HacLongWeb.SlayTest do
     ref = push(sa, "slay", %{"uid" => ub.id})
     assert_reply ref, :ok, _
 
-    Enum.reduce_while(1..200, nil, fn _, _ ->
-      case Slay.peek(ua.id) do
-        nil -> {:halt, :ok}
-        %{mine: true} -> {:cont, cmd(sa, %{"act" => "attack"})}
-        %{mine: false} -> {:cont, cmd(sb, %{"act" => "attack"})}
-      end
-    end)
+    fight_out(sa, sb, ua.id)
 
     settled(ub.id)
     refute Slay.red?(ua.id)
@@ -347,28 +366,49 @@ defmodule HacLongWeb.SlayTest do
 
     ref = push(sb, "duel", %{"op" => "accept"})
     assert_reply ref, :ok, _
+
+    # vào Hồ Tỷ Thí ở hai đầu, chưa vào trận: tự đi lại gần rồi đồ sát nhau
+    assert Session.get(ua.id).pos == Slay.duel_spot(true)
+    assert Session.get(ub.id).pos == Slay.duel_spot(false)
+    assert Session.get(ua.id).battle == nil
+
+    # xa quá (không cánh: phải đứng sát bên)
+    ref = push(sa, "slay", %{"uid" => ub.id})
+    assert_reply ref, :error, %{msg: far}
+    assert far =~ "xa quá"
+
+    # người khác không đánh được người đang đấu ở hồ; lại gần thì đánh
+    a0 = Slay.duel_spot(true)
+    Session.teleport(ub.id, %{a0 | x: a0.x + 1})
+    ref = push(sa, "slay", %{"uid" => ub.id})
+    assert_reply ref, :ok, _
     pa = Session.get(ua.id)
     assert pa.battle.encounter.duel and pa.battle.encounter.hp0 == 50
     assert pa.hp == HacLong.Game.Engine.derived(pa).maxHp
-    # vào bản đồ riêng: người mời ô a, người nhận ô b
-    assert pa.pos == Slay.duel_spot(true)
-    assert Session.get(ub.id).pos == Slay.duel_spot(false)
 
-    Enum.reduce_while(1..200, nil, fn _, _ ->
-      case Slay.peek(ua.id) do
-        nil -> {:halt, :ok}
-        %{mine: true} -> {:cont, cmd(sa, %{"act" => "attack"})}
-        %{mine: false} -> {:cont, cmd(sb, %{"act" => "attack"})}
-      end
-    end)
+    fight_out(sa, sb, ua.id)
 
     pb = settled(ub.id)
     pa = settled(ua.id)
     assert pa.battle.result == "win" and pb.battle.result == "lose"
+
+    # màn kết quả còn giữ sau khi về chỗ cũ (trước đây dịch chuyển về chỗ cũ đóng luôn màn kết quả của cả hai)
+    Process.sleep(200)
+    assert Session.get(ua.id).battle.result == "win"
+    assert Session.get(ub.id).battle.result == "lose"
+
+    # về chỗ cũ chạy trong Session từng người ngay sau khi chốt trận (giữ màn kết quả)
+    pb = back_home(ub.id, "village")
+    assert pb.battle.result == "lose"
     assert pa.gold == 5000 and pb.gold == 3000
     assert pa.hp == 50
     # xong trận về đúng chỗ cũ
     assert pb.pos == %{map: "village", x: 12, y: 14}
+
+    # đóng màn kết quả: người thua đấu trực tiếp không bị tính gục ngã (vẫn ở chỗ cũ, vẫn có mặt trên bản đồ)
+    assert HacLong.World.finish_encounter(pb, ub.id).pos == pb.pos
+    snap = HacLong.World.MapServer.snapshot("village")
+    assert Enum.any?(snap.players, &(&1.id == ub.id))
     assert pa.pos.map != Slay.duel_map()
     refute Slay.red?(ua.id)
     assert HacLong.Arena.stats(ua.id).rating > 1000
@@ -387,13 +427,7 @@ defmodule HacLongWeb.SlayTest do
     ref = push(sa, "slay", %{"uid" => ub.id})
     assert_reply ref, :ok, _
 
-    Enum.reduce_while(1..200, nil, fn _, _ ->
-      case Slay.peek(ua.id) do
-        nil -> {:halt, :ok}
-        %{mine: true} -> {:cont, cmd(sa, %{"act" => "attack"})}
-        %{mine: false} -> {:cont, cmd(sb, %{"act" => "attack"})}
-      end
-    end)
+    fight_out(sa, sb, ua.id)
 
     settled(ub.id)
     assert Slay.red?(ua.id) and Slay.red_s(ua.id) > 1700

@@ -322,6 +322,14 @@ defmodule HacLong.Game.Session do
     s =
       if player do
         Characters.put_reason("TRADE")
+
+        # nhân vật trả về đã đổi chỗ (đấu trực tiếp xong về chỗ cũ): đổi bản đồ ngay trong Session này, để bản đồ theo
+        # dõi đúng tiến trình của người chơi (không mất khỏi danh sách người trên bản đồ)
+        if s.player && s.player.pos != player.pos and map_size(s.tabs) > 0 do
+          World.leave(s.player, s.user_id)
+          World.enter(player, s.user_id)
+        end
+
         World.sync_duel(s.player, player, s.user_id)
         s = cancel_flush(%{s | player: player, dirty: false})
         broadcast(s, player, nil)
@@ -474,14 +482,14 @@ defmodule HacLong.Game.Session do
 
   # người khác vừa đánh con quái phòng mình đang đánh: giữ máu mới, số người (kênh đã nhận "shared", không đẩy lại)
   def handle_cast(
-        {:room_hp, id, mid, hp, n},
+        {:room_hp, id, mid, hp, n, max},
         %{player: %{battle: %{over: false, encounter: %{room: id, tower: mid} = enc} = b} = p} = s
       ) do
-    b = %{b | monster: %{b.monster | hp: hp}, encounter: %{enc | room_n: n}}
+    b = %{b | monster: %{b.monster | hp: hp, maxHp: max}, encounter: %{enc | room_n: n}}
     {:noreply, %{s | player: %{p | battle: b}}, timeout(s)}
   end
 
-  def handle_cast({:room_hp, _, _, _, _}, s), do: {:noreply, s, timeout(s)}
+  def handle_cast({:room_hp, _, _, _, _, _}, s), do: {:noreply, s, timeout(s)}
 
   def handle_cast({tag, _, _}, s) when tag in [:room_sync, :room_end],
     do: {:noreply, s, timeout(s)}
@@ -531,7 +539,7 @@ defmodule HacLong.Game.Session do
   end
 
   defp handle({:command, %{"act" => act} = cmd, origin}, _from, s)
-       when act in ["move", "travel", "cc_enter", "cs_enter"] do
+       when act in ["move", "engage", "travel", "cc_enter", "cs_enter"] do
     case take(s, :steps, @step_ms, @step_burst) do
       {:ok, s} ->
         {result, player} = run_move(s, cmd)
@@ -638,13 +646,12 @@ defmodule HacLong.Game.Session do
       true ->
         cut = p.battle != nil and not p.battle.over and p.battle.monster[:name]
         p = interrupt_battle(p, s.user_id)
-        hp0 = p.hp
-        back = p.pos
-        p = if duel, do: %{p | hp: Engine.derived(p).maxHp}, else: p
 
-        # đấu trực tiếp: hai người vào bản đồ riêng (người mời ô a, người nhận ô b), xong trận về chỗ cũ `back`
-        p = if duel, do: World.warp(p, s.user_id, HacLong.Slay.duel_spot(f.mine)), else: p
-        mp = if duel, do: Maps.get(HacLong.Slay.duel_map()), else: Maps.get(f.map)
+        # đấu trực tiếp (đã ở Hồ Tỷ Thí): máu cũ và chỗ cũ trước khi vào hồ, xong trận trả lại
+        hp0 = f[:hp0] || p.hp
+        back = f[:back] || p.pos
+        p = if duel, do: %{p | hp: Engine.derived(p).maxHp}, else: p
+        mp = Maps.get(p.pos.map)
         {_, p2} = Engine.start_with_monster(p, mp.zone || 0, foe)
         enc = %{slay: f.id, foe: f.foe, mine: f.mine, until: f.until}
         enc = if duel, do: Map.merge(enc, %{duel: true, hp0: hp0, back: back}), else: enc
@@ -1038,7 +1045,7 @@ defmodule HacLong.Game.Session do
             if(first?,
               do:
                 "🏆🐉 #{player.name} là người ĐẦU TIÊN của server thuần phục #{name}! Linh vật Con Rồng Cháu Tiên đã về.",
-              else: "🐉 Bọc Trăm Trứng của #{player.name} đã nở ra #{name}! #{name} Chủ thứ #{n}."
+              else: "🐉 #{player.name} đã có #{name}! #{name} Chủ thứ #{n}."
             )
         })
 
@@ -1048,7 +1055,8 @@ defmodule HacLong.Game.Session do
         Map.merge(result, %{
           msg: "#{result.msg} Bạn là #{name} Chủ thứ #{n}.",
           dragon: true,
-          announce: "🐉 #{player.name} đã câu được #{name} ở Hồ Long Vương! #{name} Chủ thứ #{n}."
+          announce:
+            "🐉 #{player.name} đã câu được #{name} ở Biển Long Vương! #{name} Chủ thứ #{n}."
         })
     end
   end
@@ -1092,8 +1100,14 @@ defmodule HacLong.Game.Session do
     r = HacLong.World.Secret.rules()
 
     if id == r.boss and not Map.get(b, :secret_paid, false) do
-      p =
-        Enum.reduce(r.boss_items, p, fn {item, n}, p -> Engine.add_item(p, to_string(item), n) end)
+      # bản Thức Tỉnh: thêm vật phẩm (`RULES.awaken.bosses.secret.items`)
+      items =
+        if b.monster[:awakened],
+          do:
+            Map.merge(r.boss_items, HacLong.Game.Awaken.items("secret"), fn _k, a, b -> a + b end),
+          else: r.boss_items
+
+      p = Enum.reduce(items, p, fn {item, n}, p -> Engine.add_item(p, to_string(item), n) end)
 
       night = HacLong.World.Secret.night_of(DateTime.utc_now())
       HacLong.World.SecretRecords.record(uid, p.name, "boss", night)
@@ -1161,6 +1175,117 @@ defmodule HacLong.Game.Session do
       {Map.put(r, :msg, "Thách đấu #{m.name}!"), put_in(p2.battle[:encounter], enc)}
     else
       {:error, msg} -> {%{ok: false, msg: msg}, p}
+    end
+  end
+
+  # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): đánh thử hình nhân / bao cát / bản sao mình; giữ bản nhân vật
+  # trước trận (`encounter.pre`) để trả lại y nguyên khi xong (`battle_over`)
+  # Võ Đường: Võ Sư ở Làng đưa vào phòng riêng (DECISIONS "Võ Đường: phòng riêng, luật đồ sát")
+  defp run(s, p, %{"act" => "train_enter"}) do
+    alias HacLong.Game.Training
+    room = HacLong.World.Maps.get(Training.room())
+
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận đấu."}, p}
+
+      p.level < Training.min_level() ->
+        {%{ok: false, msg: "Võ Đường mở từ cấp #{Training.min_level()}."}, p}
+
+      World.near_npc(p, ["training"]) == nil ->
+        {%{ok: false, msg: "Hãy đến gặp Võ Sư ở Làng."}, p}
+
+      true ->
+        [x, y] = Training.rules().spawn
+        p = World.warp(p, s.user_id, %{map: room.id, x: x, y: y})
+        {%{ok: true, msg: "🥋 Vào #{room.name}: chạm vào hình nhân để đồ sát."}, p}
+    end
+  end
+
+  defp run(s, p, %{"act" => "train_start"} = cmd) do
+    alias HacLong.Game.Training
+
+    foe = cmd["foe"]
+    top = Training.max_k()
+
+    k =
+      if is_integer(cmd["k"]),
+        do: min(max(cmd["k"], 0), top),
+        else: min(Map.get(p, :rebirths) || 0, top)
+
+    mode = if cmd["mode"] in Training.modes(), do: cmd["mode"], else: "typical"
+    back = cmd["back"] != false
+
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận đấu."}, p}
+
+      p.level < Training.min_level() ->
+        {%{ok: false, msg: "Võ Đường mở từ cấp #{Training.min_level()}."}, p}
+
+      p.pos.map != Training.room() ->
+        {%{ok: false, msg: "Vào Võ Đường (gặp Võ Sư ở Làng) để đánh thử."}, p}
+
+      foe == "custom" and Training.custom(s.user_id) == nil ->
+        {%{ok: false, msg: "Quản trị chưa chọn nhân vật làm đối thủ."}, p}
+
+      foe not in (Training.classes() ++ ["bag", "self", "custom"]) ->
+        {%{ok: false, msg: "Chọn đối thủ."}, p}
+
+      # hình nhân / bao cát đứng trong phòng: đánh trong tầm cánh (DECISIONS "Tầm đánh theo cánh")
+      (at = Training.spot(foe)) && far?(p.pos, at, HacLong.Game.Gear.reach(p)) ->
+        {%{ok: false, msg: "Lại gần hơn (trong #{HacLong.Game.Gear.reach(p)} ô) để đánh."}, p}
+
+      true ->
+        d = Engine.derived(p)
+        pre = p
+        pf = %{p | hp: d.maxHp} |> Map.put(:mp, d.maxMp)
+
+        dummy =
+          case foe do
+            "bag" -> nil
+            "self" -> %{p | name: "Bản Sao #{p.name}", battle: nil}
+            "custom" -> Training.custom(s.user_id)
+            cls -> Training.dummy(cls, k, mode)
+          end
+
+        m =
+          if dummy,
+            # mã người -1: client coi là đối thủ người (vẽ hình nhân vật, không phải hình quái)
+            do:
+              Arena.opponent(dummy, -1)
+              # luật đồ sát: bảng hệ số lớp của đồ sát (`arena: false`), không phải của Đấu trường
+              |> Map.merge(%{training: true, arena: false})
+              |> then(&if(back, do: &1, else: Map.put(&1, :passive, true))),
+            else: Training.bag(k)
+
+        {r, p2} = Engine.start_with_monster(pf, 1, m)
+
+        p2 =
+          if p2.battle && dummy && back,
+            do: put_in(p2.battle[:mirror], Engine.mirror(dummy, Arena.opponent(pf, s.user_id))),
+            else: p2
+
+        # `npc`: hình nhân đứng trong phòng (⚡ đánh nhanh ở lại bản đồ thì hiệu ứng bám vào đó)
+        npc = Training.npc(foe)
+
+        cfg = %{foe: foe, k: k, mode: mode, back: back, npc: npc}
+
+        line = %{
+          text:
+            "🥋 Võ Đường: đấu thử với #{m.name}. Không mất gì, không được gì; xong trận mọi thứ trở lại như trước.",
+          kind: "info"
+        }
+
+        p2 =
+          if p2.battle,
+            do:
+              p2
+              |> put_in([:battle, :encounter], %{training: cfg, pre: pre})
+              |> update_in([:battle, :log], &(&1 ++ [line])),
+            else: p2
+
+        {Map.put(r, :msg, "Võ Đường: đấu với #{m.name}."), p2}
     end
   end
 
@@ -1423,7 +1548,12 @@ defmodule HacLong.Game.Session do
         Commands.run(p, cmd)
 
       f ->
-        p = p |> put_in([:battle, :monster, :hp], f.hp) |> shared_reward(f)
+        p =
+          p
+          |> put_in([:battle, :monster, :hp], f.hp)
+          |> put_in([:battle, :monster, :maxHp], f.max)
+          |> shared_reward(f)
+
         {result, p2} = Commands.run(p, cmd)
         dealt = if p2.battle, do: f.hp - p2.battle.monster.hp, else: 0
 
@@ -1460,6 +1590,7 @@ defmodule HacLong.Game.Session do
         p =
           p
           |> put_in([:battle, :monster, :hp], f.hp)
+          |> put_in([:battle, :monster, :maxHp], f.max)
           |> put_in([:battle, :monster, :xp], round(enc.base_xp * share))
           |> put_in([:battle, :monster, :gold], round(enc.base_gold * share))
 
@@ -1680,7 +1811,7 @@ defmodule HacLong.Game.Session do
     {:reply, _value, s, _t} =
       handle({:command, cmd, :auto}, nil, fresh(%{s | auto_timer: :busy}))
 
-    arm_auto(%{s | auto_timer: nil}, QuickFight.tick_ms())
+    arm_auto(%{s | auto_timer: nil}, QuickFight.tick_ms(s.player))
   end
 
   defp auto_snapshot(%{pos: %{map: id}}),
@@ -1695,7 +1826,7 @@ defmodule HacLong.Game.Session do
         %{s | auto_timer: Process.send_after(self(), :auto_tick, ms || AutoHunt.delay(p, nil))}
 
       QuickFight.active?(p) ->
-        %{s | auto_timer: Process.send_after(self(), :auto_tick, ms || QuickFight.tick_ms())}
+        %{s | auto_timer: Process.send_after(self(), :auto_tick, ms || QuickFight.tick_ms(p))}
 
       true ->
         s
@@ -1760,6 +1891,10 @@ defmodule HacLong.Game.Session do
   defp run_move(s, %{"act" => "cc_enter"}), do: HacLong.ChaosCastle.enter(s.player, s.user_id)
   # B-22: vào Công Thành Chiến
   defp run_move(s, %{"act" => "cs_enter"}), do: HacLong.CastleSiege.enter(s.player, s.user_id)
+
+  # đánh quái từ xa trong tầm cánh (DECISIONS "Tầm đánh theo cánh")
+  defp run_move(s, %{"act" => "engage"} = cmd),
+    do: World.engage(s.player, s.user_id, cmd["x"], cmd["y"], cmd["confirm"] == true)
 
   defp run_move(s, cmd),
     do: World.move(s.player, s.user_id, cmd["dir"], cmd["confirm"] == true)
@@ -1838,6 +1973,34 @@ defmodule HacLong.Game.Session do
       true ->
         ""
     end
+  end
+
+  defp far?(%{x: x, y: y}, {nx, ny}, reach), do: max(abs(nx - x), abs(ny - y)) > reach
+
+  # Võ Đường xong: trả lại nhân vật trước trận (máu, MP, bình, vàng, thông thạo, sổ quái…), chỉ giữ trận đã xong kèm
+  # bảng kết quả (DECISIONS "Võ Đường: sân tập đánh thử")
+  defp battle_over(_s, _old, %{battle: %{encounter: %{training: cfg, pre: pre}} = b}) do
+    rep = HacLong.Game.Training.report(b)
+
+    word =
+      case b.result do
+        "win" -> "Thắng"
+        "lose" -> "Thua"
+        _ -> "Dừng"
+      end
+
+    text =
+      "🥋 #{word} sau #{rep.turns} lượt · gây #{rep.dealt} sát thương (#{rep.per_turn} / lượt, đòn lớn nhất #{rep.best}) · " <>
+        "nhận #{rep.taken} · quái trượt #{rep.foe_miss}/#{rep.foe_swings}. Mọi thứ đã trở lại như trước trận."
+
+    b = %{
+      b
+      | reward: %{xp: 0, gold: 0, items: [], levels: 0},
+        log: Enum.take(b.log ++ [%{text: text, kind: "win"}], -60)
+    }
+
+    b = Map.put(b, :encounter, %{training: cfg, report: rep})
+    %{pre | battle: b}
   end
 
   # Trận đấu trường xong: đổi điểm. Thua (gục ngã) tính như chết thường: mất vàng, về Nhà
@@ -1970,6 +2133,10 @@ defmodule HacLong.Game.Session do
   # như bỏ chạy; rời tháp / phòng sự kiện
   defp relocate(s, pos) do
     old = s.player
+
+    # đang đồ sát / đấu trực tiếp: báo trận kết thúc như bỏ chạy (không thì đối thủ chờ mãi một trận không còn ai đánh);
+    # trận chốt ở tiến trình riêng sau khi lệnh này xong
+    if HacLong.Slay.slaying?(old), do: HacLong.Slay.flee(s.user_id)
     room = get_in(old, [:tower, :room])
     if room, do: HacLong.EventRoom.leave(room, s.user_id)
 

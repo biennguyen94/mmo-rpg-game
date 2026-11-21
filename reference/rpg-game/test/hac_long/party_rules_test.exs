@@ -57,4 +57,31 @@ defmodule HacLong.PartyRulesTest do
     refute c in Party.of(a).members
     leave_all([a, b])
   end
+
+  test "trận chung với trùm sự kiện: người vào sau cộng phần mỗi người + phần Thức Tỉnh, mỗi người một lần" do
+    [a, b, c] = [uid(), uid(), uid()]
+    form(a, [b, c])
+    key = "test_map:#{a}"
+
+    # người mạnh mở trận: máu của mình đã gồm phần Thức Tỉnh (900 = 300 gốc + 600)
+    :ok =
+      Party.open_fight(key, a, %{
+        hp: 900,
+        maxHp: 900,
+        xp: 10,
+        gold: 10,
+        base_max: 300,
+        awaken_extra: 600
+      })
+
+    # người thường vào: cộng phần mỗi người (60)
+    weak = %{awaken_extra: 0, group_extra: 60}
+    assert {:ok, %{hp: 960, max: 960}} = Party.join_fight(key, b, weak)
+    # người mạnh thứ hai: phần mỗi người + phần Thức Tỉnh của mình
+    strong = %{awaken_extra: 600, group_extra: 60}
+    assert {:ok, %{hp: 1620, max: 1620, n: 3}} = Party.join_fight(key, c, strong)
+    assert {:ok, %{max: 1620}} = Party.join_fight(key, c, strong)
+    assert %{hp: 1620, max: 1620} = Party.fight(key)
+    leave_all([a, b, c])
+  end
 end

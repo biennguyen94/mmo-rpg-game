@@ -24,23 +24,26 @@ defmodule Max do
     p
   end
 
-  @profile Path.join(__DIR__, "tier_profile.json")
+  @profile Path.join(__DIR__, "../../priv/game_data/profiles/tier_profile.json")
   @wear ~w(weapon helm armor pants gloves boots ring pendant)
 
   @doc """
-  DS-6: nhân vật ĐỒ NGANG NHAU theo mốc chuyển sinh `k` (mọi lớp cùng một hồ sơ, `scripts/pvp/tier_profile.json`, tạo
+  DS-6: nhân vật ĐỒ NGANG NHAU theo mốc chuyển sinh `k` (mọi lớp cùng một hồ sơ, `priv/game_data/profiles/tier_profile.json`, tạo
   bằng `scripts/pvp/profile.exs` từ hành trình chơi thật): cấp 50, k lần chuyển sinh, điểm chia như công thức admin;
   mỗi ô mặc món tốt nhất CỦA LỚP có cấp đồ ≤ cấp trong hồ sơ (vũ khí / giáp / trang sức), ép +up, opt dòng cộng thêm,
   May mắn, exc dòng Excellent, cánh bậc wing +wing_up, tháp, thông thạo, thú cưng như hồ sơ. Mốc có `"max": true`
   (mặc định mốc 10) dùng nhân vật tối đa `build/2`. Kiếm Sĩ / Phù Thủy / Đấu Sĩ
   cầm 2 vũ khí 1 tay (như `build/2`), Tiên Nữ 1 vũ khí. Trả {nhân vật, món mặc không được}.
   """
-  def tier(cls, k) do
+  def tier(cls, k, opts \\ []) do
     tiers = profile()["tiers"]
     row = tiers[to_string(k)] || tiers[tiers |> Map.keys() |> Enum.max_by(&String.to_integer/1)]
+    # `over:` sửa vài trường hồ sơ (mô phỏng trùm sự kiện: người chơi "khá" — ép cao hơn, cánh, tháp…)
+    row = Map.merge(row, Map.new(opts[:over] || %{}, fn {k, v} -> {to_string(k), v} end))
 
-    # "max": true (mốc cuối, DS-7): người chơi ở lâu và lên dần tới đồ tối đa → dùng nhân vật tối đa (build/2)
-    if row["max"], do: {build(cls), []}, else: tier_gen(cls, k, row)
+    # "max": true (mốc cuối, DS-7): người chơi ở lâu và lên dần tới đồ tối đa → dùng nhân vật tối đa (build/2);
+    # `max: false`: người vừa đạt mốc đó (đồ theo hồ sơ) kể cả mốc cuối
+    if row["max"] == true and opts[:max] != false, do: {build(cls), []}, else: tier_gen(cls, k, row)
   end
 
   def profile, do: @profile |> File.read!() |> Jason.decode!()
@@ -148,7 +151,8 @@ defmodule Max do
   def build(cls, opts \\ []) do
     {p, _} =
       gen(cls, %{
-        rebirths: 10,
+        # chuyển sinh quá 10 (thang vùng co giãn, scripts/realm_ladder/tune.exs): `rebirths:`
+        rebirths: opts[:rebirths] || 10,
         up: 11,
         opt: 4,
         luck: true,

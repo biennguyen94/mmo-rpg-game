@@ -13,6 +13,8 @@ defmodule HacLong.TienLen.GoldRoomTest do
   alias HacLongWeb.{ClientVersion, UserSocket}
 
   setup do
+    # sòng bài mặc định đóng; test qua kênh cần mở
+    HacLong.TienLen.Tet.set_casino_mode("on")
     HacLong.RateLimit.reset()
     :ok
   end
@@ -92,6 +94,73 @@ defmodule HacLong.TienLen.GoldRoomTest do
     assert [%{place: 1, coins: 100, players: [_, _, _]} = g] = Records.list(a.id)
     assert %{replay: %{"events" => [_ | _]}} = Records.get(g.id, b.id)
     assert Records.get(g.id, create_user().id) == nil
+  end
+
+  test "bỏ chạy giữa ván: người rời bàn xếp bét, vẫn trả tiền hạng khi ván xong" do
+    [{a, an}, {b, bn}, {c, cn}] = Enum.map(1..3, fn _ -> player!(1000) end)
+
+    id =
+      room!(100, %{
+        0 => "3D 4D 5D",
+        1 => "6S 7S 8S",
+        2 => "9S 10S JS"
+      })
+
+    for {u, n} <- [{a, an}, {b, bn}, {c, cn}], do: {:ok, _} = RoomServer.join(id, u.id, n)
+    :ok = RoomServer.start_game(id, a.id)
+    assert :ok == RoomServer.play(id, a.id, cards("3D"))
+    # b bỏ chạy giữa ván
+    RoomServer.leave(id, b.id)
+    assert :ok == RoomServer.play(id, c.id, cards("9S"))
+    assert :ok == RoomServer.pass(id, a.id)
+    assert :ok == RoomServer.play(id, c.id, cards("10S"))
+    assert :ok == RoomServer.pass(id, a.id)
+    assert :ok == RoomServer.play(id, c.id, cards("JS"))
+    Process.sleep(200)
+    assert gold(c.id) > 1000
+    assert gold(b.id) < 1000, "người bỏ chạy phải bị trừ tiền: #{gold(b.id)}"
+  end
+
+  test "tới bằng heo rồi bị chặt: người đã tới không mất tiền chặt; người cuối còn 13 lá bị cóng (trả thêm 1×S cho Nhất)" do
+    [{a, an}, {b, bn}, {c, cn}] = Enum.map(1..3, fn _ -> player!(1000) end)
+
+    id =
+      room!(100, %{
+        0 => "3D 2H",
+        1 => "4S 4C 5S 5C 6S 6C 9D JD",
+        2 => "7S 7C 8S 8C 9S 9C 10D KD JH QH KH AH AD"
+      })
+
+    for {u, n} <- [{a, an}, {b, bn}, {c, cn}], do: {:ok, _} = RoomServer.join(id, u.id, n)
+    :ok = RoomServer.start_game(id, a.id)
+    play = fn u, codes -> assert :ok == RoomServer.play(id, u.id, cards(codes)) end
+    pass = fn u -> assert :ok == RoomServer.pass(id, u.id) end
+
+    play.(a, "3D")
+    pass.(b)
+    pass.(c)
+
+    # a tới bằng 2♥, b chặt bằng 3 đôi thông: a đã tới, không mất tiền chặt
+    play.(a, "2H")
+    play.(b, "4S 4C 5S 5C 6S 6C")
+    pass.(c)
+    play.(b, "9D")
+    pass.(c)
+    play.(b, "JD")
+    Process.sleep(200)
+    # a Nhất, b Nhì, c bét còn nguyên 13 lá: c trả 100 (hạng) + 100 (cóng) cho a
+    assert gold(a.id) == 1200 and gold(b.id) == 1000 and gold(c.id) == 800
+  end
+
+  test "bỏ chạy bàn 2 người: ván kết thúc ngay, người rời bàn trả tiền" do
+    [{a, an}, {b, bn}] = Enum.map(1..2, fn _ -> player!(1000) end)
+    id = room!(100, %{0 => "3D 4D 5D", 1 => "6S 7S 8S"})
+    for {u, n} <- [{a, an}, {b, bn}], do: {:ok, _} = RoomServer.join(id, u.id, n)
+    :ok = RoomServer.start_game(id, a.id)
+    assert :ok == RoomServer.play(id, a.id, cards("3D"))
+    RoomServer.leave(id, b.id)
+    Process.sleep(200)
+    assert gold(b.id) == 900 and gold(a.id) == 1100
   end
 
   test "trả một lần cho mỗi khóa; thiếu vàng thì trả tối đa số đang có, chia theo tỉ lệ" do

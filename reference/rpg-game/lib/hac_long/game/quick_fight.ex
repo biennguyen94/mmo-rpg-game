@@ -8,15 +8,25 @@ defmodule HacLong.Game.QuickFight do
     (`battle.manual`): `Session` mỗi `tick_ms` hỏi `decide/1` rồi chạy lệnh như client gửi.
   - `decide/1`: trận xong → rời màn trận (`leave`); máu / MP dưới ngưỡng % của Tự đánh → uống bình; không thì bước
     đầu tiên của combo dùng được (kỹ năng đang mang, hết hồi chiêu, đủ MP; `once` thì bỏ qua khi hiệu ứng của kỹ năng
-    còn trên người); không bước nào dùng được → đòn thường. Combo trống: kỹ năng buff trước, rồi mạnh nhất (như Tự đánh).
+    còn trên người); không bước nào dùng được → đòn thường. Combo trống: theo thứ tự bộ kỹ năng (ô 1 → ô 5), buff đang còn thì bỏ qua.
   """
-  alias HacLong.Bots.Brain
   alias HacLong.Game.{Data, Engine}
 
   @r Data.rules().quick
   @auto Data.rules().auto
 
   def tick_ms, do: @r.tick_ms
+
+  @doc "Nhịp ⚡ theo trận: đánh người (đồ sát / đấu trực tiếp) chậm hơn (`pvp_tick_ms`) để hai bên ra đòn xen kẽ, thấy rõ."
+  # test đặt `config :hac_long, :quick_pvp_tick_ms` (bộ test chạy song song dễ trễ, DECISIONS "Nhịp đánh người")
+  def tick_ms(%{battle: %{encounter: %{slay: s}}}) when not is_nil(s),
+    do: Application.get_env(:hac_long, :quick_pvp_tick_ms, @r.pvp_tick_ms)
+
+  # Võ Đường (luật đồ sát): cùng nhịp đánh người để xem rõ hiệu ứng
+  def tick_ms(%{battle: %{encounter: %{training: _}}}),
+    do: Application.get_env(:hac_long, :quick_pvp_tick_ms, @r.pvp_tick_ms)
+
+  def tick_ms(_p), do: @r.tick_ms
   def max_steps, do: @r.max_steps
 
   defp cfg(p), do: Map.get(p, :auto_cfg) || %{}
@@ -43,7 +53,7 @@ defmodule HacLong.Game.QuickFight do
   def active?(%{battle: %{} = b} = p) do
     # E1: đấu trường (bản sao chỉ số, `monster.arena`) cũng tự đánh lượt theo combo
     on?(p) and not match?(%{auto: %{}}, p) and b[:manual] != true and
-      (b.monster[:pvp] == nil or b.monster[:arena] == true) and
+      (b.monster[:pvp] == nil or b.monster[:arena] == true or b.monster[:training] == true) and
       b[:live] != true and b[:encounter][:slay] == nil
   end
 
@@ -113,13 +123,36 @@ defmodule HacLong.Game.QuickFight do
           Engine.mana_ready?(p) ->
         %{"act" => "mana"}
 
+      # còn kỹ năng trong combo đã hồi chiêu xong mà chỉ thiếu MP: uống mana để dùng tiếp vòng kỹ năng, không đánh thường
+      starved?(p, combo(p)) and Engine.best_mana(p, d.maxMp - cur_mp) != nil and
+          Engine.mana_ready?(p) ->
+        %{"act" => "mana"}
+
       true ->
         step(p, combo(p))
     end
   end
 
-  # combo trống: như Tự đánh "all" (buff trước, rồi kỹ năng mạnh nhất)
-  defp step(p, []), do: Brain.fight(p, 0, 0, "all")
+  # bước kỹ năng của combo (combo trống: bộ kỹ năng) đã hồi chiêu xong nhưng không đủ MP, và không bước nào dùng được ngay
+  defp starved?(p, combo) do
+    combo =
+      if combo == [],
+        do: Enum.map(Engine.skills(p), &%{"id" => &1.id, "once" => true}),
+        else: combo
+
+    step(p, combo) == %{"act" => "attack"} and
+      Enum.any?(combo, fn %{"id" => id} = st ->
+        k = Enum.find(Engine.skills(p), &(&1.id == id))
+
+        k != nil and Engine.cooldown(p, id) == 0 and
+          (Map.get(p, :mp) || 0) < Engine.skill_mp(p, k) and
+          not (st["once"] and Engine.buff_active?(p, k))
+      end)
+  end
+
+  # combo trống: đúng thứ tự bộ kỹ năng (ô 1 → ô 5; buff đang còn thì bỏ qua), rồi đòn thường
+  defp step(p, []),
+    do: step(p, Enum.map(Engine.skills(p), &%{"id" => &1.id, "once" => true}))
 
   defp step(p, combo) do
     mp = Map.get(p, :mp) || 0

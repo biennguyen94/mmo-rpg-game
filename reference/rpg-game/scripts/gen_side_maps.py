@@ -1,8 +1,12 @@
-"""Phase 15a: sinh 50 bản đồ phụ (priv/maps/side_XX.json), cấp quái 1..50 rải đều, 10 nhóm chủ đề × 5 bản đồ.
+"""Sinh 20 bản đồ phụ (priv/maps/side_XX.json): 10 nhóm chủ đề × 2 bản đồ, cấp quái 1..52 nối liền.
 
-- Bản đồ i (1..50) có quái cấp i, i+1, i+2 (`SIDE_MONSTERS` trong priv/game_data/side.json).
-- Trong nhóm: cổng trái về bản đồ trước, cổng phải sang bản đồ sau. Bản đồ đầu nhóm có cổng trái về một bản đồ
-  hiện có (PARENTS), và bản đồ hiện có đó được thêm một cổng (ô `O`) ở mép phải dẫn vào nhóm.
+DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm" (trước đây Phase 15a: 5 bản mỗi nhóm, mỗi bản hơn bản trước 1 cấp).
+- Nhóm g (0..9) gọn trong dải 5 cấp b..b+4 (b = 5g + 1, DECISIONS "Bản đồ thường theo dải 5 cấp"; quái `SIDE_MONSTERS`
+  trong priv/game_data/side.json). Bản 1 (mã side_b, bố cục như bản 1 cũ) 3 loài cấp b..b+2; bản 2 (mã side_{b+4}, bố
+  cục như bản 5 cũ) 3 loài cấp b+2..b+4; mỗi loài 4 con.
+- Mã các bản 2, 3, 4 cũ: `MOVED` (ghi vào side.json `SIDE_MAP_MOVED`), nhân vật lưu ở đó / đã ghé được chuyển sang bản mới.
+- Bản 1 có cổng trái về một bản đồ hiện có (bản đồ cha), bản đồ cha có cổng (ô `O`) ở mép phải dẫn vào nhóm; cổng phải
+  của bản 1 sang bản 2, bản 2 chỉ có cổng trái về bản 1.
 - Ngẫu nhiên có hạt giống cố định (chạy lại ra y hệt). Ô đi được nhưng không tới được từ cổng bị lấp.
 Chạy: python3 scripts/gen_side_maps.py
 """
@@ -77,21 +81,20 @@ def make(i, g, gi, k):
         grid[MID][dx] = "."
         grid[MID][W - 1 - dx] = "."
     portals = []
-    first, last = k == 0, k == 4
+    first = k == 0
     grid[MID][0] = "O"
-    back = parent if first else sid(i - 1)
+    back = parent if first else sid(i - 4)
     portals.append({"at": [0, MID], "to": back, "spawn": None})
-    if not last:
+    if first:
         grid[MID][W - 1] = "O"
-        portals.append({"at": [W - 1, MID], "to": sid(i + 1), "spawn": [1, MID]})
+        portals.append({"at": [W - 1, MID], "to": sid(i + 4), "spawn": [1, MID]})
     # lấp ô không tới được từ cổng vào
     ok = bfs(grid, (1, MID))
     for yy in range(1, H - 1):
         for xx in range(1, W - 1):
             if grid[yy][xx] in WALK and (xx, yy) not in ok:
                 grid[yy][xx] = obst[0][0]
-    lv = i
-    spawns = [{"monster": m, "max": 4, "respawn": 25} for m in species_for(lv)]
+    spawns = [{"monster": m, "max": PER_SPECIES, "respawn": 25} for m in species_for(i)]
     return {
         "id": sid(i),
         "name": f"{name} {k + 1}",
@@ -108,11 +111,28 @@ def make(i, g, gi, k):
 
 
 SIDE = json.load(open(os.path.join(ROOT, "priv/game_data/side.json"), encoding="utf-8"))["SIDE_MONSTERS"]
-BY_LV = {m["level"]: m["id"] for m in SIDE}
+# chỉ quái bản đồ phụ (một loài mỗi cấp 1..52): bỏ quái bản đồ chất Việt (`vn_…`, cùng file, trùng cấp) — trước đây chọn
+# nhầm quái chất Việt cho bản đồ phụ cùng cấp
+BY_LV = {m["level"]: m["id"] for m in SIDE if not m["id"].startswith("vn_")}
 
 
-def species_for(lv):
-    return [BY_LV[l] for l in (lv, lv + 1, lv + 2)]
+# mỗi bản 3 loài × 4 con = 12 quái
+PER_SPECIES = 4
+
+
+def species_for(i):
+    """Bản đồ mã i: bản 1 của nhóm (i = b = 5g + 1) cấp b..b+2; bản 2 (i = b + 4) cấp b+2..b+4 (gọn trong dải 5 cấp)."""
+    lo = i if (i - 1) % 5 == 0 else i - 2
+    return [BY_LV[l] for l in range(lo, lo + 3)]
+
+
+def moved():
+    """Mã bản cũ đã bỏ → mã bản mới: bản 2, 3 cũ về bản 1; bản 4 cũ về bản 2."""
+    out = {}
+    for g in range(len(GROUPS)):
+        b = g * 5 + 1
+        out.update({sid(b + 1): sid(b), sid(b + 2): sid(b), sid(b + 3): sid(b + 4)})
+    return out
 
 
 def add_parent_portal(parent_id, to, spawn_in_side):
@@ -146,8 +166,8 @@ def add_parent_portal(parent_id, to, spawn_in_side):
 def main():
     n = 0
     for gi, g in enumerate(GROUPS):
-        for k in range(5):
-            i = gi * 5 + k + 1
+        for k in range(2):
+            i = gi * 5 + 1 + 4 * k
             m = make(i, g, gi, k)
             if k == 0:
                 m["portals"][0]["spawn"] = add_parent_portal(g[7], sid(i), [1, MID])
@@ -157,7 +177,18 @@ def main():
                 json.dump(m, f, ensure_ascii=False, indent=2)
                 f.write("\n")
             n += 1
-    print(n, "bản đồ phụ")
+    gone = moved()
+    for old in gone:
+        path = os.path.join(MAPS, old + ".json")
+        if os.path.exists(path):
+            os.remove(path)
+    side = os.path.join(ROOT, "priv/game_data/side.json")
+    data = json.load(open(side, encoding="utf-8"))
+    data["SIDE_MAP_MOVED"] = gone
+    with open(side, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(n, "bản đồ phụ,", len(gone), "mã cũ chuyển")
 
 
 main()
