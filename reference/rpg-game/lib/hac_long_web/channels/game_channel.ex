@@ -1119,11 +1119,23 @@ defmodule HacLongWeb.GameChannel do
   defp admin("tet_mode", %{"mode" => m}, _s) do
     case HacLong.TienLen.Tet.set_mode(m) do
       {:ok, m} ->
+        HacLong.TienLen.Tet.broadcast()
         {:ok, %{msg: "Đã đổi chế độ Tết.", tet: Map.put(HacLong.TienLen.Tet.client(), :mode, m)}}
 
       {:error, msg} ->
         {:error, msg}
     end
+  end
+
+  defp admin("tet_features", p, _s) when is_map(p) do
+    {:ok, _} = HacLong.TienLen.Tet.set_features(p)
+    HacLong.TienLen.Tet.broadcast()
+    {:ok, %{msg: "Đã lưu các mục Tết.", tet: HacLong.TienLen.Tet.client()}}
+  end
+
+  defp admin("tet_fireworks", _p, _s) do
+    HacLong.TienLen.Tet.fireworks_now()
+    {:ok, %{msg: "Đã bắn pháo hoa cho mọi người đang online."}}
   end
 
   defp admin("tienlen_table", %{"id" => id}, _s) do
@@ -1408,6 +1420,17 @@ defmodule HacLongWeb.GameChannel do
 
   def handle_info({:notice, msg}, socket) do
     push(socket, "notice", %{msg: msg})
+    {:noreply, socket}
+  end
+
+  # chế độ Tết đổi (quản trị) / pháo hoa thử: đẩy xuống mọi người đang online
+  def handle_info({:tet, info}, socket) do
+    push(socket, "tet", info)
+    {:noreply, socket}
+  end
+
+  def handle_info({:tet_fireworks, seconds}, socket) do
+    push(socket, "tet_fw", %{seconds: seconds})
     {:noreply, socket}
   end
 

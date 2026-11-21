@@ -1559,3 +1559,10 @@ body:not(.tl-on) .tet-deco { display: none; }
 .xd-speech { position: absolute; top: auto; bottom: 100%; left: 50%; right: auto; transform: translateX(-50%); margin: 0 0 4px; width: max-content; max-width: 160px; white-space: normal; }
 .tl-fan > .card-back-custom > i, .xd-mini-back > .card-back-custom > i, .xd-deck-card > .card-back-custom > i { visibility: hidden; }
 .tl-fan > .card-back-custom:nth-last-child(2) > i, .xd-fan > .xd-mini-back:last-child > .card-back-custom > i, .xd-deck-card:last-child > .card-back-custom > i { visibility: visible; }
+
+/* giao thừa: đồng hồ đếm ngược trên đầu màn hình */
+#tet-countdown { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 97; padding: 4px 14px; border-radius: 999px;
+  background: linear-gradient(90deg, #8b0000, #c1121f, #8b0000); color: #ffe8a3; border: 1px solid #ffd35a; font-weight: 800;
+  font-variant-numeric: tabular-nums; box-shadow: 0 3px 12px #0009; pointer-events: none; white-space: nowrap; font-size: 0.85rem; }
+#tet-countdown.soon { animation: tl-myturn 0.8s ease-in-out infinite; font-size: 1.05rem; }
+.tet-text { white-space: normal; text-align: center; width: max-content; max-width: 92vw; font-size: clamp(1.2rem, 6vw, 1.9rem); line-height: 1.15; }

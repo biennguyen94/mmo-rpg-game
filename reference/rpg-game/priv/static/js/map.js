@@ -1354,6 +1354,8 @@
     if (m.fish === 'lake' && lake && Date.now() < lake.until) dragonSpot(now, lake.x * TILE - cx, lake.y * TILE - cy, fx);
     // Vương Miện khuất khỏi khung nhìn: mũi tên vàng ở mép chỉ về phía nó (D1)
     if (crownSpot) edgeArrow(crownSpot[0], crownSpot[1], '240, 207, 122', fx ? now : 0, '👑');
+    // Tết: trang trí Làng vẽ sau cùng (trên cỏ, hiệu ứng mặt đất), dưới tên
+    if (P.pos.map === 'village' && window.TetFx && window.TetFx.feature('village')) tetVillage(now, cx, cy, fx);
     for (const l of labels) label(...l);
     for (const t of talk) bubble(...t);
     eventHud(P, m, now);
@@ -2326,6 +2328,35 @@
       }
     }
   }
+  // Tết (TetFx mục "village"): cây nêu, đèn lồng lắc lư, chậu mai / đào, câu đối, mâm ngũ quả ở các ô trong RULES.tet.village_decor
+  function tetVillage(now, cx, cy, fx) {
+    const list = (window.TetFx.info && window.TetFx.info.village_decor) || [];
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    for (const [x, y, emo] of list) {
+      const px = x * TILE - cx + TILE / 2, py = y * TILE - cy + TILE;
+      const tall = emo === '🎋', lamp = emo === '🏮', small = emo === '🧧';
+      const size = tall ? 58 : small ? 20 : lamp ? 30 : 32;
+      ctx.font = `${size}px serif`;
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath(); ctx.ellipse(px, py - 3, size * 0.35, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; // biểu tượng màu: vẽ đậm, không mang độ trong của bóng
+      ctx.save();
+      if (lamp) {
+        // đèn lồng treo trên cột, lắc lư
+        ctx.translate(px, py - 34);
+        if (fx) ctx.rotate(Math.sin(now / 700 + x) * 0.18);
+        ctx.fillText(emo, 0, size);
+      } else if (small) {
+        ctx.fillText(emo, px, py - 8);
+      } else {
+        if (tall && fx) { ctx.translate(px, py); ctx.rotate(Math.sin(now / 1500) * 0.03); ctx.fillText(emo, 0, -2); } else ctx.fillText(emo, px, py - 2);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function decorAt(kind, x, y, gx, gy) {
     if (kind === 'pebble') {
       ctx.fillStyle = 'rgba(160, 155, 150, 0.75)'; ctx.beginPath(); ctx.ellipse(x, y, 2.4, 1.6, 0, 0, Math.PI * 2); ctx.fill();

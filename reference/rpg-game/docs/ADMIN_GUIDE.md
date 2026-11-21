@@ -414,6 +414,8 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
 ### Sòng bài: chế độ Tết
 
 - Tab Quản trị → "🧧 Sòng bài: chế độ Tết": Tự động (theo `RULES.tet.auto_from`–`auto_to`, giờ Việt Nam) / Bật ngay / Tắt.
+  Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao thừa (`RULES.tet.giao_thua`),
+  🤖 máy chơi nói câu Tết. Nút 🎆 Bắn pháo hoa thử: mọi người đang online thấy ngay. Đổi gì cũng áp dụng ngay, không cần ai tải lại.
 - Lì xì thật trong ván: bảng `lixi_log` (from_id, to_id, amount, inserted_at); nhật ký vàng lý do `TIENLEN`, ref `LIXI …`. Giới hạn
   mỗi ngày ở `RULES.tet.lixi` (gửi 500.000, nhận 1.000.000). Nghi chuyển vàng giữa nick thì tra `lixi_log` theo người.
 

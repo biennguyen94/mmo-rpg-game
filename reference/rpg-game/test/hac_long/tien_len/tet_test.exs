@@ -46,6 +46,21 @@ defmodule HacLong.TienLen.TetTest do
     assert Shop.item("de_vang") && Enum.any?(Shop.tables(), &(&1.id == "chieu_hoa"))
   end
 
+  test "các mục Tết: chỉ chạy khi đang Tết và quản trị bật; máy chơi có câu Tết" do
+    on_exit(fn -> Tet.set_features(%{"village" => true, "countdown" => true, "bots" => true}) end)
+    Tet.set_mode("off")
+    refute Tet.feature?(:village)
+    assert Tet.bot_lines(:start) == []
+    Tet.set_mode("on")
+    assert Tet.feature?(:village) and Tet.feature?(:countdown)
+    assert Tet.bot_lines(:start) != []
+    {:ok, f} = Tet.set_features(%{"bots" => false, "village" => true, "bogus" => true})
+    refute Map.has_key?(f, "bogus")
+    refute Tet.feature?(:bots)
+    assert Tet.bot_lines(:start) == []
+    assert %{features: %{"bots" => false}, giao_thua: _, village_decor: [_ | _]} = Tet.client()
+  end
+
   test "lì xì: chuyển vàng thật, chỉ lúc Tết, mức hợp lệ, đủ vàng, giới hạn mỗi ngày" do
     a = player!(2_000_000)
     b = player!(0)

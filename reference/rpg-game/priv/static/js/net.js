@@ -156,6 +156,9 @@
         ch.on('tl_lobby', () => cb.tlLobby && cb.tlLobby());
         ch.on('xd', (m) => cb.xd && cb.xd(m));
         ch.on('xd_lobby', () => cb.xdLobby && cb.xdLobby());
+        // chế độ Tết đổi (quản trị) / pháo hoa giao thừa thử
+        ch.on('tet', (m) => cb.tet && cb.tet(m));
+        ch.on('tet_fw', (m) => cb.tetFw && cb.tetFw(m));
         ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
         ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
         ch.onError(() => { if (channel === ch) lost(); });
@@ -445,6 +448,8 @@
     onTlLobby(f) { cb.tlLobby = f; },
     onXd(f) { cb.xd = f; },
     onXdLobby(f) { cb.xdLobby = f; },
+    onTet(f) { cb.tet = f; },
+    onTetFw(f) { cb.tetFw = f; },
     onXdFx(f) { cb.xdFx = f; },
     onXdChat(f) { cb.xdChat = f; },
     // Danh sách bạn đổi (msg: thông báo hoặc null) / có tin riêng mới (của mình hoặc gửi cho mình).

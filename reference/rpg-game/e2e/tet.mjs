@@ -13,6 +13,27 @@ const t = await adm.page.evaluate(() => window.Net.admin('tet_mode', { mode: 'on
 R.check('quản trị bật chế độ Tết', t.tet && t.tet.on === true, t.msg);
 const xd = (P) => P.page.evaluate(() => window.XD.state());
 
+// Làng trang trí Tết, NPC chào Tết; quản trị tắt / bật từng mục thì người chơi đổi ngay (không tải lại)
+await A.page.waitForFunction(() => window.TetFx && window.TetFx.feature('village'), null, { timeout: 8000 }).catch(() => null);
+R.check('Làng trang trí Tết bật (mục village) ngay sau khi quản trị bật Tết', await A.page.evaluate(() => window.TetFx.feature('village') && (window.TetFx.info.village_decor || []).length > 5));
+await A.page.waitForTimeout(800);
+await shot(A.page, 'tet-village.png');
+await adm.page.evaluate(() => window.Net.admin('tet_features', { village: false, countdown: true, bots: true }).catch(() => null));
+await A.page.waitForFunction(() => !window.TetFx.feature('village'), null, { timeout: 8000 }).catch(() => null);
+R.check('quản trị tắt mục Làng: người chơi hết trang trí ngay', await A.page.evaluate(() => !window.TetFx.feature('village') && window.TetFx.on));
+await adm.page.evaluate(() => window.Net.admin('tet_features', { village: true, countdown: true, bots: true }).catch(() => null));
+// pháo hoa thử: mọi người đang online thấy
+await adm.page.evaluate(() => window.Net.admin('tet_fireworks', {}).catch(() => null));
+await A.page.waitForSelector('#tet-fx-layer .tet-p, #tet-fx-layer .tet-text', { timeout: 6000 }).catch(() => null);
+R.check('quản trị bắn pháo hoa thử: người chơi thấy pháo hoa + chúc mừng năm mới', !!(await A.page.$('#tet-fx-layer .tet-text')) || !!(await A.page.$('#tet-fx-layer .tet-p')));
+await A.page.waitForTimeout(700);
+await shot(A.page, 'tet-fireworks.png');
+// đếm ngược giao thừa (giả lập còn 3 giờ, chỉ ở máy này)
+await A.page.evaluate(() => window.TetFx.set(Object.assign({}, window.TetFx.info, { giao_thua: new Date(Date.now() + 3 * 3600e3).toISOString(), server_now: Date.now() })));
+await A.page.waitForSelector('#tet-countdown', { timeout: 3000 }).catch(() => null);
+R.check('đồng hồ đếm ngược giao thừa hiện trên đầu màn hình', /Giao thừa còn (02:5\d|03:00)/.test(await A.page.evaluate(() => (document.getElementById('tet-countdown') || {}).textContent || '')));
+await shot(A.page, 'tet-countdown.png');
+
 // sảnh Tết
 await A.page.click('#tabs [data-tab="menu"]');
 await A.page.click('[data-menu="tienlen"]');

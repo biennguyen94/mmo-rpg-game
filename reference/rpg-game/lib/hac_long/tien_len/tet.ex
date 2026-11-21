@@ -5,6 +5,7 @@ defmodule HacLong.TienLen.Tet do
   Lúc Tết: giao diện Tết ở client, câu chat / biểu cảm / đồ ném Tết, lì xì thật (`HacLong.TienLen.Lixi`).
   """
   @modes ~w(auto on off)
+  @features ~w(village countdown bots)
 
   defp cfg, do: HacLong.Game.Data.rules().tet
 
@@ -59,11 +60,70 @@ defmodule HacLong.TienLen.Tet do
     end
   end
 
+  @doc "Công tắc từng mục (quản trị đặt, mặc định bật): `%{\"village\" => true, ...}`."
+  def features do
+    case :persistent_term.get({__MODULE__, :features}, nil) do
+      nil ->
+        f = loaded_features()
+        :persistent_term.put({__MODULE__, :features}, f)
+        f
+
+      f ->
+        f
+    end
+  end
+
+  defp loaded_features do
+    base = Map.new(@features, &{&1, true})
+
+    case HacLong.Admin.recent_op("tet_features", 1) do
+      [%{params: %{} = p}] ->
+        Map.merge(base, Map.take(p, @features) |> Map.new(fn {k, v} -> {k, v == true} end))
+
+      _ ->
+        base
+    end
+  rescue
+    _ -> Map.new(@features, &{&1, true})
+  end
+
+  @doc "Quản trị bật / tắt từng mục."
+  def set_features(p) when is_map(p) do
+    f =
+      Map.merge(features(), p |> Map.take(@features) |> Map.new(fn {k, v} -> {k, v == true} end))
+
+    :persistent_term.put({__MODULE__, :features}, f)
+    {:ok, f}
+  end
+
+  @doc "Mục `name` đang chạy không (đang Tết và quản trị bật mục đó)."
+  def feature?(name), do: on?() and Map.get(features(), to_string(name), true)
+
+  @doc "Phát cài đặt Tết mới cho mọi người đang online (Làng, giao thừa đổi ngay, không cần tải lại)."
+  def broadcast,
+    do: Phoenix.PubSub.broadcast(HacLong.PubSub, HacLong.Chat.topic(), {:tet, client()})
+
+  @doc "Quản trị bắn pháo hoa thử (mọi người đang online thấy)."
+  def fireworks_now(seconds \\ 12),
+    do: Phoenix.PubSub.broadcast(HacLong.PubSub, HacLong.Chat.topic(), {:tet_fireworks, seconds})
+
+  @doc "Câu thoại Tết của máy chơi cho `trigger` (chỉ khi mục `bots` đang chạy)."
+  def bot_lines(trigger) do
+    if feature?(:bots), do: Map.get(cfg().bot_lines, trigger, []), else: []
+  end
+
   @doc "Dữ liệu cho client (sảnh / bàn): đang Tết không, chữ, mức lì xì."
   def client do
     c = cfg()
 
     %{
+      features: features(),
+      giao_thua: c.giao_thua,
+      countdown_hours: c.countdown_hours,
+      fireworks_seconds: c.fireworks_seconds,
+      village_decor: c.village_decor,
+      npc_greetings: c.npc_greetings,
+      server_now: System.system_time(:millisecond),
       on: on?(),
       mode: mode(),
       from: c.auto_from,

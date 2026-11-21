@@ -550,7 +550,10 @@
       ${isAdminRole() && RULES.tet ? `<div class="card" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
         <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (mức ${(RULES.tet.lixi || []).map((a) => fmt(a)).join(' / ')}). Tự động: ${esc(RULES.tet.from)} → ${esc(RULES.tet.to)} (giờ Việt Nam). Hiện: <b>${RULES.tet.on ? 'đang bật' : 'đang tắt'}</b>.</p>
         <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === RULES.tet.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-        <button class="btn primary" data-adm="tet_mode">💾 Lưu</button></div>` : ''}
+        <button class="btn primary" data-adm="tet_mode">💾 Lưu</button>
+        <h4 style="margin:10px 0 4px">Các mục (chạy khi đang Tết)</h4>
+        <div class="adm-lines small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', `🧨 Đếm ngược + pháo hoa giao thừa (${esc((RULES.tet.giao_thua || '').replace('T', ' ').replace(':00Z', ' UTC'))})`], ['bots', '🤖 Máy chơi Tiến Lên nói câu Tết']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(RULES.tet.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('<br>')}</div>
+        <div class="row" style="gap:6px;margin-top:6px"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử (mọi người đang online)</button></div></div>` : ''}
       ${isAdminRole() && RULES.petSkill ? `<div class="card" id="adm-pet-skill"><h3>🐉 Kỹ năng thú: ${esc(RULES.petSkill.name)}</h3>
         <p class="small muted">Người đang dắt Hắc Long Chân Thân có thêm kỹ năng này (mọi lớp, ${RULES.petSkill.hits} con rồng, ${RULES.petSkill.mp} MP, không hồi chiêu). Hệ số sát thương tổng (chia đều cho các con rồng), ${RULES.petSkillMin}–${RULES.petSkillMax}.</p>
         <div class="kv"><span>Hệ số sát thương</span><span><input type="number" id="adm-ps-mult" step="0.1" min="${RULES.petSkillMin}" max="${RULES.petSkillMax}" value="${RULES.petSkill.mult}" style="width:5em"></span></div>
@@ -1005,6 +1008,7 @@
     }
     if (op === 'tienlen_table') payload.id = ($('#adm-tl-table-id') || {}).value;
     if (op === 'tet_mode') payload.mode = ($('#adm-tet-mode') || {}).value;
+    if (op === 'tet_features') document.querySelectorAll('#adm-tet input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
     if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
     if (op === 'training_rr') Object.assign(payload, { k: +(($('#adm-tr-k') || {}).value || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });
@@ -1026,7 +1030,8 @@
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
       if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
-      if (op === 'tet_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_mode' || op === 'tet_features') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_fireworks') { toast(r.msg); return; }
       if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
@@ -4433,6 +4438,14 @@
       </div>`;
   }
 
+  // Tết (mục "village"): NPC ở Làng chào Tết nửa số lần
+  function npcLine(n) {
+    const t = window.TetFx && window.TetFx.feature('village') && P && P.pos.map === 'village' && window.TetFx.info;
+    const g = t && t.npc_greetings;
+    if (g && g.length && Math.random() < 0.5) return '🧧 ' + g[Math.floor(Math.random() * g.length)];
+    return n.lines[Math.floor(Math.random() * n.lines.length)] || '';
+  }
+
   function viewNpc() {
     const n = npcData(), d = P.view.derived;
     const sections = [];
@@ -5061,7 +5074,7 @@
         const n = WORLD.maps[P.pos.map].npcs.find((x) => x.id === r.npc);
         // hình nhân Võ Đường: đi đụng vào là đánh (không mở bảng NPC)
         if (n.role === 'training_dummy') { trainBump = true; setTimeout(() => trainHit(n), 0); }
-        else npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
+        else npc = { map: P.pos.map, id: r.npc, line: npcLine(n) };
       }
       // lên tầng tháp cũng như sang bản đồ mới: dừng đường đi đang chạy (B2)
       ok = r.ok && !P.battle && P.pos.map === mapBefore && (P.tower ? P.tower.floor : null) === floorBefore && !dialog && !npc && !trainBump;
@@ -5121,7 +5134,7 @@
     if (r.npc) {
       const n = WORLD.maps[P.pos.map].npcs.find((q) => q.id === r.npc);
       if (n.role === 'training_dummy') setTimeout(() => trainHit(n), 0);
-      else npc = { map: P.pos.map, id: r.npc, line: n.lines[Math.floor(Math.random() * n.lines.length)] || '' };
+      else npc = { map: P.pos.map, id: r.npc, line: npcLine(n) };
     }
     const newFloor = (P.tower ? P.tower.floor : null) !== floorBefore;
     const ok = r.ok && sameSpot && !P.battle && P.pos.map === mapBefore && !newFloor && !dialog && !npc;
@@ -5853,6 +5866,9 @@
     });
     if (window.TL) window.TL.init();
     if (window.XD) window.XD.init();
+    // chế độ Tết đổi (quản trị): Làng, giao thừa, sòng đổi ngay; pháo hoa thử
+    Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); });
+    Net.onTetFw((m) => { if (window.TetFx) window.TetFx.giaoThua((m && m.seconds) || 12); });
     Net.onDuelInvite((m) => {
       Sound.play('mail');
       dialog = { type: 'duel', from: m.from, name: m.name, level: m.level };

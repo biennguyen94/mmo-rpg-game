@@ -1413,7 +1413,26 @@
         {"id": "bao_rong", "emoji": "🧧", "name": "Bao lì xì rỗng (chọc)", "price": 1, "mark": "😜"}
       ],
       "_lixi_doc": "Lì xì thật trong ván (C2): người lì xì mất vàng, người nhận được vàng, ghi sổ lixi_log. Chỉ lúc Tết, chỉ người thật cùng bàn. Giới hạn mỗi ngày (giờ Việt Nam) để không thành đường chuyển vàng giữa các nick.",
-      "lixi": {"amounts": [10000, 50000, 200000], "daily_send_max": 500000, "daily_receive_max": 1000000, "cooldown_ms": 3000}
+      "lixi": {"amounts": [10000, 50000, 200000], "daily_send_max": 500000, "daily_receive_max": 1000000, "cooldown_ms": 3000},
+      "_features_doc": "Công tắc từng mục (quản trị bật / tắt, mặc định bật; chỉ chạy khi đang Tết): village = Làng trang trí Tết + NPC chào Tết; countdown = đếm ngược + pháo hoa giao thừa mọi bản đồ; bots = máy chơi Tiến Lên nói câu Tết.",
+      "giao_thua": "2027-02-05T17:00:00Z",
+      "countdown_hours": 24,
+      "fireworks_seconds": 60,
+      "village_decor": [
+        [12, 6, "🎋", "Cây nêu"], [9, 6, "🏮", ""], [15, 6, "🏮", ""], [9, 10, "🏮", ""], [15, 10, "🏮", ""],
+        [11, 7, "🌼", "Chậu mai"], [13, 7, "🌼", ""], [11, 10, "🌸", "Chậu đào"], [13, 10, "🌸", ""],
+        [2, 3, "🧧", ""], [4, 3, "🧧", ""], [20, 3, "🧧", ""], [22, 3, "🧧", ""], [2, 8, "🧧", ""], [4, 8, "🧧", ""],
+        [2, 14, "🧧", ""], [4, 14, "🧧", ""], [20, 14, "🧧", ""], [22, 14, "🧧", ""], [12, 14, "🍊", "Mâm ngũ quả"]
+      ],
+      "npc_greetings": ["Chúc mừng năm mới! An khang thịnh vượng nhé!", "Năm mới vạn sự như ý, đánh quái rớt đồ xịn!", "Xuân Đinh Mùi, chúc cậu tiền vô như nước!", "Tết rồi, ghé sòng Bà Chủ Sòng thử vận đi!"],
+      "bot_lines": {
+        "start": ["Đầu năm hên bài nha bà con!", "Năm mới bài đẹp, ai cũng thắng!", "Tết mà, chơi vui là chính!"],
+        "play": ["Lì xì cho bà lá này nè!", "Đánh cho phát tài phát lộc!"],
+        "chopped": ["Đầu năm mà chặt heo bà, xui cả năm đó!", "Mùng mấy rồi mà còn chặt heo!"],
+        "chops": ["Heo đất đầu năm, cảm ơn nha!", "Chặt cho lộc vào nhà!"],
+        "win": ["Khai xuân thắng lớn! Lì xì đi mọi người!", "Năm nay hên quá trời!"],
+        "lose": ["Thua đầu năm, cả năm thắng lại!", "Thôi coi như lì xì cho mấy đứa!"]
+      }
     },
     "xidach": {
       "_doc": "DECISIONS \"Xì Dách: luật\": 1 nhà cái + 1–14 nhà con, 1 bộ bài, cược bằng vàng Hắc Long (S mỗi nhà con). Nhà con cần min_balance_mult × S vàng; nhà cái cần min_balance_mult × S × số nhà con. Bàn có máy chơi chỉ cược 0. turn_ms mỗi lượt, rời / mất kết nối quá disconnect_ms thì thua cược.",

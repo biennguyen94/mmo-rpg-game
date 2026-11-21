@@ -180,7 +180,56 @@
   const petalBtn = (attr) => (T.on ? `<button class="btn" ${attr}="petals" title="Hoa rơi: ${petalsOn() ? 'bật' : 'tắt'}">${petalsOn() ? '🌸' : '🚫'}</button>` : '');
   function togglePetals() { try { localStorage.setItem(PETAL_KEY, petalsOn() ? 'off' : 'on'); } catch (e) { /* không lưu được */ } }
 
-  Object.assign(fx, { set(info) { T.info = info || null; T.on = !!(info && info.on); }, decorate, banner, petalBtn, togglePetals });
+  // mục Tết (quản trị bật / tắt từng mục; chỉ chạy khi đang Tết): village, countdown, bots
+  const feature = (name) => !!(T.on && T.info && (!T.info.features || T.info.features[name] !== false));
+  // giờ server (đồng hồ máy người chơi có thể sai): lệch = giờ server lúc gửi − giờ máy lúc nhận
+  let skew = 0;
+  const serverNow = () => Date.now() + skew;
+
+  // Giao thừa: đồng hồ đếm ngược trên đầu màn hình (trước giao thừa `countdown_hours` giờ), 0h thì pháo hoa khắp màn hình
+  let fwUntil = 0, fwTimer = null;
+  function giaoThua(seconds) {
+    fwUntil = Date.now() + seconds * 1000;
+    const i = T.info || {};
+    const body = { getBoundingClientRect: () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight }) };
+    text(innerWidth / 2, innerHeight * 0.3, `🎆 Chúc mừng năm mới ${(i.year || '').replace(/^Xuân\s*/, '')}! 🎆`);
+    confetti(null);
+    sound('drum');
+    clearInterval(fwTimer);
+    fwTimer = setInterval(() => {
+      if (Date.now() > fwUntil) { clearInterval(fwTimer); fwTimer = null; return; }
+      fireworks(body, 2);
+    }, 1300);
+    fireworks(body, 3);
+  }
+  function tickCountdown() {
+    let el = document.getElementById('tet-countdown');
+    const i = T.info;
+    const gt = i && i.giao_thua ? Date.parse(i.giao_thua) : NaN;
+    if (!feature('countdown') || !isFinite(gt)) { if (el) el.remove(); return; }
+    const now = serverNow(), left = gt - now, fwMs = (i.fireworks_seconds || 60) * 1000;
+    // vào game lúc pháo hoa đang bắn thì vẫn được xem phần còn lại
+    if (left <= 0 && left > -fwMs) {
+      if (el) el.remove();
+      if (!fwTimer && Date.now() > fwUntil) giaoThua(Math.ceil((fwMs + left) / 1000));
+      return;
+    }
+    if (left <= 0 || left > (i.countdown_hours || 24) * 3600 * 1000) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'tet-countdown'; el.setAttribute('role', 'timer'); document.body.appendChild(el); }
+    const s = Math.floor(left / 1000), hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+    el.textContent = `🧨 Giao thừa còn ${hh}:${mm}:${ss}`;
+    el.classList.toggle('soon', left < 60000);
+  }
+  setInterval(tickCountdown, 1000);
+
+  Object.assign(fx, {
+    set(info) {
+      T.info = info || null; T.on = !!(info && info.on);
+      if (info && info.server_now) skew = info.server_now - Date.now();
+      tickCountdown();
+    },
+    feature, giaoThua, decorate, banner, petalBtn, togglePetals,
+  });
   // on / info đọc trực tiếp trạng thái (Object.assign chỉ chép giá trị lúc gán, nên dùng defineProperty)
   Object.defineProperty(fx, 'on', { get: () => T.on });
   Object.defineProperty(fx, 'info', { get: () => T.info });

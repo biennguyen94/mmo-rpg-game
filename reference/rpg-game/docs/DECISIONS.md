@@ -3062,3 +3062,15 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Bỏ mục chat dưới cùng bàn. Nút tròn 💬 nổi ở góc dưới phải (như bản đồ): khung biểu cảm, câu có sẵn, ô gõ; gửi xong tự đóng.
   Tin của người (như máy chơi) hiện bong bóng trên ghế người nói ~5 giây (server gắn `seat` vào tin chat). Tiến Lên + Xì Dách.
 - Mặt sau xòe trên ghế / bộ bài giữa bàn: chỉ lá trên cùng hiện biểu tượng (trước mỗi lá một con heo, chồng lên nhau).
+
+## Tết: Làng trang trí, giao thừa, máy chơi nói câu Tết, quản trị bật / tắt từng mục (2026-11-21, anh duyệt 2 + 3 + 5)
+
+- Ba mục chạy khi đang Tết, quản trị bật / tắt từng mục ở ô "🧧 Sòng bài: chế độ Tết" (lệnh `tet_features`, mặc định bật); đổi
+  chế độ / mục thì phát ngay cho mọi người đang online (`Tet.broadcast/0`, kênh `tet`), không cần tải lại.
+- **Làng trang trí Tết** (`village`): cây nêu giữa quảng trường, đèn lồng lắc lư trên 4 cột đèn, chậu mai / đào quanh đài phun nước,
+  câu đối hai bên cửa nhà, mâm ngũ quả (`RULES.tet.village_decor`: ô, hình); chỉ vẽ, không chắn đường. NPC ở Làng chào Tết nửa số lần
+  (`npc_greetings`).
+- **Giao thừa** (`countdown`): trước `giao_thua` (2027-02-05T17:00Z = 0h mùng 1 giờ Việt Nam) `countdown_hours` giờ, đồng hồ đếm ngược
+  hiện trên đầu màn hình (theo giờ server); 0h pháo hoa khắp màn hình `fireworks_seconds` giây + "Chúc mừng năm mới". Vào game lúc
+  đang bắn vẫn xem phần còn lại. Quản trị có nút 🎆 Bắn pháo hoa thử (mọi người đang online thấy, lệnh `tet_fireworks`).
+- **Máy chơi Tiến Lên nói câu Tết** (`bots`): nửa số câu là câu Tết theo tình huống (`RULES.tet.bot_lines`).
