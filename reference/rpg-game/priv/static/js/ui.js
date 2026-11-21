@@ -620,7 +620,7 @@
   // thẻ "Đang online" (tự cập nhật: `admOnline` chỉ thay thẻ này, không vẽ lại cả trang)
   function viewAdmOnline() {
     return `<div class="card" id="adm-online"><div class="row"><h3 class="grow">Đang online${adm.online ? `: ${adm.online.count}` : ''}</h3><span class="small muted" title="Tự cập nhật mỗi ${ADM_ONLINE_MS / 1000} giây khi đang mở tab Quản trị">● trực tiếp</span></div>
-        ${adm.online ? (adm.online.players.length ? `<div class="list">${adm.online.players.map((o) => `<div class="item"><button class="grow adm-who" data-act="profile" data-uid="${o.id}" aria-label="Xem hồ sơ ${esc(o.name)}"><div class="name">${esc(o.name)} <span class="small muted">›</span></div><div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · CS ${o.rebirths || 0} · cấp ${o.level} · ${esc((WORLD.maps[o.map] || {}).name || o.map)}${o.account ? ` · @${esc(o.account)}` : ''}</div></button>${isAdminRole() ? `<button class="btn small-btn" data-adm="goto_player" data-uid="${o.id}" title="Tới chỗ người này" aria-label="Tới chỗ ${esc(o.name)}">📍</button>` : ''}${isAdminRole() ? `<button class="btn small-btn" data-adm="to_village" data-uid="${o.id}" title="Đưa về Làng (gỡ kẹt)" aria-label="Đưa ${esc(o.name)} về Làng">🏠</button>` : ''}<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(o.name)}">Tra</button></div>`).join('')}</div>` : '<p class="small muted">Không có ai.</p>') : ''}
+        ${adm.online ? (adm.online.players.length ? `<div class="list">${adm.online.players.map((o) => `<div class="item"><button class="grow adm-who" data-act="profile" data-uid="${o.id}" aria-label="Xem hồ sơ ${esc(o.name)}"><div class="name">${esc(o.name)} <span class="small muted">›</span></div><div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · CS ${o.rebirths || 0} · cấp ${o.level} · ${esc((WORLD.maps[o.map] || {}).name || o.map)}${o.account ? ` · @${esc(o.account)}` : ''}</div></button>${isAdminRole() ? `<button class="btn small-btn" data-adm="goto_player" data-uid="${o.id}" title="Tới chỗ người này" aria-label="Tới chỗ ${esc(o.name)}">📍</button>` : ''}${isAdminRole() ? `<button class="btn small-btn" data-adm="to_village" data-uid="${o.id}" title="Đưa về Làng (gỡ kẹt)" aria-label="Đưa về Làng: ${esc(o.name)}">🏠</button>` : ''}<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(o.name)}">Tra</button></div>`).join('')}</div>` : '<p class="small muted">Không có ai.</p>') : ''}
       </div>`;
   }
 
@@ -3519,7 +3519,7 @@
     if (!b || !b.name) return '';
     const tip = b.active ? `<span style="color:var(--good)">✓ +${Math.round(RULES.setBonus.def_pct * 100)}% phòng thủ, +${Math.round(RULES.setBonus.atk_pct * 100)}% tấn công, +${b.hp} máu</span>`
       : b.tier < RULES.setBonus.min_tier ? '<span class="muted">(bộ khởi đầu không có thưởng)</span>' : `<span class="muted">mặc đủ ${b.need} món để có thưởng</span>`;
-    return `<div class="small">Bộ ${esc(b.name)} ${b.have}/${b.need} ${tip}</div>`;
+    return `<div class="small"><span>Bộ ${esc(b.name)}</span> ${b.have}/${b.need} ${tip}</div>`;
   }
   const BAG_COLUMNS = 8;
   const BAG_MIN_CELLS = 32;
@@ -3677,7 +3677,7 @@
           }
         } else {
           const sb = P.view.setBonus || {}, mine = sb.name === it.set;
-          h.push(`<div class="mu-set-h">Bộ ${esc(it.set)} (bậc ${it.tier})${mine ? ` ${sb.have}/${sb.need}` : ''}</div>`);
+          h.push(`<div class="mu-set-h"><span>Bộ ${esc(it.set)}</span> (bậc ${it.tier})${mine ? ` ${sb.have}/${sb.need}` : ''}</div>`);
           if (it.tier >= RULES.setBonus.min_tier) h.push(`<div class="mu-set ${mine && sb.active ? 'on' : ''}">Đủ bộ: phòng thủ +${lsPct(RULES.setBonus.def_pct)}%, tấn công +${lsPct(RULES.setBonus.atk_pct)}%, máu +${RULES.setBonus.hp_per_tier * it.tier}</div>`);
         }
       }

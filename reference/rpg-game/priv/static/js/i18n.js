@@ -47,8 +47,18 @@
   // dịch phần lõi (đã bỏ khoảng trắng / dấu ngăn ở hai đầu)
   function core(s) {
     const norm = s.replace(/\s+/g, ' ');
-    let r = hit(norm);
+    let r = hit(norm, true);
     if (r != null) return r;
+    // chú thích ngoặc nối thêm ở cuối ("… mỗi cấp thú (cấp 1).") : dịch câu chính và phần trong ngoặc riêng
+    // (trước mẫu lỏng, để mẫu ngắn kiểu "Tấn công +{0}" không nuốt cả câu)
+    const pa = norm.match(/^([\s\S]+?)\s\(([^()]{1,40})\)(\.?)$/);
+    if (pa) {
+      const b = hit(pa[2]);
+      const a = b != null ? core(pa[1] + pa[3]) : null;
+      // câu chính phải dịch trọn (còn chữ Việt thì để mẫu lỏng bên dưới thử cả câu)
+      if (b != null && a !== pa[1] + pa[3] && !VI.test(a)) return (pa[3] ? a.replace(/\.$/, '') : a) + ' (' + (b != null ? b : core(pa[2])) + ')' + pa[3];
+    }
+    if ((r = hit(norm)) != null) return r;
     // cả câu trong ngoặc kép (lời NPC “…”): dịch phần trong
     const q = norm.match(/^([“"])([\s\S]+)([”"])$/);
     if (q) return q[1] + core(q[2]) + q[3];
@@ -76,7 +86,7 @@
   }
 
   // khớp đúng khóa / mẫu tên-số / mẫu dự phòng; không có thì null
-  function hit(norm) {
+  function hit(norm, exact) {
     if (dict.t[norm]) return dict.t[norm];
     if (dict.names[norm]) return dict.names[norm];
     const vals = [];
@@ -90,6 +100,7 @@
       const t2 = dict.t[k2];
       if (t2) return t2.replace(/\{(\d+)\}/g, (m, i) => (v2[i] == null ? m : dict.names[v2[i]] || v2[i]));
     }
+    if (exact) return null;
     // mẫu dự phòng khớp cả khối trước (câu mẫu có thể gồm nhiều câu, vd "Ối dồi ôi! {0} vừa chặt…"),
     // miễn chỗ trống không nuốt qua ranh giới câu
     const first = norm.split(/[\s{]/)[0] || '';
