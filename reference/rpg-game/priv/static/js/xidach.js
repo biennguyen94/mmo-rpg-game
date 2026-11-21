@@ -166,9 +166,13 @@
     if (a === 'check') { act('check', { target: parseTarget(t.dataset.id) }); return; }
     if (a === 'pick') { const c = t.dataset.card; if (st.sel.has(c)) st.sel.delete(c); else st.sel.add(c); render(); return; }
     if (a === 'show') { const r = await act('show', { cards: [...st.sel] }); if (r) st.sel.clear(); render(); return; }
+    if (a === 'add_bot') { act('add_bot', { level: t.dataset.level || 'normal' }); return; }
+    if (a === 'private') { act('private', { private: !(st.view && st.view.private) }); return; }
+    if (a === 'invite-open') { st.inviteOpen = !st.inviteOpen; if (st.inviteOpen) { const r = await call('friends'); st.friends = (r && r.friends) || []; } render(); return; }
+    if (a === 'invite') { const r = await call('invite', { uid: +t.dataset.uid }); if (r) say(`Đã mời ${t.dataset.name}.`); return; }
     if (a === 'remove-bot') { act('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'yes' || a === 'no') { act('answer', { yes: a === 'yes' }); return; }
-    if (['start', 'draw', 'stand', 'check_all', 'add_bot', 'rotate'].includes(a)) { act(a); }
+    if (['start', 'draw', 'stand', 'check_all', 'rotate'].includes(a)) { act(a); }
   }
   const parseTarget = (s) => (/^\d+$/.test(String(s)) ? Number(s) : s);
 
@@ -181,6 +185,7 @@
       const r = await call('create', { stake: Number(d.get('stake') || 0), private: d.get('private') === 'on', dealer_mode: d.get('dealer_mode') || 'host' });
       if (r) { st.roomId = r.id; setView(r.view); st.screen = 'table'; render(); }
     } else if (f.dataset.xdForm === 'code') join(String(d.get('code') || '').trim());
+    else if (f.dataset.xdForm === 'stake') { const r = await act('stake', { stake: Number(d.get('stake') || 0) }); if (r) say('Đã đổi mức cược.'); }
   }
 
   async function join(id) {
@@ -228,6 +233,45 @@
       <span class="small muted">${n ? '' : 'Bấm vào lá bài của bạn để chọn lá muốn khoe.'}</span></div>`;
   }
 
+  // mời bạn (như Tiến Lên): bạn bè, tin riêng kèm mã bàn
+  function viewInvite() {
+    if (!st.inviteOpen || st.watching) return '';
+    const fr = st.friends || [];
+    return `<div class="card tl-invite"><div class="row"><h3 class="grow">👥 Mời bạn vào bàn</h3><button class="btn" data-xd="invite-open">✕</button></div>
+      <div class="list">${fr.map((f) => `<div class="item"><div class="grow"><div class="name">${f.online ? '🟢' : '⚪'} ${esc(f.name)}</div><div class="small muted">Cấp ${f.level || '?'}${f.online ? '' : ' · offline'}</div></div>
+        <button class="btn ${f.online ? 'primary' : ''}" data-xd="invite" data-uid="${f.id}" data-name="${esc(f.name)}">Mời</button></div>`).join('') || '<p class="small muted">Chưa có bạn bè. Kết bạn ở hồ sơ người chơi hoặc Menu → Bạn bè.</p>'}</div>
+      <p class="small muted">Lời mời gửi bằng tin riêng kèm mã bàn; bạn bấm 🂡 Vào bàn là vào.</p></div>`;
+  }
+
+  // lời mời đến (ui.js gọi khi có tin riêng): `🂡 … [mã]`
+  function inviteRoom(text) {
+    const m = /^🂡.*\[([A-Za-z0-9_-]{4,16})\]/.exec(String(text || ''));
+    return m ? m[1] : null;
+  }
+  function invited(name, id) {
+    let el = document.getElementById('xd-invite-pop');
+    if (!el) { el = document.createElement('div'); el.id = 'xd-invite-pop'; document.body.appendChild(el); }
+    el.className = 'tl-invite-pop';
+    el.innerHTML = `<span>🂡 <b>${esc(name)}</b> mời bạn vào bàn Xì Dách</span><button class="btn primary" data-pop="join">Vào bàn</button><button class="btn" data-pop="close">✕</button>`;
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-pop]');
+      if (!b) return;
+      el.remove();
+      if (b.dataset.pop === 'join') openJoin(id);
+    };
+    sound('mail');
+    clearTimeout(invited.t);
+    invited.t = setTimeout(() => el && el.remove(), 30000);
+  }
+  // mở sòng rồi ngồi vào bàn (từ lời mời)
+  async function openJoin(id) {
+    if (window.TL && window.TL.isOpen()) window.TL.close();
+    ensureRoot(); applyTheme();
+    st.open = true; root.hidden = false; document.body.classList.add('tl-on');
+    await loadLobby(false);
+    await join(id);
+  }
+
   function actions(v) {
     if (st.watching || v.me == null) return '';
     const mine = seatOf(v, v.me);
@@ -255,13 +299,21 @@
     const others = v.seats.filter((s) => !s.dealer);
     const prop = v.proposal && v.proposal.to === v.me ? `<div class="card xd-proposal"><p>Chủ phòng mời bạn <b>làm nhà cái</b> (cố định) và nhận luôn <b>chủ phòng</b>. Nhận không?</p>
       <div class="row"><button class="btn primary" data-xd="yes">Đồng ý</button><button class="btn" data-xd="no">Từ chối</button></div></div>` : '';
-    if (!host) return `${prop}<p class="tl-whose small">Đang chờ chủ phòng chia ván mới…</p>`;
+    const free = v.seats.length < ((st.meta && st.meta.max_seats) || 15);
+    const m = st.meta || {};
+    const code = `<p class="small muted">${v.stake ? `Cược ${fmt(v.stake)} vàng mỗi nhà con · nhà con cần ${fmt((m.min_balance_mult || 2) * v.stake)} vàng.` : 'Chơi vui, không mất vàng.'} Mã bàn: <span class="tl-code">${esc(v.id)}</span> (gửi cho bạn để vào cùng).</p>`;
+    if (!host) return `${prop}<div class="card tl-waiting"><p class="muted">Đang chờ chủ phòng chia ván mới…</p>${free ? '<button class="btn" data-xd="invite-open">👥 Mời bạn</button>' : ''}${code}</div>${viewInvite()}`;
     return `${prop}<div class="card tl-waiting">
       <button class="btn primary block" data-xd="start" ${v.seats.length < 2 ? 'disabled' : ''}>Chia bài${v.seats.length < 2 ? ' (cần ít nhất 2 người)' : ''}</button>
-      <div class="row xd-host">${v.stake === 0 ? '<button class="btn" data-xd="add_bot">🤖 Thêm máy</button>' : ''}
+      <div class="tl-host-row">
+        ${v.stake === 0 && free ? '<button class="btn" data-xd="add_bot" data-level="easy">+ Máy dễ</button><button class="btn" data-xd="add_bot" data-level="normal">+ Máy thường</button>' : ''}
+        <button class="btn" data-xd="private">${v.private ? '🔓 Cho hiện ở sảnh' : '🔒 Ẩn khỏi sảnh'}</button>
+        ${free ? '<button class="btn" data-xd="invite-open">👥 Mời bạn</button>' : ''}</div>
+      ${v.seats.some((s) => s.bot) ? '' : `<form data-xd-form="stake" class="tl-form row"><label class="small grow">Mức cược (tối đa ${fmt(m.stake_max || 10000000)})<input type="number" name="stake" min="0" max="${m.stake_max || 10000000}" step="10" value="${v.stake}"></label><button class="btn">Đổi</button></form>`}
+      <div class="row xd-host">
         ${v.mode !== 'rotate' ? '<button class="btn" data-xd="rotate">🔄 Cái xoay vòng</button>' : ''}
         ${others.length ? `<select id="xd-propose">${others.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button class="btn" data-xd="propose">🎩 Đề xuất làm cái</button>` : ''}</div>
-      ${v.proposal ? `<p class="small muted">Đang chờ ${esc((seatOf(v, v.proposal.to) || {}).name)} trả lời đề xuất làm cái.</p>` : ''}</div>`;
+      ${v.proposal ? `<p class="small muted">Đang chờ ${esc((seatOf(v, v.proposal.to) || {}).name)} trả lời đề xuất làm cái.</p>` : ''}${code}</div>${viewInvite()}`;
   }
 
   // ---------- bàn: bàn bầu dục ở giữa, bộ bài úp giữa bàn, ghế quanh bàn (mình luôn ở dưới) ----------
@@ -415,8 +467,31 @@
     window.Net.onXdLobby(() => { if (st.open && st.screen === 'lobby') loadLobby(); });
   }
 
+  // kênh vừa nối lại: ngồi lại bàn / xem tiếp (vào lại trong thời gian chờ thì vẫn còn trong ván)
+  async function rejoin() {
+    if (st.roomId) {
+      const r = await window.Net.xd('join', { id: st.roomId }).catch(() => null);
+      if (r && r.view) { setView(r.view); if (st.open) render(); }
+      else { st.roomId = null; if (st.screen === 'table') { st.screen = 'lobby'; say('Bạn đã bị loại khỏi bàn vì mất kết nối quá lâu.', true); loadLobby(); } }
+    } else if (st.watching) {
+      const r = await window.Net.xd('watch', { id: st.watching }).catch(() => null);
+      if (r && r.view) { setView(r.view); if (st.open) render(); }
+    }
+  }
+
+  async function resume() {
+    const r = await window.Net.xd('resume', {}).catch(() => null);
+    if (!r || !r.id || !r.view) return;
+    ensureRoot(); applyTheme();
+    st.open = true; root.hidden = false; document.body.classList.add('tl-on');
+    await loadLobby(false);
+    st.roomId = r.id; st.watching = null; st.screen = 'table';
+    setView(r.view);
+    render();
+  }
+
   window.XD = {
-    open, close, init, join,
+    open, close, init, join, rejoin, inviteRoom, invited, openJoin, resume,
     isOpen: () => st.open,
     state: () => JSON.parse(JSON.stringify({ screen: st.screen, roomId: st.roomId, watching: st.watching, view: st.view })),
   };

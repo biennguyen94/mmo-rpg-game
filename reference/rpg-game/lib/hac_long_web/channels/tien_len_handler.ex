@@ -56,6 +56,14 @@ defmodule HacLongWeb.TienLenHandler do
       else: {:error, "Không được phép.", socket}
   end
 
+  # vào lại game (tải lại trang, ra app khác lâu): đang ngồi bàn nào thì ngồi lại (còn trong thời gian chờ thì vẫn trong ván)
+  defp op("resume", _p, uid, socket) do
+    case socket.assigns[:tl_room] || Lobby.room_of(uid) do
+      nil -> {:ok, %{}, socket}
+      id -> sit(id, uid, socket)
+    end
+  end
+
   defp op("lobby", _p, _uid, socket) do
     socket = subscribe_once(socket, :tl_lobby, Lobby.topic())
 

@@ -41,6 +41,10 @@
   let closing = false;   // mình chủ động đóng (đăng xuất, đăng nhập lại): không tự nối lại
   let tries = 0, retryTimer = null;
 
+  let reconnectNow = null;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reconnectNow) reconnectNow(); });
+  window.addEventListener('online', () => { if (reconnectNow) reconnectNow(); });
+
   function close() {
     clearTimeout(checkTimer);
     clearTimeout(retryTimer);
@@ -85,6 +89,9 @@
         scheduleCheck(token);
         retry();
       };
+
+      // quay lại app: nối lại ngay, không đợi hết lượt chờ thử lại (vào lại bàn bài trong 30 giây)
+      reconnectNow = () => { if (!closing && !socket) { clearTimeout(retryTimer); tries = 0; open(); } };
 
       const retry = () => {
         clearTimeout(retryTimer);

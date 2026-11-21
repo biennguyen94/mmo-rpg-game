@@ -778,8 +778,34 @@
     await openShop();
   }
 
+  // kênh vừa nối lại: ngồi lại bàn (server coi là vào lại, không bị loại nếu còn trong thời gian chờ) hoặc xem tiếp
+  async function rejoin() {
+    if (st.roomId) {
+      const r = await window.Net.tl('join', { id: st.roomId }).catch(() => null);
+      if (r && r.view) { setView(r.view, []); if (st.open) render(); }
+      else { st.roomId = null; if (st.screen === 'table') { st.screen = 'lobby'; say('Bạn đã bị loại khỏi bàn vì mất kết nối quá lâu.', true); loadLobby(); } }
+    } else if (st.watching) {
+      const r = await window.Net.tl('watch', { id: st.watching }).catch(() => null);
+      if (r && r.view) { setView(r.view, []); if (st.open) render(); }
+    }
+  }
+
+  async function resume() {
+    const r = await window.Net.tl('resume', {}).catch(() => null);
+    if (!r || !r.id || !r.view) return;
+    ensureRoot();
+    st.open = true; root.hidden = false; document.body.classList.add('tl-on');
+    st.roomId = r.id; st.watching = null; st.screen = 'table';
+    setView(r.view, []);
+    await loadChat();
+    loadShop();
+    const l = await call('lobby');
+    if (l) st.meta = l;
+    render();
+  }
+
   window.TL = {
-    open, close, init, join, invited, inviteRoom, shop,
+    open, close, init, join, invited, inviteRoom, shop, rejoin, resume,
     isOpen: () => st.open,
     // cho e2e: trạng thái hiện tại (không có bài người khác vì server không gửi)
     state: () => JSON.parse(JSON.stringify({ screen: st.screen, roomId: st.roomId, watching: st.watching, view: st.view, sel: [...st.sel], checks: st.checks })),

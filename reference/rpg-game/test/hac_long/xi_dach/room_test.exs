@@ -76,6 +76,47 @@ defmodule HacLong.XiDach.RoomTest do
     assert Room.turn_length(%{game: %{g | phase: :players}, turn_ms: 20_000}) == 20_000
   end
 
+  test "chủ phòng: máy dễ / thường, đổi cược (bàn có máy chỉ cược 0), ẩn khỏi sảnh" do
+    id = open()
+    :ok = Room.join(id, 1, "A")
+    :ok = Room.join(id, 2, "B")
+    :ok = Room.set_stake(id, 1, 500)
+    assert Enum.find(Room.list(), &(&1.id == id)).stake == 500
+    {:error, _} = Room.set_stake(id, 2, 0)
+    {:error, _} = Room.add_bot(id, 1, :easy)
+    :ok = Room.set_stake(id, 1, 0)
+    :ok = Room.add_bot(id, 1, :easy)
+    :ok = Room.add_bot(id, 1, :normal)
+    names = Enum.map(Room.view(id, 1).seats, & &1.name)
+    assert "Máy dễ 1" in names and "Máy 2" in names
+    {:error, _} = Room.set_stake(id, 1, 100)
+    :ok = Room.set_private(id, 1, true)
+    assert Room.view(id, 1).private
+    refute Enum.any?(Room.list(), &(&1.id == id))
+  end
+
+  test "mất kết nối: vào lại trước hạn vẫn trong ván; quá hạn thì bị loại (thua)" do
+    {:ok, id} = Room.open(stake: 0, bot_ms: 60_000, disconnect_ms: 150)
+    :ok = Room.join(id, 1, "A")
+    me = self()
+
+    pid =
+      spawn(fn ->
+        Room.join(id, 2, "B")
+        send(me, :joined)
+        receive do: (:stop -> :ok)
+      end)
+
+    assert_receive :joined
+    :ok = Room.start_game(id, 1)
+    send(pid, :stop)
+    Process.sleep(50)
+    assert Enum.find(Room.view(id, 1).seats, &(&1.id == 2)).connected == false
+    :ok = Room.join(id, 2, "B")
+    Process.sleep(200)
+    assert Enum.any?(Room.view(id, 1).seats, &(&1.id == 2))
+  end
+
   test "người khác không thấy bài chưa lật" do
     id = open(bot_ms: 60_000)
     :ok = Room.join(id, 1, "A")

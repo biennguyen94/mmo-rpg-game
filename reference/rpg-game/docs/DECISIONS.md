@@ -2992,3 +2992,13 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   thì chủ phòng giữ nguyên (máy không làm chủ phòng).
 - Lỗi iPad: luật `.tl-seat.current` (làm sáng ghế tới lượt của Tiến Lên) đặt `position: relative`, đè lên ghế Xì Dách nên ghế
   tới lượt rời chỗ. Ghế Xì Dách giữ `position: absolute`; e2e kiểm mọi ghế.
+
+## Sòng bài: mất kết nối 30 giây vẫn còn trong ván, tự vào lại; Xì Dách có đủ nút chủ phòng như Tiến Lên (2026-11-21, anh yêu cầu)
+
+- Tiến Lên và Xì Dách: mất kết nối / ra app khác giữa ván, vào lại trong `disconnect_ms` (30 giây, `RULES.tienlen` và
+  `RULES.xidach`) thì vẫn còn trong ván; quá thì bị loại như cũ. Trong lúc vắng, tới lượt mà hết giờ thì server đánh thay như cũ.
+- Tự vào lại, không cần bấm: kênh nối lại thì client ngồi lại bàn (`TL.rejoin` / `XD.rejoin`); trang bị tải lại thì lúc vào game
+  client hỏi `resume` (server tìm bàn người chơi đang ngồi) và tự mở lại bàn. Quay lại app (trang hiện lại / có mạng lại) thì
+  nối lại ngay, không đợi lượt chờ thử lại.
+- Xì Dách bàn chờ: + Máy dễ / + Máy thường (máy dễ hay rút thêm ở 16–17, làm cái đủ điểm là xét luôn), 🔒 Ẩn khỏi sảnh,
+  👥 Mời bạn (tin riêng `🂡 … [mã]`, người nhận có nút 🂡 Vào bàn), đổi mức cược (bàn có máy chỉ cược 0), mã bàn.

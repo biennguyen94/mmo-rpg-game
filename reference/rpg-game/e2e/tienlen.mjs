@@ -33,6 +33,16 @@ const gold0 = (await player(A.page)).gold;
 // ---------- chia bài, chơi bằng nút ----------
 await A.page.click('[data-tl="start"]');
 await A.page.waitForFunction(() => { const v = window.TL.state().view; return v && (v.status === 'playing' || v.games_played === 1); }, null, { timeout: 8000 });
+// tải lại trang giữa ván (như ra app khác lâu): vào lại tự mở bàn, vẫn trong ván
+{
+  const before = (await tl(A.page)).view;
+  if (before.status === 'playing') {
+    await A.page.reload();
+    await A.page.waitForFunction(() => window.TL && window.TL.state().screen === 'table', null, { timeout: 20000 }).catch(() => null);
+    const after = (await tl(A.page)).view;
+    R.check('tải lại trang giữa ván: tự mở lại bàn, vẫn trong ván', !!after && after.status === 'playing' && after.me === before.me && after.game && after.game.seats.includes(after.me), JSON.stringify(after && after.status));
+  }
+}
 let shotMid = false, plays = 0;
 // mỗi nước của máy cách 1 giây: một ván 4 người có thể mất 1–2 phút
 const until = Date.now() + 180000;

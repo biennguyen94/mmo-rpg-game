@@ -34,6 +34,14 @@ defmodule HacLongWeb.XiDachHandler do
 
   def handle_in(_p, socket), do: {:reply, {:error, %{msg: "Lệnh không hợp lệ."}}, socket}
 
+  # vào lại game (tải lại trang, ra app khác lâu): đang ngồi bàn nào thì ngồi lại
+  defp op("resume", _p, uid, socket) do
+    case socket.assigns[:xd_room] || Room.room_of(uid) do
+      nil -> {:ok, %{}, socket}
+      id -> sit(id, uid, socket)
+    end
+  end
+
   defp op("lobby", _p, _uid, socket) do
     socket =
       if socket.assigns[:xd_lobby] do
@@ -92,7 +100,40 @@ defmodule HacLongWeb.XiDachHandler do
   defp op("check", p, uid, socket), do: room(socket, &Room.check(&1, uid, p["target"]))
   defp op("check_all", _p, uid, socket), do: room(socket, &Room.check_all(&1, uid))
   defp op("show", p, uid, socket), do: room(socket, &Room.show(&1, uid, p["cards"]))
-  defp op("add_bot", _p, uid, socket), do: room(socket, &Room.add_bot(&1, uid))
+
+  defp op("add_bot", p, uid, socket),
+    do: room(socket, &Room.add_bot(&1, uid, if(p["level"] == "easy", do: :easy, else: :normal)))
+
+  defp op("stake", p, uid, socket), do: room(socket, &Room.set_stake(&1, uid, int(p["stake"])))
+
+  defp op("private", p, uid, socket),
+    do: room(socket, &Room.set_private(&1, uid, p["private"] == true))
+
+  # mời bạn: tin riêng kèm mã bàn; người nhận bấm 🂡 Vào bàn (client nhận ra `🂡 … [mã]`)
+  defp op("friends", _p, uid, socket) do
+    friends =
+      uid
+      |> HacLong.Friends.list()
+      |> Map.get(:friends, [])
+      |> Enum.map(&Map.take(&1, [:id, :name, :level, :online]))
+      |> Enum.sort_by(&{!&1.online, &1.name})
+
+    {:ok, %{friends: friends}, socket}
+  end
+
+  defp op("invite", p, uid, socket) do
+    with id when is_binary(id) <- socket.assigns[:xd_room] || {:error, "Bạn chưa ngồi bàn nào."},
+         to when is_integer(to) <- p["uid"] || {:error, "Không tìm thấy người này."},
+         :ok <- invite_rate(uid),
+         %{} = v <- Room.view(id, uid),
+         {:ok, _msg} <- HacLong.Friends.send_message(uid, to, invite_text(id, v.stake)) do
+      {:ok, %{}, socket}
+    else
+      {:error, msg} when is_binary(msg) -> {:error, msg, socket}
+      _ -> {:error, "Chưa mời được, thử lại.", socket}
+    end
+  end
+
   defp op("remove_bot", p, uid, socket), do: room(socket, &Room.remove_bot(&1, uid, p["id"]))
   defp op("rotate", _p, uid, socket), do: room(socket, &Room.set_rotate(&1, uid))
   defp op("propose", p, uid, socket), do: room(socket, &Room.propose(&1, uid, p["target"]))
@@ -130,6 +171,19 @@ defmodule HacLongWeb.XiDachHandler do
   defp op("unwatch", _p, _uid, socket), do: {:ok, %{}, drop(socket, :xd_watch)}
 
   defp op(_op, _p, _uid, socket), do: {:error, "Lệnh không hợp lệ.", socket}
+
+  @doc "Chữ của lời mời (client tìm `[mã bàn]` sau 🂡 để hiện nút Vào bàn)."
+  def invite_text(room_id, stake) do
+    bet = if stake > 0, do: "cược #{stake} vàng", else: "chơi vui"
+    "🂡 Mời bạn vào bàn Xì Dách [#{room_id}] · #{bet}"
+  end
+
+  defp invite_rate(uid) do
+    case HacLong.RateLimit.hit({:xd_invite, uid}, 10, 60_000) do
+      :ok -> :ok
+      _ -> {:error, "Mời chậm thôi, chờ chút rồi mời tiếp."}
+    end
+  end
 
   # ---------- tin từ bàn / sảnh ----------
 

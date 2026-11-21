@@ -84,12 +84,28 @@ defmodule HacLong.XiDach.Room do
   def stand(id, uid), do: call(id, {:act, uid, :stand})
   def check(id, uid, target), do: call(id, {:act, uid, {:check, target}})
   def check_all(id, uid), do: call(id, {:act, uid, :check_all})
-  def add_bot(id, uid), do: call(id, {:add_bot, uid})
+  @doc "Chủ phòng thêm máy (`level` `:easy` | `:normal`, chỉ bàn cược 0)."
+  def add_bot(id, uid, level \\ :normal), do: call(id, {:add_bot, uid, level})
+  @doc "Chủ phòng đổi mức cược (giữa hai ván; bàn có máy chỉ cược 0)."
+  def set_stake(id, uid, stake), do: call(id, {:stake, uid, stake})
+  @doc "Chủ phòng ẩn / hiện bàn ở sảnh."
+  def set_private(id, uid, private?), do: call(id, {:private, uid, private?})
   def remove_bot(id, uid, bot), do: call(id, {:remove_bot, uid, bot})
   def set_rotate(id, uid), do: call(id, {:rotate, uid})
   def propose(id, uid, target), do: call(id, {:propose, uid, target})
   def answer(id, uid, yes?), do: call(id, {:answer, uid, yes?})
   def view(id, uid), do: call(id, {:view, uid})
+
+  @doc "Bàn `uid` đang ngồi (tải lại trang / mất kết nối rồi vào lại), hoặc nil."
+  def room_of(uid) do
+    Enum.find_value(DynamicSupervisor.which_children(@sup), fn {_, pid, _, _} ->
+      try do
+        GenServer.call(pid, {:seated?, uid}, 1000)
+      catch
+        :exit, _ -> nil
+      end
+    end)
+  end
 
   @doc "Khoe bài: lật các lá `codes` của mình cho cả bàn xem (trong ván đang chơi)."
   def show(id, uid, codes), do: call(id, {:show, uid, codes})
@@ -218,7 +234,32 @@ defmodule HacLong.XiDach.Room do
     end
   end
 
-  def handle_call({:add_bot, uid}, _from, st) do
+  def handle_call({:stake, uid, stake}, _from, st) do
+    cond do
+      uid != st.host ->
+        {:reply, {:error, "Chỉ chủ phòng đổi mức cược."}, st}
+
+      playing?(st) ->
+        {:reply, {:error, "Đổi sau khi ván xong."}, st}
+
+      not is_integer(stake) or stake < 0 or stake > cfg().stake_max ->
+        {:reply, {:error, "Mức cược không hợp lệ."}, st}
+
+      stake > 0 and Enum.any?(st.seats, & &1.bot) ->
+        {:reply, {:error, "Bàn có máy chơi chỉ chơi vui (cược 0)."}, st}
+
+      true ->
+        {:reply, :ok, changed(%{st | stake: stake, note: "Mức cược: #{stake} vàng."}, true)}
+    end
+  end
+
+  def handle_call({:private, uid, private?}, _from, st) do
+    if uid == st.host,
+      do: {:reply, :ok, changed(%{st | private: private? == true}, true)},
+      else: {:reply, {:error, "Chỉ chủ phòng đổi."}, st}
+  end
+
+  def handle_call({:add_bot, uid, level}, _from, st) do
     cond do
       uid != st.host ->
         {:reply, {:error, "Chỉ chủ phòng thêm máy."}, st}
@@ -231,7 +272,19 @@ defmodule HacLong.XiDach.Room do
 
       true ->
         n = st.bot_n + 1
-        bot = %{id: "bot:#{n}", name: "Máy #{n}", bot: true, back: nil, connected: true, pids: []}
+        level = if level == :easy, do: :easy, else: :normal
+        name = if level == :easy, do: "Máy dễ #{n}", else: "Máy #{n}"
+
+        bot = %{
+          id: "bot:#{n}",
+          name: name,
+          bot: true,
+          level: level,
+          back: nil,
+          connected: true,
+          pids: []
+        }
+
         {:reply, :ok, changed(%{st | seats: st.seats ++ [bot], bot_n: n}, true)}
     end
   end
@@ -317,6 +370,9 @@ defmodule HacLong.XiDach.Room do
   end
 
   def handle_call({:view, uid}, _from, st), do: {:reply, render(st, uid), st}
+
+  def handle_call({:seated?, uid}, _from, st),
+    do: {:reply, if(Enum.any?(st.seats, &(&1.id == uid)), do: st.id), st}
 
   def handle_call({:show, uid, codes}, _from, st) do
     hand = st.game && st.game.hands[uid]
@@ -565,14 +621,32 @@ defmodule HacLong.XiDach.Room do
 
     if playing?(st) and bot?(g.current) do
       v = Game.value(g.hands[g.current])
+      easy? = Enum.any?(st.seats, &(&1.id == g.current and Map.get(&1, :level) == :easy))
 
       res =
         cond do
-          g.phase == :players and v.points < 16 -> Game.draw(g, g.current)
-          g.phase == :players -> Game.stand(g, g.current)
-          v.kind in [:quac, :ngu_linh] or length(g.hands[g.dealer]) >= 5 -> Game.check_all(g)
-          v.points < cfg().bot_dealer_stop or not Game.dealer_ready?(g) -> Game.draw(g, g.dealer)
-          true -> Game.check_all(g)
+          g.phase == :players and v.points < 16 ->
+            Game.draw(g, g.current)
+
+          # máy dễ: 16–17 vẫn hay rút thêm (dễ quắc); làm cái thì đủ điểm là xét luôn
+          easy? and g.phase == :players and v.points <= 17 and v.kind == :normal and
+              :rand.uniform(2) == 1 ->
+            Game.draw(g, g.current)
+
+          easy? and g.phase == :dealer and Game.dealer_ready?(g) ->
+            Game.check_all(g)
+
+          g.phase == :players ->
+            Game.stand(g, g.current)
+
+          v.kind in [:quac, :ngu_linh] or length(g.hands[g.dealer]) >= 5 ->
+            Game.check_all(g)
+
+          v.points < cfg().bot_dealer_stop or not Game.dealer_ready?(g) ->
+            Game.draw(g, g.dealer)
+
+          true ->
+            Game.check_all(g)
         end
 
       case res do

@@ -32,6 +32,12 @@ await B.page.waitForFunction(() => window.XD.state().screen === 'table', null, {
 await adm.page.evaluate(async (id) => { await window.XD.open(); await window.XD.join(id); }, id);
 await adm.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
 await A.page.waitForSelector('[data-xd="add_bot"]', { timeout: 8000 });
+R.check('bàn chờ Xì Dách có Máy dễ / Máy thường / Ẩn khỏi sảnh / Mời bạn / Mức cược / mã bàn',
+  !!(await A.page.$('[data-xd="add_bot"][data-level="easy"]')) && !!(await A.page.$('[data-xd="add_bot"][data-level="normal"]')) && !!(await A.page.$('[data-xd="private"]')) && !!(await A.page.$('[data-xd="invite-open"]')) && !!(await A.page.$('[data-xd-form="stake"]')));
+await A.page.click('[data-xd="invite-open"]');
+await A.page.waitForSelector('#xd-root .tl-invite', { timeout: 8000 }).catch(() => null);
+R.check('Mời bạn mở danh sách bạn bè', !!(await A.page.$('#xd-root .tl-invite')));
+await A.page.click('[data-xd="invite-open"]');
 await A.page.click('[data-xd="add_bot"]');
 await A.page.waitForTimeout(300);
 await A.page.click('[data-xd="start"]');
@@ -41,6 +47,14 @@ R.check('A làm cái (người mở bàn chọn)', v.dealer === v.host, JSON.str
 const bot = v.seats.find((s) => s.bot);
 R.check('B không thấy bài máy chưa lật', !bot.cards || !!bot.result, JSON.stringify(bot));
 R.check('B thấy bài mình', Array.isArray(v.seats.find((s) => s.id === v.me).cards));
+
+// mất kết nối giữa ván (tải lại trang, như ra app khác lâu): vào lại tự mở bàn, vẫn trong ván
+const bId0 = (await xd(B)).view.me;
+await B.page.reload();
+await B.page.waitForFunction(() => window.XD && window.XD.state().screen === 'table', null, { timeout: 20000 }).catch(() => null);
+const bv = (await xd(B)).view;
+const bSeat = bv && bv.seats.find((s) => s.id === bId0);
+R.check('B tải lại trang giữa ván: tự mở lại bàn, vẫn trong ván, không cần bấm', !!bSeat && bSeat.connected && bSeat.in_game && bv.me === bId0, JSON.stringify(bSeat && [bSeat.connected, bSeat.in_game]));
 
 // quản trị ngồi bàn: 👁 thấy bài cả bàn (chỉ mình), rồi rời bàn
 await adm.page.waitForFunction(() => { const v = window.XD.state().view; return v && v.round === 1; }, null, { timeout: 8000 });
