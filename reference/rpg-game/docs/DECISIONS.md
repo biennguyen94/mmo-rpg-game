@@ -3025,3 +3025,6 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   🔊 / 🔇 âm thanh, Sảnh / Rời bàn (đang xem: Thôi xem).
 - Hàng biểu cảm, 💬 Chat bàn (câu có sẵn + gõ chữ, cấm chat thì không gửi được), bấm ghế người khác để ném đồ: dùng chung
   `HacLong.TienLen.Chat` / `Throws`, tốn vàng như Tiến Lên (`Gold.spend`, lý do `throw`); món bay từ ghế người ném tới ghế người nhận.
+
+- 2026-11-21: lời mời làm cái hiện ngay dưới thanh tiêu đề (khung vàng nhấp nháy, dính trên cùng khi cuộn), kêu + rung lúc tới; người
+  mời thấy dòng "Đang chờ … trả lời".

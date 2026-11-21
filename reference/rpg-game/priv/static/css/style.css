@@ -1466,3 +1466,10 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .xd-pod.target { cursor: pointer; }
 .xd-ring .xd-pod.menu-open { z-index: 30; }
 .xd-pod .tl-throw { z-index: 31; }
+
+/* lời mời làm cái: ngay dưới thanh tiêu đề, nổi bật (anh yêu cầu 2026-11-21) */
+.xd-proposal-top { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px;
+  border-radius: var(--r); border: 2px solid var(--gold); background: var(--ink-2); box-shadow: 0 0 0 0 #f0cf7a99; animation: xd-prop 1.4s ease-in-out infinite; }
+@keyframes xd-prop { 0%, 100% { box-shadow: 0 0 0 0 #f0cf7a00; } 50% { box-shadow: 0 0 0 6px #f0cf7a55, 0 4px 18px #0007; } }
+.xd-proposal-top .row { gap: 6px; margin-left: auto; }
+.xd-proposal-wait { padding: 6px 10px; border-radius: var(--r); border: 1px dashed var(--line); color: var(--dim); }

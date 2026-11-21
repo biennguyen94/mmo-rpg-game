@@ -149,6 +149,9 @@ await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, {
 await A.page.selectOption('#xd-propose', String((await xd(B)).view.me));
 await A.page.click('[data-xd="propose"]');
 await B.page.waitForSelector('[data-xd="yes"]', { timeout: 8000 });
+const propTop = await B.page.evaluate(() => document.querySelector('.xd-proposal-top').getBoundingClientRect().top);
+R.check('lời mời làm cái hiện ngay dưới thanh tiêu đề (dễ thấy)', propTop < 200, 'top ' + Math.round(propTop));
+await shot(B.page, 'xd-proposal.png');
 await B.page.click('[data-xd="yes"]');
 await A.page.waitForFunction(() => { const v = window.XD.state().view; return v.mode === 'fixed' && /nhận/.test(v.note || ''); }, null, { timeout: 8000 }).catch(() => null);
 v = (await xd(A)).view;

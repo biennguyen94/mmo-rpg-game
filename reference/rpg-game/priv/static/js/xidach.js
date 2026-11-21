@@ -107,6 +107,8 @@
       if (me) st.myBack = me.back;
       if (st.freshRes.size) sound(view.status === 'playing' ? 'notice' : 'coin');
     }
+    const invitedNow = view && view.proposal && view.proposal.to === view.me && !(old && old.proposal && old.proposal.to === view.me);
+    if (invitedNow) { sound('mail'); try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) { /* không rung được */ } }
     st.view = view;
     st.deadline = view && view.turn_ms_left != null ? now() + view.turn_ms_left : null;
     const mine = myTurn(view);
@@ -389,13 +391,11 @@
     }
     const host = v.host === v.me;
     const others = v.seats.filter((s) => !s.dealer);
-    const prop = v.proposal && v.proposal.to === v.me ? `<div class="card xd-proposal"><p>Chủ phòng mời bạn <b>làm nhà cái</b> (cố định) và nhận luôn <b>chủ phòng</b>. Nhận không?</p>
-      <div class="row"><button class="btn primary" data-xd="yes">Đồng ý</button><button class="btn" data-xd="no">Từ chối</button></div></div>` : '';
     const free = v.seats.length < ((st.meta && st.meta.max_seats) || 15);
     const m = st.meta || {};
     const code = `<p class="small muted">${v.stake ? `Cược ${fmt(v.stake)} vàng mỗi nhà con · nhà con cần ${fmt((m.min_balance_mult || 2) * v.stake)} vàng.` : 'Chơi vui, không mất vàng.'} Mã bàn: <span class="tl-code">${esc(v.id)}</span> (gửi cho bạn để vào cùng).</p>`;
-    if (!host) return `${prop}<div class="card tl-waiting"><p class="muted">Đang chờ chủ phòng chia ván mới…</p>${free ? '<button class="btn" data-xd="invite-open">👥 Mời bạn</button>' : ''}${code}</div>${viewInvite()}`;
-    return `${prop}<div class="card tl-waiting">
+    if (!host) return `<div class="card tl-waiting"><p class="muted">Đang chờ chủ phòng chia ván mới…</p>${free ? '<button class="btn" data-xd="invite-open">👥 Mời bạn</button>' : ''}${code}</div>${viewInvite()}`;
+    return `<div class="card tl-waiting">
       <button class="btn primary block" data-xd="start" ${v.seats.length < 2 ? 'disabled' : ''}>Chia bài${v.seats.length < 2 ? ' (cần ít nhất 2 người)' : ''}</button>
       <div class="tl-host-row">
         ${v.stake === 0 && free ? '<button class="btn" data-xd="add_bot" data-level="easy">+ Máy dễ</button><button class="btn" data-xd="add_bot" data-level="normal">+ Máy thường</button>' : ''}
@@ -405,7 +405,7 @@
       <div class="row xd-host">
         ${v.mode !== 'rotate' ? '<button class="btn" data-xd="rotate">🔄 Cái xoay vòng</button>' : ''}
         ${others.length ? `<select id="xd-propose">${others.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button class="btn" data-xd="propose">🎩 Đề xuất làm cái</button>` : ''}</div>
-      ${v.proposal ? `<p class="small muted">Đang chờ ${esc((seatOf(v, v.proposal.to) || {}).name)} trả lời đề xuất làm cái.</p>` : ''}${code}</div>${viewInvite()}`;
+${code}</div>${viewInvite()}`;
   }
 
   // ---------- bàn: bàn bầu dục ở giữa, bộ bài úp giữa bàn, ghế quanh bàn (mình luôn ở dưới) ----------
@@ -497,7 +497,12 @@
       const a = (Math.PI / 2) + (i * 2 * Math.PI) / Math.max(n, 2);
       return podHtml(v, s, { x: 50 + 41 * Math.cos(a), y: 50 + 41 * Math.sin(a) }, dense);
     }).join('');
-    return `${head('🂡 Xì Dách', right)}
+    const pr = v.proposal;
+    const propHtml = pr && pr.to === v.me && !st.watching
+      ? `<div class="xd-proposal-top" role="alertdialog"><div class="grow">🎩 <b>${esc((seatOf(v, pr.from) || {}).name || 'Chủ phòng')}</b> mời bạn <b>làm nhà cái</b> (cố định) và nhận luôn <b>chủ phòng</b>. Nhận không?</div>
+        <div class="row"><button class="btn primary" data-xd="yes">Đồng ý</button><button class="btn" data-xd="no">Từ chối</button></div></div>`
+      : pr && pr.from === v.me ? `<div class="xd-proposal-wait small">⏳ Đang chờ <b>${esc((seatOf(v, pr.to) || {}).name)}</b> trả lời lời mời làm cái…</div>` : '';
+    return `${head('🂡 Xì Dách', right)}${propHtml}
       <div class="xd-table ${myTurn(v) ? 'my-turn' : ''}">
       <p class="small tl-info">Bàn <span class="tl-code">${esc(v.id)}</span> · ván ${v.round} · <span class="tag">${v.stake ? `Cược ${fmt(v.stake)}` : 'Chơi vui'}</span>${v.private ? ' <span class="tag">Riêng</span>' : ''}${st.watching ? ' · <b>Đang xem</b>' : ''}</p>
       <p class="small muted xd-info">${v.mode === 'rotate' ? 'Cái xoay vòng' : 'Cái cố định'}${v.note ? ` · ${esc(v.note)}` : ''}${next ? ` · Ván tới: <b>${esc(next.name)}</b> làm cái` : ''}</p>
