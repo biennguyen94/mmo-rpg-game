@@ -90,6 +90,7 @@ const gn = gd.filter((d) => d === 'nai').length;
 const gwant = gn ? 10000 * gn : -10000;
 await B.page.waitForFunction((g) => window.__hl.player().gold === g, gb0 + gwant, { timeout: 8000 }).catch(() => null);
 const ga1 = (await player(A.page)).gold, gb1 = (await player(B.page)).gold;
+R.check('tiền trên ghế: 💰 và số cùng một hàng', await A.page.evaluate(() => { const ls = [...document.querySelectorAll('.money-line')]; return ls.length > 0 && ls.every((e) => e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight || '20') * 1.6 + 2); }));
 R.check('cược vàng: B ' + (gwant > 0 ? 'ăn' : 'mất') + ' đúng, nhà cái A ngược lại', gb1 - gb0 === gwant && ga0 - ga1 === gwant, JSON.stringify([ga0, ga1, gb0, gb1, gd]));
 
 // ván đã chơi: B về sảnh, mở 📜, xem ván cược vàng vừa xong

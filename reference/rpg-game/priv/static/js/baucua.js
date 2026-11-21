@@ -12,7 +12,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('vi-VN'));
   // gọn: 9.730 → 9,7k; 1.500.000 → 1,5tr (âm giữ dấu)
-  const short = (n) => { const a = Math.abs(n), sg = n < 0 ? '-' : ''; const f = (x) => (Math.round(x * 10) / 10).toLocaleString('vi-VN'); return sg + (a >= 1e6 ? f(a / 1e6) + 'tr' : a >= 1e3 ? f(a / 1e3) + 'k' : String(a)); };
+  const short = (n) => window.Money.short(n);
   const signed = (n) => (n > 0 ? '+' + fmt(n) : fmt(n));
   const now = () => Date.now();
   const sound = (n) => { try { window.Sound && window.Sound.play(n); } catch (e) { /* bỏ qua */ } };
@@ -274,7 +274,7 @@
     return `<div class="bc-seat ${s.host ? 'dealer' : ''} ${s.id === v.me ? 'me' : ''}" data-bcseat="${esc(s.id)}">
       <div class="bc-ava">${s.host ? '🎩' : s.bot ? '🤖' : esc((s.name || '?').trim().charAt(0).toUpperCase())}</div>
       <div class="bc-seat-name">${esc(s.name)}${s.id === v.me ? ' <small>(bạn)</small>' : ''}${s.connected ? '' : ' 📵'}</div>
-      <div class="bc-seat-bal">${v.mode === 'gold' ? '💰' : '🪙'} ${s.balance != null ? short(s.balance) : '—'}</div>
+      <div class="bc-seat-bal money-line" title="${s.balance != null ? fmt(s.balance) : ''}">${v.mode === 'gold' ? '💰' : '🪙'}${s.balance != null ? short(s.balance) : '—'}</div>
       ${s.bet && !s.host ? `<div class="bc-seat-bet">đặt ${short(s.bet)}</div>` : ''}
       ${st.speech[s.id] && st.speech[s.id].until > now() ? `<div class="bc-speech">💬 ${esc(st.speech[s.id].text)}</div>` : ''}
       ${net ? `<div class="bc-seat-net ${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : ''}${short(net)}</div>` : ''}

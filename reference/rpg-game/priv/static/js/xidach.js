@@ -507,8 +507,8 @@ ${code}</div>${viewInvite()}`;
         ${v.stake > 0 && s.in_game && !dealer && !r ? `<span class="xd-chip" title="Cược">${fmt(v.stake)}</span>` : ''}
         ${cur && secsLeft() != null ? `<span class="tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}</div>
       ${r ? `<div class="xd-stamp ${resCls(r)} ${fresh ? 'pop' : ''}" title="${esc(r.why)}">${resLabel(r)}</div>` : ''}
-      ${s.delta ? `<div class="xd-delta ${s.delta > 0 ? 'good' : 'bad'}">${signed(s.delta)}</div>` : ''}
-      ${s.gold != null && !s.delta ? `<div class="xd-gold num">💰${fmt(s.gold)}</div>` : ''}
+      ${s.delta ? `<div class="xd-delta ${s.delta > 0 ? 'good' : 'bad'}">${window.Money.signed(s.delta)}</div>` : ''}
+      ${s.gold != null && !s.delta ? `<div class="xd-gold num money-line" title="${fmt(s.gold)} vàng">💰${window.Money.short(s.gold)}</div>` : ''}
       ${canCheck ? `<button class="btn primary xd-check" data-xd="check" data-id="${esc(s.id)}" ${v.dealer_ready ? '' : 'disabled'}>Xét</button>` : ''}
       ${s.bot && v.host === v.me && v.status !== 'playing' && !st.watching ? `<button class="btn xd-check" data-xd="remove-bot" data-id="${esc(s.id)}">Bỏ máy</button>` : ''}
       ${cur && st.deadline != null ? `<div class="tl-turnbar ${secsLeft() <= 5 ? 'urgent' : ''}" data-bar="${st.deadline}"><i style="width:${turnPct()}%"></i></div>` : ''}

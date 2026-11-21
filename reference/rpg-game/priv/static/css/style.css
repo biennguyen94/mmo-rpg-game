@@ -1699,3 +1699,6 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-hbet.win { border-color: var(--good, #4caf50); color: var(--good, #4caf50); font-weight: 700; }
 .bc-hbet.lose { opacity: 0.7; }
 .bc-grow.me { border-left: 3px solid var(--gold); padding-left: 6px; }
+
+/* tiền trên ghế sòng bài: biểu tượng + số luôn cùng hàng */
+.money-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

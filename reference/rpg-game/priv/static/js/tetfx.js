@@ -4,6 +4,16 @@
  * riêng trên body (vẽ lại bàn không xóa). Máy chọn "giảm chuyển động" thì bỏ hoa rơi và rút gọn hạt. */
 (function () {
   'use strict';
+  // Tiền viết tắt dùng chung cho sòng (anh yêu cầu 2026-11-21): 950 · 100.38k · 1.15M · 2.5B (làm tròn 2 số lẻ, bỏ số 0 thừa)
+  window.Money = {
+    short(n) {
+      if (n == null || isNaN(n)) return '—';
+      const a = Math.abs(n), sg = n < 0 ? '-' : '';
+      const f = (x) => String(Math.round(x * 100) / 100);
+      return sg + (a >= 1e9 ? f(a / 1e9) + 'B' : a >= 1e6 ? f(a / 1e6) + 'M' : a >= 1e3 ? f(a / 1e3) + 'k' : String(Math.round(a)));
+    },
+    signed(n) { return (n > 0 ? '+' : '') + window.Money.short(n); },
+  };
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const sound = (n) => { try { window.Sound && window.Sound.play(n); } catch (e) { /* bỏ qua */ } };
   const T = { on: false, info: null };

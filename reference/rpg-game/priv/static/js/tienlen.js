@@ -627,7 +627,7 @@
       ${st.puffs[seat] > t ? '<span class="tl-puff">😮‍💨💨</span>' : ''}
       ${st.speech[seat] && st.speech[seat].until > t ? `<span class="tl-speech">💬 ${esc(st.speech[seat].text)}</span>` : ''}
       <div class="tl-name">${current ? '<span class="tl-turn-arrow">▶</span> ' : ''}${p.host ? '👑 ' : ''}${esc(p.name)}${seat === v.me ? ' <small class="muted">(bạn)</small>' : ''}${p.bot ? ' <span class="tag">🤖</span>' : ''}${p.connected ? '' : ' <span class="tag">mất kết nối</span>'}</div>
-      ${bal != null ? `<div class="small num">💰 ${fmt(bal)}${delta ? ` <span class="tag ${delta > 0 ? 'good' : 'bad'}">${signed(delta)}</span>` : ''}</div>` : ''}
+      ${bal != null ? `<div class="small num money-line" title="${fmt(bal)} vàng">💰${window.Money.short(bal)}${delta ? ` <span class="tag ${delta > 0 ? 'good' : 'bad'}">${window.Money.signed(delta)}</span>` : ''}</div>` : ''}
       ${p.bot && v.host === v.me && v.status === 'waiting' && !st.watching ? `<button class="btn small-btn" data-tl="remove-bot" data-seat="${seat}">Bỏ máy</button>` : ''}
       ${g && g.seats.includes(seat) ? `<div class="tl-seat-row">
         ${g.revealed && g.revealed[seat] && seat !== v.me ? `<span class="tl-peek-hand tl-revealed">${g.revealed[seat].map((c) => cardImg(c, 'peek')).join('')}</span>`

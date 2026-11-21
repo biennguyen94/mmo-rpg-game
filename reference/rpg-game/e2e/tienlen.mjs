@@ -69,6 +69,7 @@ await shot(A.page, 'tienlen-result.png');
 const rev = s.view.game && s.view.game.revealed ? Object.keys(s.view.game.revealed).filter((k) => +k !== s.view.me).length : 0;
 R.check('hết ván: bài còn lại của người chưa hết bài lật lên cho cả bàn', (rev === 0 || (await A.page.$$('.tl-revealed')).length === rev) || s.view.game.instant_winners.length > 0, 'revealed ' + rev);
 
+R.check('tiền trên ghế: 💰 và số cùng một hàng', await A.page.evaluate(() => { const ls = [...document.querySelectorAll('.money-line')]; return ls.length > 0 && ls.every((e) => e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight || '20') * 1.6 + 2); }));
 // ---------- chat, biểu cảm, ném đồ ----------
 await A.page.click('[data-tl="chat-toggle"]');
 await A.page.fill('[data-tl-form="chat"] input[name="text"]', 'Ván hay quá!');
@@ -143,5 +144,6 @@ await shot(A.page, 'tienlen-replay.png');
 await A.page.click('[data-tl="close"]');
 R.check('‹ Bản đồ đóng lớp phủ', await A.page.evaluate(() => !window.TL.isOpen() && document.getElementById('tl-root').hidden));
 
+R.check('tiền viết tắt: 125.09M, 100.38k, 950, 1.15M', await A.page.evaluate(() => [window.Money.short(125091106), window.Money.short(100380), window.Money.short(950), window.Money.short(1150000)].join(',') === '125.09M,100.38k,950,1.15M'));
 R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
 await R.done(browser);
