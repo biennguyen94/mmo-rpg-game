@@ -438,6 +438,7 @@ defmodule HacLong.XiDach.Room do
 
   def handle_call({:chat, uid, msg}, _from, st) do
     if seated?(st, uid) do
+      msg = Map.put(msg, :seat, uid)
       Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:xd_chat, st.id, msg})
       {:reply, :ok, %{st | chat: Enum.take([msg | st.chat], 50)}}
     else

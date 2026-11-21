@@ -8,7 +8,7 @@
   const KIND = { xi_bang: 'Xì bàng', xi_dach: 'Xì dách', ngu_linh: 'Ngũ linh', quac: 'Quắc' };
   const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null,
     // như Tiến Lên: chat bàn, biểu cảm, ném đồ
-    chat: [], chatOpen: false, reactions: {}, marks: {}, throwMenu: null };
+    chat: [], chatOpen: false, reactions: {}, marks: {}, speech: {}, throwMenu: null };
   let root = null;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -169,11 +169,11 @@
       return;
     }
     if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
-    if (a === 'react') { call('react', { emoji: t.dataset.emoji }); return; }
+    if (a === 'react') { call('react', { emoji: t.dataset.emoji }); st.chatOpen = false; render(); return; }
     if (a === 'seat') { const id = parseTarget(t.dataset.id); st.throwMenu = st.throwMenu === id ? null : id; render(); return; }
     if (a === 'throw') { const to = st.throwMenu; st.throwMenu = null; render(); call('throw', { to, item: t.dataset.item }); return; }
-    if (a === 'phrase') { call('chat', { text: t.dataset.text }); return; }
-    if (a === 'chat-toggle') { st.chatOpen = !st.chatOpen; if (st.chatOpen) await loadChat(); render(); return; }
+    if (a === 'phrase') { call('chat', { text: t.dataset.text }); st.chatOpen = false; render(); return; }
+    if (a === 'chat-toggle') { st.chatOpen = !st.chatOpen; render(); if (st.chatOpen) { const i = root.querySelector('.tl-chat-pop input'); if (i) i.focus(); } return; }
     if (a === 'history') { const r = await call('history'); st.games = (r && r.games) || []; st.screen = 'history'; render(); return; }
     if (a === 'game') { const r = await call('game', { id: +t.dataset.id }); if (r) { st.game = r.game; st.screen = 'game'; render(); } return; }
     if (a === 'lobby') { if (st.watching) await call('unwatch'); st.watching = null; st.screen = 'lobby'; loadLobby(); return; }
@@ -214,7 +214,7 @@
       const r = await call('create', { stake: Number(d.get('stake') || 0), private: d.get('private') === 'on', dealer_mode: d.get('dealer_mode') || 'host' });
       if (r) { st.roomId = r.id; setView(r.view); st.screen = 'table'; render(); }
     } else if (f.dataset.xdForm === 'code') join(String(d.get('code') || '').trim());
-    else if (f.dataset.xdForm === 'chat') { const text = String(d.get('text') || '').trim(); if (text && await call('chat', { text })) { f.reset(); } }
+    else if (f.dataset.xdForm === 'chat') { const text = String(d.get('text') || '').trim(); if (text && await call('chat', { text })) { st.chatOpen = false; render(); } }
     else if (f.dataset.xdForm === 'stake') { const r = await act('stake', { stake: Number(d.get('stake') || 0) }); if (r) say('Đã đổi mức cược.'); }
   }
 
@@ -225,15 +225,15 @@
   }
 
   // ---------- chat bàn, biểu cảm, ném đồ (như Tiến Lên) ----------
+  // chat như trên bản đồ: nút tròn 💬, khung biểu cảm / câu có sẵn / ô gõ; tin hiện bong bóng trên ghế người nói
   function viewChat() {
     if (st.watching || !st.view || st.view.me == null) return '';
     const m = st.meta || {};
-    const lines = st.chat.map((c) => `<div class="tl-chat-line"><b>${esc(c.name)}</b>: ${esc(c.text)}</div>`).join('');
-    return `<div class="tl-reacts">${(m.reactions || []).map((e) => `<button class="btn" data-xd="react" data-emoji="${e}">${e}</button>`).join('')}
-        <button class="btn" data-xd="chat-toggle">💬 Chat${st.chatOpen ? ' ▲' : ' ▼'}</button></div>
-      ${st.chatOpen ? `<div class="card tl-chat"><div class="tl-chat-log">${lines || '<p class="small muted">Chưa có tin nào.</p>'}</div>
+    const pop = st.chatOpen ? `<div class="tl-chat-pop" role="dialog" aria-label="Chat bàn">
+        <div class="tl-reacts">${(m.reactions || []).map((e) => `<button class="btn" data-xd="react" data-emoji="${e}">${e}</button>`).join('')}</div>
         <div class="tl-phrases">${(m.phrases || []).map((p) => `<button class="btn small-btn" data-xd="phrase" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-        <form data-xd-form="chat" class="row"><input name="text" maxlength="200" class="grow" placeholder="Nhắn cả bàn…" autocomplete="off"><button class="btn">Gửi</button></form></div>` : ''}`;
+        <form data-xd-form="chat" class="chat-form"><input name="text" maxlength="200" placeholder="Nhắn cả bàn…" autocomplete="off" aria-label="Tin nhắn"><button class="btn">Gửi</button></form></div>` : '';
+    return `${pop}<button class="chat-btn tl-chat-btn" data-xd="chat-toggle" aria-label="${st.chatOpen ? 'Đóng chat' : 'Mở chat'}">${st.chatOpen ? '✕' : '💬'}</button>`;
   }
 
   function onFx(f) {
@@ -255,6 +255,7 @@
 
   function onChat(msg) {
     st.chat = st.chat.concat([msg]).slice(-50);
+    if (msg.seat != null) st.speech[msg.seat] = { text: msg.text, until: now() + 5000 };
     if (st.open && st.screen === 'table') render();
   }
 
@@ -467,6 +468,7 @@ ${code}</div>${viewInvite()}`;
     return `<div class="tl-seat xd-pod ${cur ? 'current' : ''} ${dealer ? 'is-dealer' : ''} ${me ? 'is-me' : ''} ${dense ? 'dense' : ''} ${target ? 'target' : ''} ${menu ? 'menu-open' : ''}" data-pod="${esc(s.id)}" ${target ? `data-xd="seat" data-id="${esc(s.id)}" title="Bấm để ném đồ"` : ''} style="left:${pos.x}%;top:${pos.y}%">
       ${st.marks[s.id] && st.marks[s.id].until > t ? `<span class="tl-mark">${esc(st.marks[s.id].text)}</span>` : ''}
       ${st.reactions[s.id] && st.reactions[s.id].until > t ? `<span class="tl-react">${esc(st.reactions[s.id].emoji)}</span>` : ''}
+      ${st.speech[s.id] && st.speech[s.id].until > t ? `<span class="tl-speech xd-speech">💬 ${esc(st.speech[s.id].text)}</span>` : ''}
       ${dealer ? '<span class="xd-dealer-chip" title="Nhà cái">🎩 CÁI</span>' : ''}
       <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span>' : ''}${s.host ? '👑' : ''}${esc(s.name)}${s.bot ? ' 🤖' : ''}${s.connected ? '' : ' 📵'}</div>
       <div class="xd-fan">${cards}</div>
@@ -596,8 +598,8 @@ ${code}</div>${viewInvite()}`;
     root.querySelectorAll('[data-deadline]').forEach((el) => { el.textContent = Math.max(0, Math.ceil((+el.dataset.deadline - t) / 1000)) + 's'; });
     root.querySelectorAll('[data-bar]').forEach((el) => { const i = el.firstElementChild; if (i) i.style.width = turnPct(+el.dataset.bar) + '%'; el.classList.toggle('urgent', +el.dataset.bar - t <= 5000); });
     const exp = (o) => Object.keys(o).filter((k) => o[k].until <= t);
-    const old = exp(st.reactions).concat(exp(st.marks));
-    if (old.length) { exp(st.reactions).forEach((k) => delete st.reactions[k]); exp(st.marks).forEach((k) => delete st.marks[k]); }
+    const old = exp(st.reactions).concat(exp(st.marks), exp(st.speech));
+    if (old.length) { [st.reactions, st.marks, st.speech].forEach((o) => exp(o).forEach((k) => delete o[k])); }
     if ((st.msg && st.msg.until <= t) || old.length) { if (st.msg && st.msg.until <= t) st.msg = null; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }
   }, 500);
 

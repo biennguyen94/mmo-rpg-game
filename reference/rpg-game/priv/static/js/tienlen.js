@@ -263,7 +263,8 @@
     if (msg.deleted) { st.chat = st.chat.filter((c) => c.id !== msg.deleted); render(); return; }
     st.chat = st.chat.concat([msg]).slice(-50);
     if (msg.system) st.ticker = { text: msg.text, until: now() + 5000 };
-    if (msg.bot && msg.seat != null) st.speech[msg.seat] = { text: msg.text, until: now() + 3500 };
+    // tin của người hay máy đều hiện thành bong bóng trên ghế người nói
+    if (msg.seat != null && !msg.system) st.speech[msg.seat] = { text: msg.text, until: now() + (msg.bot ? 3500 : 5000) };
     if (st.open) render();
   }
 
@@ -433,10 +434,10 @@
       case 'add-bot': act('add_bot', { level: d.level }); break;
       case 'remove-bot': act('remove_bot', { seat: +d.seat }); break;
       case 'private': act('private', { private: !(st.view && st.view.private) }); break;
-      case 'react': call('react', { emoji: d.emoji }); break;
+      case 'react': call('react', { emoji: d.emoji }); st.chatOpen = false; render(); break;
       case 'seat': if (d.target) { st.throwMenu = st.throwMenu === +d.seat ? null : +d.seat; render(); } break;
       case 'throw': { const to = st.throwMenu; st.throwMenu = null; call('throw', { to, item: d.item }); render(); break; }
-      case 'phrase': call('chat', { text: d.text }); break;
+      case 'phrase': call('chat', { text: d.text }); st.chatOpen = false; render(); break;
       case 'chat-toggle': st.chatOpen = !st.chatOpen; render(); break;
       case 'history': history(); break;
       case 'replay': replay(+d.id); break;
@@ -464,7 +465,7 @@
     if (f.dataset.tlForm === 'stake') act('stake', { stake: Math.floor(+v('stake') || 0) });
     if (f.dataset.tlForm === 'chat') {
       const text = v('text').trim();
-      if (text) call('chat', { text }).then((r) => { if (r) { f.elements.text.value = ''; } });
+      if (text) call('chat', { text }).then((r) => { if (r) { st.chatOpen = false; render(); } });
     }
   }
 
@@ -703,15 +704,15 @@
     </div>`;
   }
 
+  // chat như trên bản đồ: nút tròn 💬 ở góc, bấm mở khung (biểu cảm, câu có sẵn, ô gõ); tin hiện bong bóng trên ghế người nói
   function viewChat() {
     if (st.watching) return '';
     const meta = st.meta || { phrases: [], reactions: [] };
-    const lines = st.chat.map((m) => `<div class="tl-chat-line ${m.system ? 'system' : ''}">${m.system ? '' : `<b>${esc(m.name)}</b>: `}${esc(m.text)}</div>`).join('');
-    return `<div class="tl-reacts">${meta.reactions.map((e) => `<button class="btn" data-tl="react" data-emoji="${e}">${e}</button>`).join('')}
-        <button class="btn" data-tl="chat-toggle">💬 Chat${st.chatOpen ? ' ▲' : ' ▼'}</button></div>
-      ${st.chatOpen ? `<div class="card tl-chat"><div class="tl-chat-log">${lines || '<p class="small muted">Chưa có tin nào.</p>'}</div>
+    const pop = st.chatOpen ? `<div class="tl-chat-pop" role="dialog" aria-label="Chat bàn">
+        <div class="tl-reacts">${meta.reactions.map((e) => `<button class="btn" data-tl="react" data-emoji="${e}">${e}</button>`).join('')}</div>
         <div class="tl-phrases">${meta.phrases.map((p) => `<button class="btn small-btn" data-tl="phrase" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-        <form data-tl-form="chat" class="row"><input name="text" maxlength="200" class="grow" placeholder="Nhắn cả bàn…" autocomplete="off"><button class="btn">Gửi</button></form></div>` : ''}`;
+        <form data-tl-form="chat" class="chat-form"><input name="text" maxlength="200" placeholder="Nhắn cả bàn…" autocomplete="off" aria-label="Tin nhắn"><button class="btn">Gửi</button></form></div>` : '';
+    return `${pop}<button class="chat-btn tl-chat-btn" data-tl="chat-toggle" aria-label="${st.chatOpen ? 'Đóng chat' : 'Mở chat'}">${st.chatOpen ? '✕' : '💬'}</button>`;
   }
 
   // khung ném đồ / lì xì (sinh trong ghế đang mở, vẽ ngoài bàn)

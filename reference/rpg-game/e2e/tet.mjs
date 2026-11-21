@@ -30,7 +30,9 @@ await B.page.waitForFunction(() => window.XD.state().screen === 'table', null, {
 await A.page.waitForTimeout(500);
 
 // biểu cảm + đồ ném Tết
-R.check('biểu cảm Tết 🧧 có trong hàng biểu cảm', !!(await A.page.$('.tl-reacts [data-emoji="🧧"]')));
+await A.page.click('[data-xd="chat-toggle"]');
+R.check('biểu cảm Tết 🧧 có trong khung chat', !!(await A.page.$('.tl-chat-pop [data-emoji="🧧"]')));
+await A.page.click('[data-xd="chat-toggle"]');
 const bId = (await xd(B)).view.me;
 await A.page.click(`[data-pod="${bId}"]`);
 await A.page.waitForSelector('#xd-root .tl-throw', { timeout: 5000 }).catch(() => null);

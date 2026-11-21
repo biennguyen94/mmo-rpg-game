@@ -73,9 +73,11 @@ R.check('hết ván: bài còn lại của người chưa hết bài lật lên 
 await A.page.click('[data-tl="chat-toggle"]');
 await A.page.fill('[data-tl-form="chat"] input[name="text"]', 'Ván hay quá!');
 await A.page.click('[data-tl-form="chat"] button');
-await A.page.waitForFunction(() => [...document.querySelectorAll('.tl-chat-line')].some((l) => l.textContent.includes('Ván hay quá!')), null, { timeout: 5000 }).catch(() => null);
-R.check('chat bàn hiện tin vừa gửi', await A.page.evaluate(() => [...document.querySelectorAll('.tl-chat-line')].some((l) => l.textContent.includes('Ván hay quá!'))));
-await A.page.click('.tl-reacts [data-tl="react"]');
+await A.page.waitForFunction(() => [...document.querySelectorAll('.tl-speech')].some((l) => l.textContent.includes('Ván hay quá!')), null, { timeout: 5000 }).catch(() => null);
+R.check('chat bàn: tin hiện bong bóng trên ghế người nói, khung chat tự đóng', await A.page.evaluate(() => [...document.querySelectorAll('.tl-speech')].some((l) => l.textContent.includes('Ván hay quá!')) && !document.querySelector('.tl-chat-pop')));
+R.check('không còn mục chat dưới cùng bàn', !(await A.page.$('.tl-chat-log')));
+await A.page.click('[data-tl="chat-toggle"]');
+await A.page.click('.tl-chat-pop [data-tl="react"]');
 await A.page.waitForSelector('.tl-react', { timeout: 4000 }).catch(() => null);
 R.check('biểu cảm hiện trên ghế mình', !!(await A.page.$('.tl-react')));
 const target = await A.page.$('.tl-seat.target .tl-name');

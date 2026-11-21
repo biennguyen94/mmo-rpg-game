@@ -464,9 +464,14 @@ defmodule HacLong.TienLen.RoomServer do
     do: {:reply, Room.seat_of(state.room, player_id) != nil, state}
 
   def handle_call({:chat, player_id, msg}, _from, state) do
-    if Room.seat_of(state.room, player_id) == nil do
+    seat = Room.seat_of(state.room, player_id)
+
+    if seat == nil do
       {:reply, {:error, :not_in_room}, state}
     else
+      # ghế người gửi: client hiện tin thành bong bóng trên ghế (như máy chơi nói)
+      msg = Map.put(msg, :seat, seat)
+
       Phoenix.PubSub.broadcast(HacLong.PubSub, topic(state.id), {:room_chat, state.id, msg})
       {:reply, :ok, %{state | chat: Enum.take([msg | state.chat], @chat_keep)}}
     end

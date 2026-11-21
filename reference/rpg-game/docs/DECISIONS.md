@@ -3056,3 +3056,9 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 
 - 2026-11-21: menu ném đồ / lì xì thành khung nổi cố định giữa dưới màn hình (tên người nhận, nút ✕, món tự xuống dòng), không còn
   nằm dưới ghế nên không tràn ngang khi ghế ở mép (Tiến Lên + Xì Dách).
+
+## Sòng bài: chat như trên bản đồ, bong bóng trên ghế; mặt sau xòe chỉ lá trên cùng có hình (2026-11-21, anh yêu cầu)
+
+- Bỏ mục chat dưới cùng bàn. Nút tròn 💬 nổi ở góc dưới phải (như bản đồ): khung biểu cảm, câu có sẵn, ô gõ; gửi xong tự đóng.
+  Tin của người (như máy chơi) hiện bong bóng trên ghế người nói ~5 giây (server gắn `seat` vào tin chat). Tiến Lên + Xì Dách.
+- Mặt sau xòe trên ghế / bộ bài giữa bàn: chỉ lá trên cùng hiện biểu tượng (trước mỗi lá một con heo, chồng lên nhau).

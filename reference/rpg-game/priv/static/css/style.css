@@ -1547,3 +1547,15 @@ body:not(.tl-on) .tet-deco { display: none; }
 .tl-throw-head .btn { padding: 2px 8px; min-width: 0; flex-direction: row; }
 .tl-throw-sheet .tl-throw-items { flex-wrap: wrap; justify-content: center; }
 .tl-throw-sheet .tl-lixi-row { justify-content: center; }
+
+/* sòng bài: chat như trên bản đồ (nút tròn 💬 nổi, khung nhỏ), tin hiện bong bóng trên ghế; mặt sau xòe chỉ lá trên cùng có hình */
+.tl-chat-btn { position: fixed; right: 14px; bottom: 16px; z-index: 65; width: 46px; height: 46px; font-size: 1.3rem; background: var(--ink-2); box-shadow: 0 4px 14px #000a; }
+.tl-chat-pop { position: fixed; right: 12px; bottom: 70px; z-index: 66; width: min(340px, calc(100vw - 24px)); display: grid; gap: 6px; padding: 8px;
+  background: var(--ink-2); border: 1px solid var(--gold); border-radius: var(--r); box-shadow: 0 8px 26px #000b; }
+.tl-chat-pop .tl-reacts { display: flex; flex-wrap: wrap; gap: 4px; }
+.tl-chat-pop .tl-reacts .btn { padding: 4px 6px; }
+.tl-chat-pop .tl-phrases { display: flex; flex-wrap: wrap; gap: 4px; max-height: 96px; overflow-y: auto; }
+.tl-speech { z-index: 20; box-shadow: 0 3px 10px #0008; font-size: 0.78rem; }
+.xd-speech { position: absolute; top: auto; bottom: 100%; left: 50%; right: auto; transform: translateX(-50%); margin: 0 0 4px; width: max-content; max-width: 160px; white-space: normal; }
+.tl-fan > .card-back-custom > i, .xd-mini-back > .card-back-custom > i, .xd-deck-card > .card-back-custom > i { visibility: hidden; }
+.tl-fan > .card-back-custom:nth-last-child(2) > i, .xd-fan > .xd-mini-back:last-child > .card-back-custom > i, .xd-deck-card:last-child > .card-back-custom > i { visibility: visible; }
