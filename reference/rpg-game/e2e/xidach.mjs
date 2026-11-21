@@ -8,6 +8,8 @@ const browser = await launch();
 const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
 const B = await newPlayer(browser, { cls: 'elf' });
 const adm = await adminSession(browser);
+await adm.page.evaluate(() => window.Net.admin('casino_mode', { mode: 'on' })); // sòng bài chỉ mở khi quản trị mở
+await A.page.waitForFunction(() => window.TetFx.info && window.TetFx.info.casino, null, { timeout: 8000 }).catch(() => null);
 adm.page.on('dialog', (d) => d.accept());
 for (const P of [A, B]) P.page.on('dialog', (d) => d.accept());
 const xd = (P) => P.page.evaluate(() => window.XD.state());

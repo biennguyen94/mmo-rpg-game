@@ -160,6 +160,40 @@ defmodule HacLong.TienLen.Tet do
     {:ok, f}
   end
 
+  @doc """
+  Sòng bài (Tiến Lên, Xì Dách, Bầu Cua): quản trị chọn `on` / `off` (mặc định `off`, anh yêu cầu 2026-11-21). Đóng thì nút
+  Sòng bài trong Menu ẩn và không vào sảnh / mở bàn mới được (bàn đang chơi vẫn chơi tiếp tới khi rời).
+  """
+  def casino_mode do
+    case :persistent_term.get({__MODULE__, :casino}, nil) do
+      nil ->
+        m =
+          try do
+            case HacLong.Admin.recent_op("casino_mode", 1) do
+              [%{params: %{"mode" => m}}] when m in ~w(on off) -> m
+              _ -> "off"
+            end
+          rescue
+            _ -> "off"
+          end
+
+        :persistent_term.put({__MODULE__, :casino}, m)
+        m
+
+      m ->
+        m
+    end
+  end
+
+  def set_casino_mode(m) when m in ~w(on off) do
+    :persistent_term.put({__MODULE__, :casino}, m)
+    {:ok, m}
+  end
+
+  def set_casino_mode(_), do: {:error, "Chế độ không hợp lệ."}
+
+  def casino_open?, do: casino_mode() == "on"
+
   @doc "Bầu Cua: quản trị chọn `auto` (theo lịch Tết, mặc định) / `on` / `off`."
   def baucua_mode do
     case :persistent_term.get({__MODULE__, :baucua}, nil) do
@@ -228,6 +262,7 @@ defmodule HacLong.TienLen.Tet do
     c = cfg()
 
     %{
+      casino: casino_open?(),
       baucua: baucua_open?(),
       baucua_mode: baucua_mode(),
       features: features(),

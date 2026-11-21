@@ -328,20 +328,6 @@
       ]
     },
     {
-      "id": "dealer",
-      "name": "Bà Chủ Sòng",
-      "sprite": "dealer",
-      "at": [
-        14,
-        9
-      ],
-      "role": "tienlen",
-      "lines": [
-        "Ghé chơi một ván Tiến Lên không cưng? Thiếu người thì có máy ngồi cùng.",
-        "Bàn có máy thì chơi vui. Muốn ăn vàng thì rủ người thật vào, đặt cược hẳn hoi."
-      ]
-    },
-    {
       "id": "wardrobe",
       "name": "Thủ Kho",
       "sprite": "wardrobe",

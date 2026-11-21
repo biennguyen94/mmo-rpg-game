@@ -317,6 +317,12 @@ defmodule HacLongWeb.GameChannel do
   end
 
   # Tiến Lên (Phase 17): sảnh, bàn bài, xem trận, xem lại ván (`HacLongWeb.TienLenHandler`)
+  def handle_in(ev, p, socket) when ev in ~w(tl xd bc) and not is_map_key(p, "__casino_ok") do
+    if casino_ok?(ev, p, socket),
+      do: handle_in(ev, Map.put(p, "__casino_ok", true), socket),
+      else: {:reply, {:error, %{msg: "Sòng bài đang đóng."}}, socket}
+  end
+
   def handle_in("tl", p, socket) do
     case limit({:tl, socket.assigns.user_id}, 300, :timer.minutes(1)) do
       :ok -> HacLongWeb.TienLenHandler.handle_in(p, socket)
@@ -1144,6 +1150,22 @@ defmodule HacLongWeb.GameChannel do
     {:ok, %{msg: "Đã lưu các mục Tết.", tet: HacLong.TienLen.Tet.client()}}
   end
 
+  defp admin("casino_mode", %{"mode" => m}, _s) do
+    case HacLong.TienLen.Tet.set_casino_mode(m) do
+      {:ok, m} ->
+        HacLong.TienLen.Tet.broadcast()
+
+        {:ok,
+         %{
+           msg: if(m == "on", do: "Đã mở sòng bài.", else: "Đã đóng sòng bài."),
+           tet: HacLong.TienLen.Tet.client()
+         }}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
   defp admin("baucua_mode", %{"mode" => m}, _s) do
     case HacLong.TienLen.Tet.set_baucua_mode(m) do
       {:ok, _} ->
@@ -1310,6 +1332,16 @@ defmodule HacLongWeb.GameChannel do
       :ok -> :ok
       {:error, secs} -> {:error, "Chat chậm lại chút, đợi #{secs} giây."}
     end
+  end
+
+  # sòng bài đóng (Tet.casino_open?/0): quản trị vẫn vào; người đang ngồi bàn vẫn chơi / rời / xem lại ván được
+  defp casino_ok?(ev, p, socket) do
+    a = socket.assigns
+
+    HacLong.TienLen.Tet.casino_open?() or a[:role] in ~w(mod admin) or
+      p["op"] in ~w(resume view leave history game replay) or
+      a[%{"tl" => :tl_room, "xd" => :xd_room, "bc" => :bc_room}[ev]] != nil or a[:tl_watch] != nil or
+      a[:xd_watch] != nil
   end
 
   @impl true

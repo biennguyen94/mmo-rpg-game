@@ -1,7 +1,7 @@
 // Phase 17: Tiến Lên Miền Nam — sảnh, mở bàn, thêm máy, chơi hết ván bằng nút Gợi ý / Đánh / Bỏ lượt,
 // chat bàn, biểu cảm, ném đồ (trừ vàng), xem lại ván; người thứ hai xem trận trên điện thoại.
 // Chạy: node e2e/tienlen.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, player, shot, overflowX } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, player, shot, overflowX } from './lib.mjs';
 
 const R = reporter('tienlen');
 const browser = await launch();
@@ -9,10 +9,20 @@ const A = await newPlayer(browser, { cls: 'dk' });
 const B = await newPlayer(browser, { cls: 'elf', viewport: { width: 390, height: 844 } });
 const tl = (page) => page.evaluate(() => window.TL.state());
 
-R.check('Làng có NPC Bà Chủ Sòng (role tienlen)', await A.page.evaluate(() => window.GAME_DATA.WORLD.maps.village.npcs.some((n) => n.role === 'tienlen')));
+R.check('Làng không còn NPC Bà Chủ Sòng', await A.page.evaluate(() => !window.GAME_DATA.WORLD.maps.village.npcs.some((n) => n.role === 'tienlen' || n.id === 'dealer')));
+
+// ---------- sòng bài chỉ hiện khi quản trị mở ----------
+const adm = await adminSession(browser);
+await adm.page.evaluate(() => window.Net.admin('casino_mode', { mode: 'off' }));
+await A.page.click('#tabs [data-tab="menu"]');
+await A.page.waitForFunction(() => window.TetFx.info && window.TetFx.info.casino === false, null, { timeout: 8000 }).catch(() => null);
+await A.page.waitForTimeout(300);
+R.check('sòng bài đóng: Menu không có nút Sòng bài; server từ chối vào sảnh', !(await A.page.$('[data-menu="tienlen"]')) && await A.page.evaluate(async () => { try { await window.Net.tl('lobby'); return false; } catch (e) { return /đóng/.test(String((e && e.msg) || e)); } }));
+await adm.page.evaluate(() => window.Net.admin('casino_mode', { mode: 'on' }));
+await A.page.waitForSelector('[data-menu="tienlen"]', { timeout: 8000 }).catch(() => null);
+R.check('quản trị mở: Menu hiện nút Sòng bài (không cần tải lại)', !!(await A.page.$('[data-menu="tienlen"]')));
 
 // ---------- sảnh ----------
-await A.page.click('#tabs [data-tab="menu"]');
 await A.page.click('[data-menu="tienlen"]');
 await A.page.waitForSelector('#tl-root:not([hidden]) [data-tl-form="create"]', { timeout: 8000 });
 R.check('Menu → 🃏 Tiến Lên mở sảnh', (await tl(A.page)).screen === 'lobby');

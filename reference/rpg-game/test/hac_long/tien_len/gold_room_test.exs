@@ -13,6 +13,8 @@ defmodule HacLong.TienLen.GoldRoomTest do
   alias HacLongWeb.{ClientVersion, UserSocket}
 
   setup do
+    # sòng bài mặc định đóng; test qua kênh cần mở
+    HacLong.TienLen.Tet.set_casino_mode("on")
     HacLong.RateLimit.reset()
     :ok
   end

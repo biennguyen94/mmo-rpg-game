@@ -6,6 +6,7 @@ import { launch, reporter, newPlayer, adminSession, player, shot } from './lib.m
 const R = reporter('tl_shop');
 const browser = await launch();
 const adm = await adminSession(browser);
+await adm.page.evaluate(() => window.Net.admin('casino_mode', { mode: 'on' })); // sòng bài chỉ mở khi quản trị mở
 const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
 const B = await newPlayer(browser, { cls: 'elf' });
 await adm.admin('add_gold', A.name, { amount: 5000000 });

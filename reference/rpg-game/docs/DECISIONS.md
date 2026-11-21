@@ -3124,3 +3124,10 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   tiền đặt từng ô, ăn / thua của cả bàn, loại bàn. Sảnh Bầu Cua → 📜 Ván đã chơi (30 ván gần nhất) → Xem. Chỉ người đã ngồi trong ván
   (kể cả nhà cái) xem được.
 - Màn cửa hàng dùng chung dải tab sảnh (Tiến Lên / Xì Dách / Bầu Cua khi đang mở / Cửa hàng).
+
+## Sòng bài: bỏ NPC Bà Chủ Sòng, chỉ mở khi quản trị mở (2026-11-21, anh yêu cầu)
+
+- Bỏ NPC **Bà Chủ Sòng** khỏi Làng (`priv/maps/village.json`, id `dealer`); vào sòng chỉ qua **Menu → Sòng bài**.
+- Quản trị → ô "Sòng bài: chế độ Tết" → **🎴 Sòng bài: Mở / Đóng** (lệnh `casino_mode`, lưu ở `admin_log`; mặc định **Đóng**).
+  Đóng: nút Sòng bài trong Menu ẩn (đổi ngay cho người đang online), server từ chối `tl` / `xd` / `bc` (sảnh, mở bàn, vào bàn).
+  Người đang ngồi / đang xem bàn vẫn chơi tiếp, rời bàn, xem lại ván được; quản trị luôn vào được để quản lý bàn.

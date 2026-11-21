@@ -557,6 +557,10 @@
         <h4>Các mục (chạy khi đang Tết)</h4>
         <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa'], ['bots', '🤖 Máy chơi nói câu Tết (Tiến Lên, Xì Dách, Bầu Cua)']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div>
+        <h4>🎴 Sòng bài (nút trong Menu)</h4>
+        <p class="small muted">Hiện: <b>${T.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
+        <div class="kv"><span>Sòng bài</span><span><select id="adm-casino-mode">${[['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${(T.casino ? 'on' : 'off') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="casino_mode">💾 Lưu sòng bài</button>
         <h4>🦀 Bầu Cua Tôm Cá</h4>
         <p class="small muted">Hiện: <b>${T.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết ở trên.</p>
         <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === T.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
@@ -1016,6 +1020,7 @@
     if (op === 'tienlen_table') payload.id = ($('#adm-tl-table-id') || {}).value;
     if (op === 'tet_mode') { payload.mode = ($('#adm-tet-mode') || {}).value; payload.from = ($('#adm-tet-from') || {}).value; payload.to = ($('#adm-tet-to') || {}).value; payload.new_year = ($('#adm-tet-newyear') || {}).value; }
     if (op === 'baucua_mode') payload.mode = ($('#adm-bc-mode') || {}).value;
+    if (op === 'casino_mode') payload.mode = ($('#adm-casino-mode') || {}).value;
     if (op === 'tet_features') document.querySelectorAll('#adm-tet input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
     if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
@@ -1038,7 +1043,7 @@
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
       if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
-      if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode' || op === 'casino_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
       if (op === 'tet_fireworks') { toast(r.msg); return; }
       if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
@@ -3156,7 +3161,9 @@
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
   const MENU_VIEW = { quests: () => viewQuests(), arena: () => viewArena(), board: () => viewBoard(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => viewAdmin() };
   function viewMenu() {
-    const items = MENU.concat(Net.isAdmin ? [['admin', 'crowned-skull', 'Quản trị']] : []);
+    // Sòng bài chỉ hiện khi quản trị mở (anh yêu cầu 2026-11-21)
+    const casino = !!(window.TetFx && window.TetFx.info && window.TetFx.info.casino);
+    const items = MENU.filter((m) => m[0] !== 'tienlen' || casino).concat(Net.isAdmin ? [['admin', 'crowned-skull', 'Quản trị']] : []);
     if (menuSec && MENU_VIEW[menuSec]) {
       const it = items.find((x) => x[0] === menuSec);
       return `<div class="row menu-head"><button class="btn" data-act="menu-back">‹ Menu</button><h2 class="display grow">${it ? it[2] : ''}</h2></div>${MENU_VIEW[menuSec]()}`;
@@ -4549,13 +4556,6 @@
       // ghép Hắc Long (thay Long Phượng Hội): Long Vương + Chim Lạc cấp tối đa, 100%
       sections.push(hacCombineCard());
     }
-    if (n.role === 'tienlen') {
-      const tet = window.TetFx && window.TetFx.on && window.TetFx.info;
-      sections.push(`<div class="card ${tet ? 'tet-npc' : ''}">${tet ? `<p class="tet-npc-line">🧧 “Chúc mừng năm mới! ${esc(tet.year || '')}. ${esc((tet.greetings || [])[1] || '')}, vô sòng hên bài nha!” 🏮</p>` : ''}${n.lines.map((l) => `<p>“${esc(l)}”</p>`).join('')}
-        <button class="btn primary block" data-act="tl-open">${icon('card-fan')} Vào sòng</button>
-        <button class="btn block" data-act="tl-shop">🛍 Cửa hàng (mặt sau lá bài)</button>
-        <p class="small muted">Trong sòng có 🃏 Tiến Lên và 🂡 Xì Dách.</p></div>`);
-    }
     if (n.role === 'chest') {
       sections.push(`<div class="card"><p>“${esc(n.lines[0])}”</p>
         <button class="btn ${P.view.chestReady ? 'primary' : ''} block" data-act="chest_open" ${P.view.chestReady ? '' : 'disabled'}>${P.view.chestReady ? 'Mở rương' : 'Hôm nay đã mở, mai quay lại'}</button></div>`);
@@ -5876,7 +5876,7 @@
     if (window.XD) window.XD.init();
     if (window.BC) window.BC.init();
     // chế độ Tết đổi (quản trị): Làng, giao thừa, sòng đổi ngay; pháo hoa thử
-    Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); });
+    Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); if (tab === 'menu' && !menuSec) render(); });
     Net.onTetFw((m) => { if (window.TetFx) window.TetFx.giaoThua((m && m.seconds) || 12); });
     Net.onDuelInvite((m) => {
       Sound.play('mail');
