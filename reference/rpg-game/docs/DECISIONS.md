@@ -3131,3 +3131,6 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Quản trị → ô "Sòng bài: chế độ Tết" → **🎴 Sòng bài: Mở / Đóng** (lệnh `casino_mode`, lưu ở `admin_log`; mặc định **Đóng**).
   Đóng: nút Sòng bài trong Menu ẩn (đổi ngay cho người đang online), server từ chối `tl` / `xd` / `bc` (sảnh, mở bàn, vào bàn).
   Người đang ngồi / đang xem bàn vẫn chơi tiếp, rời bàn, xem lại ván được; quản trị luôn vào được để quản lý bàn.
+- 2026-11-21 (anh yêu cầu): Bầu Cua có nút **👁 xem ẩn** của quản trị như Tiến Lên / Xì Dách (nút mờ trên thanh bàn, chỉ quản trị
+  đang ngồi bàn): thấy 3 hột dưới bát lúc đang lắc / đặt cược (`Room.peek/1`, op `peek`); chưa lắc hoặc đã mở thì không có gì.
+- Câu đối Tết: chữ luôn một cột (không rớt sang cột hai trên laptop màn thấp), cỡ chữ co theo chiều cao màn; màn thấp hơn 520px thì ẩn.

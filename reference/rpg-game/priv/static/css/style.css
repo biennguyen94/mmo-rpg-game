@@ -1730,3 +1730,10 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-medal > .bc-art { position: absolute; left: 9%; top: 9%; width: 82%; height: 82%; }
 .bc-board, .bc-seats, .bc-actions { max-width: 100%; box-sizing: border-box; }
 @media (min-width: 700px) { .bc-board { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; } .bc-cell { padding: 10px 6px 8px; } }
+
+/* câu đối: không cho rớt chữ sang cột thứ hai (màn laptop thấp); cỡ chữ co theo chiều cao màn */
+.tet-couplet { white-space: nowrap; width: auto; min-width: 44px; box-sizing: border-box; line-height: 1;
+  font-size: clamp(0.55rem, calc((100vh - 130px) / 38), 1.05rem); letter-spacing: 0.1em; max-height: calc(100vh - 100px); overflow: hidden; }
+@media (max-height: 520px) { .tet-couplet { display: none !important; } }
+.bc-peek { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #0006; border: 1px dashed #ffd35a88; font-size: 0.75rem; opacity: 0.85; }
+.bc-peek .bc-art.mini { width: 22px; height: 22px; }

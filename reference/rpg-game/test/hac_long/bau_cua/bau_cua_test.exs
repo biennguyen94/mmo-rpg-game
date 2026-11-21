@@ -192,4 +192,15 @@ defmodule HacLong.BauCua.BauCuaTest do
     v = Room.view(id, 1)
     assert v.phase == :result and v.host == 3 and v.next_dealer == 1
   end
+
+  test "quản trị xem ẩn: thấy hột dưới bát lúc đặt cược, chưa lắc / đã mở thì không" do
+    {:ok, id} = Room.open(mode: :fun, bet_ms: 60_000, roll_ms: 30, seeds: [9])
+    :ok = Room.join(id, 1, "Cái")
+    assert Room.peek(id) == nil
+    :ok = Room.roll(id, 1)
+    wait_phase(id, 1, :betting)
+    assert Room.peek(id) == Game.roll(9)
+    :ok = Room.open_bowl(id, 1)
+    assert Room.peek(id) == nil
+  end
 end
