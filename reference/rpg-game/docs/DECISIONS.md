@@ -3101,3 +3101,10 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 
 - 2026-11-21 (anh yêu cầu): Bầu Cua đặt cược **40 giây**; xong ván dừng ở màn kết quả, **nhà cái bấm 🎲 Ván mới** mới sang ván (`Room.next_round/2`);
   thanh thời gian nền sáng, vàng → xanh, 10 giây cuối nhấp nháy (trước trùng màu chiếu đỏ).
+
+## Bầu Cua: ván đã chơi; cửa hàng có tab Bầu Cua (2026-11-21, anh yêu cầu)
+
+- Mỗi lần mở bát (có người thật) lưu ở bảng `baucua_games` (migration `20261121030000_baucua_games`, `HacLong.BauCua.Records`): 3 hột,
+  tiền đặt từng ô, ăn / thua của cả bàn, loại bàn. Sảnh Bầu Cua → 📜 Ván đã chơi (30 ván gần nhất) → Xem. Chỉ người đã ngồi trong ván
+  (kể cả nhà cái) xem được.
+- Màn cửa hàng dùng chung dải tab sảnh (Tiến Lên / Xì Dách / Bầu Cua khi đang mở / Cửa hàng).

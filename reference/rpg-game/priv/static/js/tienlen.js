@@ -118,7 +118,8 @@
         ${on ? '<span class="tag good">Đang dùng</span>' : has ? `<button class="btn" data-tl="shop-equip" data-id="${esc(it.id)}">Dùng</button>` : `<button class="btn primary" data-tl="shop-buy" data-id="${esc(it.id)}">Mua</button>`}</div>`;
     };
     const sec = (kind, title, note) => `<div class="card"><h3>${title}</h3><p class="small muted">${note}</p><div class="list">${s.items.filter((i) => i.kind === kind).map(row).join('')}</div></div>`;
-    return `${head('🛍 Cửa hàng sòng bài', '<button class="btn" data-tl="lobby">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>')}
+    return `${head('🛍 Cửa hàng sòng bài')}
+      <div class="xd-tabs ${bcOpen() ? 'four' : ''}"><button class="btn" data-tl="lobby">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-tl="to-bc">🦀 Bầu Cua</button>' : ''}<button class="btn primary" aria-pressed="true">🛍${bcOpen() ? '' : ' Cửa hàng'}</button></div>
       ${sec('card_back', '🂠 Mặt sau lá bài', 'Dùng chung cho Tiến Lên và Xì Dách; người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn Heo đất (mặc định) và Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
   }
 

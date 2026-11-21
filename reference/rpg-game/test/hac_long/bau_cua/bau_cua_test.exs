@@ -81,5 +81,15 @@ defmodule HacLong.BauCua.BauCuaTest do
     net = Game.net(%{"ga" => 50_000, "nai" => 10_000}, Game.roll(11))
     assert Session.get(p).gold == 60_000 + net
     assert Session.get(c).gold == 1_000_000 - net
+
+    # ván đã chơi: người chơi và nhà cái đều thấy, đủ hột + tiền đặt; người ngoài không xem được
+    assert [g] = HacLong.BauCua.Records.list(p)
+
+    assert g.dice == Game.roll(11) and g.me["net"] == net and
+             g.me["bets"] == %{"ga" => 50_000, "nai" => 10_000}
+
+    assert [_] = HacLong.BauCua.Records.list(c)
+    {o, _} = player!(0)
+    assert HacLong.BauCua.Records.get(g.id, o) == nil
   end
 end

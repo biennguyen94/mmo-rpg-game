@@ -1687,3 +1687,15 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-bar.urgent i { background: linear-gradient(90deg, #ffffff, #ffd35a); animation: bc-urgent 0.6s ease-in-out infinite; }
 @keyframes bc-urgent { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .bc-phase small { font-weight: 600; opacity: 0.85; }
+
+/* Bầu Cua: ván đã chơi */
+.bc-hrow { align-items: center; }
+.bc-hdice { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: #0003; }
+.bc-hdice .bc-art.mini { width: 22px; height: 22px; }
+.bc-gdice { display: flex; justify-content: center; gap: 8px; margin: 4px 0 6px; }
+.bc-gdice .bc-die { width: 52px; height: 52px; }
+.bc-hbets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.bc-hbet { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--line); }
+.bc-hbet.win { border-color: var(--good, #4caf50); color: var(--good, #4caf50); font-weight: 700; }
+.bc-hbet.lose { opacity: 0.7; }
+.bc-grow.me { border-left: 3px solid var(--gold); padding-left: 6px; }

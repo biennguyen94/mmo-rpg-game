@@ -92,6 +92,27 @@ await B.page.waitForFunction((g) => window.__hl.player().gold === g, gb0 + gwant
 const ga1 = (await player(A.page)).gold, gb1 = (await player(B.page)).gold;
 R.check('cược vàng: B ' + (gwant > 0 ? 'ăn' : 'mất') + ' đúng, nhà cái A ngược lại', gb1 - gb0 === gwant && ga0 - ga1 === gwant, JSON.stringify([ga0, ga1, gb0, gb1, gd]));
 
+// ván đã chơi: B về sảnh, mở 📜, xem ván cược vàng vừa xong
+await B.page.click('[data-bc="lobby"]');
+await B.page.waitForSelector('[data-bc="history"]', { timeout: 8000 });
+await B.page.click('[data-bc="history"]');
+await B.page.waitForSelector('[data-bc="game"]', { timeout: 8000 }).catch(() => null);
+R.check('📜 Ván đã chơi: thấy các ván (có 3 hột)', (await B.page.$$('.bc-hrow')).length >= 2 && (await B.page.$$('.bc-hrow .bc-hdice .bc-art')).length >= 6);
+await B.page.click('[data-bc="game"]');
+await B.page.waitForSelector('.bc-gdice', { timeout: 8000 }).catch(() => null);
+R.check('xem một ván: 3 hột, tiền đặt từng ô, ăn / thua của cả bàn', (await B.page.$$('.bc-gdice .bc-die')).length === 3 && (await B.page.$$('.bc-grow')).length >= 2 && !!(await B.page.$('.bc-hbet')));
+await shot(B.page, 'bc-history.png');
+// cửa hàng có nút về Bầu Cua
+await B.page.click('[data-bc="history"]');
+await B.page.click('[data-bc="lobby"]');
+await B.page.waitForSelector('[data-bc="shop"]', { timeout: 8000 });
+await B.page.click('[data-bc="shop"]');
+await B.page.waitForSelector('[data-tl="to-bc"]', { timeout: 8000 }).catch(() => null);
+R.check('cửa hàng có tab 🦀 Bầu Cua', !!(await B.page.$('[data-tl="to-bc"]')));
+await B.page.click('[data-tl="to-bc"]');
+await B.page.waitForFunction(() => window.BC.isOpen(), null, { timeout: 8000 }).catch(() => null);
+R.check('bấm tab Bầu Cua ở cửa hàng: về sảnh Bầu Cua', await B.page.evaluate(() => window.BC.isOpen()));
+
 // ô quản trị Tết trên điện thoại: không tràn, có chọn ngày
 await adm.page.setViewportSize({ width: 390, height: 844 });
 await adm.page.click('#tabs [data-tab="menu"]');

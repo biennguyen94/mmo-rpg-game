@@ -425,6 +425,7 @@ defmodule HacLong.BauCua.Room do
     dealer_net = -Enum.sum(Map.values(nets))
     st = %{st | phase: :result, nets: Map.put(nets, st.host, dealer_net)}
     st = settle(st, nets)
+    record(st)
     hist = Enum.take([st.dice | st.history], cfg().history)
     st = %{st | history: hist}
 
@@ -467,6 +468,30 @@ defmodule HacLong.BauCua.Room do
       {:ok, _} -> st
       err -> Logger.error("Bầu cua: trả vàng lỗi #{inspect(err)}") && st
     end
+  end
+
+  # lưu ván để xem lại (HacLong.BauCua.Records): hột, tiền đặt từng ô, ăn / thua của cả bàn
+  defp record(st) do
+    players =
+      for s <- st.seats, s.id == st.host or Map.has_key?(st.bets, s.id) do
+        %{
+          id: s.id,
+          name: s.name,
+          bot: s.bot,
+          host: s.id == st.host,
+          bets: Map.get(st.bets, s.id, %{}),
+          net: Map.get(st.nets, s.id, 0)
+        }
+      end
+
+    HacLong.BauCua.Records.record(%{
+      room_id: st.id,
+      ref: "bc:#{st.id}:#{st.born}:#{st.round}",
+      mode: st.mode,
+      round: st.round,
+      dice: st.dice,
+      players: players
+    })
   end
 
   defp arm(st, msg, ms) do

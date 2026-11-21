@@ -186,6 +186,8 @@
     if (a === 'to-xd') { close(); if (window.XD) window.XD.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'refresh') { loadLobby(); return; }
+    if (a === 'history') { const r = await call('history'); st.games = (r && r.games) || []; st.screen = 'history'; render(); return; }
+    if (a === 'game') { const r = await call('game', { id: +t.dataset.id }); if (r) { st.game = r.game; st.screen = 'game'; render(); } return; }
     if (a === 'join') { join(t.dataset.id); return; }
     if (a === 'lobby') { st.screen = 'lobby'; loadLobby(); return; }
     if (a === 'back-table') { const v = await call('view'); if (v) { setView(v.view); st.screen = 'table'; render(); } return; }
@@ -230,7 +232,7 @@
     }
     const rooms = (st.rooms || []).map((r) => `<div class="item"><div class="grow"><div class="name">Bàn <span class="tl-code">${esc(r.id)}</span> ${r.mode === 'gold' ? '<span class="tag bad">Cược vàng</span>' : '<span class="tag">Chơi vui</span>'}</div>
       <div class="small muted">Cái: ${esc(r.host_name || '—')} · ${r.players}/${r.max} người</div></div>${r.players < r.max ? `<button class="btn primary" data-bc="join" data-id="${esc(r.id)}">Vào</button>` : ''}</div>`).join('');
-    return `${head('🎴 Sòng bài')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
+    return `${head('🎴 Sòng bài', '<button class="btn" data-bc="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-bc="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card bc-hero"><div class="bc-hero-art">${SYMS.map((s) => art(s)).join('')}</div>
         <form data-bc-form="create" class="tl-form">
@@ -310,9 +312,39 @@
       </div>`;
   }
 
+  // ---------- ván đã chơi ----------
+  const when = (t) => { try { return new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); } catch (e) { return ''; } };
+  const unit = (g) => (g.mode === 'gold' ? 'vàng' : 'xu');
+  const netTag = (n) => (n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b>` : '<span class="muted">±0</span>');
+  function viewHistory() {
+    const rows = (st.games || []).map((g) => `<div class="item bc-hrow"><div class="bc-hdice">${(g.dice || []).map((s) => art(s, 'mini')).join('')}</div>
+        <div class="grow"><div class="name">${g.me.host ? '🎩 Làm cái · ' : ''}${netTag(g.me.net)} <small class="muted">${unit(g)}</small></div>
+        <div class="small muted">${when(g.at)} · ${g.players.length} người · cái ${esc(g.dealer || '—')} · ${g.mode === 'gold' ? 'cược vàng' : 'chơi vui'}</div></div>
+        <button class="btn" data-bc="game" data-id="${g.id}">Xem</button></div>`).join('');
+    return `${head('📜 Ván Bầu Cua đã chơi', '<button class="btn" data-bc="lobby">‹ Sảnh</button>')}
+      <div class="card"><div class="list">${rows || '<p class="small muted">Chưa có ván nào.</p>'}</div></div>`;
+  }
+  function viewGame() {
+    const g = st.game;
+    const dice = g.dice || [];
+    const ps = g.players.slice().sort((a, b) => (b.host ? 1 : 0) - (a.host ? 1 : 0));
+    const rows = ps.map((p) => {
+      const bets = Object.entries(p.bets || {}).map(([s, amt]) => { const n = dice.filter((d) => d === s).length; return `<span class="bc-hbet ${n ? 'win' : 'lose'}">${art(s, 'mini')} ${fmt(amt)}${n ? ` ×${n}` : ''}</span>`; }).join('');
+      return `<div class="item bc-grow ${p.id === g.me.id ? 'me' : ''}"><div class="grow"><div class="name">${p.host ? '🎩 ' : ''}${esc(p.name)}${p.id === g.me.id ? ' <small class="muted">(bạn)</small>' : ''}</div>
+        <div class="bc-hbets">${p.host ? '<span class="small muted">Nhà cái</span>' : bets || '<span class="small muted">Không đặt</span>'}</div></div><div>${netTag(p.net)}</div></div>`;
+    }).join('');
+    return `${head(`Ván ${g.round} · ${when(g.at)}`, '<button class="btn" data-bc="history">‹ Danh sách</button>')}
+      <div class="card"><div class="bc-gdice">${dice.map((s) => `<div class="bc-die">${art(s)}</div>`).join('')}</div>
+        <p class="small muted" style="text-align:center">Mở bát: ${dice.map((s) => NAME[s]).join(' · ')} · ${g.mode === 'gold' ? 'Cược vàng' : 'Chơi vui (xu)'}</p>
+        <div class="list">${rows}</div></div>`;
+  }
+
   function render() {
     if (!root || !st.open) return;
-    const body = st.screen === 'table' && st.view ? viewTable() : viewLobby();
+    const body = st.screen === 'table' && st.view ? viewTable()
+      : st.screen === 'history' ? viewHistory()
+      : st.screen === 'game' && st.game ? viewGame()
+      : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `${DEFS}<div class="tl-wrap">${body}${m}</div>`;
     if (window.TetFx) window.TetFx.decorate(root);

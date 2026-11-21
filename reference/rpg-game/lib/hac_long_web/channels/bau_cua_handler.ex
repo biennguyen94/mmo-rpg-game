@@ -94,6 +94,18 @@ defmodule HacLongWeb.BauCuaHandler do
   defp op("clear", _p, uid, socket), do: room(socket, &Room.clear_bets(&1, uid))
   defp op("roll", _p, uid, socket), do: room(socket, &Room.roll(&1, uid))
   defp op("next", _p, uid, socket), do: room(socket, &Room.next_round(&1, uid))
+
+  # ván đã chơi (HacLong.BauCua.Records)
+  defp op("history", _p, uid, socket),
+    do: {:ok, %{games: HacLong.BauCua.Records.list(uid)}, socket}
+
+  defp op("game", p, uid, socket) do
+    case HacLong.BauCua.Records.get(if(is_integer(p["id"]), do: p["id"], else: -1), uid) do
+      nil -> {:error, "Không tìm thấy ván này.", socket}
+      g -> {:ok, %{game: g}, socket}
+    end
+  end
+
   defp op("add_bot", _p, uid, socket), do: room(socket, &Room.add_bot(&1, uid))
   defp op("remove_bot", p, uid, socket), do: room(socket, &Room.remove_bot(&1, uid, p["id"]))
   defp op("refill", _p, uid, socket), do: room(socket, &Room.refill(&1, uid))
