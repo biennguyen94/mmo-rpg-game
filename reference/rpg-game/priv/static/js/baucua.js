@@ -16,6 +16,9 @@
   const signed = (n) => (n > 0 ? '+' + fmt(n) : fmt(n));
   const now = () => Date.now();
   const sound = (n) => { try { window.Sound && window.Sound.play(n); } catch (e) { /* bỏ qua */ } };
+  // thanh thời gian đặt cược theo độ dài RULES (40 giây)
+  const BET_MS = (window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.bcBetMs) || 40000;
+  const barPct = (dl) => Math.max(0, Math.min(100, ((dl - now()) / BET_MS) * 100));
   const FX = () => (window.TetFx && window.TetFx.raw) || null;
 
   function say(text, bad) { st.msg = { text, bad, until: now() + 3200 }; render(); }
@@ -193,6 +196,7 @@
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
     if (a === 'remove-bot') { call('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này?')) call('admin_close', { id: st.roomId }); return; }
+    if (a === 'next') { const r = await call('next'); if (r) sound('drum'); return; }
     if (['clear', 'roll', 'add_bot', 'refill'].includes(a)) { const r = await call(a); if (r && a === 'roll') sound('dice'); }
   }
   async function onSubmit(e) {
@@ -236,7 +240,7 @@
         <form data-bc-form="code" class="tl-form row"><input type="text" name="code" placeholder="Mã bàn" class="grow" autocomplete="off"><button class="btn">Vào bằng mã</button></form></div>
       <div class="card"><div class="row"><h3 class="grow">Các bàn</h3><button class="btn" data-bc="refresh">↻</button></div><div class="list">${rooms || '<p class="small muted">Chưa có bàn nào. Mở một bàn chơi vui rồi thêm máy để chơi ngay.</p>'}</div></div>
       <div class="card small muted"><h3>Luật chơi</h3><p>Nhà cái lắc 3 hột. Đặt chip vào ô (bầu, cua, tôm, cá, gà, nai). Ô ra 1 / 2 / 3 hột thì ăn gấp 1 / 2 / 3 lần tiền đặt; không ra thì mất tiền đặt cho nhà cái.</p>
-        <p>Đồng hồ đặt cược chạy từ chip đầu tiên; nhà cái bấm Lắc sớm được. Bàn cược vàng: nhà cái phải đủ vàng cho 3 × tổng tiền ô bị đặt nhiều nhất.</p></div>`;
+        <p>Đồng hồ đặt cược (40 giây) chạy từ chip đầu tiên; nhà cái bấm Lắc sớm được. Xong ván, nhà cái bấm Ván mới để chơi tiếp. Bàn cược vàng: nhà cái phải đủ vàng cho 3 × tổng tiền ô bị đặt nhiều nhất.</p></div>`;
   }
 
   function diceHtml(v) {
@@ -281,7 +285,7 @@
     const dealer = v.host === v.me;
     const admin = window.Net.role === 'admin';
     const right = `${admin ? '<button class="btn danger" data-bc="admin-close">⛔</button>' : ''}<button class="btn" data-bc="sound">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button><button class="btn" data-bc="lobby">Sảnh</button><button class="btn danger" data-bc="leave">Rời bàn</button>`;
-    const phaseTxt = v.phase === 'rolling' ? '🥣 Nhà cái đang lắc…' : v.phase === 'result' ? `Mở bát: ${v.dice.map((d) => NAME[d]).join(' · ')}` : st.deadline ? 'Đặt cược đi bà con!' : (dealer ? 'Chờ mọi người đặt cược' : 'Chọn chip rồi chạm vào ô để đặt');
+    const phaseTxt = v.phase === 'rolling' ? '🥣 Nhà cái đang lắc…' : v.phase === 'result' ? `Mở bát: ${v.dice.map((d) => NAME[d]).join(' · ')}${dealer ? '' : '<br><small>Chờ nhà cái bắt đầu ván mới…</small>'}` : st.deadline ? 'Đặt cược đi bà con!' : (dealer ? 'Chờ mọi người đặt cược' : 'Chọn chip rồi chạm vào ô để đặt');
     const left = st.deadline != null && v.phase === 'betting' ? Math.max(0, Math.ceil((st.deadline - now()) / 1000)) : null;
     const hist = (v.history || []).map((h) => `<span class="bc-hist">${h.map((s) => art(s, 'mini')).join('')}</span>`).join('');
     const broke = v.mode === 'fun' && me && !dealer && me.balance < Math.min(...v.chips);
@@ -290,14 +294,14 @@
       <div class="bc-seats">${v.seats.map((s) => seatHtml(v, s)).join('')}</div>
       <div class="bc-board ${v.phase}">
         <div class="bc-top">${diceHtml(v)}<div class="bc-status"><div class="bc-phase">${phaseTxt}</div>
-          ${left != null ? `<div class="bc-timer"><b data-bcdl="${st.deadline}">${left}</b>s</div><div class="tl-turnbar"><i data-bcbar="${st.deadline}" style="width:${Math.min(100, ((st.deadline - now()) / 200))}%"></i></div>` : ''}
+          ${left != null ? `<div class="bc-timer ${left <= 10 ? 'urgent' : ''}"><b data-bcdl="${st.deadline}">${left}</b>s</div><div class="bc-bar ${left <= 10 ? 'urgent' : ''}"><i data-bcbar="${st.deadline}" style="width:${barPct(st.deadline)}%"></i></div>` : ''}
           ${hist ? `<div class="bc-history" title="Các lần lắc gần đây">${hist}</div>` : ''}</div></div>
         <div class="bc-grid">${SYMS.map((s) => cellHtml(v, s)).join('')}</div>
       </div>
       <div class="bc-actions">
         ${!dealer && v.me != null ? `<div class="bc-chips">${v.chips.map((c, i) => `<button class="bc-chip c${i} ${st.chip === c ? 'sel' : ''}" data-bc="chip" data-amount="${c}">${short(c)}</button>`).join('')}</div>` : ''}
         <div class="row bc-btns">
-          ${dealer ? `<button class="btn primary bc-roll" data-bc="roll" ${v.phase === 'betting' && v.seats.some((s) => s.bet) ? '' : 'disabled'}>🥣 Lắc!</button>` : ''}
+          ${dealer && v.phase === 'result' ? '<button class="btn primary bc-roll" data-bc="next">🎲 Ván mới</button>' : dealer ? `<button class="btn primary bc-roll" data-bc="roll" ${v.phase === 'betting' && v.seats.some((s) => s.bet) ? '' : 'disabled'}>🥣 Lắc!</button>` : ''}
           ${!dealer && me && me.bet && v.phase === 'betting' ? '<button class="btn" data-bc="clear">↩ Bỏ cược</button>' : ''}
           ${dealer && v.mode === 'fun' && v.phase === 'betting' ? '<button class="btn" data-bc="add_bot">🤖 Thêm máy</button>' : ''}
           ${broke ? '<button class="btn primary" data-bc="refill">🪙 Xin thêm xu</button>' : ''}
@@ -320,7 +324,7 @@
     if (!st.open || !root) return;
     const t = now();
     root.querySelectorAll('[data-bcdl]').forEach((el) => { el.textContent = Math.max(0, Math.ceil((+el.dataset.bcdl - t) / 1000)); });
-    root.querySelectorAll('[data-bcbar]').forEach((el) => { el.style.width = Math.max(0, Math.min(100, (+el.dataset.bcbar - t) / 200)) + '%'; });
+    root.querySelectorAll('[data-bcbar]').forEach((el) => { el.style.width = barPct(+el.dataset.bcbar) + '%'; const u = +el.dataset.bcbar - t <= 10000; el.parentElement.classList.toggle('urgent', u); const tm = root.querySelector('.bc-timer'); if (tm) tm.classList.toggle('urgent', u); });
     const old = Object.keys(st.speech).filter((k) => st.speech[k].until <= t);
     old.forEach((k) => delete st.speech[k]);
     if ((st.msg && st.msg.until <= t) || old.length) { if (st.msg && st.msg.until <= t) st.msg = null; render(); }

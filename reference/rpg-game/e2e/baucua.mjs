@@ -57,6 +57,18 @@ R.check('mở bát: 3 hột, ô thắng sáng, xu của B đúng luật', dice.l
 R.check('ô ra hột sáng, có ×N', (await B.page.$$('.bc-cell.hit')).length === new Set(dice).size);
 await shot(B.page, 'bc-result.png');
 
+// xong ván: chờ nhà cái bấm Ván mới (không tự sang ván)
+await A.page.waitForTimeout(7000);
+R.check('xong ván không tự sang ván mới; nhà cái có nút 🎲 Ván mới, người chơi thấy "chờ nhà cái"', (await bc(A)).view.phase === 'result' && !!(await A.page.$('[data-bc="next"]')) && (await B.page.textContent('.bc-phase')).includes('Chờ nhà cái'));
+await A.page.click('[data-bc="next"]');
+await B.page.waitForFunction(() => window.BC.state().view.phase === 'betting', null, { timeout: 5000 }).catch(() => null);
+R.check('nhà cái bấm Ván mới: sang lượt đặt cược', (await bc(B)).view.phase === 'betting');
+await B.page.click('.bc-cell[data-sym="ca"]');
+await B.page.waitForSelector('.bc-bar i', { timeout: 3000 }).catch(() => null);
+const bar = await B.page.evaluate(() => { const i = document.querySelector('.bc-bar i'); const left = +document.querySelector('[data-bcdl]').textContent; return { w: parseFloat(i.style.width), left }; });
+R.check('đồng hồ đặt cược 40 giây, thanh thời gian (nền sáng) gần đầy', bar.left >= 38 && bar.left <= 40 && bar.w > 90, JSON.stringify(bar));
+await shot(B.page, 'bc-timer.png');
+
 // bàn cược vàng: A làm cái, B đặt 10.000 vào Nai
 await A.page.click('[data-bc="leave"]');
 await B.page.click('[data-bc="leave"]');

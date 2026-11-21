@@ -3098,3 +3098,6 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 
 - 2026-11-21: khung chat sòng bài (Tiến Lên, Xì Dách) nằm ở lớp riêng gắn vào body, chỉ tạo khi mở / xóa khi đóng: bàn vẽ lại (có người
   đánh, rút bài) không còn làm mất ô đang gõ hay bật tắt bàn phím điện thoại.
+
+- 2026-11-21 (anh yêu cầu): Bầu Cua đặt cược **40 giây**; xong ván dừng ở màn kết quả, **nhà cái bấm 🎲 Ván mới** mới sang ván (`Room.next_round/2`);
+  thanh thời gian nền sáng, vàng → xanh, 10 giây cuối nhấp nháy (trước trùng màu chiếu đỏ).

@@ -82,6 +82,8 @@ defmodule HacLong.BauCua.Room do
   def bet(id, uid, sym, amount), do: call(id, {:bet, uid, sym, amount})
   def clear_bets(id, uid), do: call(id, {:clear, uid})
   def roll(id, uid), do: call(id, {:roll, uid})
+  @doc "Nhà cái bắt đầu ván mới (sau khi mở bát)."
+  def next_round(id, uid), do: call(id, {:next, uid})
   def add_bot(id, uid), do: call(id, {:add_bot, uid})
   def remove_bot(id, uid, bot), do: call(id, {:remove_bot, uid, bot})
   def refill(id, uid), do: call(id, {:refill, uid})
@@ -192,6 +194,14 @@ defmodule HacLong.BauCua.Room do
     end
   end
 
+  def handle_call({:next, uid}, _from, st) do
+    cond do
+      uid != st.host -> {:reply, {:error, "Chỉ nhà cái bắt đầu ván mới."}, st}
+      st.phase != :result -> {:reply, {:error, "Ván này chưa xong."}, st}
+      true -> {:reply, :ok, new_round(st)}
+    end
+  end
+
   def handle_call({:add_bot, uid}, _from, st) do
     cond do
       uid != st.host ->
@@ -274,11 +284,6 @@ defmodule HacLong.BauCua.Room do
     {:noreply, st}
   end
 
-  def handle_info(:next_round, st) do
-    st = %{st | phase: :betting, bets: %{}, dice: nil, nets: %{}, deadline: nil, timer: nil}
-    {:noreply, st |> schedule_bots() |> changed()}
-  end
-
   def handle_info({:bot_bet, id}, st) do
     if st.phase == :betting and seated?(st, id) do
       chips = cfg().fun_chips
@@ -334,6 +339,15 @@ defmodule HacLong.BauCua.Room do
   def handle_info(_, st), do: {:noreply, st}
 
   # ---------- vòng chơi ----------
+
+  # xong ván: chờ nhà cái bấm Ván mới (anh yêu cầu 2026-11-21)
+  defp new_round(st) do
+    if st.timer, do: Process.cancel_timer(st.timer)
+
+    %{st | phase: :betting, bets: %{}, dice: nil, nets: %{}, deadline: nil, timer: nil}
+    |> schedule_bots()
+    |> changed()
+  end
 
   defp place(st, uid, sym, amount) do
     c = cfg()
@@ -428,7 +442,8 @@ defmodule HacLong.BauCua.Room do
       )
     end
 
-    st |> arm(:next_round, st.result_ms) |> changed()
+    if st.timer, do: Process.cancel_timer(st.timer)
+    %{st | timer: nil, deadline: nil} |> changed()
   end
 
   defp settle(%{mode: :fun} = st, nets) do

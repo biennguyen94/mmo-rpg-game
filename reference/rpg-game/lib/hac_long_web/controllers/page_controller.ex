@@ -105,6 +105,7 @@ defmodule HacLongWeb.PageController do
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
         # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị
         tlTables: HacLong.TienLen.Shop.tables(),
+        bcBetMs: HacLong.Game.Data.rules().baucua.bet_ms,
         # sòng bài chế độ Tết (Bà Chủ Sòng chào Tết, ô quản trị)
         tet: HacLong.TienLen.Tet.client(),
         # biểu tượng giữa mặt sau lá bài (như repo Tiến Lên: hình bên trong mặt sau)

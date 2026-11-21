@@ -1676,3 +1676,14 @@ body:not(.tl-on) .tet-deco { display: none; }
 .tl-chat-layer { position: fixed; inset: auto 0 0 auto; z-index: 66; color: var(--parch); }
 .tl-chat-layer:empty { display: none; }
 .tl-chat-layer { z-index: 85; }
+
+/* Bầu Cua: thanh thời gian dễ thấy trên chiếu đỏ (anh yêu cầu 2026-11-21) */
+.bc-timer { display: inline-flex; align-items: baseline; gap: 2px; width: fit-content; padding: 1px 10px; border-radius: 999px; background: #fff3d6; color: #5a1010; text-shadow: none; font-weight: 800; }
+.bc-timer b { color: #1f7a2e; font-size: 1.3rem; }
+.bc-timer.urgent { background: #ffd35a; animation: bc-urgent 0.6s ease-in-out infinite; }
+.bc-timer.urgent b { color: #8b0000; }
+.bc-bar { height: 10px; border-radius: 999px; background: #fff3d6cc; border: 2px solid #fff3d6; overflow: hidden; box-shadow: 0 0 0 1px #5a1010; }
+.bc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd35a, #7bd389); transition: width 0.25s linear; }
+.bc-bar.urgent i { background: linear-gradient(90deg, #ffffff, #ffd35a); animation: bc-urgent 0.6s ease-in-out infinite; }
+@keyframes bc-urgent { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.bc-phase small { font-weight: 600; opacity: 0.85; }

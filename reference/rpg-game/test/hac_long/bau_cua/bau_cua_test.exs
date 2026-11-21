@@ -56,6 +56,11 @@ defmodule HacLong.BauCua.BauCuaTest do
     net = Game.net(%{"cua" => 100, "tom" => 50}, dice)
     assert Enum.find(v.seats, &(&1.id == 2)).balance == 10_000 + net
     assert Enum.find(v.seats, &(&1.id == 1)).balance == 10_000 - net
+    # xong ván chờ nhà cái bấm Ván mới
+    Process.sleep(150)
+    assert Room.view(id, 2).phase == :result
+    assert {:error, _} = Room.next_round(id, 2)
+    :ok = Room.next_round(id, 1)
     v = wait_phase(id, 2, :betting)
     assert v.board["cua"].total == 0 and v.history == [dice]
   end

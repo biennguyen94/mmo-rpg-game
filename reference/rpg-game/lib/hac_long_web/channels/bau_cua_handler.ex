@@ -93,6 +93,7 @@ defmodule HacLongWeb.BauCuaHandler do
   defp op("bet", p, uid, socket), do: room(socket, &Room.bet(&1, uid, p["sym"], p["amount"]))
   defp op("clear", _p, uid, socket), do: room(socket, &Room.clear_bets(&1, uid))
   defp op("roll", _p, uid, socket), do: room(socket, &Room.roll(&1, uid))
+  defp op("next", _p, uid, socket), do: room(socket, &Room.next_round(&1, uid))
   defp op("add_bot", _p, uid, socket), do: room(socket, &Room.add_bot(&1, uid))
   defp op("remove_bot", p, uid, socket), do: room(socket, &Room.remove_bot(&1, uid, p["id"]))
   defp op("refill", _p, uid, socket), do: room(socket, &Room.refill(&1, uid))
