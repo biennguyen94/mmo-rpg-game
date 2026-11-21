@@ -62,6 +62,8 @@
 
   function close() {
     st.open = false;
+    const l = document.getElementById('xd-fly-layer');
+    if (l) l.innerHTML = '';
     if (root) root.hidden = true;
     document.body.classList.remove('tl-on');
   }
@@ -87,10 +89,16 @@
     st.freshRes = new Set();
     if (view && view.seats) {
       const newRound = !old || old.id !== view.id || old.round !== view.round;
+      if (newRound && view.status === 'playing') {
+        const ids = view.seats.filter((s) => s.in_game).map((s) => s.id);
+        const d = ids.indexOf(view.dealer);
+        const order = d < 0 ? ids : ids.slice(d + 1).concat(ids.slice(0, d + 1));
+        for (let r = 0; r < 2; r++) order.forEach((id) => st.flights.push({ id, n: 1 }));
+      }
       view.seats.forEach((s) => {
         const o = !newRound && old && old.seats.find((x) => x.id === s.id);
         const n = (s.count || 0) - ((o && o.count) || 0);
-        if (s.in_game && n > 0) st.flights.push({ id: s.id, n });
+        if (!newRound && s.in_game && n > 0) st.flights.push({ id: s.id, n });
         if (s.result && !(o && o.result)) st.freshRes.add(String(s.id));
       });
       const me = view.seats.find((s) => s.id === view.me);
@@ -207,7 +215,7 @@
         <div class="list">${rooms || '<p class="small muted">Chưa có bàn nào. Mở một bàn rồi thêm máy chơi để chơi ngay.</p>'}</div></div>
       <div class="card small muted"><h3>Luật chính</h3>
         <p>Mỗi người 2 lá. J/Q/K = 10; Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). Xì bàng (2 Át) ăn ×2, Xì dách (Át + 10/J/Q/K) ăn ×1, lật ngay lúc chia.</p>
-        <p>Nhà con dưới 16 (non) phải rút; dằn non bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; cái cũng quắc thì hòa. Ngũ linh (5 lá ≤ 21) thắng ×1, không tự lật; gặp cái ngũ linh thì ít điểm hơn thắng.</p>
+        <p>Nhà con dưới 16 (non) phải rút; dằn (2 lá) / dừng (từ 3 lá) khi còn non bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; cái cũng quắc thì hòa. Ngũ linh (5 lá ≤ 21) thắng ×1, không tự lật; gặp cái ngũ linh thì ít điểm hơn thắng.</p>
         <p>Nhà cái 2 lá đủ 15, từ 3 lá đủ 16 mới được xét bài; xét ai thì tính ngay lúc đó, cái rút thêm sau không đổi. Mỗi lượt ${Math.round(TURN_MS / 1000)} giây; rời bàn giữa ván là thua.</p></div>`;
   }
 
@@ -235,7 +243,7 @@
         const p = mine.points;
         return `<div class="tl-myturn">🎯 Tới lượt bạn!</div><div class="tl-actions">
           <button class="btn primary" data-xd="draw" ${mine.count >= 5 ? 'disabled' : ''}>🂠 Rút bài</button>
-          <button class="btn ${p < 16 ? 'danger' : ''}" data-xd="stand">✋ Dằn${p < 16 ? ' (non, phạt ×2)' : ''}</button></div>`;
+          <button class="btn ${p < 16 ? 'danger' : ''}" data-xd="stand">✋ ${stopWord(mine.count)}${p < 16 ? ' (non, phạt ×2)' : ''}</button></div>`;
       }
       return `<div class="tl-myturn">🎩 Bạn là nhà cái: rút hoặc xét bài</div><div class="tl-actions">
         <button class="btn" data-xd="draw" ${mine.count >= 5 || mine.kind === 'quac' ? 'disabled' : ''}>🂠 Rút bài</button>
@@ -256,6 +264,8 @@
   }
 
   // ---------- bàn: bàn bầu dục ở giữa, bộ bài úp giữa bàn, ghế quanh bàn (mình luôn ở dưới) ----------
+  // 2 lá thì "Dằn", từ 3 lá thì "Dừng" (anh yêu cầu 2026-11-21)
+  const stopWord = (n) => ((n || 0) <= 2 ? 'Dằn' : 'Dừng');
   const isDealerOf = (v, s) => (v.phase ? s.game_dealer : s.dealer);
   const resLabel = (r) => (r.outcome === 'win' ? 'Thắng' : r.outcome === 'lose' ? 'Thua' : 'Hòa') + (r.mult > 1 ? ' ×' + r.mult : '');
   const resCls = (r) => (r.outcome === 'win' ? 'good' : r.outcome === 'lose' ? 'bad' : 'push');
@@ -285,7 +295,7 @@
       <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span>' : ''}${s.host ? '👑' : ''}${esc(s.name)}${s.bot ? ' 🤖' : ''}${s.connected ? '' : ' 📵'}</div>
       <div class="xd-fan">${cards}</div>
       <div class="xd-pod-row">${s.points != null ? `<span class="xd-pts">${s.kind && s.kind !== 'normal' ? KIND[s.kind] : s.points}</span>` : ''}
-        ${s.stood && !r && !dealer && v.status === 'playing' ? '<span class="xd-pts dim">Dằn</span>' : ''}
+        ${s.stood && !r && !dealer && v.status === 'playing' ? `<span class="xd-pts dim">${stopWord(s.count)}</span>` : ''}
         ${v.stake > 0 && s.in_game && !dealer && !r ? `<span class="xd-chip" title="Cược">${fmt(v.stake)}</span>` : ''}
         ${cur && secsLeft() != null ? `<span class="tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}</div>
       ${r ? `<div class="xd-stamp ${resCls(r)} ${fresh ? 'pop' : ''}" title="${esc(r.why)}">${resLabel(r)}</div>` : ''}
@@ -344,6 +354,13 @@
       ${actions(v)}</div>`;
   }
 
+  // lớp chứa lá đang bay: gắn vào body, không nằm trong nội dung bàn (vẽ lại bàn không xóa lá đang bay)
+  function flyLayer() {
+    let l = document.getElementById('xd-fly-layer');
+    if (!l) { l = document.createElement('div'); l.id = 'xd-fly-layer'; document.body.appendChild(l); }
+    return l;
+  }
+
   // lá bay từ bộ bài giữa bàn tới ghế (chia bài, rút bài)
   function runFlights() {
     const list = st.flights;
@@ -363,12 +380,12 @@
         el.innerHTML = backHtml(st.myBack);
         el.style.left = from.left + 'px';
         el.style.top = from.top + 'px';
-        root.appendChild(el);
+        flyLayer().appendChild(el);
         const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
         const anim = el.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${(dx > 0 ? 1 : -1) * 200}deg)`, opacity: 0.9 }],
-          { duration: 380, delay: k * 110, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
+          { duration: 360, delay: k * 90, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
         anim.onfinish = () => el.remove();
-        setTimeout(() => el.remove(), 380 + k * 110 + 200);
+        setTimeout(() => el.remove(), 360 + k * 90 + 300);
         k++;
       }
     });

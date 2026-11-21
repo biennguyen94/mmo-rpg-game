@@ -112,7 +112,11 @@ await A.page.click('[data-xd-form="create"] button');
 await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
 for (let i = 0; i < 9; i++) { await A.page.click('[data-xd="add_bot"]'); await A.page.waitForTimeout(150); }
 await A.page.click('[data-xd="start"]');
-await A.page.waitForTimeout(2500);
+await A.page.waitForTimeout(1000);
+const flying = await A.page.evaluate(() => document.querySelectorAll('#xd-fly-layer .xd-fly').length);
+await A.page.waitForTimeout(3000);
+const left = await A.page.evaluate(() => document.querySelectorAll('#xd-fly-layer .xd-fly').length);
+R.check('chia bài bàn 10 người: lá vẫn bay sau 1 giây (không bị cắt), bay hết sau đó', flying >= 5 && left === 0, JSON.stringify([flying, left]));
 const over = await A.page.evaluate(() => [...document.querySelectorAll('.xd-pod')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -2 || r.right > innerWidth + 2; }).length);
 R.check('bàn 10 người: 10 ghế quanh bàn, không tràn ngang', (await A.page.$$('.xd-pod')).length === 10 && over === 0, 'tràn ' + over);
 await shot(A.page, 'xd-crowd.png');

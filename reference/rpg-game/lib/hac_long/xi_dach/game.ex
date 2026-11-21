@@ -275,7 +275,8 @@ defmodule HacLong.XiDach.Game do
 
     cond do
       p.kind == :normal and p.points < 16 and stood? ->
-        res(:lose, 2, "Dằn non (#{p.points})")
+        # 2 lá gọi là dằn, từ 3 lá là dừng (anh yêu cầu 2026-11-21)
+        res(:lose, 2, "#{if length(player) == 2, do: "Dằn", else: "Dừng"} non (#{p.points})")
 
       p.kind == :quac and d.kind == :quac ->
         res(:push, 0, "Cùng quắc")

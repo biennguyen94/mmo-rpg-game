@@ -2963,3 +2963,9 @@ hiện Heo đất. Ai đã mua và đang dùng mặt sau khác thì giữ nguyê
 - Xì Dách: bàn bầu dục ở giữa (mặt bàn chung quản trị đặt), bộ bài úp giữa bàn (số lá còn lại), ghế xếp quanh bàn, mình luôn
   ở dưới; 🎩 CÁI trên ghế nhà cái; lá bay từ bộ bài tới ghế khi chia / rút; tem Thắng / Thua / Hòa đóng dấu khi bị xét; tiền
   +/- nổi trên ghế khi ván xong; bài mình hiện to ở dưới bàn (bấm chọn lá để khoe). Trên 7 người thì ghế thu nhỏ.
+
+## Xì Dách: Dằn / Dừng, chia bài theo vòng (2026-11-21, anh yêu cầu)
+
+- 2 lá gọi **Dằn**, từ 3 lá gọi **Dừng** (nút, nhãn ghế, lý do phạt "Dằn non" / "Dừng non").
+- Chia bài: lá bay theo vòng như chia thật (mỗi người 1 lá, 2 vòng, bắt đầu từ người ngồi sau nhà cái). Lớp lá bay nằm
+  ngoài nội dung bàn nên máy chơi đánh nhanh (bàn vẽ lại) cũng không cắt ngang hiệu ứng.
