@@ -53,7 +53,7 @@ const note = (screen, list) => list.forEach((t) => { if (!found.has(t)) found.se
 
 async function sweep(page, label, re = VI) {
   const screens = [];
-  const add = async (name) => { await page.waitForTimeout(250); screens.push(name); note(`${label} ${name}`, await collect(page, re)); };
+  const add = async (name) => { console.log('…', label, name); await page.waitForTimeout(250); screens.push(name); note(`${label} ${name}`, await collect(page, re)); };
   for (const t of ['map', 'hero', 'bag', 'travel', 'people']) { await page.evaluate((t) => window.__hl.tab(t), t); await add(`tab:${t}`); }
   for (const m of ['quests', 'arena', 'board', 'guild', 'stats', 'pets', 'skills', 'bestiary', 'library', 'settings', 'admin']) {
     await page.evaluate((m) => window.__hl.menu(m), m);
@@ -92,6 +92,20 @@ async function sweep(page, label, re = VI) {
   await page.evaluate(() => { for (const g of ['TL', 'XD', 'BC']) try { window[g].close && window[g].close(); } catch (e) { /* */ } });
   return screens.length;
 }
+
+// 0) tiếng Việt, bộ tên MU: gom mọi chuỗi gốc đang hiện → dịch thử bằng chính i18n.js (scripts/i18n_check.cjs)
+const ONLY = process.env.SWEEP || 'all';
+const vi0 = await newEnPlayer('vi');
+await adm.admin('set_level', await vi0.evaluate(() => window.__hl.player().name), { level: 60 });
+await sweep(vi0, 'VI');
+// trang Quản trị bằng tiếng Việt
+for (const m of ['admin', 'settings']) { await adm.page.evaluate((m) => window.__hl.menu(m), m); await adm.page.waitForTimeout(600); note(`VI-admin menu:${m}`, await collect(adm.page, VI)); }
+const viStrings = [...found.keys()];
+found.clear();
+fs.mkdirSync(SHOTS, { recursive: true });
+fs.writeFileSync(path.join(SHOTS, 'i18n_vi_strings.json'), JSON.stringify(viStrings, null, 0));
+console.log('VI strings', viStrings.length);
+if (ONLY === 'vi') { await R.done(browser); process.exit(0); }
 
 // 1) tiếng Anh, bộ tên MU
 const en = await newEnPlayer('en');

@@ -16,7 +16,7 @@
   let lang = 'vi';
   try { lang = localStorage.getItem(KEY) || 'vi'; } catch (e) { /* bộ nhớ trình duyệt bị chặn: tiếng Việt */ }
   const VI = /[À-ÖØ-öø-ỹĐđ]/;
-  let dict = { names: {}, t: {} }, tokRe = null, nameOnly = null, loose = {};
+  let dict = { names: {}, t: {} }, tokRe = null, tokRe2 = null, nameOnly = null, loose = {};
   const cache = new Map();
   // bộ tên: null = tên gốc; không thì {re, map} cho mỗi ngôn ngữ
   let alt = null;
@@ -29,12 +29,15 @@
     // tên chỉ khớp khi đứng riêng (không khớp giữa chữ, vd "Da" trong "Danh"); scripts/i18n_extract.py làm y như vậy
     const nm = names.length ? '(?<!\\p{L})(?:' + names.join('|') + ')(?!\\p{L})' : null;
     tokRe = new RegExp('(' + (nm ? nm + '|' : '') + '\\d+(?:[.,]\\d+)*)', 'gu');
+    tokRe2 = new RegExp('(' + (nm ? nm + '|' : '') + '\\d+(?:[.,:/]\\d+)*)', 'gu');
     nameOnly = nm ? new RegExp(nm, 'gu') : null;
     // mẫu dự phòng: {n} nhận chữ bất kỳ (tên người chơi, bang…), xếp theo từ đầu tiên để tra nhanh
     loose = {};
     for (const [k, v] of Object.entries(dict.t)) {
       // chỉ mẫu có đủ chữ cố định (tránh mẫu ngắn như "{0} ở {1}" nuốt cả câu)
-      if (!/\{\d+\}/.test(k) || k.replace(/\{\d+\}|[^\p{L}]/gu, '').length < 6) continue;
+      // (mẫu chỉ một chỗ trống, vd "Bạn hạ {0}.", thì 4 chữ cái là đủ)
+      const fixed = k.replace(/\{\d+\}|[^\p{L}]/gu, '').length;
+      if (!/\{\d+\}/.test(k) || fixed < ((k.match(/\{\d+\}/g) || []).length === 1 ? 4 : 6)) continue;
       const first = k.split(/[\s{]/)[0] || '';
       const re = new RegExp('^' + k.split(/\{(\d+)\}/).map((p, i) => (i % 2 ? '(?<p' + p + '>.+?)' : reEsc(p))).join('') + '$');
       (loose[first] = loose[first] || []).push([re, v]);
@@ -63,6 +66,11 @@
     // "Tên: giá trị" — dịch hai vế riêng
     const kv = norm.match(/^([^:]{1,40}):\s(.+)$/);
     if (kv) return core(kv[1]) + ': ' + core(kv[2]);
+    // biểu tượng / emoji đứng đầu hoặc cuối ("🥣 Lắc!", "Bà Tư 🤖"): dịch phần chữ, giữ biểu tượng
+    const pre = norm.match(/^([^\p{L}\p{N}({[“"]+\s)([\s\S]+)$/u);
+    if (pre) return pre[1] + core(pre[2]);
+    const suf = norm.match(/^([\s\S]+?)(\s[^\p{L}\p{N})\]}”".!?…]+)$/u);
+    if (suf) return core(suf[1]) + suf[2];
     // chưa có mẫu: ít nhất đổi các tên đã biết
     return nameOnly ? norm.replace(nameOnly, (x) => dict.names[x] || x) : norm;
   }
@@ -75,6 +83,13 @@
     const key = norm.replace(tokRe, (x) => { vals.push(x); return '{' + (vals.length - 1) + '}'; });
     const tpl = dict.t[key];
     if (tpl) return tpl.replace(/\{(\d+)\}/g, (m, i) => (vals[i] == null ? m : dict.names[vals[i]] || vals[i]));
+    // giờ / phân số ("16:00", "0/1") là MỘT chỗ trống trong khóa trích từ code (`${…}`): thử gộp số liền nhau
+    if (/\d[:/]\d/.test(norm)) {
+      const v2 = [];
+      const k2 = norm.replace(tokRe2, (x) => { v2.push(x); return '{' + (v2.length - 1) + '}'; });
+      const t2 = dict.t[k2];
+      if (t2) return t2.replace(/\{(\d+)\}/g, (m, i) => (v2[i] == null ? m : dict.names[v2[i]] || v2[i]));
+    }
     // mẫu dự phòng khớp cả khối trước (câu mẫu có thể gồm nhiều câu, vd "Ối dồi ôi! {0} vừa chặt…"),
     // miễn chỗ trống không nuốt qua ranh giới câu
     const first = norm.split(/[\s{]/)[0] || '';
