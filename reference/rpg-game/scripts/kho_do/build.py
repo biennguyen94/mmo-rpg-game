@@ -1064,7 +1064,7 @@ TRAINING_HTML = (f"<p>Võ Sư ở Làng → <b>Vào Võ Đường</b> (từ cấ
 TLR = R['tienlen']
 _back_rows = "".join(f"<tr><td>{b['icon']} {b['name']}</td><td class=\"num\">{('Có sẵn, mặc định' if b.get('default') else 'Có sẵn') if b['price'] == 0 else n(b['price']) + ' vàng'}</td></tr>" for b in D['tl_backs'])
 TIENLEN_HTML = (
-    "<p>Bà Chủ Sòng ở Làng → <b>Vào sòng</b> (hoặc Menu → Sòng bài), tab 🃏 Tiến Lên: 2–4 người, cược bằng vàng Hắc Long (S = mức cược mỗi bàn, tối đa "
+    "<p>Bà Chủ Sòng ở Làng → <b>Vào sòng</b> (hoặc Menu → Sòng bài), tab 🃏 Tiến Lên: 2–4 người; chat bàn, biểu cảm, ném đồ (bay từ ghế người ném sang người nhận), ván đã chơi + xem lại, cược bằng vàng Hắc Long (S = mức cược mỗi bàn, tối đa "
     f"{n(TLR['stake_max'])}); cần ít nhất {TLR['min_balance_mult']}×S vàng mới được chia bài. Bàn có máy chơi chỉ cược 0.</p><ul>"
     "<li><b>Tiền hạng</b>: 4 người: Bét → Nhất S, Ba → Nhì ½S; 3 hoặc 2 người: Bét → Nhất S.</li>"
     "<li><b>Tới trắng</b>: mọi người khác trả 2×S cho người tới trắng, ván đó không tính gì khác.</li>"
@@ -1078,7 +1078,7 @@ TIENLEN_HTML = (
     "từ ghế vào giữa khi đánh (chặt xoay mạnh + bàn rung); các bộ đã đánh trong vòng chồng lệch giữa bàn; hết ván bài còn lại "
     "của mọi người lật lên; tới trắng lật bài ở giữa bàn.</p>"
     "<h3>Cửa hàng sòng bài (mặt sau lá bài, dùng chung Tiến Lên + Xì Dách)</h3><p>Bà Chủ Sòng → 🛍 Cửa hàng, hoặc tab 🛍 ở sảnh; "
-    "người cùng bàn đều thấy; chỉ là hình. Ai cũng có sẵn <b>Heo đất</b> (mặc định) và Cổ điển. Giá = giá gốc × "
+    "người cùng bàn đều thấy; chỉ là hình, có biểu tượng giữa lá. Ai cũng có sẵn <b>Heo đất</b> (mặc định) và Cổ điển. Giá = giá gốc × "
     f"{n(TLR['shop_price_mult'])}.</p><div class=\"scroll\"><table><thead><tr><th>Mặt sau</th><th>Giá</th></tr></thead><tbody>{_back_rows}</tbody></table></div>"
     f"<p><b>Mặt bàn</b> không bán: quản trị chọn một mặt bàn chung cho mọi bàn ({', '.join(t['icon'] + ' ' + t['name'] for t in D['tl_tables'])}). "
     "Góc trên có nút 🖥 / ☀️ / 🌙 đổi giao diện Theo máy / Sáng / Tối (lưu ở máy). Tới lượt mình: dải \"🎯 Tới lượt bạn!\", ghế sáng, thanh thời gian, kêu + rung.</p>"
@@ -1104,14 +1104,33 @@ XIDACH_HTML = (
     "<h3>Nhà cái, chủ phòng</h3><p>Người mở bàn chọn <b>Tôi làm cái</b> (cố định) hoặc <b>Xoay vòng</b> (mỗi ván người ngồi sau cái "
     "ván trước làm cái). Giữa hai ván chủ phòng bấm 🔄 Cái xoay vòng hoặc 🎩 Đề xuất làm cái; người được đề xuất bấm Đồng ý thì "
     "làm cái cố định và <b>nhận luôn chủ phòng</b>. Chủ phòng: chia bài, + Máy dễ / + Máy thường, 🔒 Ẩn khỏi sảnh, 👥 Mời bạn, đổi mức cược.</p>"
-    "<h3>Bàn, vui</h3><p>Bàn bầu dục, bộ bài úp giữa bàn, người chơi ngồi quanh (mình ở dưới); lá bay từ bộ bài khi chia / rút; "
+    "<h3>Bàn, vui</h3><p>Như Tiến Lên: 🔊 âm thanh, chat bàn, biểu cảm, ném đồ, 📜 ván đã chơi (bài + kết quả cả bàn). "
+    "Bàn bầu dục, bộ bài úp giữa bàn, người chơi ngồi quanh (mình ở dưới); lá bay từ bộ bài khi chia / rút; "
     "tem Thắng / Thua / Hòa khi bị xét; tiền +/- nổi trên ghế. <b>Khoe bài</b>: chọn lá của mình rồi khoe cho cả bàn (không đổi kết quả). "
     "Quản trị ngồi bàn có 👁 xem bài cả bàn, ⛔ đóng bàn (ván đang chơi hủy, không trả tiền).</p>"
+)
+# Sòng bài chế độ Tết (DECISIONS "Sòng bài: chế độ Tết")
+TR_ = R['tet']
+_tet_throws = "".join(f"<tr><td>{t['emoji']} {t['name']}</td><td class=\"num\">{n(t['price'])} vàng</td><td>{t['mark']}</td></tr>" for t in TR_['throws'])
+TET_HTML = (
+    f"<p>Quản trị → 🧧 Sòng bài: chế độ Tết: <b>Tự động</b> (từ {TR_['auto_from']} tới {TR_['auto_to']}, giờ Việt Nam: 23 tháng Chạp → mùng 10) "
+    f"/ Bật ngay / Tắt. Dùng cho cả Tiến Lên và Xì Dách ({TR_['year_name']}).</p><ul>"
+    "<li><b>Giao diện</b>: sòng màu đỏ son viền vàng (giao diện sáng: hồng điều), dải chúc chạy chữ, câu đối hai bên "
+    f"(“{TR_['couplet'][0]}” / “{TR_['couplet'][1]}”, màn rộng), đèn lồng, hoa mai / đào rơi (nút 🌸 tắt được). Mặt bàn mặc định tự thành "
+    "Chiếu hoa ngày Tết. Bà Chủ Sòng chào Tết.</li>"
+    f"<li><b>Biểu cảm, câu chat</b> thêm {' '.join(TR_['reactions'])}; câu chúc: {', '.join(TR_['phrases'][:3])}…</li>"
+    "<li><b>Hiệu ứng</b> (chỉ hình / tiếng): tới trắng, ăn lớn → pháo hoa + pháo giấy + trống lân; chặt heo → heo đất vỡ, xu văng; "
+    "xì bàng / xì dách / ngũ linh thắng → bao lì xì bung, “Phát tài!”; chia bài có vệt hoa mai.</li></ul>"
+    f"<h3>Đồ ném Tết</h3><div class=\"scroll\"><table><thead><tr><th>Món</th><th>Giá</th><th>Dấu trên ghế</th></tr></thead><tbody>{_tet_throws}</tbody></table></div>"
+    "<h3>Lì xì thật trong ván</h3><p>Bấm ghế người chơi khác (người thật) → 🧧 Lì xì "
+    f"{' / '.join(n(a) for a in TR_['lixi']['amounts'])} vàng → xác nhận: người gửi mất, người nhận được ngay, cả bàn thấy bao lì xì bay sang. "
+    f"Mỗi ngày gửi tối đa {n(TR_['lixi']['daily_send_max'])}, nhận tối đa {n(TR_['lixi']['daily_receive_max'])}; "
+    f"{TR_['lixi']['cooldown_ms'] // 1000} giây một lần. Chỉ lúc Tết.</p>"
 )
 page = open(os.path.join(os.path.dirname(__file__), "tpl.html"), encoding="utf-8").read()
 for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jrows, WINGS=wrows, WINGUP=wuprows, UPG=erows, EXC_W=exl("weapon"),
                  EXC_A=exl("armor"), ANC=anc_li, OPT=opt_li, LOOT=lrows, SLOTS=", ".join(slot_txt), STABS=stabs, SPANES=spanes,
-                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
+                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
                  SB=f"+{pct(sb['def_pct'])} thủ, +{pct(sb['atk_pct'])} công, +{sb['hp_per_tier']} máu × bậc bộ",
                  UPPCT=pct(R['upgrade']['bonus_pct']), ANNOUNCE=str(up['announce_from']), DOUBLE=str(up['double_from']),
                  LUCKUP=luck_up, LUCKMAX=pct(ls['luck_max_rate']), LUCKCRIT=pct(ls['luck_crit']), SKILLDMG=pct(ls['skill_dmg']),
