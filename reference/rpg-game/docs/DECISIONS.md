@@ -3028,3 +3028,9 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 
 - 2026-11-21: lời mời làm cái hiện ngay dưới thanh tiêu đề (khung vàng nhấp nháy, dính trên cùng khi cuộn), kêu + rung lúc tới; người
   mời thấy dòng "Đang chờ … trả lời".
+
+## Mặt sau lá bài, mặt bàn giống repo Tiến Lên (2026-11-21, anh yêu cầu)
+
+- Mặt sau mua ở cửa hàng có biểu tượng của món nằm giữa lá như repo (🐷 Heo đất, 🐱 Mèo ú, 🧧 Bao lì xì, 🐉 Rồng vàng…; `RULES.tlBackIcons`
+  lấy từ `TienLen.Shop.items/0`), co theo cỡ lá. Mặt bàn quản trị đặt: hình trang trí (🧧 🌸, 🏮 🐇…) nằm trong bàn bầu dục (trước
+  bị đẩy ra góc ngoài bàn), ở cả Tiến Lên và Xì Dách.

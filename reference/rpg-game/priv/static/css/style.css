@@ -1473,3 +1473,10 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 @keyframes xd-prop { 0%, 100% { box-shadow: 0 0 0 0 #f0cf7a00; } 50% { box-shadow: 0 0 0 6px #f0cf7a55, 0 4px 18px #0007; } }
 .xd-proposal-top .row { gap: 6px; margin-left: auto; }
 .xd-proposal-wait { padding: 6px 10px; border-radius: var(--r); border: 1px dashed var(--line); color: var(--dim); }
+
+/* như repo Tiến Lên: biểu tượng của món nằm giữa mặt sau lá bài; hình trang trí mặt bàn nằm trong bàn bầu dục */
+.card-back-custom { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; container-type: inline-size; line-height: 1; }
+.card-back-custom > i { font-style: normal; font-size: 10px; font-size: 62cqw; filter: drop-shadow(0 1px 1px #0006); pointer-events: none; }
+.tl-ring .tl-felt.tl-oval.felt-custom::after, .xd-ring .tl-felt.xd-oval.felt-custom::after {
+  right: auto; left: 50%; bottom: 9%; transform: translateX(-50%); font-size: 1.6rem; opacity: 0.6; letter-spacing: 0.4em; white-space: nowrap; }
+.tl-ring .tl-felt.tl-oval.felt-custom::after, .xd-ring .tl-felt.xd-oval.felt-custom::after { left: 20%; bottom: 20%; transform: none; }

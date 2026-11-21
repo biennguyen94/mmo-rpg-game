@@ -105,6 +105,8 @@ defmodule HacLongWeb.PageController do
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
         # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị
         tlTables: HacLong.TienLen.Shop.tables(),
+        # biểu tượng giữa mặt sau lá bài (như repo Tiến Lên: hình bên trong mặt sau)
+        tlBackIcons: Map.new(HacLong.TienLen.Shop.items(), &{&1.id, &1.icon}),
         tlTable: HacLong.TienLen.Shop.table(),
         petSkill: HacLong.Game.PetSkill.skill(),
         petSkillMin: HacLong.Game.PetSkill.rules().mult_min,

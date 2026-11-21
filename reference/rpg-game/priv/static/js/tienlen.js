@@ -101,7 +101,7 @@
     render();
   }
   // chưa chọn (máy chơi, người cũ) = Heo đất, mặt sau mặc định
-  const backHtml = (id) => { id = id || 'heo_dat'; return id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`; };
+  const backHtml = (id) => { id = id || 'heo_dat'; if (id === 'classic') return cardImg('1B', 'back'); const ic = ((window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.tlBackIcons) || {})[id] || ''; return `<span class="tl-card back card-back-custom back-${esc(id)}"><i>${esc(ic)}</i></span>`; };
   // mặt bàn chung do quản trị đặt (không bán)
   const myFelt = () => (st.shop && st.shop.table) || 'felt';
   function viewShop() {
