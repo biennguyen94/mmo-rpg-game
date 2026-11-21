@@ -19,6 +19,8 @@ await A.page.click('[data-tl="to-xd"]');
 await A.page.waitForSelector('[data-xd-form="create"]', { timeout: 8000 });
 R.check('tab Xì Dách mở sảnh Xì Dách', !!(await A.page.$('[data-xd="to-tl"]')));
 await shot(A.page, 'xd-lobby.png');
+await adm.page.evaluate(() => window.Net.admin('tienlen_table', { id: 'tet' }).catch(() => null));
+await A.page.evaluate(() => localStorage.setItem('hl-tl-theme', 'dark'));
 await A.page.click('[data-xd-form="create"] button');
 await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
 const id = (await xd(A)).roomId;
@@ -114,5 +116,9 @@ await A.page.waitForTimeout(2500);
 const over = await A.page.evaluate(() => [...document.querySelectorAll('.xd-pod')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -2 || r.right > innerWidth + 2; }).length);
 R.check('bàn 10 người: 10 ghế quanh bàn, không tràn ngang', (await A.page.$$('.xd-pod')).length === 10 && over === 0, 'tràn ' + over);
 await shot(A.page, 'xd-crowd.png');
+// mặt bàn Tết + giao diện tối: bàn bầu dục vẫn đủ cao, ghế mình không đè khung bài to
+const geo = await A.page.evaluate(() => { const o = document.querySelector('.xd-oval').getBoundingClientRect(); const me = document.querySelector('.xd-pod.is-me'); const h = document.querySelector('.xd-myhand'); return { oh: o.height, ow: o.width, gap: me && h ? h.getBoundingClientRect().top - me.getBoundingClientRect().bottom : 99 }; });
+R.check('mặt bàn Tết: bàn bầu dục đủ cao, ghế mình không đè bài to', geo.oh > 150 && geo.gap >= 0, JSON.stringify(geo));
+await adm.page.evaluate(() => window.Net.admin('tienlen_table', { id: 'felt' }).catch(() => null));
 R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
 await R.done(browser);

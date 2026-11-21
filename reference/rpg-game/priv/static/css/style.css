@@ -1395,3 +1395,9 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .xd-myhand-cards { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
 .tl-card.xd-big { width: 62px; }
 .xd-myhand-info { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; }
+/* mặt bàn quản trị đặt (felt-custom đặt position: relative) không được làm bẹp bàn bầu dục */
+.xd-ring .tl-felt.xd-oval { position: absolute; inset: 13% 11%; min-height: 0; }
+.xd-ring { margin-bottom: 52px; }
+.xd-ring.dense { margin-bottom: 44px; }
+.tl-actions.xd-show { position: static; background: none; }
+.xd-table .tl-actions:not(.xd-show) { background: var(--ink); box-shadow: 0 -8px 10px var(--ink); }
