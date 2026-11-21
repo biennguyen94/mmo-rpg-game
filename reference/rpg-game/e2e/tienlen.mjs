@@ -56,8 +56,8 @@ s = await tl(A.page);
 R.check('hết ván: bảng kết quả, ván đã chơi = 1', s.view.status === 'waiting' && s.view.games_played === 1 && !!(await A.page.$('.tl-results')), `plays ${plays}`);
 R.check('đã đánh bằng nút Gợi ý → Đánh (hoặc tới trắng)', plays > 0 || (s.view.game.instant_winners || []).length > 0, `plays ${plays}`);
 await shot(A.page, 'tienlen-result.png');
-const rev = s.view.game && s.view.game.revealed ? Object.keys(s.view.game.revealed).length : 0;
-R.check('hết ván: bài còn lại của người chưa hết bài lật lên cho cả bàn', rev >= 1 && (await A.page.$$('.tl-revealed')).length >= 1 || s.view.game.instant_winners.length > 0, 'revealed ' + rev);
+const rev = s.view.game && s.view.game.revealed ? Object.keys(s.view.game.revealed).filter((k) => +k !== s.view.me).length : 0;
+R.check('hết ván: bài còn lại của người chưa hết bài lật lên cho cả bàn', (rev === 0 || (await A.page.$$('.tl-revealed')).length === rev) || s.view.game.instant_winners.length > 0, 'revealed ' + rev);
 
 // ---------- chat, biểu cảm, ném đồ ----------
 await A.page.click('[data-tl="chat-toggle"]');

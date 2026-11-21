@@ -100,9 +100,9 @@ await A.page.selectOption('#xd-propose', String((await xd(B)).view.me));
 await A.page.click('[data-xd="propose"]');
 await B.page.waitForSelector('[data-xd="yes"]', { timeout: 8000 });
 await B.page.click('[data-xd="yes"]');
-await A.page.waitForFunction(() => { const v = window.XD.state().view; return v.mode === 'fixed' && v.dealer !== v.host; }, null, { timeout: 8000 }).catch(() => null);
+await A.page.waitForFunction(() => { const v = window.XD.state().view; return v.mode === 'fixed' && /nhận/.test(v.note || ''); }, null, { timeout: 8000 }).catch(() => null);
 v = (await xd(A)).view;
-R.check('đề xuất B làm cái, B đồng ý', v.dealer === (await xd(B)).view.me, JSON.stringify([v.dealer, v.note]));
+R.check('đề xuất B làm cái, B đồng ý: B làm cái và thành chủ phòng', v.dealer === (await xd(B)).view.me && v.host === v.dealer, JSON.stringify([v.dealer, v.note]));
 await A.page.click('[data-xd="theme"]');
 await shot(A.page, 'xd-light.png');
 // bàn đông: 1 người + 9 máy, ghế quanh bàn không tràn ngang màn hình điện thoại
@@ -117,6 +117,8 @@ const flying = await A.page.evaluate(() => document.querySelectorAll('#xd-fly-la
 await A.page.waitForTimeout(3000);
 const left = await A.page.evaluate(() => document.querySelectorAll('#xd-fly-layer .xd-fly').length);
 R.check('chia bài bàn 10 người: lá vẫn bay sau 1 giây (không bị cắt), bay hết sau đó', flying >= 5 && left === 0, JSON.stringify([flying, left]));
+const notAbs = await A.page.evaluate(() => [...document.querySelectorAll('.xd-pod')].filter((e) => getComputedStyle(e).position !== 'absolute').length);
+R.check('ghế đang tới lượt vẫn nằm đúng chỗ quanh bàn (không bị đẩy lên)', notAbs === 0, 'lệch ' + notAbs);
 const over = await A.page.evaluate(() => [...document.querySelectorAll('.xd-pod')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -2 || r.right > innerWidth + 2; }).length);
 R.check('bàn 10 người: 10 ghế quanh bàn, không tràn ngang', (await A.page.$$('.xd-pod')).length === 10 && over === 0, 'tràn ' + over);
 await shot(A.page, 'xd-crowd.png');

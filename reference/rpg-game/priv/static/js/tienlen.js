@@ -22,6 +22,8 @@
     peek: false, peekHands: {},
     // cửa hàng (mặt sau lá bài, bàn chơi; HacLong.TienLen.Shop)
     shop: null,
+    // bàn như thật (anh yêu cầu 2026-11-21): bộ đã đánh trong vòng xếp chồng lệch dưới bộ mới; lá bay (chia, đánh)
+    pile: [], flights: [], dealing: 0,
   };
   let root = null, checkTimer = null;
 
@@ -151,12 +153,79 @@
       if (ev.some((x) => x[0] === 'left' && x[1] === e[1])) st.runaways[e[1]] = now() + 4000;
     });
     if (ev.some((e) => e[0] === 'game_started')) sound('encounter');
+    trackTable(was, view, ev);
     if (ev.some((e) => e[0] === 'game_over') && view.me != null && g) {
       const first = (g.ranking[0] || []).includes(view.me);
       sound(first ? 'win' : 'lose');
     }
     if (was && g && g.current === view.me && was.game && was.game.current !== view.me && view.status === 'playing') { sound('notice'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* máy không rung được */ } }
     scheduleCheck();
+  }
+
+  // đống bài giữa bàn + lá bay: bộ mới đánh bay từ ghế vào giữa; bộ cũ trong vòng nằm chồng lệch bên dưới; hết vòng dọn bàn.
+  // Ván mới: chia theo vòng từng lá tới mọi ghế (52 lá ≈ 2 giây), bài mình lật ngửa dần.
+  const comboKey = (c) => (c ? c.owner + ':' + c.cards.join(',') : '');
+  function trackTable(was, view, ev) {
+    const g = view.game, og = was && was.game;
+    if (ev.some((e) => e[0] === 'game_started') || (g && !og)) {
+      st.pile = [];
+      if (ev.some((e) => e[0] === 'game_started') && g) {
+        const seats = g.seats.slice();
+        const per = Math.round(52 / Math.max(seats.length, 1));
+        for (let r = 0; r < Math.min(per, 13); r++) seats.forEach((s) => st.flights.push({ kind: 'deal', seat: s }));
+        st.dealing = now() + st.flights.length * 38 + 400;
+      }
+      return;
+    }
+    if (!g) { st.pile = []; return; }
+    const c = g.centre, oc = og && og.centre;
+    if (comboKey(c) === comboKey(oc)) return;
+    if (oc && c) st.pile = st.pile.concat([{ cards: oc.cards, rot: (Math.random() * 16 - 8).toFixed(1), dx: Math.round(Math.random() * 16 - 8) }]).slice(-4);
+    if (!c) st.pile = [];
+    if (c) st.flights.push({ kind: 'play', seat: c.owner, cards: c.cards, chop: !!c.chop_context });
+  }
+
+  function flyLayer() {
+    let l = document.getElementById('tl-fly-layer');
+    if (!l) { l = document.createElement('div'); l.id = 'tl-fly-layer'; document.body.appendChild(l); }
+    return l;
+  }
+
+  function runFlights() {
+    const list = st.flights;
+    st.flights = [];
+    if (!list.length || !root || !st.open) return;
+    const rect = (el) => el && el.getBoundingClientRect();
+    const centre = rect(root.querySelector('.tl-oval-centre'));
+    if (!centre) return;
+    let k = 0;
+    list.forEach((f) => {
+      const seatEl = f.kind === 'play' && f.seat === (st.view && st.view.me) ? root.querySelector('#tl-hand') || root.querySelector(`#tl-seat-${f.seat}`) : root.querySelector(`#tl-seat-${f.seat}`);
+      const s = rect(seatEl);
+      if (!s) return;
+      const cx = centre.left + centre.width / 2, cy = centre.top + centre.height / 2;
+      const sx = s.left + s.width / 2, sy = s.top + s.height / 2;
+      const make = (html, x, y) => { const el = document.createElement('div'); el.className = 'tl-fly'; el.innerHTML = html; el.style.left = x + 'px'; el.style.top = y + 'px'; flyLayer().appendChild(el); return el; };
+      if (f.kind === 'deal') {
+        const el = make(backHtml(null), cx - 14, cy - 20);
+        const a = el.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${sx - cx}px,${sy - cy}px) rotate(180deg)`, opacity: 0.85 }],
+          { duration: 300, delay: k * 38, easing: 'ease-out', fill: 'backwards' });
+        a.onfinish = () => el.remove();
+        setTimeout(() => el.remove(), 300 + k * 38 + 300);
+        k++;
+      } else {
+        // đánh: các lá ngửa bay từ ghế (hoặc tay mình) vào giữa; chặt thì xoay mạnh hơn
+        f.cards.forEach((code, i) => {
+          const off = (i - (f.cards.length - 1) / 2) * 22;
+          const el = make(cardImg(code, 'mid'), sx - 22, sy - 30);
+          const a = el.animate([{ transform: 'translate(0,0) scale(0.8) rotate(0deg)' }, { transform: `translate(${cx - sx + off}px,${cy - sy}px) scale(${f.chop ? 1.25 : 1}) rotate(${f.chop ? 360 : 0}deg)` }],
+            { duration: f.chop ? 420 : 300, delay: i * 25, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
+          a.onfinish = () => el.remove();
+          setTimeout(() => el.remove(), 900);
+        });
+      }
+    });
+    if (k) sound('card');
   }
 
   function scheduleCheck() {
@@ -424,6 +493,7 @@
       : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
+    if (scr === 'table' || scr === 'watch') requestAnimationFrame(runFlights); else st.flights = [];
     const log = root.querySelector('.tl-chat-log');
     if (log) log.scrollTop = log.scrollHeight;
   }
@@ -499,7 +569,7 @@
       ${p.bot && v.host === v.me && v.status === 'waiting' && !st.watching ? `<button class="btn small-btn" data-tl="remove-bot" data-seat="${seat}">Bỏ máy</button>` : ''}
       ${g && g.seats.includes(seat) ? `<div class="tl-seat-row">
         ${g.revealed && g.revealed[seat] && seat !== v.me ? `<span class="tl-peek-hand tl-revealed">${g.revealed[seat].map((c) => cardImg(c, 'peek')).join('')}</span>`
-          : st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs">${backHtml(p.card_back)}<b class="num">${g.card_counts[seat]}</b></span>`}
+          : st.peek && st.peekHands[seat] && seat !== v.me ? `<span class="tl-peek-hand">${st.peekHands[seat].map((c) => cardImg(c, 'peek')).join('')}</span>` : `<span class="tl-backs tl-fan">${Array.from({ length: Math.min(g.card_counts[seat], 13) }, () => backHtml(p.card_back)).join('')}<b class="num">${g.card_counts[seat]}</b></span>`}
         ${g.passed.includes(seat) ? '<span class="tag">Bỏ lượt</span>' : ''}
         ${g.removed.includes(seat) ? '<span class="tag">Bị loại</span>' : ''}
         ${placeOf ? `<span>${MEDALS[placeOf.i] || ''} ${placeLbl}</span>` : ''}
@@ -512,8 +582,14 @@
 
   function viewCentre(v) {
     const g = v.game;
+    const inst = g && v.status !== 'playing' && (g.instant_winners || []).length ? g.instant_winners[0] : null;
+    if (inst) {
+      return `<p class="small"><b>${esc(nameOf(inst.seat))}</b> tới trắng: ${esc(instName(inst.type))}</p>
+        <div class="tl-centre-cards tl-instant-hand">${(inst.hand || []).map((c) => cardImg(c, 'mini')).join('')}</div>`;
+    }
     if (g && g.centre) {
-      return `<div class="tl-centre-cards">${g.centre.cards.map((c) => cardImg(c, 'mid')).join('')}</div>
+      const pile = st.pile.map((p, i) => `<div class="tl-pile-combo" style="transform:translate(calc(-50% + ${p.dx}px), calc(-50% - ${(st.pile.length - i) * 3}px)) rotate(${p.rot}deg);opacity:${0.35 + i * 0.12}">${p.cards.map((c) => cardImg(c, 'mid')).join('')}</div>`).join('');
+      return `<div class="tl-pile">${pile}<div class="tl-centre-cards tl-pile-top ${g.centre.chop_context ? 'chop' : ''}">${g.centre.cards.map((c) => cardImg(c, 'mid')).join('')}</div></div>
         <p class="small">${esc(typeName(g.centre.type))} · ${esc(nameOf(g.centre.owner))}${g.centre.chop_context ? ' <span class="tag bad">chặt</span>' : ''}</p>`;
     }
     if (v.status === 'playing' && g) return `<p class="muted">Bàn trống — ${esc(nameOf(g.current))} đi trước</p>`;
@@ -594,14 +670,15 @@
     const handHtml = v.status === 'playing' && v.me != null && !watching ? `
       ${g.must_include ? `<p class="tl-must">Nước đầu phải có ${cardLabel(g.must_include)}</p>` : ''}
       ${v.status === 'playing' && v.game ? (myTurn(v) ? '<div class="tl-myturn" role="status">🎯 Tới lượt bạn!</div>' : `<p class="tl-whose small" role="status">⏳ Lượt của <b>${esc(nameOf(v.game.current))}</b></p>`) : ''}
-      <div class="tl-hand" id="tl-hand">${hand.map((c) => `<button class="tl-slot ${st.sel.has(c) ? 'sel' : ''}" data-tl="card" data-card="${c}" aria-pressed="${st.sel.has(c)}">${cardImg(c)}</button>`).join('')}</div>
+      <div class="tl-hand ${st.dealing > t ? 'dealing' : ''}" id="tl-hand">${hand.map((c, i) => `<button class="tl-slot ${st.sel.has(c) ? 'sel' : ''}" data-tl="card" data-card="${c}" aria-pressed="${st.sel.has(c)}" ${st.dealing > t ? `style="animation-delay:${Math.round(i * (st.dealing - t - 400) / 13)}ms"` : ''}>${cardImg(c)}</button>`).join('')}</div>
       ${viewActions()}` : '';
     return `${head('🃏 Tiến Lên', right)}${info}
-      <div class="tl-table ${myTurn(v) ? 'my-turn' : ''}">
+      <div class="tl-table tl-ring ${myTurn(v) ? 'my-turn' : ''}">
+        <div class="tl-felt tl-oval felt-${esc(myFelt())} ${myFelt() !== 'felt' ? 'felt-custom' : ''}"></div>
+        <div class="tl-oval-centre">${viewCentre(v)}</div>
         <div class="tl-pos top">${viewSeat(v, seatAt(v, 2), 'center')}</div>
         <div class="tl-pos left">${viewSeat(v, seatAt(v, 3), 'left')}</div>
         <div class="tl-pos right">${viewSeat(v, seatAt(v, 1), 'right')}</div>
-        <div class="tl-pos centre tl-felt felt-${esc(myFelt())} ${myFelt() !== 'felt' ? 'felt-custom' : ''}">${viewCentre(v)}</div>
         <div class="tl-pos me">${viewSeat(v, seatAt(v, 0), 'center')}</div>
       </div>
       ${st.ticker && st.ticker.until > t ? `<p class="tl-ticker" aria-live="polite">${esc(st.ticker.text)}</p>` : ''}

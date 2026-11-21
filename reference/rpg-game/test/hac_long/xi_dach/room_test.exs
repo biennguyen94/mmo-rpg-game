@@ -109,10 +109,13 @@ defmodule HacLong.XiDach.RoomTest do
     :ok = Room.answer(id, 3, true)
     v = Room.view(id, 1)
     assert v.mode == :fixed and v.dealer == 3
-    :ok = Room.start_game(id, 1)
+    # nhận làm cái thì thành chủ phòng: người chia bài từ giờ là C
+    assert v.host == 3
+    {:error, _} = Room.start_game(id, 1)
+    :ok = Room.start_game(id, 3)
     assert game_dealer(id) == 3
     finish(id)
-    :ok = Room.start_game(id, 1)
+    :ok = Room.start_game(id, 3)
     assert game_dealer(id) == 3
   end
 

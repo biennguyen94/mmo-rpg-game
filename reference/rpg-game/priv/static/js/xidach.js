@@ -253,7 +253,7 @@
     }
     const host = v.host === v.me;
     const others = v.seats.filter((s) => !s.dealer);
-    const prop = v.proposal && v.proposal.to === v.me ? `<div class="card xd-proposal"><p>Chủ phòng mời bạn <b>làm nhà cái</b> (cố định). Nhận không?</p>
+    const prop = v.proposal && v.proposal.to === v.me ? `<div class="card xd-proposal"><p>Chủ phòng mời bạn <b>làm nhà cái</b> (cố định) và nhận luôn <b>chủ phòng</b>. Nhận không?</p>
       <div class="row"><button class="btn primary" data-xd="yes">Đồng ý</button><button class="btn" data-xd="no">Từ chối</button></div></div>` : '';
     if (!host) return `${prop}<p class="tl-whose small">Đang chờ chủ phòng chia ván mới…</p>`;
     return `${prop}<div class="card tl-waiting">

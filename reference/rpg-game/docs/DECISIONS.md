@@ -2975,3 +2975,20 @@ hiện Heo đất. Ai đã mua và đang dùng mặt sau khác thì giữ nguyê
 Lượt nhà cái = `dealer_turn_ms` (30 giây) + `dealer_per_player_ms` (3 giây) × số nhà con chưa xét, tối đa
 `dealer_turn_max_ms` (60 giây); đặt lại sau mỗi lần cái rút / xét (`Room.turn_length/1`). Nhà con vẫn 20 giây. Hết giờ như cũ:
 cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời gian theo độ dài lượt server gửi (`turn_ms_total`).
+
+## Tiến Lên: bàn như thật, chia bài, đánh bài bay vào giữa (2026-11-21, anh yêu cầu)
+
+- Bàn bầu dục (mặt bàn quản trị đặt), 4 ghế quanh bàn: mình dưới, phải / trên / trái theo thứ tự ngồi. Ghế hiện mặt sau bài xòe
+  theo số lá còn lại.
+- Giữa bàn: bộ vừa đánh ở trên, tối đa 4 bộ trước trong vòng nằm chồng lệch mờ dần bên dưới; hết vòng dọn bàn. Tới trắng: lật
+  bài người tới trắng ở giữa bàn.
+- Hiệu ứng: ván mới chia theo vòng từng lá tới mọi ghế (≈ 2 giây), bài mình lật ngửa dần; đánh thì các lá bay từ ghế (tay mình)
+  vào giữa, chặt thì xoay mạnh + bàn rung. Lá bay ở lớp riêng nên bàn vẽ lại không cắt ngang. Chỉ là giao diện, luật không đổi;
+  màn xem lại ván giữ kiểu cũ.
+
+## Xì Dách: nhận làm cái thì thành chủ phòng; ghế tới lượt không bị đẩy lên trên iPad (2026-11-21, anh yêu cầu)
+
+- Đồng ý đề xuất làm cái (cố định) thì nhận luôn chủ phòng (chia bài, thêm máy, đổi cách làm cái). Máy được chỉ định làm cái
+  thì chủ phòng giữ nguyên (máy không làm chủ phòng).
+- Lỗi iPad: luật `.tl-seat.current` (làm sáng ghế tới lượt của Tiến Lên) đặt `position: relative`, đè lên ghế Xì Dách nên ghế
+  tới lượt rời chỗ. Ghế Xì Dách giữ `position: absolute`; e2e kiểm mọi ghế.

@@ -302,8 +302,10 @@ defmodule HacLong.XiDach.Room do
               st
               | mode: :fixed,
                 dealer: uid,
+                # nhận làm cái thì nhận luôn chủ phòng (anh yêu cầu 2026-11-21)
+                host: uid,
                 proposal: nil,
-                note: "#{name} nhận làm nhà cái."
+                note: "#{name} nhận làm nhà cái và chủ phòng."
             },
             else: %{st | proposal: nil, note: "#{name} không nhận làm cái."}
 
