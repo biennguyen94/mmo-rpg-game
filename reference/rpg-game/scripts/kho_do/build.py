@@ -1062,7 +1062,7 @@ TRAINING_HTML = (f"<p>Võ Sư ở Làng → <b>Vào Võ Đường</b> (từ cấ
   "<li>Bao cát không đánh lại, máu rất nhiều (thủ theo mốc). Võ Sư trong phòng còn có Bản sao mình. Ra Làng bằng cổng phía nam.</li></ul>")
 # Tiến Lên (DECISIONS "Tiến Lên: cóng, chặt heo người đã tới, bỏ chạy, cửa hàng", "Tiến Lên: mặt bàn do quản trị đặt")
 TLR = R['tienlen']
-_back_rows = "".join(f"<tr><td>{b['icon']} {b['name']}</td><td class=\"num\">{'Có sẵn, mặc định' if b['price'] == 0 else n(b['price']) + ' vàng'}</td></tr>" for b in D['tl_backs'])
+_back_rows = "".join(f"<tr><td>{b['icon']} {b['name']}</td><td class=\"num\">{('Có sẵn, mặc định' if b.get('default') else 'Có sẵn') if b['price'] == 0 else n(b['price']) + ' vàng'}</td></tr>" for b in D['tl_backs'])
 TIENLEN_HTML = (
     "<p>Bà Chủ Sòng ở Làng (hoặc Menu → 🃏 Tiến Lên): 2–4 người, cược bằng vàng Hắc Long (S = mức cược mỗi bàn, tối đa "
     f"{n(TLR['stake_max'])}); cần ít nhất {TLR['min_balance_mult']}×S vàng mới được chia bài. Bàn có máy chơi chỉ cược 0.</p><ul>"

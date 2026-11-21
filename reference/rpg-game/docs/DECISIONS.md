@@ -2949,3 +2949,9 @@ mắn → nâng cánh → rèn):
 - **Xì Dách khoe bài**: trong ván, bấm chọn một hoặc vài lá của mình rồi bấm "👀 Khoe … lá cho cả bàn"; cả bàn thấy các lá
   đó ngửa, lá còn lại vẫn úp (lệnh `show`). Khoe chỉ là để vui, không đổi kết quả. Ván mới thì hết khoe.
 - **Xì Dách quản trị xem bài**: đã có từ bản đầu (nút 👁 mờ ở góc trên khi quản trị ngồi bàn, như Tiến Lên).
+
+## Mặt sau lá bài mặc định Heo đất (2026-11-21, anh yêu cầu)
+
+Tiến Lên và Xì Dách: mặt sau mặc định là **Heo đất** (trước là Cổ điển), có sẵn miễn phí cho mọi người (trước bán 400 × hệ số).
+Cổ điển vẫn miễn phí; chọn món miễn phí giờ cũng ghi một dòng `tienlen_items` để nhớ lựa chọn. Máy chơi và người chưa chọn
+hiện Heo đất. Ai đã mua và đang dùng mặt sau khác thì giữ nguyên.

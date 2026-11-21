@@ -454,7 +454,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 - **Tiến Lên: cóng, cửa hàng**: người cuối còn nguyên 13 lá (cóng) trả thêm 1×cược cho Nhất. Đánh 2 về nhất rồi bị chặt thì không mất
   tiền chặt. Rời bàn giữa ván thì bị loại, xếp bét, trả tiền hạng khi ván xong. Sảnh Tiến Lên → **🛍 Cửa hàng**: mua mặt sau lá bài
-  (cả bàn thấy) và bàn chơi (chỉ mình thấy) bằng vàng, bấm **Dùng** để đổi; chỉ là hình.
+  (cả bàn thấy, dùng chung cho Xì Dách) bằng vàng, bấm **Dùng** để đổi; chỉ là hình. Ai cũng có sẵn **Heo đất** (mặc định) và Cổ điển.
 
 ## 12. Bang hội và chiến bang
 

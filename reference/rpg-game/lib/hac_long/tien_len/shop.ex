@@ -19,7 +19,8 @@ defmodule HacLong.TienLen.Shop do
 
   @items [
     %{id: "classic", kind: "card_back", name: "Cổ điển", icon: "🂠", base: 0},
-    %{id: "heo_dat", kind: "card_back", name: "Heo đất", icon: "🐷", base: 400},
+    # Heo đất: có sẵn cho mọi người và là mặt sau mặc định (anh yêu cầu 2026-11-21)
+    %{id: "heo_dat", kind: "card_back", name: "Heo đất", icon: "🐷", base: 0},
     %{id: "meo_u", kind: "card_back", name: "Mèo ú", icon: "🐱", base: 400},
     %{id: "lixi", kind: "card_back", name: "Bao lì xì", icon: "🧧", base: 500},
     %{id: "tra_sua", kind: "card_back", name: "Trà sữa trân châu", icon: "🧋", base: 500},
@@ -37,10 +38,22 @@ defmodule HacLong.TienLen.Shop do
     %{id: "vu_tru", kind: "table", name: "Vũ trụ bao la", icon: "🌌", base: 1_200},
     %{id: "song_bai", kind: "table", name: "Sòng bài Las Vegas", icon: "🎰", base: 1_500}
   ]
-  @defaults %{"card_back" => "classic", "table" => "felt"}
+  @defaults %{"card_back" => "heo_dat", "table" => "felt"}
+
+  @doc "Mặt sau lá bài mặc định (người chưa chọn, máy chơi)."
+  def default_back, do: @defaults["card_back"]
 
   @doc "Món bán ở cửa hàng: mặt sau lá bài (có `price` vàng)."
-  def items, do: for(i <- @items, i.kind == "card_back", do: Map.put(i, :price, i.base * @mult))
+  def items,
+    do:
+      for(
+        i <- @items,
+        i.kind == "card_back",
+        do:
+          i
+          |> Map.put(:price, i.base * @mult)
+          |> Map.put(:default, i.id == @defaults["card_back"])
+      )
 
   @doc "Các mặt bàn quản trị chọn được."
   def tables, do: for(i <- @items, i.kind == "table", do: Map.take(i, [:id, :name, :icon]))
@@ -95,7 +108,7 @@ defmodule HacLong.TienLen.Shop do
 
     %{
       items: items(),
-      owned: Enum.map(r, &elem(&1, 0)) ++ Map.values(@defaults),
+      owned: Enum.uniq(Enum.map(r, &elem(&1, 0)) ++ for(i <- items(), i.price == 0, do: i.id)),
       equipped: equipped(uid, r),
       table: table()
     }
@@ -168,12 +181,15 @@ defmodule HacLong.TienLen.Shop do
             set: [equipped: false]
           )
 
-          if it.price > 0,
-            do:
-              Repo.update_all(
-                from(t in "tienlen_items", where: t.user_id == ^uid and t.item_id == ^id),
-                set: [equipped: true]
-              )
+          # món miễn phí cũng ghi một dòng để nhớ lựa chọn (Cổ điển khác mặc định Heo đất)
+          now = DateTime.truncate(DateTime.utc_now(), :second)
+
+          Repo.insert_all(
+            "tienlen_items",
+            [%{user_id: uid, item_id: id, equipped: true, inserted_at: now}],
+            on_conflict: [set: [equipped: true]],
+            conflict_target: [:user_id, :item_id]
+          )
         end)
 
         {:ok, view(uid)}

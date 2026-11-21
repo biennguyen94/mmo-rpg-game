@@ -98,7 +98,8 @@
     if (r) { st.shop = r.shop; say(op === 'shop_buy' ? 'Đã mua. Bấm Dùng để dùng.' : 'Đã dùng.'); sound('coin'); }
     render();
   }
-  const backHtml = (id) => (!id || id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`);
+  // chưa chọn (máy chơi, người cũ) = Heo đất, mặt sau mặc định
+  const backHtml = (id) => { id = id || 'heo_dat'; return id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`; };
   // mặt bàn chung do quản trị đặt (không bán)
   const myFelt = () => (st.shop && st.shop.table) || 'felt';
   function viewShop() {
@@ -106,12 +107,12 @@
     const row = (it) => {
       const on = eq[it.kind] === it.id, has = own.has(it.id);
       const prev = it.kind === 'card_back' ? backHtml(it.id) : `<span class="tl-shop-felt felt-${esc(it.id)} ${it.id !== 'felt' ? 'felt-custom' : ''}"></span>`;
-      return `<div class="item tl-shop-item">${prev}<div class="grow"><div class="name">${it.icon} ${esc(it.name)}</div><div class="small muted">${it.price ? `${fmt(it.price)} vàng` : 'Có sẵn, mặc định'}</div></div>
+      return `<div class="item tl-shop-item">${prev}<div class="grow"><div class="name">${it.icon} ${esc(it.name)}</div><div class="small muted">${it.price ? `${fmt(it.price)} vàng` : it.default ? 'Có sẵn, mặc định' : 'Có sẵn'}</div></div>
         ${on ? '<span class="tag good">Đang dùng</span>' : has ? `<button class="btn" data-tl="shop-equip" data-id="${esc(it.id)}">Dùng</button>` : `<button class="btn primary" data-tl="shop-buy" data-id="${esc(it.id)}">Mua</button>`}</div>`;
     };
     const sec = (kind, title, note) => `<div class="card"><h3>${title}</h3><p class="small muted">${note}</p><div class="list">${s.items.filter((i) => i.kind === kind).map(row).join('')}</div></div>`;
     return `${head('🛍 Cửa hàng Tiến Lên', '<button class="btn" data-tl="lobby">Sảnh</button>')}
-      ${sec('card_back', '🂠 Mặt sau lá bài', 'Người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn mặt sau Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
+      ${sec('card_back', '🂠 Mặt sau lá bài', 'Người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn Heo đất (mặc định) và Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
   }
 
   async function loadLobby(resume) {

@@ -15,7 +15,8 @@
   const now = () => Date.now();
   const cardLabel = (code) => code.slice(0, -1) + SUIT_SYM[code.slice(-1)];
   const cardImg = (code, cls) => `<img class="tl-card ${cls || ''}" src="assets/cards/${code.replace(/^10/, 'T')}.svg" alt="${cardLabel(code)}" title="${cardLabel(code)}" draggable="false">`;
-  const backHtml = (id) => (!id || id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`);
+  // chưa chọn (máy chơi, người cũ) = Heo đất, mặt sau mặc định
+  const backHtml = (id) => { id = id || 'heo_dat'; return id === 'classic' ? cardImg('1B', 'back') : `<span class="tl-card back card-back-custom back-${esc(id)}"></span>`; };
   const sound = (n) => { try { window.Sound && window.Sound.play(n); } catch (e) { /* bỏ qua */ } };
   const TURN_MS = (window.RULES && window.RULES.xdTurnMs) || 20000;
 
