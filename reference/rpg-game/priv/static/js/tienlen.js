@@ -611,7 +611,9 @@
     const placeLbl = placeOf ? (placeOf.i === placeOf.n && placeOf.n > 1 ? 'Bét' : PLACES[placeOf.i]) : '';
     const tet = window.TetFx && window.TetFx.on && window.TetFx.info;
     const lixiRow = tet && !p.bot && (tet.lixi || []).length ? `<div class="tl-lixi-row"><span>🧧 Lì xì</span>${tet.lixi.map((a) => `<button class="btn" data-tl="lixi" data-amount="${a}">${fmt(a)}</button>`).join('')}</div>` : '';
-    const menu = target && st.throwMenu === seat && st.meta ? `<div class="tl-throw ${align}"><div class="tl-throw-items">${st.meta.throws.map((i) => `<button class="btn" data-tl="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>${lixiRow}</div>` : '';
+    if (target && st.throwMenu === seat) st.sheetSeat = seat;
+    const menu = target && st.throwMenu === seat && st.meta ? `<div class="tl-throw tl-throw-sheet" role="dialog"><div class="tl-throw-head"><b>Ném đồ / lì xì cho ${esc(nameOf(seat))}</b><button class="btn" data-tl="seat" data-seat="${seat}" data-target="1" aria-label="Đóng">✕</button></div><div class="tl-throw-items">${st.meta.throws.map((i) => `<button class="btn" data-tl="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>${lixiRow}</div>` : '';
+    if (menu) st.sheet = menu;
     return `<div class="tl-seat ${current ? 'current' : ''} ${target ? 'target' : ''}" id="tl-seat-${seat}" data-tl="seat" data-seat="${seat}" ${target ? 'data-target="1" title="Bấm để ném đồ"' : ''}>
       ${st.marks[seat] && st.marks[seat].until > t ? `<span class="tl-mark">${esc(st.marks[seat].text)}</span>` : ''}
       ${st.reactions[seat] && st.reactions[seat].until > t ? `<span class="tl-react">${esc(st.reactions[seat].emoji)}</span>` : ''}
@@ -629,7 +631,6 @@
         ${current && secsLeft() != null ? `<span class="tag tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}
       </div>` : ''}
       ${current && st.deadline != null ? `<div class="tl-turnbar ${secsLeft() <= 5 ? 'urgent' : ''}" data-bar="${st.deadline}"><i style="width:${turnPct()}%"></i></div>` : ''}
-      ${menu}
     </div>`;
   }
 
@@ -713,6 +714,9 @@
         <form data-tl-form="chat" class="row"><input name="text" maxlength="200" class="grow" placeholder="Nhắn cả bàn…" autocomplete="off"><button class="btn">Gửi</button></form></div>` : ''}`;
   }
 
+  // khung ném đồ / lì xì (sinh trong ghế đang mở, vẽ ngoài bàn)
+  function takeSheet() { const m = st.throwMenu != null ? st.sheet || '' : ''; st.sheet = ''; return m; }
+
   function viewTable(watching) {
     const v = st.view, g = v.game, t = now();
     const right = `${!watching && window.Net.role === 'admin' ? `<button class="btn tl-peek-btn" data-tl="peek" aria-pressed="${st.peek}" style="opacity:${st.peek ? 0.6 : 0.18}">👁</button>` : ''}<button class="btn" data-tl="sound" title="Âm thanh">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button>
@@ -738,7 +742,7 @@
       ${v.status === 'waiting' ? viewWaiting(v) : ''}
       ${v.status === 'waiting' ? viewInvite() : ''}
       ${handHtml}
-      ${viewChat()}`;
+      ${viewChat()}${takeSheet()}`;
   }
 
   function viewHistory() {

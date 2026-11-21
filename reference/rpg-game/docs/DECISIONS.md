@@ -3053,3 +3053,6 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   50.000 / 200.000 → xác nhận → người gửi mất, người nhận được (một lần, `Gold.settle`, ref `LIXI`), cả bàn thấy bao lì xì bay sang
   và "+số vàng"; người nhận có thông báo. Chỉ lúc Tết, không lì xì máy / chính mình. Mỗi ngày (giờ Việt Nam) gửi tối đa 500.000, nhận
   tối đa 1.000.000; 3 giây một lần. Các số ở `RULES.tet.lixi`.
+
+- 2026-11-21: menu ném đồ / lì xì thành khung nổi cố định giữa dưới màn hình (tên người nhận, nút ✕, món tự xuống dòng), không còn
+  nằm dưới ghế nên không tràn ngang khi ghế ở mép (Tiến Lên + Xì Dách).

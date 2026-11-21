@@ -36,6 +36,8 @@ await A.page.click(`[data-pod="${bId}"]`);
 await A.page.waitForSelector('#xd-root .tl-throw', { timeout: 5000 }).catch(() => null);
 R.check('menu ném đồ có pháo tép 🧨 và hàng 🧧 Lì xì', !!(await A.page.$('#xd-root .tl-throw [data-item="phao_tep"]')) && !!(await A.page.$('#xd-root .tl-lixi-row [data-xd="lixi"]')));
 await shot(A.page, 'tet-throw-menu.png');
+const sheetIn = await A.page.evaluate(() => { const m = document.querySelector('#xd-root .tl-throw-sheet'); if (!m) return false; const r = m.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+R.check('khung ném đồ / lì xì nằm gọn trong màn hình (không phải kéo ngang)', sheetIn);
 
 // lì xì 10.000 thật
 const ga0 = (await player(A.page)).gold, gb0 = (await player(B.page)).gold;

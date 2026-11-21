@@ -1538,3 +1538,12 @@ body:not(.tl-on) .tet-deco { display: none; }
 .felt-mam_ngu_qua::after { content: "🍊 🍌 🍉 🥭 🍇"; }
 .tet-lantern { display: none; }
 @media (min-width: 700px) { .tet-lantern { display: block; top: -10px; font-size: 1.7rem; } .tet-lantern.l { left: 2px; } .tet-lantern.r { right: 2px; } }
+
+/* menu ném đồ / lì xì: khung nổi cố định giữa dưới màn hình, không tràn (anh báo 2026-11-21) */
+.tl-throw.tl-throw-sheet { position: fixed; left: 50%; right: auto; top: auto; bottom: 74px; transform: translateX(-50%); z-index: 70;
+  width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 8px 10px; flex-direction: column; gap: 6px; border-color: var(--gold);
+  box-shadow: 0 8px 26px #000b; }
+.tl-throw-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 0.85rem; }
+.tl-throw-head .btn { padding: 2px 8px; min-width: 0; flex-direction: row; }
+.tl-throw-sheet .tl-throw-items { flex-wrap: wrap; justify-content: center; }
+.tl-throw-sheet .tl-lixi-row { justify-content: center; }

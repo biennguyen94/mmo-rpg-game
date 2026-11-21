@@ -462,11 +462,11 @@ ${code}</div>${viewInvite()}`;
     const target = !me && v.me != null && !st.watching;
     const tet = window.TetFx && window.TetFx.on && window.TetFx.info;
     const lixiRow = tet && !s.bot && (tet.lixi || []).length ? `<div class="tl-lixi-row"><span>🧧 Lì xì</span>${tet.lixi.map((a) => `<button class="btn" data-xd="lixi" data-amount="${a}">${fmt(a)}</button>`).join('')}</div>` : '';
-    const menu = target && st.throwMenu === s.id && st.meta && st.meta.throws ? `<div class="tl-throw center"><div class="tl-throw-items">${st.meta.throws.map((i) => `<button class="btn" data-xd="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>${lixiRow}</div>` : '';
+    const menu = target && st.throwMenu === s.id && st.meta && st.meta.throws ? `<div class="tl-throw tl-throw-sheet" role="dialog"><div class="tl-throw-head"><b>Ném đồ / lì xì cho ${esc(s.name)}</b><button class="btn" data-xd="seat" data-id="${esc(s.id)}" aria-label="Đóng">✕</button></div><div class="tl-throw-items">${st.meta.throws.map((i) => `<button class="btn" data-xd="throw" data-item="${i.id}" title="${esc(i.name)} (${i.price} vàng)"><span>${i.emoji}</span><small>${i.price}</small></button>`).join('')}</div>${lixiRow}</div>` : '';
+    if (menu) st.sheet = menu;
     return `<div class="tl-seat xd-pod ${cur ? 'current' : ''} ${dealer ? 'is-dealer' : ''} ${me ? 'is-me' : ''} ${dense ? 'dense' : ''} ${target ? 'target' : ''} ${menu ? 'menu-open' : ''}" data-pod="${esc(s.id)}" ${target ? `data-xd="seat" data-id="${esc(s.id)}" title="Bấm để ném đồ"` : ''} style="left:${pos.x}%;top:${pos.y}%">
       ${st.marks[s.id] && st.marks[s.id].until > t ? `<span class="tl-mark">${esc(st.marks[s.id].text)}</span>` : ''}
       ${st.reactions[s.id] && st.reactions[s.id].until > t ? `<span class="tl-react">${esc(st.reactions[s.id].emoji)}</span>` : ''}
-      ${menu}
       ${dealer ? '<span class="xd-dealer-chip" title="Nhà cái">🎩 CÁI</span>' : ''}
       <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span>' : ''}${s.host ? '👑' : ''}${esc(s.name)}${s.bot ? ' 🤖' : ''}${s.connected ? '' : ' 📵'}</div>
       <div class="xd-fan">${cards}</div>
@@ -536,7 +536,7 @@ ${code}</div>${viewInvite()}`;
       <div class="xd-ring ${dense ? 'dense' : ''}"><div class="tl-felt xd-oval felt-${esc(felt)} ${felt !== 'felt' ? 'felt-custom' : ''}"></div>${centreHtml(v)}${pods}</div>
       ${myHandHtml(v)}
       ${actions(v)}</div>
-      ${viewChat()}`;
+      ${viewChat()}${(() => { const m = st.throwMenu != null ? st.sheet || '' : ''; st.sheet = ''; return m; })()}`;
   }
 
   // lớp chứa lá đang bay: gắn vào body, không nằm trong nội dung bàn (vẽ lại bàn không xóa lá đang bay)
