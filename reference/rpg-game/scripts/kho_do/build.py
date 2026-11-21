@@ -1072,7 +1072,7 @@ TIENLEN_HTML = (
     "<b>Người đã tới (hết bài)</b> thì không trả tiền chặt.</li>"
     "<li><b>Thối heo</b>: người cuối còn bài trả 1×S mỗi 2 đen, 2×S mỗi 2 đỏ cho người xếp ngay trên.</li>"
     "<li><b>Cóng</b> (nhốt 13 lá): người cuối còn nguyên 13 lá trả thêm 1×S cho Nhất.</li>"
-    "<li><b>Bỏ chạy / mất kết nối quá 20 giây</b>: bị loại khỏi ván, xếp bét, trả tiền hạng khi ván xong.</li>"
+    "<li><b>Bỏ chạy / mất kết nối quá 60 giây</b>: bị loại khỏi ván, xếp bét, trả tiền hạng khi ván xong.</li>"
     "<li>Thiếu vàng: trả tối đa số đang có, chia theo tỉ lệ cho người được nhận.</li></ul>"
     "<h3>Cửa hàng mặt sau lá bài</h3><p>Sảnh → 🛍 Cửa hàng; người cùng bàn đều thấy; chỉ là hình. Giá = giá gốc × "
     f"{n(TLR['shop_price_mult'])}.</p><div class=\"scroll\"><table><thead><tr><th>Mặt sau</th><th>Giá</th></tr></thead><tbody>{_back_rows}</tbody></table></div>"

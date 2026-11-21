@@ -3002,3 +3002,5 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   nối lại ngay, không đợi lượt chờ thử lại.
 - Xì Dách bàn chờ: + Máy dễ / + Máy thường (máy dễ hay rút thêm ở 16–17, làm cái đủ điểm là xét luôn), 🔒 Ẩn khỏi sảnh,
   👥 Mời bạn (tin riêng `🂡 … [mã]`, người nhận có nút 🂡 Vào bàn), đổi mức cược (bàn có máy chỉ cược 0), mã bàn.
+
+Đổi 2026-11-21 (anh yêu cầu): thời gian chờ vào lại bàn bài tăng từ 30 lên **60 giây** (`disconnect_ms` = 60000 ở `RULES.tienlen`, `RULES.xidach`).

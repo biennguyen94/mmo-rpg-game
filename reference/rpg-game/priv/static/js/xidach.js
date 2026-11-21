@@ -222,7 +222,7 @@
       <div class="card small muted"><h3>Luật chính</h3>
         <p>Mỗi người 2 lá. J/Q/K = 10; Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). Xì bàng (2 Át) ăn ×2, Xì dách (Át + 10/J/Q/K) ăn ×1, lật ngay lúc chia.</p>
         <p>Nhà con dưới 16 (non) phải rút; dằn (2 lá) / dừng (từ 3 lá) khi còn non bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; cái cũng quắc thì hòa. Ngũ linh (5 lá ≤ 21) thắng ×1, không tự lật; gặp cái ngũ linh thì ít điểm hơn thắng.</p>
-        <p>Nhà cái 2 lá đủ 15, từ 3 lá đủ 16 mới được xét bài; xét ai thì tính ngay lúc đó, cái rút thêm sau không đổi. Nhà con mỗi lượt ${Math.round(TURN_MS / 1000)} giây; nhà cái 30 giây + 3 giây mỗi nhà con chưa xét (tối đa 60), tính lại sau mỗi lần rút / xét. Rời bàn giữa ván là thua.</p></div>`;
+        <p>Nhà cái 2 lá đủ 15, từ 3 lá đủ 16 mới được xét bài; xét ai thì tính ngay lúc đó, cái rút thêm sau không đổi. Nhà con mỗi lượt ${Math.round(TURN_MS / 1000)} giây; nhà cái 30 giây + 3 giây mỗi nhà con chưa xét (tối đa 60), tính lại sau mỗi lần rút / xét. Mất kết nối / ra app khác: vào lại trong 60 giây thì vẫn chơi tiếp, quá thì thua cược. Bấm Rời bàn giữa ván là thua.</p></div>`;
   }
 
   // khoe bài: chọn lá ở tay mình rồi bấm (mọi lúc trong ván, kể cả chưa tới lượt)

@@ -34,7 +34,7 @@ defmodule HacLong.TienLen.RoomServer do
 
   @max_rooms HacLong.Game.Data.rules().tienlen.max_rooms
   @turn_timeout 20_000
-  # mất kết nối bao lâu thì bị loại (RULES.tienlen.disconnect_ms, 30 giây)
+  # mất kết nối bao lâu thì bị loại (RULES.tienlen.disconnect_ms, 60 giây)
   @disconnect_timeout HacLong.Game.Data.rules().tienlen.disconnect_ms
   # events after which the (possibly same) current player gets a fresh turn timer
   @turn_events [:played, :chopped, :passed, :timed_out, :round_ended, :lead_moved, :game_started]

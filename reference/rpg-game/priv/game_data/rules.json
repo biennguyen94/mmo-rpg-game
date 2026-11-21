@@ -1393,8 +1393,8 @@
       "stake_max": 10000000,
       "_min_balance_doc": "Cược S: cần ít nhất min_balance_mult × S vàng mới được chia bài (anh chốt 2×, trước 10×).",
       "min_balance_mult": 2,
-      "_disconnect_doc": "Mất kết nối / ra app khác giữa ván: vào lại trong disconnect_ms thì vẫn còn trong ván (client tự ngồi lại), quá thì bị loại (anh yêu cầu 2026-11-21: 30 giây).",
-      "disconnect_ms": 30000,
+      "_disconnect_doc": "Mất kết nối / ra app khác giữa ván: vào lại trong disconnect_ms thì vẫn còn trong ván (client tự ngồi lại), quá thì bị loại (anh yêu cầu 2026-11-21: 60 giây).",
+      "disconnect_ms": 60000,
       "_shop_doc": "Cửa hàng Tiến Lên (port TienLen.Shop của repo Tiến Lên Miền Nam, SH1): mặt sau lá bài (mọi người cùng bàn thấy) và bàn chơi (chỉ mình thấy), chỉ là hình (CSS), không có tác dụng. Giá = giá xu repo gốc × shop_price_mult (vàng Hắc Long). Mua bằng vàng của nhân vật, không hoàn, không tặng.",
       "shop_price_mult": 1000
     },
@@ -1409,7 +1409,7 @@
       "dealer_turn_ms": 30000,
       "dealer_per_player_ms": 3000,
       "dealer_turn_max_ms": 60000,
-      "disconnect_ms": 30000,
+      "disconnect_ms": 60000,
       "bot_ms": 900,
       "bot_dealer_stop": 17
     },

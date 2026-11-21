@@ -532,7 +532,7 @@
       <div class="card small muted"><h3>Luật chính</h3>
         <p>3 → 2, ♠ &lt; ♣ &lt; ♦ &lt; ♥. Bộ: lẻ, đôi, sám, sảnh (không có 2), tứ quý, ba đôi thông, bốn đôi thông.</p>
         <p>Chặt heo: ba đôi thông chặt một heo; tứ quý chặt heo hoặc đôi heo; bốn đôi thông chặt cả ngoài lượt. Tới trắng: tứ quý heo, sáu đôi, sảnh rồng, tứ quý 3 (ván đầu).</p>
-        <p>Mỗi lượt 20 giây, hết giờ server đánh thay. Rời bàn / mất kết nối quá 20 giây giữa ván là bị loại.</p></div>`;
+        <p>Mỗi lượt 20 giây, hết giờ server đánh thay. Mất kết nối / ra app khác giữa ván: vào lại trong 60 giây thì vẫn chơi tiếp (tự ngồi lại), quá 60 giây là bị loại. Bấm Rời bàn giữa ván là bị loại ngay.</p></div>`;
   }
 
   function seatAt(v, pos) { const me = v.me == null ? 0 : v.me; return (me + pos) % 4; }
