@@ -1184,7 +1184,7 @@ defmodule HacLongWeb.GameChannel do
 
   defp admin("tienlen_table", %{"id" => id}, _s) do
     case HacLong.TienLen.Shop.set_table(id) do
-      {:ok, t} -> {:ok, %{msg: "Đã đổi mặt bàn Tiến Lên.", tienlen_table: t}}
+      {:ok, t} -> {:ok, %{msg: "Đã đổi mặt bàn (Tiến Lên, Xì Dách).", tienlen_table: t}}
       {:error, msg} -> {:error, msg}
     end
   end

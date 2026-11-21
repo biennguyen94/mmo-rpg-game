@@ -543,8 +543,8 @@
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
-      ${isAdminRole() && RULES.tlTables ? `<div class="card" id="adm-tl-table"><h3>🃏 Tiến Lên: mặt bàn</h3>
-        <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên (người chơi không mua được). Chỉ là hình.</p>
+      ${isAdminRole() && RULES.tlTables ? `<div class="card" id="adm-tl-table"><h3>🃏 Sòng bài: mặt bàn (Tiến Lên, Xì Dách)</h3>
+        <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên và Xì Dách (người chơi không mua được; Bầu Cua có chiếu riêng). Chỉ là hình.</p>
         <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
         <button class="btn primary" data-adm="tienlen_table">💾 Lưu</button></div>` : ''}
       ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>

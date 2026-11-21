@@ -1080,7 +1080,7 @@ TIENLEN_HTML = (
     "<h3>Cửa hàng sòng bài (mặt sau lá bài, dùng chung Tiến Lên + Xì Dách)</h3><p>Tab 🛍 ở sảnh sòng (dải tab Tiến Lên / Xì Dách / Bầu Cua / 🛍); "
     "người cùng bàn đều thấy; chỉ là hình, có biểu tượng giữa lá. Ai cũng có sẵn <b>Heo đất</b> (mặc định) và Cổ điển. Giá = giá gốc × "
     f"{n(TLR['shop_price_mult'])}.</p><div class=\"scroll\"><table><thead><tr><th>Mặt sau</th><th>Giá</th></tr></thead><tbody>{_back_rows}</tbody></table></div>"
-    f"<p><b>Mặt bàn</b> không bán: quản trị chọn một mặt bàn chung cho mọi bàn ({', '.join(t['icon'] + ' ' + t['name'] for t in D['tl_tables'])}). "
+    f"<p><b>Mặt bàn</b> không bán: quản trị chọn một mặt bàn chung cho mọi bàn Tiến Lên và Xì Dách ({', '.join(t['icon'] + ' ' + t['name'] for t in D['tl_tables'])}). "
     "Góc trên có nút 🖥 / ☀️ / 🌙 đổi giao diện Theo máy / Sáng / Tối (lưu ở máy). Tới lượt mình: dải \"🎯 Tới lượt bạn!\", ghế sáng, thanh thời gian, kêu + rung.</p>"
     "<p><b>Tiền trên ghế</b> (cả 3 trò): biểu tượng và số cùng một hàng, viết tắt làm tròn 2 số lẻ: 950 · 100.38k · 1.15M · 2.5B; giữ ngón / rê chuột để xem số đầy đủ.</p>"
 )
