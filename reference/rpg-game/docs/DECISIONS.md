@@ -3102,6 +3102,11 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - 2026-11-21 (anh yêu cầu): Bầu Cua đặt cược **40 giây**; xong ván dừng ở màn kết quả, **nhà cái bấm 🎲 Ván mới** mới sang ván (`Room.next_round/2`);
   thanh thời gian nền sáng, vàng → xanh, 10 giây cuối nhấp nháy (trước trùng màu chiếu đỏ).
 
+- 2026-11-21 (anh yêu cầu, thay luật trên): **nhà cái lắc trước** (úp bát) rồi mới cho đặt. Đặt xong bấm **✅ Sẵn sàng** (không đặt
+  thêm / bỏ cược được nữa); hết `bet_ms` (**30 giây**) thì ai chưa bấm cũng tự sẵn sàng, kể cả chưa đặt. Cả bàn sẵn sàng thì nhà cái
+  bấm **🔓 Mở bát**; xong nhà cái bấm **Lắc ván mới**. Không tự mở bát (nhà cái quyết). Nhà cái rời trước khi mở bát: bỏ ván, chưa ai
+  mất gì. Máy chơi đặt rồi tự sẵn sàng. Bỏ `result_ms` và `Room.next_round/2`.
+
 ## Bầu Cua: ván đã chơi; cửa hàng có tab Bầu Cua (2026-11-21, anh yêu cầu)
 
 - Mỗi lần mở bát (có người thật) lưu ở bảng `baucua_games` (migration `20261121030000_baucua_games`, `HacLong.BauCua.Records`): 3 hột,

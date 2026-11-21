@@ -3,12 +3,13 @@ defmodule HacLong.BauCua.Room do
   Một bàn Bầu Cua Tôm Cá là một tiến trình (DECISIONS "Bầu Cua Tôm Cá").
 
   - Chủ bàn là nhà cái. Bàn `:gold` (cược vàng, chỉ người thật) hoặc `:fun` (xu ảo `fun_start` mỗi người, có máy chơi).
-  - Vòng: `:betting` (đồng hồ `bet_ms` chạy từ chip đầu tiên; nhà cái bấm Lắc sớm được) → `:rolling` (`roll_ms`, hột
-    úp dưới bát, chưa ai biết) → `:result` (`result_ms`, mở bát, trả tiền) → `:betting` mới.
+  - Vòng (anh yêu cầu 2026-11-21, như bầu cua thật): `:idle` → nhà cái bấm Lắc → `:rolling` (`roll_ms`, hột úp dưới bát,
+    chưa ai biết) → `:betting` (đặt cược rồi bấm Sẵn sàng; hết `bet_ms` thì cả bàn tự sẵn sàng, chốt cược) → cả bàn sẵn sàng
+    thì nhà cái bấm Mở bát → `:result` (trả tiền) → nhà cái bấm Lắc ván mới.
   - Đặt cược: chip trong `chips` / `fun_chips`; mỗi người tối đa `max_bet_total` một ván; phải đủ vàng / xu cho tiền mình
     đặt; nhà cái phải đủ cho 3 × tổng ô bị đặt nhiều nhất (`Game.max_liability/1`). Bàn vàng trả một lần mỗi ván
     (`HacLong.TienLen.Gold.settle/3`, ref `BAUCUA`).
-  - Rời bàn giữa lúc đặt: tiền đặt của mình bị bỏ (chưa mất gì); rời lúc đang lắc: vẫn tính ván đó.
+  - Rời bàn giữa lúc đặt: tiền đặt của mình bị bỏ (chưa mất gì). Nhà cái rời trước khi mở bát: bỏ ván, chờ nhà cái mới lắc.
   - Đẩy `{:bc_updated, id}` sau mỗi thay đổi, `{:bc_fx, id, payload}` cho hiệu ứng (chip bay, kết quả).
   """
   use GenServer, restart: :temporary
@@ -81,9 +82,12 @@ defmodule HacLong.BauCua.Room do
   def leave(id, uid), do: call(id, {:leave, uid})
   def bet(id, uid, sym, amount), do: call(id, {:bet, uid, sym, amount})
   def clear_bets(id, uid), do: call(id, {:clear, uid})
+  @doc "Nhà cái lắc (bắt đầu ván; lúc chờ hoặc sau khi mở bát)."
   def roll(id, uid), do: call(id, {:roll, uid})
-  @doc "Nhà cái bắt đầu ván mới (sau khi mở bát)."
-  def next_round(id, uid), do: call(id, {:next, uid})
+  @doc "Nhà con đặt xong: sẵn sàng (không đặt / bỏ cược được nữa)."
+  def ready(id, uid), do: call(id, {:ready, uid})
+  @doc "Nhà cái mở bát khi cả bàn đã sẵn sàng."
+  def open_bowl(id, uid), do: call(id, {:open, uid})
   def add_bot(id, uid), do: call(id, {:add_bot, uid})
   def remove_bot(id, uid, bot), do: call(id, {:remove_bot, uid, bot})
   def refill(id, uid), do: call(id, {:refill, uid})
@@ -111,7 +115,9 @@ defmodule HacLong.BauCua.Room do
       seats: [],
       bets: %{},
       fun: %{},
-      phase: :betting,
+      phase: :idle,
+      ready: MapSet.new(),
+      locked: false,
       deadline: nil,
       timer: nil,
       dice: nil,
@@ -122,7 +128,6 @@ defmodule HacLong.BauCua.Room do
       seeds: Keyword.get(opts, :seeds, []),
       bet_ms: Keyword.get(opts, :bet_ms, cfg().bet_ms),
       roll_ms: Keyword.get(opts, :roll_ms, cfg().roll_ms),
-      result_ms: Keyword.get(opts, :result_ms, cfg().result_ms),
       bot_ms: Keyword.get(opts, :bot_ms, cfg().bot_ms),
       dc_ms: Keyword.get(opts, :disconnect_ms, cfg().disconnect_ms),
       dc: %{},
@@ -180,25 +185,35 @@ defmodule HacLong.BauCua.Room do
   end
 
   def handle_call({:clear, uid}, _from, st) do
-    if st.phase == :betting and Map.has_key?(st.bets, uid),
-      do: {:reply, :ok, changed(%{st | bets: Map.delete(st.bets, uid)})},
-      else: {:reply, {:error, "Không có tiền đặt để bỏ."}, st}
+    if st.phase == :betting and not st.locked and not MapSet.member?(st.ready, uid) and
+         Map.has_key?(st.bets, uid),
+       do: {:reply, :ok, changed(%{st | bets: Map.delete(st.bets, uid)})},
+       else: {:reply, {:error, "Không có tiền đặt để bỏ."}, st}
   end
 
   def handle_call({:roll, uid}, _from, st) do
     cond do
       uid != st.host -> {:reply, {:error, "Chỉ nhà cái lắc."}, st}
-      st.phase != :betting -> {:reply, {:error, "Đang lắc rồi."}, st}
-      map_size(st.bets) == 0 -> {:reply, {:error, "Chưa ai đặt cược."}, st}
+      st.phase not in [:idle, :result] -> {:reply, {:error, "Ván này chưa mở bát."}, st}
       true -> {:reply, :ok, start_roll(st)}
     end
   end
 
-  def handle_call({:next, uid}, _from, st) do
+  def handle_call({:ready, uid}, _from, st) do
     cond do
-      uid != st.host -> {:reply, {:error, "Chỉ nhà cái bắt đầu ván mới."}, st}
-      st.phase != :result -> {:reply, {:error, "Ván này chưa xong."}, st}
-      true -> {:reply, :ok, new_round(st)}
+      uid == st.host -> {:reply, {:error, "Nhà cái không cần sẵn sàng."}, st}
+      not seated?(st, uid) -> {:reply, {:error, "Bạn chưa ngồi bàn này."}, st}
+      st.phase != :betting or st.locked -> {:reply, {:error, "Chưa tới lúc đặt cược."}, st}
+      true -> {:reply, :ok, mark_ready(st, uid)}
+    end
+  end
+
+  def handle_call({:open, uid}, _from, st) do
+    cond do
+      uid != st.host -> {:reply, {:error, "Chỉ nhà cái mở bát."}, st}
+      st.phase != :betting -> {:reply, {:error, "Chưa tới lúc mở bát."}, st}
+      not all_ready?(st) -> {:reply, {:error, "Chờ mọi người sẵn sàng."}, st}
+      true -> {:reply, :ok, reveal(st)}
     end
   end
 
@@ -271,13 +286,27 @@ defmodule HacLong.BauCua.Room do
   end
 
   @impl true
-  def handle_info(:bet_over, st) do
-    if st.phase == :betting and map_size(st.bets) > 0,
-      do: {:noreply, start_roll(st)},
+  # lắc xong: mở cược, đồng hồ bet_ms
+  def handle_info(:bet_open, st) do
+    if st.phase == :rolling,
+      do:
+        {:noreply,
+         %{st | phase: :betting} |> arm(:bet_over, st.bet_ms) |> schedule_bots() |> changed()},
       else: {:noreply, st}
   end
 
-  def handle_info(:reveal, st), do: {:noreply, reveal(st)}
+  # hết giờ: ai chưa bấm cũng tự sẵn sàng, chốt cược
+  def handle_info(:bet_over, st) do
+    if st.phase == :betting and not st.locked,
+      do: {:noreply, st |> lock() |> changed()},
+      else: {:noreply, st}
+  end
+
+  def handle_info({:bot_ready, id}, st) do
+    if st.phase == :betting and not st.locked and seated?(st, id),
+      do: {:noreply, mark_ready(st, id)},
+      else: {:noreply, st}
+  end
 
   def handle_info({:say, id, text}, st) do
     say(st, id, text)
@@ -285,7 +314,7 @@ defmodule HacLong.BauCua.Room do
   end
 
   def handle_info({:bot_bet, id}, st) do
-    if st.phase == :betting and seated?(st, id) do
+    if st.phase == :betting and not st.locked and seated?(st, id) do
       chips = cfg().fun_chips
       bal = Map.get(st.fun, id, 0) - (st.bets |> Map.get(id, %{}) |> Map.values() |> Enum.sum())
 
@@ -340,13 +369,19 @@ defmodule HacLong.BauCua.Room do
 
   # ---------- vòng chơi ----------
 
-  # xong ván: chờ nhà cái bấm Ván mới (anh yêu cầu 2026-11-21)
-  defp new_round(st) do
-    if st.timer, do: Process.cancel_timer(st.timer)
+  defp mark_ready(st, uid) do
+    st = %{st | ready: MapSet.put(st.ready, uid)}
+    if players_ready?(st), do: st |> lock() |> changed(), else: changed(st)
+  end
 
-    %{st | phase: :betting, bets: %{}, dice: nil, nets: %{}, deadline: nil, timer: nil}
-    |> schedule_bots()
-    |> changed()
+  defp players_ready?(st),
+    do: Enum.all?(st.seats, &(&1.id == st.host or MapSet.member?(st.ready, &1.id)))
+
+  defp all_ready?(st), do: st.locked or players_ready?(st)
+
+  defp lock(st) do
+    if st.timer, do: Process.cancel_timer(st.timer)
+    %{st | locked: true, timer: nil, deadline: nil}
   end
 
   defp place(st, uid, sym, amount) do
@@ -357,7 +392,13 @@ defmodule HacLong.BauCua.Room do
 
     cond do
       st.phase != :betting ->
-        {:error, "Đang lắc, chờ ván sau."}
+        {:error, "Chờ nhà cái lắc xong rồi đặt."}
+
+      st.locked ->
+        {:error, "Đã chốt cược, chờ nhà cái mở bát."}
+
+      MapSet.member?(st.ready, uid) ->
+        {:error, "Bạn đã sẵn sàng, không đặt thêm được."}
 
       not seated?(st, uid) ->
         {:error, "Bạn chưa ngồi bàn này."}
@@ -383,9 +424,7 @@ defmodule HacLong.BauCua.Room do
 
       true ->
         bets = Map.put(st.bets, uid, Map.update(mine, sym, amount, &(&1 + amount)))
-        first? = map_size(st.bets) == 0
         st = %{st | bets: bets}
-        st = if first?, do: arm(st, :bet_over, st.bet_ms), else: st
         fx(st, %{kind: "bet", uid: uid, sym: sym, amount: amount})
         {:ok, changed(st)}
     end
@@ -415,9 +454,22 @@ defmodule HacLong.BauCua.Room do
       end
 
     dice = Game.roll(seed)
-    st = %{st | phase: :rolling, dice: dice, seeds: seeds, round: st.round + 1, note: nil}
+
+    st = %{
+      st
+      | phase: :rolling,
+        dice: dice,
+        seeds: seeds,
+        round: st.round + 1,
+        note: nil,
+        bets: %{},
+        nets: %{},
+        ready: MapSet.new(),
+        locked: false
+    }
+
     fx(st, %{kind: "shake"})
-    st |> arm(:reveal, st.roll_ms) |> changed()
+    st |> arm(:bet_open, st.roll_ms) |> changed()
   end
 
   defp reveal(st) do
@@ -500,8 +552,12 @@ defmodule HacLong.BauCua.Room do
   end
 
   defp schedule_bots(st) do
-    for s <- st.seats, s.bot, s.id != st.host, i <- 1..Enum.random(1..3) do
-      Process.send_after(self(), {:bot_bet, s.id}, st.bot_ms * i + :rand.uniform(st.bot_ms))
+    for s <- st.seats, s.bot, s.id != st.host do
+      for i <- 1..Enum.random(1..3),
+          do:
+            Process.send_after(self(), {:bot_bet, s.id}, st.bot_ms * i + :rand.uniform(st.bot_ms))
+
+      Process.send_after(self(), {:bot_ready, s.id}, st.bot_ms * 4 + :rand.uniform(st.bot_ms * 2))
     end
 
     st
@@ -511,12 +567,39 @@ defmodule HacLong.BauCua.Room do
 
   defp remove_seat(st, uid) do
     if seated?(st, uid) do
-      st = if st.phase == :betting, do: %{st | bets: Map.delete(st.bets, uid)}, else: st
+      st =
+        if st.phase == :betting,
+          do: %{st | bets: Map.delete(st.bets, uid), ready: MapSet.delete(st.ready, uid)},
+          else: st
+
       seats = Enum.reject(st.seats, &(&1.id == uid))
       host = if st.host == uid, do: Enum.find_value(seats, &(not &1.bot && &1.id)), else: st.host
-      # nhà cái rời giữa lúc đặt: bỏ hết tiền đặt (chưa ai mất gì)
-      st = if st.host == uid and st.phase == :betting, do: %{st | bets: %{}}, else: st
+
+      # nhà cái rời trước khi mở bát: bỏ ván (chưa ai mất gì), nhà cái mới lắc lại
+      st =
+        if st.host == uid and st.phase in [:rolling, :betting] do
+          if st.timer, do: Process.cancel_timer(st.timer)
+
+          %{
+            st
+            | phase: :idle,
+              bets: %{},
+              ready: MapSet.new(),
+              locked: false,
+              dice: nil,
+              timer: nil,
+              deadline: nil
+          }
+        else
+          st
+        end
+
       st = %{st | seats: seats, host: host}
+
+      st =
+        if st.phase == :betting and not st.locked and seats != [] and players_ready?(st),
+          do: lock(st),
+          else: st
 
       if Enum.any?(seats, &(not &1.bot)) do
         changed(st, true)
@@ -575,6 +658,8 @@ defmodule HacLong.BauCua.Room do
       phase: st.phase,
       round: st.round,
       ms_left: st.deadline && max(0, st.deadline - now()),
+      locked: st.locked,
+      all_ready: st.phase == :betting and all_ready?(st),
       dice: if(st.phase == :result, do: st.dice),
       chips: if(st.mode == :gold, do: c.chips, else: c.fun_chips),
       max_bet: c.max_bet_total,
@@ -595,6 +680,7 @@ defmodule HacLong.BauCua.Room do
             host: s.id == st.host,
             balance: if(st.mode == :fun, do: Map.get(st.fun, s.id, 0), else: Map.get(gold, s.id)),
             bet: st.bets |> Map.get(s.id, %{}) |> Map.values() |> Enum.sum(),
+            ready: st.phase == :betting and (st.locked or MapSet.member?(st.ready, s.id)),
             net: if(st.phase == :result, do: Map.get(st.nets, s.id))
           }
         end

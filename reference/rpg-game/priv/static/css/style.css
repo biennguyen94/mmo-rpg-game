@@ -1594,7 +1594,7 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-seats { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
 .bc-seat { position: relative; flex: 0 0 auto; min-width: 84px; max-width: 110px; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--ink-2); text-align: center; font-size: 0.75rem; }
 .bc-seat.dealer { border-color: #ffd35a; background: linear-gradient(180deg, #7a1515, var(--ink-2)); }
-.bc-seat.me { box-shadow: 0 0 0 2px var(--gold); }
+.bc-seat.me { display: block; box-shadow: 0 0 0 2px var(--gold); }
 .bc-ava { width: 34px; height: 34px; margin: 0 auto 2px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem;
   background: radial-gradient(circle at 35% 30%, #ffe8a3, #c9962e); color: #5a1010; border: 2px solid #8b0000; }
 .bc-seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1698,7 +1698,13 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-hbet { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--line); }
 .bc-hbet.win { border-color: var(--good, #4caf50); color: var(--good, #4caf50); font-weight: 700; }
 .bc-hbet.lose { opacity: 0.7; }
-.bc-grow.me { border-left: 3px solid var(--gold); padding-left: 6px; }
+.bc-grow.me { display: flex; border-left: 3px solid var(--gold); padding-left: 6px; }
 
 /* tiền trên ghế sòng bài: biểu tượng + số luôn cùng hàng */
 .money-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bầu Cua: bát úp lúc đặt cược; dấu sẵn sàng; tiền trên ghế không bị cắt */
+.bc-bowl.covered { transform: translate(0, 18px); }
+.bc-ready { position: absolute; top: -6px; left: -4px; font-size: 0.9rem; filter: drop-shadow(0 1px 2px #0008); }
+.bc-seat { min-width: 92px; }
+.bc-seat .money-line { overflow: visible; text-overflow: clip; }

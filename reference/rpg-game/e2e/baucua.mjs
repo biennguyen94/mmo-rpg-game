@@ -36,18 +36,29 @@ const id = (await bc(A)).roomId;
 await A.page.click('[data-bc="add_bot"]'); await A.page.waitForTimeout(200); await A.page.click('[data-bc="add_bot"]');
 await B.page.evaluate(async (id) => { await window.BC.open(); await window.BC.join(id); }, id);
 await B.page.waitForFunction(() => window.BC.state().screen === 'table', null, { timeout: 8000 });
+R.check('chưa lắc: B chưa đặt được, thấy "chờ nhà cái lắc"', (await B.page.$$('.bc-cell[disabled]')).length === 6 && (await B.page.textContent('.bc-phase')).includes('Chờ nhà cái lắc'));
+R.check('ghế của mình dọc như ghế khác; tiền trên ghế hiện đủ, không bị cắt', await B.page.evaluate(() => getComputedStyle(document.querySelector('.bc-seat.me')).display === 'block' && [...document.querySelectorAll('.bc-seat-bal')].every((e) => e.scrollWidth <= e.clientWidth + 1 && /\d/.test(e.textContent))));
+await A.page.click('[data-bc="roll"]');
+await A.page.waitForSelector('.bc-bowl.shaking', { timeout: 3000 }).catch(() => null);
+R.check('nhà cái lắc trước: bát úp lắc', !!(await A.page.$('.bc-bowl.shaking')));
+await shot(A.page, 'bc-shake.png');
+await B.page.waitForFunction(() => window.BC.state().view.phase === 'betting', null, { timeout: 8000 });
+R.check('lắc xong: bát úp trên đĩa, đồng hồ đặt cược chạy', !!(await B.page.$('.bc-bowl.covered')) && !!(await B.page.$('.bc-bar i')));
 await B.page.click('.bc-chip.c2');
 await B.page.click('.bc-cell[data-sym="cua"]');
 await B.page.click('.bc-cell[data-sym="ga"]');
 await B.page.waitForTimeout(400);
 let v = (await bc(B)).view;
 R.check('B đặt 100 xu vào Cua và Gà (chip mệnh giá 100)', v.board.cua.mine === 100 && v.board.ga.mine === 100, JSON.stringify(v.board));
+R.check('nhà cái: nút Mở bát còn khóa khi chưa ai sẵn sàng', await A.page.$eval('[data-bc="open"]', (b) => b.disabled));
 await shot(B.page, 'bc-bet.png');
-await A.page.waitForTimeout(3500); // máy đặt cược
-await A.page.click('[data-bc="roll"]');
-await A.page.waitForSelector('.bc-bowl.shaking', { timeout: 3000 }).catch(() => null);
-R.check('nhà cái lắc: bát úp lắc', !!(await A.page.$('.bc-bowl.shaking')));
-await shot(A.page, 'bc-shake.png');
+await B.page.click('[data-bc="ready"]');
+await B.page.waitForTimeout(300);
+R.check('B bấm Sẵn sàng: ô khóa, có dấu ✅ trên ghế', (await B.page.$$('.bc-cell[disabled]')).length === 6 && !!(await B.page.$('.bc-seat.me .bc-ready')));
+await A.page.waitForFunction(() => window.BC.state().view.all_ready, null, { timeout: 15000 }).catch(() => null); // máy đặt rồi tự sẵn sàng
+R.check('cả bàn (kể cả máy) sẵn sàng: nhà cái bấm được Mở bát', await A.page.$eval('[data-bc="open"]', (b) => !b.disabled));
+await shot(A.page, 'bc-ready.png');
+await A.page.click('[data-bc="open"]');
 await B.page.waitForFunction(() => window.BC.state().view.phase === 'result', null, { timeout: 8000 });
 await B.page.waitForTimeout(900);
 v = (await bc(B)).view;
@@ -57,16 +68,15 @@ R.check('mở bát: 3 hột, ô thắng sáng, xu của B đúng luật', dice.l
 R.check('ô ra hột sáng, có ×N', (await B.page.$$('.bc-cell.hit')).length === new Set(dice).size);
 await shot(B.page, 'bc-result.png');
 
-// xong ván: chờ nhà cái bấm Ván mới (không tự sang ván)
-await A.page.waitForTimeout(7000);
-R.check('xong ván không tự sang ván mới; nhà cái có nút 🎲 Ván mới, người chơi thấy "chờ nhà cái"', (await bc(A)).view.phase === 'result' && !!(await A.page.$('[data-bc="next"]')) && (await B.page.textContent('.bc-phase')).includes('Chờ nhà cái'));
-await A.page.click('[data-bc="next"]');
-await B.page.waitForFunction(() => window.BC.state().view.phase === 'betting', null, { timeout: 5000 }).catch(() => null);
-R.check('nhà cái bấm Ván mới: sang lượt đặt cược', (await bc(B)).view.phase === 'betting');
-await B.page.click('.bc-cell[data-sym="ca"]');
+// xong ván: chờ nhà cái lắc ván mới (không tự sang ván)
+await A.page.waitForTimeout(3000);
+R.check('xong ván không tự sang ván mới; nhà cái có nút Lắc ván mới, người chơi thấy "chờ nhà cái"', (await bc(A)).view.phase === 'result' && !!(await A.page.$('[data-bc="roll"]')) && (await B.page.textContent('.bc-phase')).includes('Chờ nhà cái'));
+await A.page.click('[data-bc="roll"]');
+await B.page.waitForFunction(() => window.BC.state().view.phase === 'betting', null, { timeout: 8000 }).catch(() => null);
+R.check('nhà cái lắc ván mới: sang lượt đặt cược', (await bc(B)).view.phase === 'betting');
 await B.page.waitForSelector('.bc-bar i', { timeout: 3000 }).catch(() => null);
 const bar = await B.page.evaluate(() => { const i = document.querySelector('.bc-bar i'); const left = +document.querySelector('[data-bcdl]').textContent; return { w: parseFloat(i.style.width), left }; });
-R.check('đồng hồ đặt cược 40 giây, thanh thời gian (nền sáng) gần đầy', bar.left >= 38 && bar.left <= 40 && bar.w > 90, JSON.stringify(bar));
+R.check('đồng hồ sẵn sàng 30 giây, thanh thời gian gần đầy', bar.left >= 27 && bar.left <= 30 && bar.w > 85, JSON.stringify(bar));
 await shot(B.page, 'bc-timer.png');
 
 // bàn cược vàng: A làm cái, B đặt 10.000 vào Nai
@@ -80,10 +90,14 @@ const gid = (await bc(A)).roomId;
 await B.page.evaluate((id) => window.BC.join(id), gid);
 await B.page.waitForFunction(() => window.BC.state().view && window.BC.state().view.mode === 'gold', null, { timeout: 8000 });
 const ga0 = (await player(A.page)).gold, gb0 = (await player(B.page)).gold;
+await A.page.click('[data-bc="roll"]');
+await B.page.waitForFunction(() => window.BC.state().view.phase === 'betting', null, { timeout: 8000 });
 await B.page.click('.bc-chip.c2');
 await B.page.click('.bc-cell[data-sym="nai"]');
-await A.page.waitForTimeout(500);
-await A.page.click('[data-bc="roll"]');
+await B.page.waitForTimeout(300);
+await B.page.click('[data-bc="ready"]');
+await A.page.waitForFunction(() => window.BC.state().view.all_ready, null, { timeout: 5000 }).catch(() => null);
+await A.page.click('[data-bc="open"]');
 await B.page.waitForFunction(() => window.BC.state().view.phase === 'result', null, { timeout: 8000 });
 const gd = (await bc(B)).view.dice;
 const gn = gd.filter((d) => d === 'nai').length;

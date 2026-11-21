@@ -93,7 +93,8 @@ defmodule HacLongWeb.BauCuaHandler do
   defp op("bet", p, uid, socket), do: room(socket, &Room.bet(&1, uid, p["sym"], p["amount"]))
   defp op("clear", _p, uid, socket), do: room(socket, &Room.clear_bets(&1, uid))
   defp op("roll", _p, uid, socket), do: room(socket, &Room.roll(&1, uid))
-  defp op("next", _p, uid, socket), do: room(socket, &Room.next_round(&1, uid))
+  defp op("ready", _p, uid, socket), do: room(socket, &Room.ready(&1, uid))
+  defp op("open", _p, uid, socket), do: room(socket, &Room.open_bowl(&1, uid))
 
   # ván đã chơi (HacLong.BauCua.Records)
   defp op("history", _p, uid, socket),

@@ -17,7 +17,7 @@
   const now = () => Date.now();
   const sound = (n) => { try { window.Sound && window.Sound.play(n); } catch (e) { /* bỏ qua */ } };
   // thanh thời gian đặt cược theo độ dài RULES (40 giây)
-  const BET_MS = (window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.bcBetMs) || 40000;
+  const BET_MS = (window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.bcBetMs) || 30000;
   const barPct = (dl) => Math.max(0, Math.min(100, ((dl - now()) / BET_MS) * 100));
   const FX = () => (window.TetFx && window.TetFx.raw) || null;
 
@@ -198,7 +198,8 @@
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
     if (a === 'remove-bot') { call('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này?')) call('admin_close', { id: st.roomId }); return; }
-    if (a === 'next') { const r = await call('next'); if (r) sound('drum'); return; }
+    if (a === 'open') { const r = await call('open'); if (r) sound('drum'); return; }
+    if (a === 'ready') { const r = await call('ready'); if (r) sound('notice'); return; }
     if (['clear', 'roll', 'add_bot', 'refill'].includes(a)) { const r = await call(a); if (r && a === 'roll') sound('dice'); }
   }
   async function onSubmit(e) {
@@ -242,16 +243,16 @@
         <form data-bc-form="code" class="tl-form row"><input type="text" name="code" placeholder="Mã bàn" class="grow" autocomplete="off"><button class="btn">Vào bằng mã</button></form></div>
       <div class="card"><div class="row"><h3 class="grow">Các bàn</h3><button class="btn" data-bc="refresh">↻</button></div><div class="list">${rooms || '<p class="small muted">Chưa có bàn nào. Mở một bàn chơi vui rồi thêm máy để chơi ngay.</p>'}</div></div>
       <div class="card small muted"><h3>Luật chơi</h3><p>Nhà cái lắc 3 hột. Đặt chip vào ô (bầu, cua, tôm, cá, gà, nai). Ô ra 1 / 2 / 3 hột thì ăn gấp 1 / 2 / 3 lần tiền đặt; không ra thì mất tiền đặt cho nhà cái.</p>
-        <p>Đồng hồ đặt cược (40 giây) chạy từ chip đầu tiên; nhà cái bấm Lắc sớm được. Xong ván, nhà cái bấm Ván mới để chơi tiếp. Bàn cược vàng: nhà cái phải đủ vàng cho 3 × tổng tiền ô bị đặt nhiều nhất.</p></div>`;
+        <p>Nhà cái lắc trước, úp bát. Mọi người đặt rồi bấm <b>Sẵn sàng</b> (hết 30 giây thì tự sẵn sàng, kể cả chưa đặt). Cả bàn sẵn sàng thì nhà cái <b>Mở bát</b>, rồi lắc ván mới. Bàn cược vàng: nhà cái phải đủ vàng cho 3 × tổng tiền ô bị đặt nhiều nhất.</p></div>`;
   }
 
   function diceHtml(v) {
     const d = v.dice;
     const show = v.phase === 'result' && d;
-    const last = !show && v.history && v.history[0];
+    const last = !show && (v.phase === 'idle' || v.phase === 'result') && v.history && v.history[0];
     const faces = show ? d : last || null;
     const dice = faces ? faces.map((s, i) => `<div class="bc-die ${show ? 'pop' : 'old'}" style="--i:${i};--r:${[-12, 8, -4][i]}deg">${art(s)}</div>`).join('') : '';
-    const bowl = v.phase === 'rolling' ? 'shaking' : show ? 'lifted' : 'aside';
+    const bowl = v.phase === 'rolling' ? 'shaking' : v.phase === 'betting' ? 'covered' : show ? 'lifted' : 'aside';
     return `<div class="bc-plate-wrap"><div class="bc-plate"><div class="bc-dice">${dice}</div></div>
       <svg class="bc-bowl ${bowl}" viewBox="0 0 120 80" aria-hidden="true"><defs><radialGradient id="bc-bowl-g" cx="40%" cy="30%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e9eef5"/><stop offset="1" stop-color="#b9c6d6"/></radialGradient></defs>
         <path d="M8 74Q10 8 60 6Q110 8 112 74z" fill="url(#bc-bowl-g)" stroke="#2c4f86" stroke-width="2.5"/>
@@ -262,7 +263,8 @@
   function cellHtml(v, sym) {
     const b = v.board[sym] || { total: 0, mine: 0 };
     const hits = v.phase === 'result' && v.dice ? v.dice.filter((x) => x === sym).length : 0;
-    const canBet = v.phase === 'betting' && v.me != null && v.me !== v.host;
+    const me = v.seats.find((s) => s.id === v.me);
+    const canBet = v.phase === 'betting' && !v.locked && me && !me.ready && v.me !== v.host;
     return `<button class="bc-cell s-${sym} ${hits ? 'hit' : v.phase === 'result' ? 'miss' : ''}" data-bc="bet" data-sym="${sym}" ${canBet ? '' : 'disabled'} aria-label="Đặt ${NAME[sym]}">
       <div class="bc-medal">${art(sym)}</div><div class="bc-name">${NAME[sym]}</div>
       ${b.total ? `<div class="bc-total">${short(b.total)}</div>` : ''}${b.mine ? `<div class="bc-mine"><span class="bc-chip c${chipIdx(st.chip)}">${short(b.mine)}</span></div>` : ''}
@@ -274,11 +276,12 @@
     return `<div class="bc-seat ${s.host ? 'dealer' : ''} ${s.id === v.me ? 'me' : ''}" data-bcseat="${esc(s.id)}">
       <div class="bc-ava">${s.host ? '🎩' : s.bot ? '🤖' : esc((s.name || '?').trim().charAt(0).toUpperCase())}</div>
       <div class="bc-seat-name">${esc(s.name)}${s.id === v.me ? ' <small>(bạn)</small>' : ''}${s.connected ? '' : ' 📵'}</div>
+      ${s.ready && !s.host ? '<div class="bc-ready" title="Sẵn sàng">✅</div>' : ''}
       <div class="bc-seat-bal money-line" title="${s.balance != null ? fmt(s.balance) : ''}">${v.mode === 'gold' ? '💰' : '🪙'}${s.balance != null ? short(s.balance) : '—'}</div>
       ${s.bet && !s.host ? `<div class="bc-seat-bet">đặt ${short(s.bet)}</div>` : ''}
       ${st.speech[s.id] && st.speech[s.id].until > now() ? `<div class="bc-speech">💬 ${esc(st.speech[s.id].text)}</div>` : ''}
       ${net ? `<div class="bc-seat-net ${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : ''}${short(net)}</div>` : ''}
-      ${s.bot && v.host === v.me && v.phase === 'betting' ? `<button class="btn small-btn" data-bc="remove-bot" data-id="${esc(s.id)}">✕</button>` : ''}</div>`;
+      ${s.bot && v.host === v.me && v.phase !== 'rolling' ? `<button class="btn small-btn" data-bc="remove-bot" data-id="${esc(s.id)}">✕</button>` : ''}</div>`;
   }
 
   function viewTable() {
@@ -287,8 +290,14 @@
     const dealer = v.host === v.me;
     const admin = window.Net.role === 'admin';
     const right = `${admin ? '<button class="btn danger" data-bc="admin-close">⛔</button>' : ''}<button class="btn" data-bc="sound">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button><button class="btn" data-bc="lobby">Sảnh</button><button class="btn danger" data-bc="leave">Rời bàn</button>`;
-    const phaseTxt = v.phase === 'rolling' ? '🥣 Nhà cái đang lắc…' : v.phase === 'result' ? `Mở bát: ${v.dice.map((d) => NAME[d]).join(' · ')}${dealer ? '' : '<br><small>Chờ nhà cái bắt đầu ván mới…</small>'}` : st.deadline ? 'Đặt cược đi bà con!' : (dealer ? 'Chờ mọi người đặt cược' : 'Chọn chip rồi chạm vào ô để đặt');
-    const left = st.deadline != null && v.phase === 'betting' ? Math.max(0, Math.ceil((st.deadline - now()) / 1000)) : null;
+    const players = v.seats.filter((s) => !s.host);
+    const nReady = players.filter((s) => s.ready).length;
+    const phaseTxt = v.phase === 'idle' ? (dealer ? 'Bấm 🥣 Lắc để bắt đầu' : 'Chờ nhà cái lắc…')
+      : v.phase === 'rolling' ? '🥣 Nhà cái đang lắc…'
+      : v.phase === 'result' ? `Mở bát: ${v.dice.map((d) => NAME[d]).join(' · ')}${dealer ? '' : '<br><small>Chờ nhà cái lắc ván mới…</small>'}`
+      : v.all_ready ? (dealer ? 'Cả bàn sẵn sàng — mở bát!' : 'Chờ nhà cái mở bát…')
+      : `Đặt cược đi bà con!<br><small>Sẵn sàng ${nReady}/${players.length}</small>`;
+    const left = st.deadline != null && v.phase === 'betting' && !v.locked ? Math.max(0, Math.ceil((st.deadline - now()) / 1000)) : null;
     const hist = (v.history || []).map((h) => `<span class="bc-hist">${h.map((s) => art(s, 'mini')).join('')}</span>`).join('');
     const broke = v.mode === 'fun' && me && !dealer && me.balance < Math.min(...v.chips);
     return `${head('🦀 Bầu Cua Tôm Cá', right)}
@@ -303,12 +312,15 @@
       <div class="bc-actions">
         ${!dealer && v.me != null ? `<div class="bc-chips">${v.chips.map((c, i) => `<button class="bc-chip c${i} ${st.chip === c ? 'sel' : ''}" data-bc="chip" data-amount="${c}">${short(c)}</button>`).join('')}</div>` : ''}
         <div class="row bc-btns">
-          ${dealer && v.phase === 'result' ? '<button class="btn primary bc-roll" data-bc="next">🎲 Ván mới</button>' : dealer ? `<button class="btn primary bc-roll" data-bc="roll" ${v.phase === 'betting' && v.seats.some((s) => s.bet) ? '' : 'disabled'}>🥣 Lắc!</button>` : ''}
-          ${!dealer && me && me.bet && v.phase === 'betting' ? '<button class="btn" data-bc="clear">↩ Bỏ cược</button>' : ''}
-          ${dealer && v.mode === 'fun' && v.phase === 'betting' ? '<button class="btn" data-bc="add_bot">🤖 Thêm máy</button>' : ''}
+          ${dealer && (v.phase === 'idle' || v.phase === 'result') ? `<button class="btn primary bc-roll" data-bc="roll">🥣 ${v.phase === 'result' ? 'Lắc ván mới' : 'Lắc!'}</button>` : ''}
+          ${dealer && (v.phase === 'betting' || v.phase === 'rolling') ? `<button class="btn primary bc-roll" data-bc="open" ${v.all_ready ? '' : 'disabled'}>🔓 Mở bát${v.all_ready ? '' : ` (${nReady}/${players.length})`}</button>` : ''}
+          ${!dealer && me && v.phase === 'betting' && !me.ready ? '<button class="btn primary bc-roll" data-bc="ready">✅ Sẵn sàng</button>' : ''}
+          ${!dealer && me && v.phase === 'betting' && me.ready ? '<span class="tag good">✅ Đã sẵn sàng</span>' : ''}
+          ${!dealer && me && me.bet && v.phase === 'betting' && !me.ready ? '<button class="btn" data-bc="clear">↩ Bỏ cược</button>' : ''}
+          ${dealer && v.mode === 'fun' && v.phase !== 'rolling' ? '<button class="btn" data-bc="add_bot">🤖 Thêm máy</button>' : ''}
           ${broke ? '<button class="btn primary" data-bc="refill">🪙 Xin thêm xu</button>' : ''}
         </div>
-        <p class="small muted">${dealer ? 'Bạn là nhà cái: chờ mọi người đặt rồi bấm Lắc (hết giờ tự lắc).' : 'Chạm chip để chọn mệnh giá, chạm ô để đặt. Ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần.'}</p>
+        <p class="small muted">${dealer ? 'Bạn là nhà cái: lắc trước, chờ cả bàn sẵn sàng (hết giờ tự sẵn sàng) rồi bấm Mở bát.' : 'Chạm chip chọn mệnh giá, chạm ô để đặt, xong bấm Sẵn sàng. Ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần.'}</p>
       </div>`;
   }
 
