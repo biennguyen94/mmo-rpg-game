@@ -14,7 +14,7 @@
 
   const st = {
     open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null,
-    view: null, sel: new Set(), sort: 'rank', checks: null, hintI: 0, deadline: null,
+    view: null, sel: new Set(), checks: null, hintI: 0, deadline: null,
     chat: [], chatOpen: false, ticker: null, reactions: {}, marks: {}, speech: {}, puffs: {}, runaways: {},
     throwMenu: null, msg: null, games: [], replay: null, frame: 0, playing: null, busy: false,
     inviteOpen: false, friends: null,
@@ -435,7 +435,6 @@
       case 'chop': act('chop', { cards: [...st.sel] }); break;
       case 'pass': act('pass'); break;
       case 'hint': hint(); break;
-      case 'sort': st.sort = st.sort === 'rank' ? 'suit' : 'rank'; render(); break;
       case 'add-bot': act('add_bot', { level: d.level }); break;
       case 'remove-bot': act('remove_bot', { seat: +d.seat }); break;
       case 'private': act('private', { private: !(st.view && st.view.private) }); break;
@@ -657,12 +656,8 @@
     return '<p class="muted">Chưa bắt đầu</p>';
   }
 
-  function sortedHand(hand) {
-    const h = hand.slice();
-    if (st.sort === 'suit') h.sort((a, b) => (parts(a).suit - parts(b).suit) || (parts(a).rank - parts(b).rank));
-    else h.sort((a, b) => cardKey(a) - cardKey(b));
-    return h;
-  }
+  // bài luôn xếp theo số (anh bỏ nút "Xếp theo chất" 2026-11-21)
+  const sortedHand = (hand) => hand.slice().sort((a, b) => cardKey(a) - cardKey(b));
 
   function viewActions() {
     const v = st.view, g = v && v.game, c = st.checks || {};
@@ -671,7 +666,6 @@
     const okPlay = c.play === 'ok', okPass = c.pass === 'ok', okChop = c.chop === 'ok' && g.current !== v.me;
     return `<div id="tl-actions" class="tl-actions">
       <button class="btn" data-tl="hint">Gợi ý</button>
-      <button class="btn" data-tl="sort">${st.sort === 'rank' ? 'Xếp theo chất' : 'Xếp theo số'}</button>
       <button class="btn primary" data-tl="play" ${okPlay ? '' : 'disabled'}>Đánh</button>
       ${okPass ? '<button class="btn" data-tl="pass">Bỏ lượt</button>' : ''}
       ${okChop ? '<button class="btn danger" data-tl="chop">Chặt ngoài lượt!</button>' : ''}
