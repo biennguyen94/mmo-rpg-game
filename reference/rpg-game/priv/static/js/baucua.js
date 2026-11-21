@@ -1,4 +1,4 @@
-/* Bầu Cua Tôm Cá (DECISIONS "Bầu Cua Tôm Cá"): trò Tết trong sòng Bà Chủ Sòng (tab 🦀 Bầu Cua), quản trị mở hoặc theo lịch Tết.
+/* Bầu Cua Tôm Cá (DECISIONS "Bầu Cua Tôm Cá"): trò Tết trong sòng bài (Menu → Sòng bài, tab 🦀 Bầu Cua), quản trị mở hoặc theo lịch Tết.
  * Chiếu đỏ 6 ô (hình vẽ SVG), đĩa sứ men lam + bát úp, 3 hột, chip theo mệnh giá. Server quyết hết: client chỉ gửi ý định
  * (đặt chip, bỏ cược, lắc) và vẽ hiệu ứng: chip bay từ ghế lên ô, bát lắc lạch cạch, mở bát hột bật ra, ô thắng sáng, tiền bay. */
 (function () {
@@ -124,11 +124,21 @@
     if (v && old && old.phase !== 'result' && v.phase === 'result' && old.round === v.round) st.peek = { round: v.round, t0: now(), n: 0 };
   }
 
+  // quản trị xem ẩn: hột dưới bát (chỉ người bấm 👁 thấy)
+  async function refreshPeek() {
+    if (!st.peek || !st.view) return;
+    const r = await window.Net.bc('peek', {}).catch(() => null);
+    st.peekDice = r && r.dice ? r.dice : null;
+    render();
+  }
+
   function onBc(m) {
     if (!st.open || !m) return;
     if (m.closed) { st.view = null; st.roomId = null; st.screen = 'lobby'; say('Bàn đã bị quản trị đóng.', true); loadLobby(); return; }
     if (m.id !== st.roomId) return;
+    const prev = st.view;
     setView(m.view);
+    if (st.peek && m.view && (!prev || prev.round !== m.view.round || prev.phase !== m.view.phase)) refreshPeek();
     render();
   }
 
@@ -206,6 +216,7 @@
     if (a === 'remove-bot') { call('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này?')) call('admin_close', { id: st.roomId }); return; }
     if (a === 'open') { const r = await call('open'); if (r) sound('drum'); return; }
+    if (a === 'peek') { st.peek = !st.peek; st.peekDice = null; if (st.peek) refreshPeek(); render(); return; }
     if (a === 'dealer-mode') { call('dealer_mode', { mode: t.dataset.mode }); return; }
     if (a === 'propose') { const sel = root.querySelector('#bc-propose'); if (sel && sel.value) call('propose', { target: Number(sel.value) }); return; }
     if (a === 'yes' || a === 'no') { call('answer', { yes: a === 'yes' }); return; }
@@ -304,7 +315,7 @@
     const me = v.seats.find((s) => s.id === v.me);
     const dealer = v.host === v.me;
     const admin = window.Net.role === 'admin';
-    const right = `${admin ? '<button class="btn danger" data-bc="admin-close">⛔</button>' : ''}<button class="btn" data-bc="sound">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button><button class="btn" data-bc="lobby">Sảnh</button><button class="btn danger" data-bc="leave">Rời bàn</button>`;
+    const right = `${admin ? `<button class="btn tl-peek-btn" data-bc="peek" aria-pressed="${!!st.peek}" title="Xem hột dưới bát" style="opacity:${st.peek ? 0.6 : 0.18}">👁</button><button class="btn danger" data-bc="admin-close">⛔</button>` : ''}<button class="btn" data-bc="sound">${window.Sound && window.Sound.on ? '🔊' : '🔇'}</button><button class="btn" data-bc="lobby">Sảnh</button><button class="btn danger" data-bc="leave">Rời bàn</button>`;
     const players = v.seats.filter((s) => !s.host);
     const nReady = players.filter((s) => s.ready).length;
     const phaseTxt = v.phase === 'idle' ? (dealer ? 'Bấm 🥣 Lắc để bắt đầu' : 'Chờ nhà cái lắc…')
@@ -334,6 +345,7 @@
       <div class="bc-board ${v.phase}">
         <div class="bc-top">${diceHtml(v)}<div class="bc-status"><div class="bc-phase">${phaseTxt}</div>
           ${left != null ? `<div class="bc-timer ${left <= 10 ? 'urgent' : ''}"><b data-bcdl="${st.deadline}">${left}</b>s</div><div class="bc-bar ${left <= 10 ? 'urgent' : ''}"><i data-bcbar="${st.deadline}" style="width:${barPct(st.deadline)}%"></i></div>` : ''}
+          ${st.peek && st.peekDice && (v.phase === 'rolling' || v.phase === 'betting') ? `<div class="bc-peek" title="Chỉ quản trị thấy">👁 ${st.peekDice.map((s) => art(s, 'mini')).join('')}</div>` : ''}
           ${hist ? `<div class="bc-history" title="Các lần lắc gần đây">${hist}</div>` : ''}</div></div>
         <div class="bc-grid">${SYMS.map((s) => cellHtml(v, s)).join('')}</div>
       </div>

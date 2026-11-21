@@ -3131,3 +3131,20 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Quản trị → ô "Sòng bài: chế độ Tết" → **🎴 Sòng bài: Mở / Đóng** (lệnh `casino_mode`, lưu ở `admin_log`; mặc định **Đóng**).
   Đóng: nút Sòng bài trong Menu ẩn (đổi ngay cho người đang online), server từ chối `tl` / `xd` / `bc` (sảnh, mở bàn, vào bàn).
   Người đang ngồi / đang xem bàn vẫn chơi tiếp, rời bàn, xem lại ván được; quản trị luôn vào được để quản lý bàn.
+- 2026-11-21 (anh yêu cầu): Bầu Cua có nút **👁 xem ẩn** của quản trị như Tiến Lên / Xì Dách (nút mờ trên thanh bàn, chỉ quản trị
+  đang ngồi bàn): thấy 3 hột dưới bát lúc đang lắc / đặt cược (`Room.peek/1`, op `peek`); chưa lắc hoặc đã mở thì không có gì.
+- Câu đối Tết: chữ luôn một cột (không rớt sang cột hai trên laptop màn thấp), cỡ chữ co theo chiều cao màn; màn thấp hơn 520px thì ẩn.
+
+## Rà bản dịch tiếng Anh và bộ tên mới (2026-11-21, anh yêu cầu)
+
+- Chạy lại `scripts/i18n_extract.py` (source.json đã cũ: 3124 → 3825 mẫu câu); dịch thêm 720 câu + 33 tên cho các tính năng mới.
+- `i18n.js` khớp thêm: emoji đầu / cuối câu, giờ / phân số ("16:00", "0/1") là một chỗ trống, chú thích ngoặc cuối câu
+  ("(cấp 1)") tách riêng, mẫu lỏng một chỗ trống chỉ cần 4 chữ cố định. Chữ ghép lúc chạy có khóa riêng trong en.json.
+- Kiểm: `e2e/i18n_sweep.mjs` đi mọi tab, mục Menu, NPC ở Làng (từng thẻ), sòng bài, Quản trị; gom chuỗi tiếng Việt gốc
+  (`tmp/e2e/i18n_vi_strings.json`) rồi `node scripts/i18n_check.cjs` dịch thử từng chuỗi. Kết quả: 1699 chuỗi, còn sót 0.
+  Giữ tiếng Việt trong bản tiếng Anh: tên trò chơi (Tiến Lên, Xì Dách, Bầu Cua), Tết, địa danh, tên người (Bà Tư…).
+- Bộ tên mới: thêm `en_terms` đổi tên lớp tiếng Anh gốc MU (Dark Knight / Dark Wizard / Fairy Elf / Magic Gladiator →
+  Swordsman / Sorcerer / Fairy / Gladiator), Dark Raven, Berdysh, Guardian Spirit; sửa 4 tên mới tiếng Anh trùng tên MU
+  (Skull / Serpent Shield, Serpent Crossbow, Tiger Bow); thêm nhóm "Tên bộ giáp" (46 bộ, dòng "Bộ X 3/5"). Quét bộ tên
+  mới ở cả tiếng Việt và tiếng Anh: không còn tên MU gốc.
+

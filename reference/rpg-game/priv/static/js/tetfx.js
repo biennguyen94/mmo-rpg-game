@@ -246,6 +246,6 @@
   Object.defineProperty(fx, 'on', { get: () => T.on });
   Object.defineProperty(fx, 'info', { get: () => T.info });
   window.TetFx = fx;
-  // trang tải sẵn chế độ Tết (Bà Chủ Sòng chào Tết)
+  // trang tải sẵn chế độ Tết (NPC chào Tết)
   try { const t = window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.tet; if (t) window.TetFx.set(t); } catch (e) { /* bỏ qua */ }
 })();

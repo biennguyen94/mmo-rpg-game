@@ -388,7 +388,7 @@
    ],
    "Nỏ Xà": [
     "Nỏ Rắn",
-    "Serpent Crossbow"
+    "Viper Crossbow"
    ],
    "Nỏ Cánh Lam": [
     "Nỏ Lam Vũ",
@@ -440,7 +440,7 @@
    ],
    "Cung Hổ": [
     "Cung Mãnh Hổ",
-    "Tiger Bow"
+    "Fierce Tiger Bow"
    ],
    "Cung Bạc": [
     "Cung Ngân Nguyệt",
@@ -546,7 +546,7 @@
   "Khiên": {
    "Khiên Xà": [
     "Khiên Rắn",
-    "Serpent Shield"
+    "Viper Shield"
    ],
    "Khiên Huyền Thoại": [
     "Khiên Truyền Kỳ",
@@ -586,7 +586,7 @@
    ],
    "Khiên Đầu Lâu": [
     "Khiên Sọ",
-    "Skull Shield"
+    "Bonehead Shield"
    ]
   },
   "Bộ giáp": {
@@ -1510,6 +1510,192 @@
     "Giày Sa Thần",
     "Dune God Boots"
    ]
+  },
+  "Tên bộ giáp": {
+   "Bộ Bá Vương": [
+    "Bộ Hùng Bá",
+    "Warlord Set"
+   ],
+   "Bộ Bí Ẩn": [
+    "Bộ Tinh Vân",
+    "Nebula Set"
+   ],
+   "Bộ Bóng Ma": [
+    "Bộ U Ảnh",
+    "Phantasm Set"
+   ],
+   "Bộ Cuồng Phong": [
+    "Bộ Bão Cát",
+    "Sandstorm Set"
+   ],
+   "Bộ Cánh Đỏ": [
+    "Bộ Hồng Vũ",
+    "Redplume Set"
+   ],
+   "Bộ Cổ Đại": [
+    "Bộ Viễn Cổ",
+    "Archaic Set"
+   ],
+   "Bộ Diêm Vương": [
+    "Bộ Minh Phủ",
+    "Underworld Set"
+   ],
+   "Bộ Diên Vĩ": [
+    "Bộ Lan Tím",
+    "Orchid Set"
+   ],
+   "Bộ Dây Leo": [
+    "Bộ Lá Biếc",
+    "Leafsong Set"
+   ],
+   "Bộ Dũng Mãnh": [
+    "Bộ Hổ Tâm",
+    "Tigerheart Set"
+   ],
+   "Bộ Dũng Sĩ": [
+    "Bộ Chiến Hồn",
+    "Warsoul Set"
+   ],
+   "Bộ Gió": [
+    "Bộ Phong Linh",
+    "Windchime Set"
+   ],
+   "Bộ Huyền Thoại": [
+    "Bộ Truyền Kỳ",
+    "Fabled Set"
+   ],
+   "Bộ Huệ Tây": [
+    "Bộ Bạch Liên",
+    "White Lotus Set"
+   ],
+   "Bộ Hào Quang": [
+    "Bộ Thánh Huy",
+    "Halo Set"
+   ],
+   "Bộ Hắc Chủ": [
+    "Bộ Ám Vương",
+    "Shadowlord Set"
+   ],
+   "Bộ Hắc Long": [
+    "Bộ Mặc Giao",
+    "Inkwyrm Set"
+   ],
+   "Bộ Hồn Bóng Tối": [
+    "Bộ Ám Hồn",
+    "Shadesoul Set"
+   ],
+   "Bộ Hồng Đen": [
+    "Bộ Hắc Mai",
+    "Nightbloom Set"
+   ],
+   "Bộ Hộ Vệ": [
+    "Bộ Thủ Hộ",
+    "Warden Set"
+   ],
+   "Bộ Hủy Diệt": [
+    "Bộ Diệt Thế",
+    "Worldbane Set"
+   ],
+   "Bộ Kim Cương": [
+    "Bộ Kim Thạch",
+    "Hardstone Set"
+   ],
+   "Bộ Linh Hồn": [
+    "Bộ U Linh",
+    "Wisp Set"
+   ],
+   "Bộ Linh Hồn Đỏ": [
+    "Bộ Xích Linh",
+    "Crimson Wisp Set"
+   ],
+   "Bộ Long Kỵ Sĩ": [
+    "Bộ Giao Kỵ",
+    "Wyrmrider Set"
+   ],
+   "Bộ Nhân Sư": [
+    "Bộ Sa Thần",
+    "Dune God Set"
+   ],
+   "Bộ Nhật Thực": [
+    "Bộ Nguyệt Thực",
+    "Blood Moon Set"
+   ],
+   "Bộ Núi Lửa": [
+    "Bộ Dung Nham",
+    "Magma Set"
+   ],
+   "Bộ Nữ Hoàng": [
+    "Bộ Nguyệt Hậu",
+    "Moon Empress Set"
+   ],
+   "Bộ Phượng Hoàng Đen": [
+    "Bộ Hỏa Tước Đen",
+    "Ashen Firebird Set"
+   ],
+   "Bộ Quạ Bão": [
+    "Bộ Hắc Điểu",
+    "Duskwing Set"
+   ],
+   "Bộ Quạ Tro": [
+    "Bộ Tro Than",
+    "Cinder Set"
+   ],
+   "Bộ Rồng": [
+    "Bộ Giao Long",
+    "Wyrm Set"
+   ],
+   "Bộ Sương Độc": [
+    "Bộ Chướng Khí",
+    "Miasma Set"
+   ],
+   "Bộ Thiên Sứ": [
+    "Bộ Thiên Vũ",
+    "Skyplume Set"
+   ],
+   "Bộ Thép Đen": [
+    "Bộ Huyền Thiết",
+    "Darkiron Set"
+   ],
+   "Bộ Thần Thánh": [
+    "Bộ Thánh Quang",
+    "Holylight Set"
+   ],
+   "Bộ Tia Tiên": [
+    "Bộ Nguyệt Quang",
+    "Moonbeam Set"
+   ],
+   "Bộ Titan": [
+    "Bộ Cự Thạch",
+    "Colossus Set"
+   ],
+   "Bộ Vinh Quang": [
+    "Bộ Khải Hoàn",
+    "Triumph Set"
+   ],
+   "Bộ Ánh Bạc": [
+    "Bộ Bạch Ngân",
+    "Silverlight Set"
+   ],
+   "Bộ Ánh Dương": [
+    "Bộ Kim Ô",
+    "Sunbird Set"
+   ],
+   "Bộ Đại Linh Hồn": [
+    "Bộ Thiên Hồn",
+    "Skysoul Set"
+   ],
+   "Bộ Đại Long": [
+    "Bộ Cự Giao",
+    "Greatwyrm Set"
+   ],
+   "Bộ Đức Tin": [
+    "Bộ Thành Tâm",
+    "Devotion Set"
+   ],
+   "Bộ Ưng Sấm": [
+    "Bộ Diều Hâu Sét",
+    "Bolt Kite Set"
+   ]
   }
  },
  "en_terms": {
@@ -1531,6 +1717,13 @@
   "Lost Map": "Netherdeep Chart",
   "Sign of Kundun": "Faceless Lord Sigil",
   "White Wizard": "Pale Sorcerer",
-  "Red Dragon": "Flame Wyrm"
+  "Red Dragon": "Flame Wyrm",
+  "Dark Knight": "Swordsman",
+  "Dark Wizard": "Sorcerer",
+  "Fairy Elf": "Fairy",
+  "Magic Gladiator": "Gladiator",
+  "Dark Raven": "Black Crow",
+  "Berdysh": "Long-hafted Axe",
+  "Guardian Spirit": "Ward Spirit"
  }
 }

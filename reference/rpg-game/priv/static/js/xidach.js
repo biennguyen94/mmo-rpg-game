@@ -1,5 +1,5 @@
 /* Xì Dách (DECISIONS "Xì Dách: luật", "Xì Dách: bàn, nhà cái, tiền"): sảnh, bàn, rút / dằn, nhà cái xét bài.
- * Đặt ngang Tiến Lên trong sòng Bà Chủ Sòng (tab 🃏 Tiến Lên / 🂡 Xì Dách ở sảnh). Client không có luật: nút hiện
+ * Đặt ngang Tiến Lên trong sòng bài (tab 🃏 Tiến Lên / 🂡 Xì Dách ở sảnh). Client không có luật: nút hiện
  * theo trạng thái server gửi; bài người khác chỉ tới khi đã lật (đã xét / ván xong). Mở bằng XD.open(). */
 (function () {
   'use strict';

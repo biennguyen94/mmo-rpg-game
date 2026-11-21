@@ -1720,3 +1720,20 @@ body:not(.tl-on) .tet-deco { display: none; }
 .bc-info { margin: -4px 0 6px; }
 .bc-dealer { justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .bc-dealer select { max-width: 150px; }
+
+/* Bầu Cua trên Safari iPad: huy hiệu không giữ tỉ lệ vuông (aspect-ratio + svg 100%) làm ô phình, lưới tràn khỏi bàn.
+   Huy hiệu đặt cả rộng lẫn cao (vuông chắc chắn, mọi trình duyệt); cột lưới không rộng hơn bàn. */
+.bc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bc-cell { min-width: 0; width: 100%; aspect-ratio: auto; min-height: 0; }
+.bc-medal { position: relative; flex: 0 0 auto; aspect-ratio: auto; box-sizing: border-box; padding: 0;
+  width: min(17vw, 112px); height: min(17vw, 112px); }
+.bc-medal > .bc-art { position: absolute; left: 9%; top: 9%; width: 82%; height: 82%; }
+.bc-board, .bc-seats, .bc-actions { max-width: 100%; box-sizing: border-box; }
+@media (min-width: 700px) { .bc-board { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; } .bc-cell { padding: 10px 6px 8px; } }
+
+/* câu đối: không cho rớt chữ sang cột thứ hai (màn laptop thấp); cỡ chữ co theo chiều cao màn */
+.tet-couplet { white-space: nowrap; width: auto; min-width: 44px; box-sizing: border-box; line-height: 1;
+  font-size: clamp(0.55rem, calc((100vh - 130px) / 38), 1.05rem); letter-spacing: 0.1em; max-height: calc(100vh - 100px); overflow: hidden; }
+@media (max-height: 520px) { .tet-couplet { display: none !important; } }
+.bc-peek { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #0006; border: 1px dashed #ffd35a88; font-size: 0.75rem; opacity: 0.85; }
+.bc-peek .bc-art.mini { width: 22px; height: 22px; }

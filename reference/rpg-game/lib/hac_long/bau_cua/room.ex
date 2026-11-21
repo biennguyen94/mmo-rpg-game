@@ -100,6 +100,8 @@ defmodule HacLong.BauCua.Room do
   def remove_bot(id, uid, bot), do: call(id, {:remove_bot, uid, bot})
   def refill(id, uid), do: call(id, {:refill, uid})
   def view(id, uid), do: call(id, {:view, uid})
+  @doc "Quản trị xem ẩn: 3 hột dưới bát lúc đang lắc / đặt cược (nil khi chưa lắc hoặc đã mở)."
+  def peek(id), do: call(id, :peek)
   def admin_close(id), do: call(id, :admin_close)
 
   defp call(id, msg) do
@@ -355,6 +357,9 @@ defmodule HacLong.BauCua.Room do
   end
 
   def handle_call({:view, uid}, _from, st), do: {:reply, render(st, uid), st}
+
+  def handle_call(:peek, _from, st),
+    do: {:reply, if(st.phase in [:rolling, :betting], do: st.dice), st}
 
   def handle_call(:admin_close, _from, st) do
     Phoenix.PubSub.broadcast(HacLong.PubSub, topic(st.id), {:bc_closed, st.id})

@@ -98,6 +98,15 @@ defmodule HacLongWeb.BauCuaHandler do
   defp op("ready", _p, uid, socket), do: room(socket, &Room.ready(&1, uid))
   defp op("open", _p, uid, socket), do: room(socket, &Room.open_bowl(&1, uid))
 
+  # quản trị xem ẩn (như Tiến Lên / Xì Dách): hột dưới bát của bàn mình đang ngồi
+  defp op("peek", _p, _uid, socket) do
+    id = socket.assigns[:bc_room]
+
+    if socket.assigns[:role] == "admin" and id,
+      do: {:ok, %{dice: Room.peek(id)}, socket},
+      else: {:error, "Không được phép.", socket}
+  end
+
   defp op("dealer_mode", p, uid, socket),
     do:
       room(socket, &Room.set_mode(&1, uid, if(p["mode"] == "rotate", do: :rotate, else: :fixed)))
