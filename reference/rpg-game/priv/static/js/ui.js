@@ -3129,7 +3129,7 @@
     ['skills', 'sword-spin', 'Kỹ năng'],
     ['bestiary', 'skull-crossed-bones', 'Sổ quái'],
     ['library', 'open-book', 'Thư viện'],
-    ['tienlen', 'card-fan', 'Tiến Lên'],
+    ['tienlen', 'card-fan', 'Sòng bài'],
     ['settings', 'speaker', 'Cài đặt'],
   ];
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
@@ -4523,7 +4523,9 @@
     }
     if (n.role === 'tienlen') {
       sections.push(`<div class="card">${n.lines.map((l) => `<p>“${esc(l)}”</p>`).join('')}
-        <button class="btn primary block" data-act="tl-open">${icon('card-fan')} Vào sòng Tiến Lên</button></div>`);
+        <button class="btn primary block" data-act="tl-open">${icon('card-fan')} Vào sòng</button>
+        <button class="btn block" data-act="tl-shop">🛍 Cửa hàng (mặt sau lá bài)</button>
+        <p class="small muted">Trong sòng có 🃏 Tiến Lên và 🂡 Xì Dách.</p></div>`);
     }
     if (n.role === 'chest') {
       sections.push(`<div class="card"><p>“${esc(n.lines[0])}”</p>
@@ -5450,6 +5452,7 @@
     if (act === 'party-kick') { partyOp('kick', { uid: +t.dataset.uid }); return; }
     if (act === 'npc-close') { npc = null; market.data = null; render(); return; }
     if (act === 'tl-open') { window.TL.open(); return; }
+    if (act === 'tl-shop') { window.TL.shop(); return; }
     if (act === 'tl-join') { friendsUi.open = false; window.TL.join(t.dataset.id); return; }
     if (act === 'friends-open') { const on = !friendsUi.open; hudClose(); friendsUi.open = on; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
     if (act === 'friends-close') { friendsUi.open = false; friendsUi.chat = null; render(); return; }

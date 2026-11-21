@@ -423,7 +423,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 ### Xì Dách (cùng sòng Bà Chủ Sòng)
 
-- Ở sảnh Tiến Lên bấm tab **🂡 Xì Dách**. Mở bàn: mức cược mỗi nhà con, chọn **Tôi làm cái** hoặc **Xoay vòng**, bàn riêng.
+- Bà Chủ Sòng → **Vào sòng** (hoặc Menu → Sòng bài), bấm tab **🂡 Xì Dách**. Cửa hàng mặt sau lá bài (🛍, ở Bà Chủ Sòng hoặc tab ở sảnh) dùng chung cho cả hai trò. Bàn xếp như thật: bàn bầu dục, bộ bài giữa bàn, mọi người ngồi quanh, bạn ở dưới. Mở bàn: mức cược mỗi nhà con, chọn **Tôi làm cái** hoặc **Xoay vòng**, bàn riêng.
   2–15 người; bàn cược 0 thêm được máy chơi.
 - Mỗi người 2 lá. J/Q/K = 10, Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). **Xì bàng** (2 Át) ăn ×2, **Xì dách** (Át + 10/J/Q/K)
   ăn ×1, lật ngay.

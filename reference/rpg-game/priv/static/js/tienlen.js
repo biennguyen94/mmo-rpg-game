@@ -111,8 +111,8 @@
         ${on ? '<span class="tag good">Đang dùng</span>' : has ? `<button class="btn" data-tl="shop-equip" data-id="${esc(it.id)}">Dùng</button>` : `<button class="btn primary" data-tl="shop-buy" data-id="${esc(it.id)}">Mua</button>`}</div>`;
     };
     const sec = (kind, title, note) => `<div class="card"><h3>${title}</h3><p class="small muted">${note}</p><div class="list">${s.items.filter((i) => i.kind === kind).map(row).join('')}</div></div>`;
-    return `${head('🛍 Cửa hàng Tiến Lên', '<button class="btn" data-tl="lobby">Sảnh</button>')}
-      ${sec('card_back', '🂠 Mặt sau lá bài', 'Người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn Heo đất (mặc định) và Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
+    return `${head('🛍 Cửa hàng sòng bài', '<button class="btn" data-tl="lobby">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>')}
+      ${sec('card_back', '🂠 Mặt sau lá bài', 'Dùng chung cho Tiến Lên và Xì Dách; người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn Heo đất (mặc định) và Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
   }
 
   async function loadLobby(resume) {
@@ -445,8 +445,8 @@
         <div class="small muted">${esc(r.host_name || '—')} · ${r.players}/${r.max_players} người · ${r.status === 'playing' ? 'đang chơi' : 'đang chờ'} · ${r.stake ? `cược ${fmt(r.stake)} vàng` : 'chơi vui'}</div></div>
         ${r.joinable ? `<button class="btn primary" data-tl="join" data-id="${esc(r.id)}">Vào</button>` : ''}
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
-    return `${head('🃏 Tiến Lên Miền Nam', `<button class="btn" data-tl="shop">🛍 Cửa hàng</button><button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
-      <div class="xd-tabs"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button></div>
+    return `${head('🃏 Tiến Lên Miền Nam', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
+      <div class="xd-tabs"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button><button class="btn" data-tl="shop">🛍 Cửa hàng</button></div>
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-tl-form="create" class="tl-form">
@@ -692,8 +692,17 @@
     window.Net.onTlLobby(() => { if (st.open && st.screen === 'lobby') loadLobby(); });
   }
 
+  // mở thẳng cửa hàng (Bà Chủ Sòng → 🛍 Cửa hàng, tab Cửa hàng ở sảnh Xì Dách)
+  async function shop() {
+    ensureRoot();
+    st.open = true;
+    root.hidden = false;
+    document.body.classList.add('tl-on');
+    await openShop();
+  }
+
   window.TL = {
-    open, close, init, join, invited, inviteRoom,
+    open, close, init, join, invited, inviteRoom, shop,
     isOpen: () => st.open,
     // cho e2e: trạng thái hiện tại (không có bài người khác vì server không gửi)
     state: () => JSON.parse(JSON.stringify({ screen: st.screen, roomId: st.roomId, watching: st.watching, view: st.view, sel: [...st.sel], checks: st.checks })),

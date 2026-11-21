@@ -103,5 +103,16 @@ v = (await xd(A)).view;
 R.check('đề xuất B làm cái, B đồng ý', v.dealer === (await xd(B)).view.me, JSON.stringify([v.dealer, v.note]));
 await A.page.click('[data-xd="theme"]');
 await shot(A.page, 'xd-light.png');
+// bàn đông: 1 người + 9 máy, ghế quanh bàn không tràn ngang màn hình điện thoại
+await A.page.click('[data-xd="leave"]');
+await A.page.waitForSelector('[data-xd-form="create"]', { timeout: 8000 });
+await A.page.click('[data-xd-form="create"] button');
+await A.page.waitForFunction(() => window.XD.state().screen === 'table', null, { timeout: 8000 });
+for (let i = 0; i < 9; i++) { await A.page.click('[data-xd="add_bot"]'); await A.page.waitForTimeout(150); }
+await A.page.click('[data-xd="start"]');
+await A.page.waitForTimeout(2500);
+const over = await A.page.evaluate(() => [...document.querySelectorAll('.xd-pod')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -2 || r.right > innerWidth + 2; }).length);
+R.check('bàn 10 người: 10 ghế quanh bàn, không tràn ngang', (await A.page.$$('.xd-pod')).length === 10 && over === 0, 'tràn ' + over);
+await shot(A.page, 'xd-crowd.png');
 R.check('không lỗi JS', A.errors.length === 0 && B.errors.length === 0, A.errors.concat(B.errors).join(' | '));
 await R.done(browser);

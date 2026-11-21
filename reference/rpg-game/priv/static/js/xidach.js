@@ -6,7 +6,7 @@
 
   const SUIT_SYM = { S: '♠', C: '♣', D: '♦', H: '♥' };
   const KIND = { xi_bang: 'Xì bàng', xi_dach: 'Xì dách', ngu_linh: 'Ngũ linh', quac: 'Quắc' };
-  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set() };
+  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null };
   let root = null;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,6 +67,7 @@
   }
 
   async function loadLobby(resume) {
+    window.Net.tl('shop', {}).then((x) => { if (x && x.shop) { st.felt = x.shop.table; const b = x.shop.equipped && x.shop.equipped.card_back; if (b && !st.myBack) st.myBack = b; } }).catch(() => null);
     const r = await call('lobby');
     if (!r) { render(); return; }
     st.meta = r;
@@ -80,7 +81,22 @@
   }
 
   function setView(view) {
-    if (!view || !st.view || view.round !== st.view.round) st.sel.clear();
+    const old = st.view;
+    if (!view || !old || view.round !== old.round) st.sel.clear();
+    // lá mới chia / rút: bay từ bộ bài tới ghế; kết quả mới: tem đóng dấu
+    st.freshRes = new Set();
+    if (view && view.seats) {
+      const newRound = !old || old.id !== view.id || old.round !== view.round;
+      view.seats.forEach((s) => {
+        const o = !newRound && old && old.seats.find((x) => x.id === s.id);
+        const n = (s.count || 0) - ((o && o.count) || 0);
+        if (s.in_game && n > 0) st.flights.push({ id: s.id, n });
+        if (s.result && !(o && o.result)) st.freshRes.add(String(s.id));
+      });
+      const me = view.seats.find((s) => s.id === view.me);
+      if (me) st.myBack = me.back;
+      if (st.freshRes.size) sound(view.status === 'playing' ? 'notice' : 'coin');
+    }
     st.view = view;
     st.deadline = view && view.turn_ms_left != null ? now() + view.turn_ms_left : null;
     const mine = myTurn(view);
@@ -120,6 +136,7 @@
     if (a === 'close') { close(); return; }
     if (a === 'theme') { cycleTheme(); return; }
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
+    if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'refresh') { loadLobby(); return; }
     if (a === 'lobby') { if (st.watching) await call('unwatch'); st.watching = null; st.screen = 'lobby'; loadLobby(); return; }
     if (a === 'back-table') { const v = await call('view'); if (v) { setView(v.view); st.screen = 'table'; render(); } return; }
@@ -167,7 +184,7 @@
   function head(title, right) {
     return `<div class="tl-head"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${themeBtn()}${right || ''}</div>`;
   }
-  const tabs = () => '<div class="xd-tabs"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button></div>';
+  const tabs = () => '<div class="xd-tabs"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button><button class="btn" data-xd="shop">🛍 Cửa hàng</button></div>';
 
   function viewLobby() {
     const m = st.meta || {};
@@ -192,33 +209,6 @@
         <p>Mỗi người 2 lá. J/Q/K = 10; Át = 1, 10 hoặc 11 (từ 4 lá Át chỉ tính 1). Xì bàng (2 Át) ăn ×2, Xì dách (Át + 10/J/Q/K) ăn ×1, lật ngay lúc chia.</p>
         <p>Nhà con dưới 16 (non) phải rút; dằn non bị phạt ×2. Quắc (trên 21) thua ×1, trên 27 thua ×2; cái cũng quắc thì hòa. Ngũ linh (5 lá ≤ 21) thắng ×1, không tự lật; gặp cái ngũ linh thì ít điểm hơn thắng.</p>
         <p>Nhà cái 2 lá đủ 15, từ 3 lá đủ 16 mới được xét bài; xét ai thì tính ngay lúc đó, cái rút thêm sau không đổi. Mỗi lượt ${Math.round(TURN_MS / 1000)} giây; rời bàn giữa ván là thua.</p></div>`;
-  }
-
-  function seatHtml(v, s) {
-    const cur = v.status === 'playing' && v.current === s.id;
-    const me = s.id === v.me;
-    const peek = st.peek && st.peekHands[String(s.id)];
-    const shown = s.shown || [];
-    // bài mình: bấm chọn lá để khoe (đang chơi); lá đã khoe có viền vàng
-    const mineCard = (c) => `<span class="xd-pick ${st.sel.has(c) ? 'sel' : ''} ${shown.includes(c) ? 'shown' : ''}" ${v.status === 'playing' && !st.watching ? `data-xd="pick" data-card="${c}"` : ''}>${cardImg(c, 'mid')}</span>`;
-    const cards = me && s.cards ? s.cards.map(mineCard).join('')
-      : s.cards ? s.cards.map((c) => cardImg(c, 'mid')).join('')
-      : peek ? peek.map((c) => cardImg(c, 'mid peek')).join('')
-      : s.in_game ? `${shown.map((c) => `<span class="xd-pick shown">${cardImg(c, 'mid')}</span>`).join('')}<span class="tl-backs">${Array.from({ length: Math.max(0, (s.count || 0) - shown.length) }, () => backHtml(s.back)).join('')}</span>` : '';
-    const pts = s.points != null ? `<span class="tag">${s.kind && s.kind !== 'normal' ? KIND[s.kind] + ' · ' : ''}${s.points} điểm</span>` : '';
-    const r = s.result;
-    const res = r ? `<span class="tag ${r.outcome === 'win' ? 'good' : r.outcome === 'lose' ? 'bad' : ''}">${r.outcome === 'win' ? 'Thắng' : r.outcome === 'lose' ? 'Thua' : 'Hòa'}${r.mult > 1 ? ' ×' + r.mult : ''} · ${esc(r.why)}</span>` : '';
-    const canCheck = v.phase === 'dealer' && v.me === v.dealer && !s.game_dealer && s.in_game && !r && !st.watching;
-    return `<div class="tl-seat xd-seat ${cur ? 'current' : ''}" data-seat="${esc(s.id)}">
-      <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span> ' : ''}${s.host ? '👑 ' : ''}${(v.phase ? s.game_dealer : s.dealer) ? '🎩 ' : ''}${esc(s.name)}${me ? ' <small class="muted">(bạn)</small>' : ''}${s.bot ? ' <span class="tag">🤖</span>' : ''}${s.connected ? '' : ' <span class="tag">mất kết nối</span>'}</div>
-      ${s.gold != null ? `<div class="small num">💰 ${fmt(s.gold)}${s.delta ? ` <span class="tag ${s.delta > 0 ? 'good' : 'bad'}">${signed(s.delta)}</span>` : ''}</div>` : s.delta ? `<div class="small"><span class="tag ${s.delta > 0 ? 'good' : 'bad'}">${signed(s.delta)}</span></div>` : ''}
-      <div class="xd-cards">${cards}</div>
-      <div class="tl-seat-row">${pts}${s.stood && !r && !s.dealer ? '<span class="tag">Đã dằn</span>' : ''}${res}
-        ${cur && secsLeft() != null ? `<span class="tag tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}
-        ${canCheck ? `<button class="btn primary small-btn" data-xd="check" data-id="${esc(s.id)}" ${v.dealer_ready ? '' : 'disabled'}>Xét</button>` : ''}
-        ${s.bot && v.host === v.me && v.status !== 'playing' && !st.watching ? `<button class="btn small-btn" data-xd="remove-bot" data-id="${esc(s.id)}">Bỏ máy</button>` : ''}</div>
-      ${cur && st.deadline != null ? `<div class="tl-turnbar ${secsLeft() <= 5 ? 'urgent' : ''}" data-bar="${st.deadline}"><i style="width:${turnPct()}%"></i></div>` : ''}
-    </div>`;
   }
 
   // khoe bài: chọn lá ở tay mình rồi bấm (mọi lúc trong ván, kể cả chưa tới lượt)
@@ -265,24 +255,124 @@
       ${v.proposal ? `<p class="small muted">Đang chờ ${esc((seatOf(v, v.proposal.to) || {}).name)} trả lời đề xuất làm cái.</p>` : ''}</div>`;
   }
 
+  // ---------- bàn: bàn bầu dục ở giữa, bộ bài úp giữa bàn, ghế quanh bàn (mình luôn ở dưới) ----------
+  const isDealerOf = (v, s) => (v.phase ? s.game_dealer : s.dealer);
+  const resLabel = (r) => (r.outcome === 'win' ? 'Thắng' : r.outcome === 'lose' ? 'Thua' : 'Hòa') + (r.mult > 1 ? ' ×' + r.mult : '');
+  const resCls = (r) => (r.outcome === 'win' ? 'good' : r.outcome === 'lose' ? 'bad' : 'push');
+
+  // thứ tự ghế quanh bàn bắt đầu từ mình (dưới cùng), đi theo chiều kim đồng hồ
+  function ringOrder(v) {
+    const ids = v.seats.map((s) => s.id);
+    const i = Math.max(0, ids.indexOf(v.me));
+    return v.seats.slice(i).concat(v.seats.slice(0, i));
+  }
+
+  function podHtml(v, s, pos, dense) {
+    const cur = v.status === 'playing' && v.current === s.id;
+    const me = s.id === v.me;
+    const dealer = isDealerOf(v, s);
+    const peek = st.peek && st.peekHands[String(s.id)];
+    const shown = s.shown || [];
+    const mini = (c, cls) => cardImg(c, 'xd-mini ' + (cls || ''));
+    const cards = s.cards ? s.cards.map((c) => mini(c, shown.includes(c) ? 'shown' : '')).join('')
+      : peek ? peek.map((c) => mini(c, 'peek')).join('')
+      : s.in_game ? shown.map((c) => mini(c, 'shown')).join('') + Array.from({ length: Math.max(0, (s.count || 0) - shown.length) }, () => `<span class="xd-mini-back">${backHtml(s.back)}</span>`).join('') : '';
+    const r = s.result;
+    const fresh = r && st.freshRes.has(String(s.id));
+    const canCheck = v.phase === 'dealer' && v.me === v.dealer && !s.game_dealer && s.in_game && !r && !st.watching;
+    return `<div class="tl-seat xd-pod ${cur ? 'current' : ''} ${dealer ? 'is-dealer' : ''} ${me ? 'is-me' : ''} ${dense ? 'dense' : ''}" data-pod="${esc(s.id)}" style="left:${pos.x}%;top:${pos.y}%">
+      ${dealer ? '<span class="xd-dealer-chip" title="Nhà cái">🎩 CÁI</span>' : ''}
+      <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span>' : ''}${s.host ? '👑' : ''}${esc(s.name)}${s.bot ? ' 🤖' : ''}${s.connected ? '' : ' 📵'}</div>
+      <div class="xd-fan">${cards}</div>
+      <div class="xd-pod-row">${s.points != null ? `<span class="xd-pts">${s.kind && s.kind !== 'normal' ? KIND[s.kind] : s.points}</span>` : ''}
+        ${s.stood && !r && !dealer && v.status === 'playing' ? '<span class="xd-pts dim">Dằn</span>' : ''}
+        ${v.stake > 0 && s.in_game && !dealer && !r ? `<span class="xd-chip" title="Cược">${fmt(v.stake)}</span>` : ''}
+        ${cur && secsLeft() != null ? `<span class="tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}</div>
+      ${r ? `<div class="xd-stamp ${resCls(r)} ${fresh ? 'pop' : ''}" title="${esc(r.why)}">${resLabel(r)}</div>` : ''}
+      ${s.delta ? `<div class="xd-delta ${s.delta > 0 ? 'good' : 'bad'}">${signed(s.delta)}</div>` : ''}
+      ${s.gold != null && !s.delta ? `<div class="xd-gold num">💰${fmt(s.gold)}</div>` : ''}
+      ${canCheck ? `<button class="btn primary xd-check" data-xd="check" data-id="${esc(s.id)}" ${v.dealer_ready ? '' : 'disabled'}>Xét</button>` : ''}
+      ${s.bot && v.host === v.me && v.status !== 'playing' && !st.watching ? `<button class="btn xd-check" data-xd="remove-bot" data-id="${esc(s.id)}">Bỏ máy</button>` : ''}
+      ${cur && st.deadline != null ? `<div class="tl-turnbar ${secsLeft() <= 5 ? 'urgent' : ''}" data-bar="${st.deadline}"><i style="width:${turnPct()}%"></i></div>` : ''}
+    </div>`;
+  }
+
+  function centreHtml(v) {
+    const left = v.status === 'playing' || v.phase ? (v.deck != null ? v.deck : 52) : 52;
+    const cur = seatOf(v, v.current);
+    const msg = v.status !== 'playing'
+      ? (v.phase ? 'Ván xong' : 'Chờ chia bài')
+      : v.phase === 'dealer' ? `Nhà cái <b>${esc(cur && cur.name)}</b> rút / xét bài` : `Lượt <b>${esc(cur && cur.name)}</b>`;
+    const backs = Array.from({ length: Math.min(5, Math.ceil(left / 10)) }, (_, i) => `<span class="xd-deck-card" style="transform:translate(${-i * 1.5}px,${-i * 1.5}px)">${backHtml(st.myBack)}</span>`).join('');
+    return `<div class="xd-centre"><div class="xd-deck" title="Còn ${left} lá">${backs}</div>
+      <div class="xd-deck-n">${left} lá</div><div class="xd-centre-msg">${msg}</div>
+      ${v.stake ? `<div class="xd-centre-stake">Cược ${fmt(v.stake)}</div>` : '<div class="xd-centre-stake">Chơi vui</div>'}</div>`;
+  }
+
+  // bài của mình to ở dưới bàn: bấm chọn lá để khoe; tem kết quả khi bị xét
+  function myHandHtml(v) {
+    const s = seatOf(v, v.me);
+    if (!s || !s.cards || st.watching) return '';
+    const shown = s.shown || [];
+    const canPick = v.status === 'playing' && !s.result;
+    const card = (c) => `<span class="xd-pick ${st.sel.has(c) ? 'sel' : ''} ${shown.includes(c) ? 'shown' : ''}" ${canPick ? `data-xd="pick" data-card="${c}"` : ''}>${cardImg(c, 'xd-big')}</span>`;
+    const r = s.result;
+    return `<div class="xd-myhand ${myTurn(v) ? 'my-turn' : ''}">
+      <div class="xd-myhand-cards">${s.cards.map(card).join('')}</div>
+      <div class="xd-myhand-info"><span class="xd-pts big">${s.points} điểm${s.kind && s.kind !== 'normal' ? ' · ' + KIND[s.kind] : ''}</span>
+        ${r ? `<span class="xd-stamp inline ${resCls(r)}">${resLabel(r)} · ${esc(r.why)}</span>` : ''}</div></div>`;
+  }
+
   function viewTable() {
     const v = st.view;
-    // có ván (đang chơi / vừa xong): cái của ván đó ở trên; chưa có ván: người sẽ làm cái
-    const isDealer = (s) => (v.phase ? s.game_dealer : s.dealer);
-    const dealer = v.seats.filter(isDealer);
     const next = v.status !== 'playing' && v.phase ? seatOf(v, v.dealer) : null;
-    const rest = v.seats.filter((s) => !dealer.includes(s));
     const admin = window.Net.role === 'admin';
     const right = `${admin && !st.watching ? `<button class="btn tl-peek-btn" data-xd="peek" aria-pressed="${st.peek}" style="opacity:${st.peek ? 0.6 : 0.18}">👁</button>` : ''}${admin ? '<button class="btn danger" data-xd="admin-close" title="Quản trị: đóng bàn">⛔</button>' : ''}
       ${st.watching ? '<button class="btn" data-xd="lobby">‹ Sảnh</button>' : '<button class="btn" data-xd="lobby">Sảnh</button><button class="btn danger" data-xd="leave">Rời bàn</button>'}`;
+    const order = ringOrder(v);
+    const n = order.length, dense = n > 7;
+    // ghế trên viền bầu dục: mình ở dưới (90°), đi theo chiều kim đồng hồ
+    const pods = order.map((s, i) => {
+      const a = (Math.PI / 2) + (i * 2 * Math.PI) / Math.max(n, 2);
+      return podHtml(v, s, { x: 50 + 41 * Math.cos(a), y: 50 + 41 * Math.sin(a) }, dense);
+    }).join('');
     return `${head(`🂡 Xì Dách <span class="tl-code">${esc(v.id)}</span>${st.watching ? ' <span class="tag">đang xem</span>' : ''}`, right)}
       <div class="xd-table ${myTurn(v) ? 'my-turn' : ''}">
-      <p class="small muted xd-info">${v.stake ? `Cược ${fmt(v.stake)} vàng / nhà con` : 'Chơi vui'} · ${v.mode === 'rotate' ? 'Cái xoay vòng' : 'Cái cố định'} · Ván ${v.round}${v.deck != null && v.status === 'playing' ? ` · Còn ${v.deck} lá` : ''}${v.note ? ` · ${esc(v.note)}` : ''}${next ? ` · Ván tới: <b>${esc(next.name)}</b> làm cái` : ''}</p>
-      <div class="tl-felt xd-felt">
-        <div class="xd-dealer-row">${dealer.map((s) => seatHtml(v, s)).join('') || '<p class="muted">Chưa có nhà cái</p>'}</div>
-        <div class="xd-grid">${rest.map((s) => seatHtml(v, s)).join('')}</div>
-      </div>
+      <p class="small muted xd-info">${v.mode === 'rotate' ? 'Cái xoay vòng' : 'Cái cố định'} · Ván ${v.round}${v.note ? ` · ${esc(v.note)}` : ''}${next ? ` · Ván tới: <b>${esc(next.name)}</b> làm cái` : ''}</p>
+      <div class="xd-ring ${dense ? 'dense' : ''}"><div class="tl-felt xd-oval felt-${esc(st.felt || 'felt')} ${st.felt && st.felt !== 'felt' ? 'felt-custom' : ''}"></div>${centreHtml(v)}${pods}</div>
+      ${myHandHtml(v)}
       ${actions(v)}</div>`;
+  }
+
+  // lá bay từ bộ bài giữa bàn tới ghế (chia bài, rút bài)
+  function runFlights() {
+    const list = st.flights;
+    st.flights = [];
+    if (!list.length || !root) return;
+    const deck = root.querySelector('.xd-deck');
+    if (!deck) return;
+    const from = deck.getBoundingClientRect();
+    let k = 0;
+    list.forEach((f) => {
+      const pod = root.querySelector(`[data-pod="${CSS.escape(String(f.id))}"] .xd-fan`);
+      if (!pod) return;
+      const to = pod.getBoundingClientRect();
+      for (let j = 0; j < f.n; j++) {
+        const el = document.createElement('div');
+        el.className = 'xd-fly';
+        el.innerHTML = backHtml(st.myBack);
+        el.style.left = from.left + 'px';
+        el.style.top = from.top + 'px';
+        root.appendChild(el);
+        const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+        const anim = el.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${(dx > 0 ? 1 : -1) * 200}deg)`, opacity: 0.9 }],
+          { duration: 380, delay: k * 110, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
+        anim.onfinish = () => el.remove();
+        setTimeout(() => el.remove(), 380 + k * 110 + 200);
+        k++;
+      }
+    });
+    if (k) sound('card');
   }
 
   function render() {
@@ -290,6 +380,7 @@
     const body = (st.screen === 'table' && st.view) ? viewTable() : viewLobby();
     const m = st.msg && st.msg.until > now() ? `<div class="tl-msg ${st.msg.bad ? 'bad' : ''}" role="status">${esc(st.msg.text)}</div>` : '';
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
+    if (st.screen === 'table') requestAnimationFrame(runFlights); else st.flights = [];
   }
 
   setInterval(() => {

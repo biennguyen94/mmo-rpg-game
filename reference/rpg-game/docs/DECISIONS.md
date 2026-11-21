@@ -2955,3 +2955,11 @@ mắn → nâng cánh → rèn):
 Tiến Lên và Xì Dách: mặt sau mặc định là **Heo đất** (trước là Cổ điển), có sẵn miễn phí cho mọi người (trước bán 400 × hệ số).
 Cổ điển vẫn miễn phí; chọn món miễn phí giờ cũng ghi một dòng `tienlen_items` để nhớ lựa chọn. Máy chơi và người chưa chọn
 hiện Heo đất. Ai đã mua và đang dùng mặt sau khác thì giữ nguyên.
+
+## Sòng bài: Bà Chủ Sòng "Vào sòng", cửa hàng chung, bàn Xì Dách thật (2026-11-21, anh yêu cầu)
+
+- Bà Chủ Sòng: nút **Vào sòng** (sảnh có tab 🃏 Tiến Lên / 🂡 Xì Dách / 🛍 Cửa hàng) và **🛍 Cửa hàng**; Menu đổi tên **Sòng bài**.
+  Cửa hàng mặt sau lá bài là chung cho cả hai trò (`TL.shop()`), tiêu đề "Cửa hàng sòng bài".
+- Xì Dách: bàn bầu dục ở giữa (mặt bàn chung quản trị đặt), bộ bài úp giữa bàn (số lá còn lại), ghế xếp quanh bàn, mình luôn
+  ở dưới; 🎩 CÁI trên ghế nhà cái; lá bay từ bộ bài tới ghế khi chia / rút; tem Thắng / Thua / Hòa đóng dấu khi bị xét; tiền
+  +/- nổi trên ghế khi ván xong; bài mình hiện to ở dưới bàn (bấm chọn lá để khoe). Trên 7 người thì ghế thu nhỏ.
