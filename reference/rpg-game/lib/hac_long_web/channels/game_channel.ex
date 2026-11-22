@@ -1229,18 +1229,28 @@ defmodule HacLongWeb.GameChannel do
     k = if is_integer(p["k"]), do: min(max(p["k"], 0), Training.max_k()), else: 10
     mode = if p["mode"] in Training.modes(), do: p["mode"], else: "typical"
     n = if is_integer(p["n"]), do: min(max(p["n"], 1), 20), else: 6
-    rates = Training.round_robin(k, mode, n)
+    label = "Vòng tròn CS #{k} (#{Training.mode_name(mode)}, #{n} trận mỗi chiều)"
+    me = self()
 
-    {:ok,
-     %{
-       msg:
-         "Vòng tròn CS #{k} (#{Training.mode_name(mode)}, #{n} trận mỗi chiều): " <>
-           Enum.map_join(
-             Training.classes(),
-             " · ",
-             &"#{Data.class(&1).name} #{round(rates[&1] * 100)}%"
-           )
-     }}
+    # chạy nền (vài giây tới hơn chục giây, quá giờ chờ 10 giây của trình duyệt): xong thì gửi kết quả về thông báo
+    run = fn ->
+      rates = Training.round_robin(k, mode, n)
+
+      msg =
+        "🥋 #{label}: " <>
+          Enum.map_join(
+            Training.classes(),
+            " · ",
+            &"#{Data.class(&1).name} #{round(rates[&1] * 100)}%"
+          )
+
+      send(me, {:notice, msg})
+    end
+
+    case Training.start_round_robin(run) do
+      :ok -> {:ok, %{msg: "#{label}: đang chạy, xong sẽ báo kết quả."}}
+      :busy -> {:error, "Đang chạy một vòng tròn khác, chờ xong rồi chạy lại."}
+    end
   end
 
   # Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): xem, đặt mục tiêu số lượt / trần máu / trần công

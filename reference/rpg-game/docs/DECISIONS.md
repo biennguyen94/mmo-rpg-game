@@ -3210,3 +3210,10 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   `scripts/pvp/build.exs` `Max.tier` dựng nhân vật tối đa đúng số chuyển sinh ở mốc quá hồ sơ (trước đây mọi mốc > 10 là CS 10).
 - Sau khiên × 0.5 cả bảng cũ lệch 16–50% ở mọi mốc → chỉnh lại cả 16 mốc bằng `TUNE=1 ITERS=10 scripts/pvp/tune.exs`
   (kiểm lại seed 1: lệch còn 3–15%, chỉ CS 1 / 9 / 50 hơi quá 10%). Đấu trường (`class_taken_arena_by_rebirth`) giữ nguyên.
+
+## Võ Đường: vòng tròn hình nhân chạy nền (2026-11-22)
+- Lỗi: trang Quản trị gọi `training_rr` rồi chờ trả lời, trình duyệt chỉ chờ 10 giây; vòng tròn mặc định (CS 10, Điển hình,
+  6 trận) mất ~10,5 giây, 20 trận ~35 giây → "Mất kết nối, thử lại." dù server vẫn chạy.
+- Sửa: server trả lời ngay "đang chạy", chạy nền (`Training.start_round_robin/1`, mỗi lúc một vòng trên server, vòng thứ hai bị
+  từ chối), xong gửi kết quả về thành thông báo. 12 cặp lớp đánh song song (`Task.async_stream`): nhanh hơn ~3 lần.
+  e2e `e2e/training_rr.mjs`.

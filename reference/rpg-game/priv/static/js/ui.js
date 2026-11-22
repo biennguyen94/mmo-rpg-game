@@ -576,7 +576,7 @@
         <div class="kv"><span>Mốc CS tối đa</span><span><input type="number" id="adm-tr-maxk" min="0" max="${TR().maxKLimit || 100}" value="${trainMaxK()}" style="width:5em"></span></div>
         <button class="btn primary" data-adm="training_cfg">💾 Lưu</button></div>` : ''}
       ${isAdminRole() ? `<div class="card" id="adm-train"><h3>🥋 Võ Đường: vòng tròn hình nhân</h3>
-        <p class="small muted">4 hình nhân cùng mốc, cùng mức đầu tư đánh vòng tròn (luật đồ sát), in tỉ lệ thắng mỗi lớp. Chạy trên server, vài giây tới vài chục giây.</p>
+        <p class="small muted">4 hình nhân cùng mốc, cùng mức đầu tư đánh vòng tròn (luật đồ sát), in tỉ lệ thắng mỗi lớp. Chạy nền trên server (vài giây tới vài chục giây), xong thì kết quả hiện thành thông báo.</p>
         <div class="kv"><span>Mốc CS</span><span><input type="number" id="adm-tr-k" min="0" max="${trainMaxK()}" value="${Math.min(10, trainMaxK())}" style="width:4.5em"></span></div>
         <div class="kv"><span>Mức</span><span><select id="adm-tr-mode"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select></span></div>
         <div class="kv"><span>Số trận mỗi chiều</span><span><input type="number" id="adm-tr-n" min="1" max="20" value="6" style="width:4.5em"></span></div>

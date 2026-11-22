@@ -361,18 +361,48 @@ defmodule HacLong.Game.Training do
   def custom(uid), do: :persistent_term.get({__MODULE__, :custom, uid}, nil)
 
   @doc """
+  Quản trị: chạy `run` (vòng tròn) ở tiến trình nền; mỗi lúc một vòng tròn trên server. `:ok` / `:busy`.
+  """
+  def start_round_robin(run) do
+    me = make_ref()
+
+    if :persistent_term.get({__MODULE__, :rr}, nil) do
+      :busy
+    else
+      :persistent_term.put({__MODULE__, :rr}, me)
+
+      Task.start(fn ->
+        try do
+          run.()
+        after
+          :persistent_term.erase({__MODULE__, :rr})
+        end
+      end)
+
+      :ok
+    end
+  end
+
+  @doc """
   Quản trị: 4 hình nhân mốc `k`, mức `mode` đánh vòng tròn, mỗi cặp `n` trận mỗi chiều (người thách đánh tự động, uống
   bình dưới 50%; đối thủ máy chạy như người, như `scripts/pvp/arena.exs`). Trả `%{lớp => tỉ lệ thắng}`.
   """
   def round_robin(k, mode, n) do
     ps = Map.new(@classes, &{&1, dummy(&1, k, mode)})
 
+    # 12 cặp đánh song song (mỗi cặp một tiến trình)
     tab =
-      for a <- @classes, b <- @classes, a != b, into: %{} do
-        res = for _ <- 1..n, do: fight(ps[a], %{ps[b] | name: "#{b}x"})
-        decided = Enum.count(res, &(&1 in ~w(win lose)))
-        {{a, b}, Enum.count(res, &(&1 == "win")) / max(decided, 1)}
-      end
+      for(a <- @classes, b <- @classes, a != b, do: {a, b})
+      |> Task.async_stream(
+        fn {a, b} ->
+          res = for _ <- 1..n, do: fight(ps[a], %{ps[b] | name: "#{b}x"})
+          decided = Enum.count(res, &(&1 in ~w(win lose)))
+          {{a, b}, Enum.count(res, &(&1 == "win")) / max(decided, 1)}
+        end,
+        timeout: :infinity,
+        ordered: false
+      )
+      |> Map.new(fn {:ok, r} -> r end)
 
     Map.new(@classes, fn c ->
       x = for({{a, _}, w} <- tab, a == c, do: w) ++ for({{_, b}, w} <- tab, b == c, do: 1 - w)
