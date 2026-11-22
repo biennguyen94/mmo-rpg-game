@@ -3184,3 +3184,8 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - `bots.max_rebirths`: 25 → 100. Luật chuyển sinh của bot không đổi (như người: hạ lại chúa tể vùng cuối, tối đa
   `rebirth_per_day` lần / ngày), chỉ nâng trần.
 
+## Xì Dách: 👁 quản trị thấy lá sắp bốc (2026-11-22, anh yêu cầu)
+
+- Nút 👁 xem ẩn của quản trị (đang ngồi bàn) thấy thêm 5 lá trên cùng của bộ bài giữa bàn, đánh số 1–5 theo thứ tự rút,
+  hiện ngay trên bộ bài; cập nhật sau mỗi lần rút. Chỉ máy quản trị thấy (`Room.peek/2` → `%{hands, deck}`).
+

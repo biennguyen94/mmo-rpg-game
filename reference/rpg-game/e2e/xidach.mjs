@@ -92,6 +92,7 @@ await adm.page.waitForFunction(() => { const v = window.XD.state().view; return 
 await adm.page.click('[data-xd="peek"]');
 await adm.page.waitForSelector('#xd-root .tl-card.peek', { timeout: 8000 }).catch(() => null);
 R.check('quản trị 👁 xem bài cả bàn', (await adm.page.$$('#xd-root .tl-card.peek')).length >= 2);
+R.check('quản trị 👁 thấy lá sắp bốc trên bộ bài (5 lá, đúng thứ tự)', (await adm.page.$$('#xd-root .xd-peek-deck .tl-card')).length === 5);
 await shot(adm.page, 'xd-admin-peek.png');
 await adm.page.click('[data-xd="leave"]');
 

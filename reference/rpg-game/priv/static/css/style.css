@@ -1741,3 +1741,9 @@ body:not(.tl-on) .tet-deco { display: none; }
 /* Bầu Cua: quản trị 👁 xem ẩn — bát mờ, hột thấy ngay trên đĩa */
 .bc-bowl.ghost { opacity: 0.28; filter: drop-shadow(0 0 6px #ffd35a); }
 .bc-die.xray { box-shadow: 0 0 0 2px #ffd35a, 0 0 10px #ffd35aaa; }
+
+/* Xì Dách: quản trị 👁 thấy lá sắp bốc trên bộ bài */
+.xd-peek-deck { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; padding: 2px 6px; border-radius: 8px;
+  background: #0007; border: 1px dashed #ffd35a88; font-size: 0.7rem; color: #ffd35a; white-space: nowrap; }
+.xd-peek-deck .tl-card { width: 22px; height: auto; margin-right: 2px; }
+.xd-peek-n { font-weight: 800; opacity: 0.8; }

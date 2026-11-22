@@ -6,7 +6,7 @@
 
   const SUIT_SYM = { S: '♠', C: '♣', D: '♦', H: '♥' };
   const KIND = { xi_bang: 'Xì bàng', xi_dach: 'Xì dách', ngu_linh: 'Ngũ linh', quac: 'Quắc' };
-  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null,
+  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, peekDeck: [], lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null,
     // như Tiến Lên: chat bàn, biểu cảm, ném đồ
     chat: [], chatOpen: false, reactions: {}, marks: {}, speech: {}, throwMenu: null };
   let root = null;
@@ -141,6 +141,7 @@
     const r = await window.Net.xd('peek', {}).catch(() => null);
     if (!st.peek) return;
     st.peekHands = (r && r.hands) || {};
+    st.peekDeck = (r && r.deck) || [];
     render();
   }
 
@@ -191,7 +192,7 @@
       if (v && v.status === 'playing' && seatOf(v, v.me) && seatOf(v, v.me).in_game && !seatOf(v, v.me).result && !confirm('Đang có ván: rời bàn là thua cược. Rời?')) return;
       await call('leave'); st.roomId = null; st.view = null; st.screen = 'lobby'; loadLobby(); return;
     }
-    if (a === 'peek') { st.peek = !st.peek; st.peekHands = {}; if (st.peek) refreshPeek(); render(); return; }
+    if (a === 'peek') { st.peek = !st.peek; st.peekHands = {}; st.peekDeck = []; if (st.peek) refreshPeek(); render(); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này? Ván đang chơi bị hủy, không trả tiền.')) { await call('admin_close', { id: st.watching || st.roomId }); } return; }
     if (a === 'propose') { const sel = root.querySelector('#xd-propose'); if (sel && sel.value) act('propose', { target: parseTarget(sel.value) }); return; }
     if (a === 'check') { act('check', { target: parseTarget(t.dataset.id) }); return; }
@@ -522,7 +523,10 @@ ${code}</div>${viewInvite()}`;
       ? (v.phase ? 'Ván xong' : 'Chờ chia bài')
       : v.phase === 'dealer' ? `Nhà cái <b>${esc(cur && cur.name)}</b> rút / xét bài` : `Lượt <b>${esc(cur && cur.name)}</b>`;
     const backs = Array.from({ length: Math.min(5, Math.ceil(left / 10)) }, (_, i) => `<span class="xd-deck-card" style="transform:translate(${-i * 1.5}px,${-i * 1.5}px)">${backHtml(st.myBack)}</span>`).join('');
-    return `<div class="xd-centre"><div class="xd-deck" title="Còn ${left} lá">${backs}</div>
+    // quản trị 👁: lá sắp bốc (trái → phải là thứ tự rút), chỉ máy quản trị thấy
+    const next = st.peek && v.status === 'playing' && st.peekDeck.length
+      ? `<div class="xd-peek-deck" title="Lá sắp bốc (chỉ quản trị thấy)">👁 ${st.peekDeck.map((c, i) => `<span class="xd-peek-n">${i + 1}</span>${cardImg(c, 'mini peek')}`).join('')}</div>` : '';
+    return `<div class="xd-centre">${next}<div class="xd-deck" title="Còn ${left} lá">${backs}</div>
       <div class="xd-deck-n">${left} lá</div><div class="xd-centre-msg">${msg}</div>
       ${v.stake ? `<div class="xd-centre-stake">Cược ${fmt(v.stake)}</div>` : '<div class="xd-centre-stake">Chơi vui</div>'}</div>`;
   }

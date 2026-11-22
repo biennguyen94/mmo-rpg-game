@@ -14,7 +14,7 @@ defmodule HacLongWeb.XiDachHandler do
   | `add_bot` / `remove_bot` | `id` | chủ phòng, chỉ bàn cược 0 |
   | `rotate` / `propose` / `answer` | `target` / `yes` | đổi nhà cái xoay vòng / đề xuất người làm cái / trả lời |
   | `watch` / `unwatch` | `id` | xem bàn (không thấy bài ai chưa lật) |
-  | `peek` / `admin_close` | `id` | quản trị: xem bài cả bàn mình ngồi / đóng bàn |
+  | `peek` / `admin_close` | `id` | quản trị: xem bài cả bàn mình ngồi + lá sắp bốc / đóng bàn |
 
   Sự kiện đẩy xuống: `"xd"` (`%{id, view}` sau mỗi thay đổi; `closed: true` khi bàn bị đóng), `"xd_lobby"`.
   """
@@ -188,7 +188,7 @@ defmodule HacLongWeb.XiDachHandler do
     id = socket.assigns[:xd_room]
 
     if socket.assigns[:role] == "admin" and id,
-      do: {:ok, %{hands: Room.peek(id, uid)}, socket},
+      do: {:ok, Room.peek(id, uid), socket},
       else: {:error, "Không được phép.", socket}
   end
 

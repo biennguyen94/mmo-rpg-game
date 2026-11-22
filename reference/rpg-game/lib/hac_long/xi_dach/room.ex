@@ -477,14 +477,19 @@ defmodule HacLong.XiDach.Room do
     end
   end
 
+  # quản trị 👁: bài cả bàn (trừ mình) và `@peek_deck` lá sắp bốc trên bộ bài (đúng thứ tự rút)
+  @peek_deck 5
   def handle_call({:peek, uid}, _from, st) do
+    seated = st.game && Enum.any?(st.seats, &(&1.id == uid))
+
     hands =
-      if st.game && Enum.any?(st.seats, &(&1.id == uid)),
+      if seated,
         do:
           for({s, cards} <- st.game.hands, s != uid, into: %{}, do: {to_string(s), codes(cards)}),
         else: %{}
 
-    {:reply, hands, st}
+    deck = if seated, do: codes(Enum.take(st.game.deck, @peek_deck)), else: []
+    {:reply, %{hands: hands, deck: deck}, st}
   end
 
   def handle_call(:admin_close, _from, st) do

@@ -201,4 +201,22 @@ defmodule HacLong.XiDach.RoomTest do
         finish(id)
     end
   end
+
+  # anh yêu cầu 2026-11-22: 👁 của quản trị thấy cả lá sắp bốc trên bộ bài
+  test "quản trị xem ẩn: bài cả bàn (trừ mình) và 5 lá sắp bốc đúng thứ tự rút; người ngoài không thấy gì" do
+    id = open(bot_ms: 60_000)
+    :ok = Room.join(id, 1, "Chủ")
+    :ok = Room.add_bot(id, 1)
+    :ok = Room.start_game(id, 1)
+
+    %{hands: hands, deck: deck} = Room.peek(id, 1)
+    assert map_size(hands) == 1 and not Map.has_key?(hands, "1")
+    assert length(deck) == 5
+
+    # đúng là 5 lá trên cùng của bộ bài (lá bốc tiếp theo đứng đầu)
+    game = :sys.get_state(Room.whereis(id)).game
+    assert deck == Enum.map(Enum.take(game.deck, 5), &HacLong.TienLen.Card.to_code/1)
+
+    assert Room.peek(id, 999) == %{hands: %{}, deck: []}
+  end
 end
