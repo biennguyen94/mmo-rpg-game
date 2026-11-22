@@ -1,6 +1,7 @@
 # Vì sao lớp A thắng lớp B (nhân vật tối đa, đủ kỹ năng tháp, chuyển sinh k): đánh N trận mỗi chiều qua SlaySim, in mỗi bên
 # gây / hồi / số lượt bị choáng trung bình mỗi trận và kỹ năng hay dùng (đếm từ nhật ký trận).
 #   A=elf B=dk KS=10,30 N=40 mix run --no-start scripts/pvp/pair_why.exs
+System.put_env("POT", System.get_env("POT") || "1")
 Code.require_file(Path.join(__DIR__, "sim.exs"))
 
 a = System.get_env("A") || "elf"

@@ -1,6 +1,8 @@
 # Đồ sát chéo 4 lớp nhân vật tối đa (đủ kỹ năng tháp, +11 đủ dòng, cánh 3, thú) ở nhiều mốc chuyển sinh, đúng đường server
 # (`SlaySim.fight/2`, hai bên đều là người): bảng tỉ lệ thắng (hàng = người tấn công đi trước) + trung bình mỗi lớp.
+# Uống bình máu dưới 50% máu như người thật và như scripts/pvp/tune.exs (POT=0: không uống).
 #   KS=10,20,30,50 N=60 mix run --no-start scripts/pvp/rebirth_matrix.exs
+System.put_env("POT", System.get_env("POT") || "1")
 Code.require_file(Path.join(__DIR__, "sim.exs"))
 alias HacLong.Game.Engine
 
