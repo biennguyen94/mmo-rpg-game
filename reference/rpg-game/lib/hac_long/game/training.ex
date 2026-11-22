@@ -391,8 +391,10 @@ defmodule HacLong.Game.Training do
   end
 
   @doc """
-  Quản trị: 4 hình nhân mốc `k`, mức `mode` đánh vòng tròn, mỗi cặp `n` trận mỗi chiều (người thách đánh tự động, uống
-  bình dưới 50%; đối thủ máy chạy như người, như `scripts/pvp/arena.exs`). Trả `%{lớp => tỉ lệ thắng}`.
+  Quản trị: 4 hình nhân mốc `k` (0..`RULES.training.max_k_limit`, không phụ thuộc mốc chọn được ở Võ Đường), mức
+  `mode` đánh vòng tròn theo luật đồ sát thật (`HacLong.Game.SlayDuel`: hai bên đều đánh như người, luân phiên lượt —
+  cùng cách với công cụ chỉnh bảng hệ số lớp `scripts/pvp/tune.exs`), mỗi cặp `n` trận mỗi chiều. Trả
+  `%{lớp => tỉ lệ thắng}` (cả khi đánh trước lẫn đánh sau, trận hòa không tính).
   """
   def round_robin(k, mode, n) do
     ps = Map.new(@classes, &{&1, dummy(&1, k, mode)})
@@ -402,9 +404,9 @@ defmodule HacLong.Game.Training do
       for(a <- @classes, b <- @classes, a != b, do: {a, b})
       |> Task.async_stream(
         fn {a, b} ->
-          res = for _ <- 1..n, do: fight(ps[a], %{ps[b] | name: "#{b}x"})
-          decided = Enum.count(res, &(&1 in ~w(win lose)))
-          {{a, b}, Enum.count(res, &(&1 == "win")) / max(decided, 1)}
+          res = for _ <- 1..n, do: HacLong.Game.SlayDuel.fight(ps[a], %{ps[b] | name: "#{b}x"})
+          decided = Enum.count(res, &(&1 in [1, 2]))
+          {{a, b}, Enum.count(res, &(&1 == 1)) / max(decided, 1)}
         end,
         timeout: :infinity,
         ordered: false
@@ -417,32 +419,6 @@ defmodule HacLong.Game.Training do
     end)
   end
 
-  defp fight(a, b) do
-    # luật đồ sát (bảng hệ số lớp của đồ sát) như trận ở Võ Đường
-    foe = copy(b, 2)
-    {_, p} = Engine.start_with_monster(a, 1, foe)
-    p = put_in(p.battle[:mirror], Engine.mirror(b, copy(a, 1)))
-
-    p =
-      Enum.reduce_while(1..200, p, fn _, p ->
-        if p.battle.over do
-          {:halt, p}
-        else
-          low? = p.hp < Engine.derived(p).maxHp * 0.5 and Map.get(p.inv, "potion_l", 0) > 0
-          {r, p2} = if low?, do: Commands.run(p, %{"act" => "potion"}), else: {%{ok: false}, p}
-
-          p2 =
-            if r[:ok] == false do
-              {act, sk} = Engine.auto_strike(p)
-              elem(Engine.act(p, act, sk), 1)
-            else
-              p2
-            end
-
-          {:cont, p2}
-        end
-      end)
-
-    p.battle.result
-  end
+  @doc "Mốc chuyển sinh cao nhất cho mô phỏng vòng tròn của quản trị (`RULES.training.max_k_limit`)."
+  def max_k_limit, do: @r.max_k_limit
 end

@@ -1226,7 +1226,9 @@ defmodule HacLongWeb.GameChannel do
 
   defp admin("training_rr", p, _s) do
     alias HacLong.Game.Training
-    k = if is_integer(p["k"]), do: min(max(p["k"], 0), Training.max_k()), else: 10
+
+    # mốc CS mô phỏng: tới RULES.training.max_k_limit (không giới hạn theo mốc chọn được ở Võ Đường)
+    k = if is_integer(p["k"]), do: min(max(p["k"], 0), Training.max_k_limit()), else: 10
     mode = if p["mode"] in Training.modes(), do: p["mode"], else: "typical"
     n = if is_integer(p["n"]), do: min(max(p["n"], 1), 20), else: 6
     label = "Vòng tròn CS #{k} (#{Training.mode_name(mode)}, #{n} trận mỗi chiều)"

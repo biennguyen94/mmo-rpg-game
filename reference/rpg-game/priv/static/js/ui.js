@@ -576,8 +576,9 @@
         <div class="kv"><span>Mốc CS tối đa</span><span><input type="number" id="adm-tr-maxk" min="0" max="${TR().maxKLimit || 100}" value="${trainMaxK()}" style="width:5em"></span></div>
         <button class="btn primary" data-adm="training_cfg">💾 Lưu</button></div>` : ''}
       ${isAdminRole() ? `<div class="card" id="adm-train"><h3>🥋 Võ Đường: vòng tròn hình nhân</h3>
-        <p class="small muted">4 hình nhân cùng mốc, cùng mức đầu tư đánh vòng tròn (luật đồ sát), in tỉ lệ thắng mỗi lớp. Chạy nền trên server (vài giây tới vài chục giây), xong thì kết quả hiện thành thông báo.</p>
-        <div class="kv"><span>Mốc CS</span><span><input type="number" id="adm-tr-k" min="0" max="${trainMaxK()}" value="${Math.min(10, trainMaxK())}" style="width:4.5em"></span></div>
+        <p class="small muted">4 hình nhân cùng mốc, cùng mức đầu tư đánh vòng tròn theo luật đồ sát thật (hai bên đều đánh như người, luân phiên lượt, như công cụ chỉnh bảng hệ số lớp), in tỉ lệ thắng mỗi lớp. Chạy nền trên server (vài giây tới vài chục giây), xong thì kết quả hiện thành thông báo.</p>
+        <div class="kv"><span>Mốc CS</span><span><select id="adm-tr-kp"><option value="">Gõ số →</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50, 100].filter((x) => x <= (TR().maxKLimit || 100)).map((x) => `<option value="${x}"${x === 10 ? ' selected' : ''}>CS ${x}</option>`).join('')}</select> <input type="number" id="adm-tr-k" min="0" max="${TR().maxKLimit || 100}" value="10" style="width:4.5em"></span></div>
+        <p class="small muted">Chọn mốc có trong bảng hệ số lớp, hoặc chọn "Gõ số" rồi nhập mốc bất kỳ (0 tới ${TR().maxKLimit || 100}).</p>
         <div class="kv"><span>Mức</span><span><select id="adm-tr-mode"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select></span></div>
         <div class="kv"><span>Số trận mỗi chiều</span><span><input type="number" id="adm-tr-n" min="1" max="20" value="6" style="width:4.5em"></span></div>
         <button class="btn primary" data-adm="training_rr">▶ Chạy</button></div>` : ''}
@@ -1026,7 +1027,7 @@
     if (op === 'tet_features') document.querySelectorAll('#adm-tet input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
     if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
-    if (op === 'training_rr') Object.assign(payload, { k: +(($('#adm-tr-k') || {}).value || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });
+    if (op === 'training_rr') Object.assign(payload, { k: +((($('#adm-tr-kp') || {}).value) || (($('#adm-tr-k') || {}).value) || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });
     if (op === 'adaptive_set') {
       if (d.reset) { if (!confirm('Đưa quái thích ứng về mặc định?')) return; payload.reset = true; }
       else if (d.off) payload.target = 0;

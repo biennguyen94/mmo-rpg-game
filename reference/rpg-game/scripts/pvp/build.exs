@@ -247,10 +247,13 @@ defmodule Max do
           p
       end
 
-    # nhân vật tối đa: Long Vương cấp tối đa (30, DECISIONS "Long Vương: thần thú độc nhất")
+    # nhân vật tối đa: thú như hình nhân Tối đa ở Võ Đường (RULES.training.max_pet, Hắc Long Chân Thân cấp tối đa;
+    # trước đây Long Vương) để công cụ chỉnh bảng và vòng tròn ở trang Quản trị đo cùng một bộ
+    pet = Data.rules().training.max_pet
+
     p =
       if prof.pet,
-        do: op(p, "give_pet", %{"id" => "long_vuong", "level" => HacLong.Game.Pets.max_level("long_vuong")}),
+        do: op(p, "give_pet", %{"id" => pet, "level" => HacLong.Game.Pets.max_level(pet)}),
         else: p
 
     p =

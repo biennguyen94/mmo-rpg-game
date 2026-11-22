@@ -24,5 +24,21 @@ for (let i = 0; i < 90 && !got; i++) {
   got = await adm.page.evaluate(() => window.__notices.find((m) => /Vòng tròn CS 10/.test(m)) || null);
 }
 R.check('kết quả về thành thông báo (4 lớp)', !!got && (got.match(/%/g) || []).length === 4, String(got) + ` sau ${Math.round((Date.now() - t0) / 1000)} giây`);
+// mốc CS mô phỏng quá mốc chọn được ở Võ Đường (tới max_k_limit): CS 50
+const r3 = await adm.page.evaluate(() => window.Net.admin('training_rr', { k: 50, mode: 'max', n: 1 }).catch((e) => e));
+R.check('chạy được mốc CS 50', /Vòng tròn CS 50/.test(r3.msg || ''), JSON.stringify(r3));
+let got50 = null;
+for (let i = 0; i < 60 && !got50; i++) {
+  await adm.page.waitForTimeout(1000);
+  got50 = await adm.page.evaluate(() => window.__notices.find((m) => /Vòng tròn CS 50/.test(m)) || null);
+}
+R.check('kết quả CS 50 về thành thông báo', !!got50, String(got50));
+
+// giao diện: ô chọn nhanh mốc CS có các mốc của bảng
+await adm.page.evaluate(() => window.__hl.menu('admin'));
+await adm.page.waitForSelector('#adm-tr-kp', { timeout: 8000 }).catch(() => null);
+const opts = await adm.page.evaluate(() => [...document.querySelectorAll('#adm-tr-kp option')].map((o) => o.value));
+R.check('ô chọn mốc CS có 15 / 20 / 30 / 50 / 100', ['15', '20', '30', '50', '100'].every((x) => opts.includes(x)), opts.join(','));
+await adm.page.evaluate(() => document.getElementById('adm-train').scrollIntoView());
 await shot(adm.page, 'training-rr.png');
 await R.done(browser);
