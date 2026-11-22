@@ -3204,3 +3204,9 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Khi đánh người, lượng khiên của kỹ năng × `pvp.shield_mult` 0.5 (bằng `heal_mult`); đánh quái giữ nguyên.
 - Thử 0.2 / 0.35 / 0.5: Tiên Nữ còn 20% / 24–35% / 36–44%. Chọn 0.5. Lệch còn lại (Phù Thủy mạnh nhất, Đấu Sĩ yếu ở CS 50)
   do bảng `class_taken_by_rebirth` chỉ chỉnh tới CS 10 — việc của đề xuất B.
+
+## Đánh người: hệ số lớp tới CS 100 (anh chọn B, 2026-11-22)
+- `pvp.class_taken_by_rebirth` thêm mốc 15, 20, 30, 50, 100 (giữa hai mốc dùng mốc dưới, quá 100 dùng dòng 100);
+  `scripts/pvp/build.exs` `Max.tier` dựng nhân vật tối đa đúng số chuyển sinh ở mốc quá hồ sơ (trước đây mọi mốc > 10 là CS 10).
+- Sau khiên × 0.5 cả bảng cũ lệch 16–50% ở mọi mốc → chỉnh lại cả 16 mốc bằng `TUNE=1 ITERS=10 scripts/pvp/tune.exs`
+  (kiểm lại seed 1: lệch còn 3–15%, chỉ CS 1 / 9 / 50 hơi quá 10%). Đấu trường (`class_taken_arena_by_rebirth`) giữ nguyên.

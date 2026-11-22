@@ -71,7 +71,7 @@ defmodule HacLong.Game.PvpBalanceTest do
     assert Enum.any?(p.battle.log, &(&1.text == "Bia không bị choáng."))
   end
 
-  test "hệ số lớp theo số lần chuyển sinh của người bị đánh (quá bảng dùng dòng cuối)" do
+  test "hệ số lớp theo số lần chuyển sinh của người bị đánh (giữa hai mốc dùng mốc dưới, quá bảng dùng dòng cuối)" do
     rows = Engine.pvp_rules().class_taken_by_rebirth
     dm = Engine.pvp_rules().dmg_mult
     row = fn k -> Map.new(rows[String.to_atom("#{k}")], fn {c, v} -> {to_string(c), v} end) end
@@ -80,7 +80,9 @@ defmodule HacLong.Game.PvpBalanceTest do
         c <- ~w(dk dw elf mg),
         do: assert_in_delta(Engine.pvp_taken(c, k), dm * row.(k)[c], 1.0e-9)
 
-    assert Engine.pvp_taken("dk", 25) == Engine.pvp_taken("dk", 10)
+    # giữa hai mốc dùng mốc dưới (CS 25 → dòng 20), quá bảng dùng dòng cuối (CS 300 → dòng 100)
+    assert Engine.pvp_taken("dk", 25) == Engine.pvp_taken("dk", 20)
+    assert Engine.pvp_taken("dk", 300) == Engine.pvp_taken("dk", 100)
     assert Engine.pvp_taken("dk") == Engine.pvp_taken("dk", 0)
     assert Engine.pvp_taken(nil, 4) == dm
 
