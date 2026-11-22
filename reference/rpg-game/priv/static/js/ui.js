@@ -580,7 +580,7 @@
         <div class="kv"><span>Mốc CS</span><span><select id="adm-tr-kp"><option value="">Gõ số →</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50, 100].filter((x) => x <= (TR().maxKLimit || 100)).map((x) => `<option value="${x}"${x === 10 ? ' selected' : ''}>CS ${x}</option>`).join('')}</select> <input type="number" id="adm-tr-k" min="0" max="${TR().maxKLimit || 100}" value="10" style="width:4.5em"></span></div>
         <p class="small muted">Chọn mốc có trong bảng hệ số lớp, hoặc chọn "Gõ số" rồi nhập mốc bất kỳ (0 tới ${TR().maxKLimit || 100}).</p>
         <div class="kv"><span>Mức</span><span><select id="adm-tr-mode"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select></span></div>
-        <div class="kv"><span>Số trận mỗi chiều</span><span><input type="number" id="adm-tr-n" min="1" max="20" value="6" style="width:4.5em"></span></div>
+        <div class="kv"><span>Số trận mỗi chiều</span><span><input type="number" id="adm-tr-n" min="1" max="50" value="20" style="width:4.5em"> <span class="small muted">(20+ cho số ổn định)</span></span></div>
         <button class="btn primary" data-adm="training_rr">▶ Chạy</button></div>` : ''}
       ${viewPwRequests()}
       ${viewAudit()}

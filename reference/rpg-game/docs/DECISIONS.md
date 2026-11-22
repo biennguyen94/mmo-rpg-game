@@ -3233,3 +3233,15 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Còn khác do luật trận: Võ Đường / Đấu trường hai bên ra đòn cùng vòng (mình trước, máy sau), đồ sát luân phiên lượt; và bộ
   hình nhân Võ Đường khác bộ chỉnh bảng (mức Tối đa dắt Hắc Long Chân Thân, bộ chỉnh bảng dắt Long Vương; mức Điển hình CS 10
   theo hồ sơ, bộ chỉnh bảng CS 10 là đồ tối đa).
+
+## Võ Đường: vòng tròn theo luật đồ sát; bộ chỉnh bảng dắt Hắc Long Chân Thân (anh chọn A + B, 2026-11-22)
+- B: vòng tròn hình nhân ở trang Quản trị đánh bằng `HacLong.Game.SlayDuel` (đúng đường đồ sát: hai bên đều đánh như
+  người, luân phiên lượt, đòn mở màn, hiệu ứng chéo, bình máu dưới 50%, bình mana khi hết MP) — cùng cách với
+  `scripts/pvp/sim.exs` `SlaySim` (`POT=1`) mà `tune.exs` dùng. Trận Võ Đường người chơi tự đánh vẫn là đối thủ máy.
+  Mốc CS mô phỏng 0..`training.max_k_limit` (100), không phụ thuộc mốc chọn được ở Võ Đường; ô chọn nhanh các mốc của bảng
+  + ô gõ số. Số trận mỗi chiều tới 50 (mặc định 20; 20 trận còn dao động ~±10%).
+- A: `scripts/pvp/build.exs` `Max.build` dắt `training.max_pet` (Hắc Long Chân Thân cấp tối đa) như hình nhân Tối đa
+  (trước Long Vương). Với thú này bảng cũ lệch 47–50% ở CS ≥ 10 (Tiên Nữ gần như không thắng) → chỉnh lại các mốc 10, 15,
+  20, 30, 50, 100: lệch còn 3–10%. Mốc 0–9 (đồ theo hồ sơ người chơi) giữ nguyên.
+- Kiểm bằng vòng tròn ở trang Quản trị (Tối đa, 20 trận): CS 10/15/20/30/50/100 mỗi lớp 33–63%, khớp `tune.exs` trong
+  phạm vi dao động.
