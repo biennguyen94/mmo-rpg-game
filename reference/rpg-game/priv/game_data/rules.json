@@ -1447,6 +1447,12 @@
         "lose": ["Mất đầu năm, coi như cúng ông Táo!", "Cái lắc gì mà ác vậy!", "Thôi để ván sau gỡ!"]
       }
     },
+    "game_history": {
+      "_doc": "DECISIONS \"Giới hạn ván đã chơi\" (anh chọn A 2026-11-22): Tiến Lên, Xì Dách, Bầu Cua. Mỗi đêm prune_hour giờ Việt Nam xóa ván cũ hơn keep_days ngày, hoặc không còn trong keep_per_player ván gần nhất của bất kỳ người chơi thật nào trong ván đó. Danh sách Ván đã chơi hiện keep_per_player ván gần nhất.",
+      "keep_days": 30,
+      "keep_per_player": 50,
+      "prune_hour": 4
+    },
     "baucua": {
       "_doc": "DECISIONS \"Bầu Cua Tôm Cá\": trò Tết, quản trị mở (Tự động theo lịch Tết / Mở / Đóng). Bàn cược vàng (người thật, nhà cái = chủ bàn, đủ vàng cho 3 × ô bị đặt nhiều nhất) hoặc chơi vui (xu ảo fun_start mỗi người, có máy). Nhà cái lắc trước (roll_ms) rồi mới cho đặt; đặt xong bấm Sẵn sàng, hết bet_ms (30 giây) cả bàn tự sẵn sàng; cả bàn sẵn sàng thì nhà cái bấm Mở bát (quá open_ms 20 giây chưa bấm thì tự mở); mở bát xong nhà cái bấm Lắc ván mới (anh yêu cầu 2026-11-21).",
       "max_rooms": 30,

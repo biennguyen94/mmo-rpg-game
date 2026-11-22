@@ -63,6 +63,16 @@ defmodule HacLong.Release do
     IO.puts("Đã xóa #{r.gold} dòng nhật ký vàng, #{r.gear} dòng đồ hiếm.")
   end
 
+  @doc """
+  Dọn "Ván đã chơi" của sòng bài ngay (server cũng tự dọn mỗi đêm, `HacLong.GameHistory`):
+  `bin/hac_long eval 'HacLong.Release.prune_games()'`.
+  """
+  def prune_games do
+    load_app()
+    {:ok, r, _} = Ecto.Migrator.with_repo(HacLong.Repo, fn _ -> HacLong.GameHistory.prune() end)
+    IO.puts("Đã xóa ván đã chơi: #{inspect(r)}")
+  end
+
   defp repos, do: Application.fetch_env!(@app, :ecto_repos)
 
   defp load_app do

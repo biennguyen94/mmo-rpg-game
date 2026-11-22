@@ -35,6 +35,8 @@ defmodule HacLong.Application do
       {DynamicSupervisor, name: HacLong.XiDach.RoomSupervisor, strategy: :one_for_one},
       {Registry, keys: :unique, name: HacLong.BauCua.Registry},
       {DynamicSupervisor, name: HacLong.BauCua.RoomSupervisor, strategy: :one_for_one},
+      # dọn "Ván đã chơi" của sòng bài mỗi đêm (DECISIONS "Giới hạn ván đã chơi")
+      HacLong.GameHistory,
       HacLong.GuildWars,
       HacLong.Invasion,
       # Rồng Đỏ / Phù Thủy Trắng xâm lăng (B-20)

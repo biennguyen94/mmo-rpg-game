@@ -3170,3 +3170,12 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Mô phỏng: `MIX_ENV=test mix run --no-start scripts/balance/bot_forge_loop.exs [số bot] [số bước]` chạy việc rèn của
   Brain qua chính `Commands` của server, in lệnh bị từ chối và vòng tháo / mặc (40 bot: 0 / 0; rèn xong trong 3–81 bước).
 
+## Giới hạn ván đã chơi (2026-11-22, anh chọn A)
+
+- Bảng \`tienlen_games\`, \`xidach_games\`, \`baucua_games\`. \`HacLong.GameHistory\` dọn mỗi đêm lúc \`game_history.prune_hour\`
+  (4 giờ) giờ Việt Nam: xóa ván cũ hơn \`keep_days\` (30) ngày, hoặc không còn trong \`keep_per_player\` (50) ván gần nhất của
+  bất kỳ người chơi thật nào trong ván đó (ván chung chỉ mất khi người cuối cùng còn giữ nó đã chơi thêm đủ 50 ván).
+- Danh sách "Ván đã chơi" mỗi trò hiện đúng 50 ván gần nhất (trước: Tiến Lên 20, Xì Dách / Bầu Cua 30).
+- Dọn tay: \`bin/hac_long eval 'HacLong.Release.prune_games()'\`. Tắt khi chạy test (\`config :hac_long, :game_history, auto: false\`).
+- Cùng đợt: ngày giờ ván đã chơi gửi dạng UTC ("…Z"); Tiến Lên hết "Invalid Date", Xì Dách / Bầu Cua hết lệch 7 tiếng.
+

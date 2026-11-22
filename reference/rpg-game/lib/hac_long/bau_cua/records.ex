@@ -50,7 +50,7 @@ defmodule HacLong.BauCua.Records do
   end
 
   @doc "Các ván gần nhất của `uid` (mới trước)."
-  def list(uid, n \\ 30) do
+  def list(uid, n \\ HacLong.GameHistory.cfg().keep_per_player) do
     from(g in "baucua_games",
       where: ^uid in g.player_ids,
       order_by: [desc: g.id],

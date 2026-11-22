@@ -48,7 +48,7 @@ defmodule HacLong.TienLen.Records do
   end
 
   @doc "Các ván gần nhất của `uid` (mới trước): `%{id, at, players, place, coins}`."
-  def list(uid, n \\ 20) do
+  def list(uid, n \\ HacLong.GameHistory.cfg().keep_per_player) do
     from(g in "tienlen_games",
       where: ^uid in g.player_ids,
       order_by: [desc: g.id],

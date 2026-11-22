@@ -415,6 +415,7 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
 
 - Tab Quản trị → "🧧 Sòng bài: chế độ Tết": Tự động (theo `RULES.tet.auto_from`–`auto_to`, giờ Việt Nam) / Bật ngay / Tắt.
   Chọn **Từ ngày / Tới ngày** (cho chế độ Tự động) và **Mùng 1 Tết** (giờ giao thừa) rồi bấm Lưu chế độ, ngày.
+  **Ván đã chơi** (cả 3 trò): server tự dọn mỗi đêm 4 giờ — giữ 30 ngày, 50 ván gần nhất mỗi người mỗi trò (`rules.json` → `game_history`); dọn ngay: `bin/hac_long eval 'HacLong.Release.prune_games()'`.
   **🎴 Sòng bài**: Mở / Đóng (mặc định Đóng; đóng thì người chơi không thấy nút Sòng bài trong Menu).
   **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng. Bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`.
   Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao thừa (`RULES.tet.giao_thua`),
