@@ -43,7 +43,10 @@ defmodule Max do
 
     # "max": true (mốc cuối, DS-7): người chơi ở lâu và lên dần tới đồ tối đa → dùng nhân vật tối đa (build/2);
     # `max: false`: người vừa đạt mốc đó (đồ theo hồ sơ) kể cả mốc cuối
-    if row["max"] == true and opts[:max] != false, do: {build(cls), []}, else: tier_gen(cls, k, row)
+    # mốc quá hồ sơ (CS 20, 30, 50, 100…): nhân vật tối đa với đúng k lần chuyển sinh
+    if row["max"] == true and opts[:max] != false,
+      do: {build(cls, rebirths: max(k, 10)), []},
+      else: tier_gen(cls, k, row)
   end
 
   def profile, do: @profile |> File.read!() |> Jason.decode!()
