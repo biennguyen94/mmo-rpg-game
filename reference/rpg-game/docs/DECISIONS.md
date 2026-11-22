@@ -3245,3 +3245,8 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   20, 30, 50, 100: lệch còn 3–10%. Mốc 0–9 (đồ theo hồ sơ người chơi) giữ nguyên.
 - Kiểm bằng vòng tròn ở trang Quản trị (Tối đa, 20 trận): CS 10/15/20/30/50/100 mỗi lớp 33–63%, khớp `tune.exs` trong
   phạm vi dao động.
+
+## Đấu trường: chỉnh lại hệ số lớp tới CS 100 (anh duyệt C, 2026-11-22)
+- Sau khi sửa đối thủ máy (phản sát thương 2 lần, ảnh bộ), bảng `pvp.class_taken_arena_by_rebirth` cũ lệch 18–50% → chỉnh
+  lại cả 11 mốc 0–10 và thêm 15, 20, 30, 50, 100 như bảng đồ sát (`PVP=arena TUNE=1 ITERS=10 scripts/pvp/tune.exs`):
+  lệch còn 2–11% (kiểm lại seed 1). Mốc ≥ 10 đo với bộ dắt Hắc Long Chân Thân.
