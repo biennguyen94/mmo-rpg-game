@@ -90,7 +90,7 @@ defmodule HacLong.XiDach.Records do
 
     %{
       id: g.id,
-      at: g.at,
+      at: utc(g.at),
       stake: g.data["stake"],
       round: g.data["round"],
       dealer: Enum.find_value(ps, &(&1["dealer"] && &1["name"])),
@@ -98,4 +98,9 @@ defmodule HacLong.XiDach.Records do
       players: ps
     }
   end
+
+  # cột inserted_at lưu giờ UTC không múi giờ (NaiveDateTime): gửi đi dạng DateTime UTC ("…Z"), không thì trình duyệt
+  # hiểu là giờ máy (lệch 7 tiếng) và Wire của Tiến Lên biến struct thành object ("Invalid Date")
+  defp utc(%NaiveDateTime{} = n), do: DateTime.from_naive!(n, "Etc/UTC")
+  defp utc(x), do: x
 end

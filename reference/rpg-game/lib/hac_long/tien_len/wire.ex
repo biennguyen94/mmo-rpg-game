@@ -10,6 +10,8 @@ defmodule HacLong.TienLen.Wire do
   def encode(%Combination{type: t, cards: cards}), do: %{type: t, cards: encode(cards)}
   def encode(%MapSet{} = s), do: s |> MapSet.to_list() |> encode()
   def encode(%DateTime{} = d), do: d
+  def encode(%NaiveDateTime{} = d), do: DateTime.from_naive!(d, "Etc/UTC")
+  def encode(%Date{} = d), do: d
   def encode(%_{} = s), do: s |> Map.from_struct() |> encode()
   def encode(m) when is_map(m), do: Map.new(m, fn {k, v} -> {key(k), encode(v)} end)
   def encode(l) when is_list(l), do: Enum.map(l, &encode/1)

@@ -121,6 +121,7 @@ defmodule HacLong.BauCua.BauCuaTest do
 
     # ván đã chơi: người chơi và nhà cái đều thấy, đủ hột + tiền đặt; người ngoài không xem được
     assert [g] = HacLong.BauCua.Records.list(p)
+    assert %DateTime{time_zone: "Etc/UTC"} = g.at
 
     assert g.dice == Game.roll(11) and g.me["net"] == net and
              g.me["bets"] == %{"ga" => 50_000, "nai" => 10_000}

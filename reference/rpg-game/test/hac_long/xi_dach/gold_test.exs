@@ -59,6 +59,7 @@ defmodule HacLong.XiDach.GoldTest do
 
     # ván đã chơi: mỗi người thật thấy ván này, đủ bài cả bàn
     assert [g] = HacLong.XiDach.Records.list(b)
+    assert %DateTime{time_zone: "Etc/UTC"} = g.at
     assert length(g.players) == 3 and Enum.all?(g.players, &(length(&1["cards"]) >= 2))
     assert HacLong.XiDach.Records.get(g.id, b).id == g.id
     {o, _} = player!(10)

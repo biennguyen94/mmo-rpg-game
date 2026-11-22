@@ -143,6 +143,7 @@ await A.page.click('[data-tl="lobby"]');
 await A.page.click('[data-tl="history"]');
 await A.page.waitForSelector('[data-tl="replay"]', { timeout: 8000 }).catch(() => null);
 R.check('Ván đã chơi: có 1 ván', (await A.page.$$('[data-tl="replay"]')).length === 1);
+R.check('Ván đã chơi: ngày giờ đọc được (không Invalid Date)', await A.page.evaluate(() => { const t = document.getElementById('tl-root').textContent; return !/Invalid Date/.test(t) && /\d{1,2}:\d{2}/.test(t); }));
 await A.page.click('[data-tl="replay"]');
 await A.page.waitForSelector('.tl-rp-controls', { timeout: 5000 }).catch(() => null);
 await A.page.click('[data-tl="frame"][data-to="last"]');

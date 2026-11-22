@@ -81,7 +81,7 @@ defmodule HacLong.BauCua.Records do
 
     %{
       id: g.id,
-      at: g.at,
+      at: utc(g.at),
       mode: g.data["mode"],
       round: g.data["round"],
       dice: g.data["dice"],
@@ -90,4 +90,9 @@ defmodule HacLong.BauCua.Records do
       players: ps
     }
   end
+
+  # cột inserted_at lưu giờ UTC không múi giờ (NaiveDateTime): gửi đi dạng DateTime UTC ("…Z"), không thì trình duyệt
+  # hiểu là giờ máy (lệch 7 tiếng) và Wire của Tiến Lên biến struct thành object ("Invalid Date")
+  defp utc(%NaiveDateTime{} = n), do: DateTime.from_naive!(n, "Etc/UTC")
+  defp utc(x), do: x
 end

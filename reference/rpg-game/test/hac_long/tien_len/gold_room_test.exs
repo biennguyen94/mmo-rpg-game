@@ -92,6 +92,15 @@ defmodule HacLong.TienLen.GoldRoomTest do
 
     # ván được lưu, ai ngồi trong ván mới xem lại được
     assert [%{place: 1, coins: 100, players: [_, _, _]} = g] = Records.list(a.id)
+    # ngày gửi đi là DateTime UTC ("…Z"), Wire không biến thành object (Invalid Date)
+    assert %DateTime{time_zone: "Etc/UTC"} = g.at
+
+    assert is_binary(
+             Jason.encode!(HacLong.TienLen.Wire.encode(%{at: g.at}))
+             |> Jason.decode!()
+             |> Map.get("at")
+           )
+
     assert %{replay: %{"events" => [_ | _]}} = Records.get(g.id, b.id)
     assert Records.get(g.id, create_user().id) == nil
   end

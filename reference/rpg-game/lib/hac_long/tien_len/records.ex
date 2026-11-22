@@ -62,7 +62,7 @@ defmodule HacLong.TienLen.Records do
 
       %{
         id: g.id,
-        at: g.at,
+        at: utc(g.at),
         place: me["place"],
         coins: me["coins"] || 0,
         players: Enum.map(g.players["list"], &Map.put(&1, "name", names[&1["seat"]]))
@@ -77,10 +77,16 @@ defmodule HacLong.TienLen.Records do
       select: %{id: g.id, at: g.inserted_at, players: g.players, replay: g.replay}
     )
     |> Repo.one()
+    |> then(&(&1 && %{&1 | at: utc(&1.at)}))
   end
 
   def get(_id, _uid), do: nil
 
   defp names(%{"seats" => seats}), do: Map.new(seats, &{&1["seat"], &1["name"]})
   defp names(_), do: %{}
+
+  # cột inserted_at lưu giờ UTC không múi giờ (NaiveDateTime): gửi đi dạng DateTime UTC ("…Z"), không thì trình duyệt
+  # hiểu là giờ máy (lệch 7 tiếng) và Wire của Tiến Lên biến struct thành object ("Invalid Date")
+  defp utc(%NaiveDateTime{} = n), do: DateTime.from_naive!(n, "Etc/UTC")
+  defp utc(x), do: x
 end
