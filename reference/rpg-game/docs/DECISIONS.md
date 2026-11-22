@@ -3148,3 +3148,14 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   (Skull / Serpent Shield, Serpent Crossbow, Tiger Bow); thêm nhóm "Tên bộ giáp" (46 bộ, dòng "Bộ X 3/5"). Quét bộ tên
   mới ở cả tiếng Việt và tiếng Anh: không còn tên MU gốc.
 
+## Sửa lỗi: bot đứng ở Lão Hỗn Nguyên cả ngày (2026-11-22, anh báo)
+
+- Nguyên nhân (từ "Bot pha Excellent" / "Bot nâng đồ đủ kiểu" 2026-11-20): bot gửi **món đang mặc** vào Máy Hỗn Nguyên
+  (Pha Excellent, Pha May mắn), nhưng máy chỉ nhận món trong túi (`Chaos.gear_input`: "Tháo … ra trước đã"). Server từ
+  chối, không tốn gì, điều kiện vẫn đúng nên nhịp sau bot làm lại. Việc rèn đứng trước chuyển sinh và mọi việc khác, nên bot
+  có món +5 trở lên thiếu dòng (đa số bot +11) đứng ở Lão Hỗn Nguyên mãi, không chuyển sinh, không đi đánh. Gỡ kẹt chỉ đưa
+  về Làng nên không gỡ được.
+- Sửa (chỉ bot, luật game không đổi): ở Lão Hỗn Nguyên bot **tháo** món ra (`chaos_line_job`), bước `line_combine/2`
+  (đứng trước bước mặc đồ, như `wing_combine`) pha Excellent rồi May mắn khi đủ nguyên liệu; hết nguyên liệu / đủ dòng thì
+  bước mặc đồ mặc lại. Test đi trọn luồng qua `Chaos.combine`.
+

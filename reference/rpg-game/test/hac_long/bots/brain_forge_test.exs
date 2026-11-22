@@ -127,6 +127,7 @@ defmodule HacLong.Bots.BrainForgeTest do
     p = up(p, w, 7)
     # chưa có cánh: Ngọc Hỗn Nguyên để dành ghép cánh
     p0 = Map.put(p, :life_free, true)
+    refute match?({"chaos", %{"act" => "unequip"}}, Brain.forge_job(p0))
     refute match?({"chaos", %{"id" => "add_exc"}}, Brain.forge_job(p0))
 
     full = HacLong.Game.Gear.max_opt()
@@ -136,7 +137,8 @@ defmodule HacLong.Bots.BrainForgeTest do
 
     # mọi món đã đủ dòng cộng thêm (Ngọc Sinh Mệnh đi trước, DECISIONS "Bot nâng đồ đủ kiểu")
     rich = %{rich | gear: Enum.map(rich.gear, &Map.put(&1, :opt, full))}
-    assert {"chaos", %{"act" => "chaos", "id" => "add_exc", "gear" => _}} = Brain.forge_job(rich)
+    # máy chỉ nhận món trong túi: tháo ra trước (pha ở `line_combine/2`)
+    assert {"chaos", %{"act" => "unequip", "slot" => _}} = Brain.forge_job(rich)
 
     base = %{atk: 100, opt: 0}
 
@@ -163,8 +165,9 @@ defmodule HacLong.Bots.BrainForgeTest do
     }
 
     q = up(q, p.equip.weapon, 3)
-    assert {"chaos", %{"id" => "add_luck", "gear" => g}} = Brain.luck_job(q, 10_000_000)
-    assert g == p.equip.weapon
+
+    # máy chỉ nhận món trong túi: bot tháo món đang mặc ra trước (ở Lão Hỗn Nguyên), pha ở `line_combine/2`
+    assert {"chaos", %{"act" => "unequip", "slot" => "weapon"}} = Brain.luck_job(q, 10_000_000)
     assert Brain.luck_job(%{q | inv: %{"jewel_bless" => 3}}, 10_000_000) == nil
 
     assert {"chaos", %{"id" => "make_chaos"}} =
@@ -186,5 +189,33 @@ defmodule HacLong.Bots.BrainForgeTest do
            ) == nil
 
     assert Brain.power(%{atk: 100, luck: true}) > Brain.power(%{atk: 100})
+  end
+
+  # bot đứng ở Lão Hỗn Nguyên cả ngày (anh báo 2026-11-22): bot gửi món đang mặc vào máy, server từ chối mãi
+  test "pha Excellent / May mắn: tháo món ra, pha ở máy (server nhận), xong thì mặc lại" do
+    p = player(%{level: 50})
+    wing = %{uid: "#WX9", base: "wing_dk_3", bonus: %{}, rarity: 0}
+    w = p.equip.weapon
+
+    p =
+      %{p | gear: [wing | p.gear], equip: Map.put(p.equip, :wing, "#WX9"), gold: 10_000_000}
+      |> Map.put(:inv, %{"jewel_chaos" => 3, "jewel_life" => 6})
+      |> up(w, 7)
+
+    assert {"chaos", %{"act" => "unequip", "slot" => slot}} = Brain.exc_job(p, 10_000_000)
+    {_, p2} = Engine.unequip(p, slot)
+    refute Gear.equipped?(p2, w)
+
+    assert {"chaos", %{"act" => "chaos", "id" => "add_exc", "gear" => ^w}} =
+             Brain.line_combine(p2, 10_000_000)
+
+    # đúng luồng server: máy nhận món trong túi (trước đây trả "Tháo … ra trước đã")
+    {res, p3} = HacLong.Game.Chaos.combine(p2, "add_exc", w)
+    assert res.ok, res[:msg]
+    assert p3.inv["jewel_chaos"] == 2
+
+    # hết nguyên liệu: không pha nữa → bước mặc đồ mặc lại
+    p4 = %{p3 | inv: %{}}
+    assert Brain.line_combine(p4, 10_000_000) == nil
   end
 end

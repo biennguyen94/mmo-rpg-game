@@ -111,6 +111,10 @@ defmodule HacLong.Bots.Brain do
       job = wing_combine(p, spare_gold(p)) ->
         do_job(p, job, snap)
 
+      # món vừa tháo ra để pha dòng Excellent / May mắn: pha trước (không thì bước mặc đồ lại mặc vào)
+      job = line_combine(p, spare_gold(p)) ->
+        do_job(p, job, snap)
+
       g = better_gear(p) ->
         g
 
@@ -796,17 +800,12 @@ defmodule HacLong.Bots.Brain do
   end
 
   # thêm dòng ở Máy Hỗn Nguyên (`r`: add_exc / add_luck) cho món đang mặc ép từ min_up thỏa `need?`: món đáng giá trước, ít
-  # dòng Excellent trước; giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp
+  # dòng Excellent trước; giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp.
+  # Máy chỉ nhận món trong túi (`Chaos.gear_input`: "Tháo … ra trước đã"): đứng ở Lão Hỗn Nguyên thì tháo món ra, bước
+  # kế tiếp `line_combine/2` pha, xong bước mặc đồ mặc lại. (Trước đây gửi thẳng món đang mặc: server từ chối mà không
+  # tốn gì, việc này đứng trước chuyển sinh nên bot đứng ở Lão Hỗn Nguyên cả ngày.)
   defp chaos_line_job(p, spare, r, need?) do
-    next = wing_recipe(wing_tier(p, p.equip[:wing]) + 1)
-
-    keep =
-      if next,
-        do: Enum.find_value(next.items, 0, fn {k, n} -> to_string(k) == "jewel_chaos" && n end),
-        else: 0
-
-    if r && r.gold <= spare && has?(p, r.items) &&
-         Map.get(p.inv, "jewel_chaos", 0) >= keep + 1 do
+    if line_ready?(p, spare, r) do
       r.gear.slots
       |> Enum.flat_map(fn slot ->
         for k <- [String.to_atom(slot), String.to_atom(slot <> "1"), String.to_atom(slot <> "2")],
@@ -817,13 +816,56 @@ defmodule HacLong.Bots.Brain do
             g[:locked] != true,
             Engine.upgrade_level(p, uid) >= r.gear.min_up,
             need?.(g, it),
-            do: {if(slot in @forge.focus_slots, do: 0, else: 1), length(g[:exc] || []), uid}
+            do: {if(slot in @forge.focus_slots, do: 0, else: 1), length(g[:exc] || []), k}
       end)
       |> Enum.min(fn -> nil end)
       |> then(fn
         nil -> nil
-        {_, _, uid} -> {"chaos", %{"act" => "chaos", "id" => r.id, "gear" => uid}}
+        {_, _, k} -> {"chaos", %{"act" => "unequip", "slot" => to_string(k)}}
       end)
+    end
+  end
+
+  # đủ nguyên liệu, vàng cho công thức thêm dòng `r`, vẫn giữ Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp
+  defp line_ready?(p, spare, r) do
+    next = wing_recipe(wing_tier(p, p.equip[:wing]) + 1)
+
+    keep =
+      if next,
+        do: Enum.find_value(next.items, 0, fn {k, n} -> to_string(k) == "jewel_chaos" && n end),
+        else: 0
+
+    r != nil and r.gold <= spare and has?(p, r.items) and
+      Map.get(p.inv, "jewel_chaos", 0) >= keep + 1
+  end
+
+  @doc """
+  Món bước mặc đồ sắp mặc lại vào ô đang trống (vừa tháo ra ở `chaos_line_job/4`), ép từ min_up, còn thiếu dòng: pha
+  Excellent, rồi May mắn ở Máy Hỗn Nguyên khi đủ nguyên liệu. Không đủ / đủ dòng thì nil (bước mặc đồ mặc lại).
+  """
+  def line_combine(p, spare) do
+    with %{"act" => "equip", "id" => uid} <- better_gear(p),
+         g when g != nil <- Gear.find(p, uid),
+         false <- Gear.equipped?(p, uid),
+         true <- g[:locked] != true,
+         it = Gear.resolve(g),
+         true <- it.slot != "wing" and p.equip[Engine.equip_slot(p, it)] == nil do
+      up = Engine.upgrade_level(p, uid)
+
+      Enum.find_value(
+        [
+          {Data.chaos("add_exc"),
+           fn -> length(g[:exc] || []) < length(Gear.exc_pool(it.slot)) end},
+          {Data.chaos("add_luck"), fn -> g[:luck] != true end}
+        ],
+        fn {r, need?} ->
+          if r && it.slot in r.gear.slots && up >= r.gear.min_up && need?.() &&
+               line_ready?(p, spare, r),
+             do: {"chaos", %{"act" => "chaos", "id" => r.id, "gear" => uid}}
+        end
+      )
+    else
+      _ -> nil
     end
   end
 
