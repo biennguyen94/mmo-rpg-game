@@ -3189,3 +3189,10 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Nút 👁 xem ẩn của quản trị (đang ngồi bàn) thấy thêm 5 lá trên cùng của bộ bài giữa bàn, đánh số 1–5 theo thứ tự rút,
   hiện ngay trên bộ bài; cập nhật sau mỗi lần rút. Chỉ máy quản trị thấy (`Room.peek/2` → `%{hands, deck}`).
 
+## Bật / tắt bot (2026-11-22, anh yêu cầu)
+
+- Quản trị → Bản đồ → 🤖 Bot: **Tắt bot** thì mọi bot thoát game như người đóng trình duyệt (tắt tab, phiên tự lưu rồi
+  đóng) và dừng hẳn; không bot nào chạy cho tới khi **Bật bot** (khởi động lại đủ `HL_BOTS` bot). Tài khoản, nhân vật,
+  đồ, vàng của bot giữ nguyên trong database.
+- Trạng thái là dòng `admin_log` op `bots_on` mới nhất (`params.on`), giữ qua khởi động lại server (`HacLong.Bots.on?/0`).
+

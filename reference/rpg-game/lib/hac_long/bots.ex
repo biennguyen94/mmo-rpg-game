@@ -8,6 +8,9 @@ defmodule HacLong.Bots do
   - Không đánh dấu là bot. Không lên bảng xếp hạng (`HacLong.Leaderboard` bỏ tài khoản bot), không nhận
     giao dịch, từ chối cược đấu; vẫn thách đấu (đấu trường) được.
   - Số bot chỉnh bằng biến môi trường `HL_BOTS` (0 là tắt); test tắt sẵn.
+  - Quản trị bật / tắt bot (DECISIONS "Bật / tắt bot", anh yêu cầu 2026-11-22): tắt thì mọi bot thoát game như người đóng
+    trình duyệt (tài khoản, nhân vật, đồ vẫn giữ trong database), không bot nào chạy cho tới khi bật lại; bật thì khởi động
+    lại đủ `count/0` bot. Trạng thái là dòng `admin_log` op `bots_on` mới nhất (giữ qua khởi động lại server).
   """
   use Supervisor
   import Ecto.Query
@@ -40,12 +43,77 @@ defmodule HacLong.Bots do
   end
 
   defp start_bots do
-    for i <- 1..count()//1, count() > 0 do
-      uid = ensure_account(i)
-      name = @names |> Enum.at(rem(i - 1, length(@names))) |> String.replace("_", " ")
-      cls = Enum.at(@classes, rem(i - 1, 4))
-      DynamicSupervisor.start_child(HacLong.Bots.Sup, {HacLong.Bots.Bot, {uid, name, cls}})
+    if on?() do
+      for i <- 1..count()//1, count() > 0 do
+        uid = ensure_account(i)
+        name = @names |> Enum.at(rem(i - 1, length(@names))) |> String.replace("_", " ")
+        cls = Enum.at(@classes, rem(i - 1, 4))
+
+        # đang chạy rồi (bật lại khi chưa tắt hết) thì thôi
+        if Registry.lookup(HacLong.Bots.Registry, uid) == [],
+          do:
+            DynamicSupervisor.start_child(HacLong.Bots.Sup, {HacLong.Bots.Bot, {uid, name, cls}})
+      end
     end
+
+    :ok
+  end
+
+  @key {__MODULE__, :on}
+
+  @doc "Bot đang được phép chạy không (quản trị bật / tắt; chưa đặt bao giờ hoặc DB lỗi: bật)."
+  def on? do
+    case :persistent_term.get(@key, :unset) do
+      :unset ->
+        v = load_on()
+        :persistent_term.put(@key, v)
+        v
+
+      v ->
+        v
+    end
+  end
+
+  defp load_on do
+    case HacLong.Admin.recent_op("bots_on", 1) do
+      [%{params: %{"on" => v}}] when is_boolean(v) -> v
+      _ -> true
+    end
+  rescue
+    _ -> true
+  end
+
+  @doc """
+  Bật / tắt bot (người gọi đã ghi `admin_log` với `params.on`). Tắt: mọi bot thoát game rồi dừng; bật: khởi động lại.
+  Trả số bot đang chạy sau khi đổi.
+  """
+  def set(on) when is_boolean(on) do
+    :persistent_term.put(@key, on)
+    if on, do: start_bots(), else: stop_bots()
+    running()
+  end
+
+  @doc "Số bot đang chạy."
+  def running do
+    case Process.whereis(HacLong.Bots.Sup) do
+      nil -> 0
+      _ -> DynamicSupervisor.count_children(HacLong.Bots.Sup).active
+    end
+  end
+
+  defp stop_bots do
+    if Process.whereis(HacLong.Bots.Sup) do
+      for {_, pid, _, _} <- DynamicSupervisor.which_children(HacLong.Bots.Sup), is_pid(pid) do
+        # thoát game (tắt tab như người đóng trình duyệt) rồi dừng hẳn; không trả lời kịp thì dừng luôn
+        try do
+          GenServer.call(pid, :shutdown, 5_000)
+        catch
+          :exit, _ -> DynamicSupervisor.terminate_child(HacLong.Bots.Sup, pid)
+        end
+      end
+    end
+
+    :ok
   end
 
   @doc "Tài khoản bot thứ `i` (tạo nếu chưa có), trả về id."

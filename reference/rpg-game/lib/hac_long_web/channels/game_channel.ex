@@ -923,6 +923,8 @@ defmodule HacLongWeb.GameChannel do
       {:ok,
        %{
          mob_move: HacLong.World.MobMove.on?(),
+         bots_on: HacLong.Bots.on?(),
+         bots_running: HacLong.Bots.running(),
          name_pack: HacLong.NamePack.get(),
          secret: secret_flags()
        }}
@@ -966,6 +968,22 @@ defmodule HacLongWeb.GameChannel do
     else
       {:error, "Bộ tên không hợp lệ."}
     end
+  end
+
+  # bật / tắt bot (DECISIONS "Bật / tắt bot"): dòng admin_log này (params.on) là trạng thái lưu lại
+  defp admin("bots_on", %{"on" => on}, _s) when is_boolean(on) do
+    n = HacLong.Bots.set(on)
+
+    {:ok,
+     %{
+       bots_on: on,
+       bots_running: n,
+       msg:
+         if(on,
+           do: "Đã bật bot (#{n} bot đang chạy).",
+           else: "Đã tắt bot: mọi bot đã thoát game, dữ liệu bot vẫn giữ."
+         )
+     }}
   end
 
   # bật / tắt quái đi lang thang cho cả server; dòng admin_log này (params.on) là trạng thái lưu lại

@@ -99,6 +99,13 @@ defmodule HacLong.Bots.Bot do
      }}
   end
 
+  # quản trị tắt bot (`HacLong.Bots.set(false)`): thoát game như người đóng trình duyệt rồi dừng hẳn (không khởi động lại)
+  @impl true
+  def handle_call(:shutdown, _from, s) do
+    if s.tab, do: Process.exit(s.tab, :kill)
+    {:stop, :normal, :ok, %{s | tab: nil}}
+  end
+
   @impl true
   def handle_info(:start, s) do
     now = System.monotonic_time(:millisecond)
