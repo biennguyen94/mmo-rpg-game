@@ -3217,3 +3217,19 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Sửa: server trả lời ngay "đang chạy", chạy nền (`Training.start_round_robin/1`, mỗi lúc một vòng trên server, vòng thứ hai bị
   từ chối), xong gửi kết quả về thành thông báo. 12 cặp lớp đánh song song (`Task.async_stream`): nhanh hơn ~3 lần.
   e2e `e2e/training_rr.mjs`.
+
+## Võ Đường / Đấu trường: đối thủ máy (`battle.mirror`) sửa 3 lỗi lệch (2026-11-22)
+- Đo `scripts/pvp/vo_duong_vs_slay.exs` (cùng bộ nhân vật, đánh kiểu Võ Đường và kiểu đồ sát): hai nhân vật giống hệt,
+  người thách đấu thắng 90–100% (đồ sát ~50%).
+- Lỗi 1, chính: phản sát thương (Excellent) của người thách đấu đánh lại đối thủ máy 2 lần (bản sao trong trận riêng của đối
+  thủ máy phản, rồi `mirror_strike` phản thêm). Sửa: `Engine.mirror` đặt `reflect: 0` cho bản sao, chỉ phản 1 lần theo sát
+  thương thật. Sau sửa: người thách đấu thắng 40–80% (20 trận mỗi lớp), vòng tròn 51–61%.
+- Lỗi 2: Võ Đường, bản sao người thách đấu (hình nhân đánh vào) dùng bảng hệ số lớp Đấu trường. Sửa: `Training.copy/2`
+  (luật đồ sát cả hai chiều), dùng ở `Session` và vòng tròn.
+- Lỗi 3: ảnh bộ (buff né, Tinh Linh Hộ Vệ) không làm bản sao né thêm trong trận với đối thủ máy (đồ sát có `pvp_aim`).
+  Sửa: `aim_dodge` hai chiều trong `mirror_strike`.
+- Lỗi 1 và 3 cũng có ở Đấu trường (cùng `battle.mirror`): Đấu trường đổi theo, bảng `class_taken_arena_by_rebirth` có thể cần
+  chỉnh lại (`PVP=arena scripts/pvp/tune.exs`).
+- Còn khác do luật trận: Võ Đường / Đấu trường hai bên ra đòn cùng vòng (mình trước, máy sau), đồ sát luân phiên lượt; và bộ
+  hình nhân Võ Đường khác bộ chỉnh bảng (mức Tối đa dắt Hắc Long Chân Thân, bộ chỉnh bảng dắt Long Vương; mức Điển hình CS 10
+  theo hồ sơ, bộ chỉnh bảng CS 10 là đồ tối đa).

@@ -361,6 +361,13 @@ defmodule HacLong.Game.Training do
   def custom(uid), do: :persistent_term.get({__MODULE__, :custom, uid}, nil)
 
   @doc """
+  Bản sao người `p` (mã `uid`) trong trận Võ Đường, cả hai chiều (hình nhân mình đánh / bản sao mình hình nhân đánh):
+  luật đồ sát (bảng hệ số lớp của đồ sát, `arena: false`), không phải bảng Đấu trường.
+  """
+  def copy(p, uid),
+    do: HacLong.Arena.opponent(p, uid) |> Map.merge(%{training: true, arena: false})
+
+  @doc """
   Quản trị: chạy `run` (vòng tròn) ở tiến trình nền; mỗi lúc một vòng tròn trên server. `:ok` / `:busy`.
   """
   def start_round_robin(run) do
@@ -412,9 +419,9 @@ defmodule HacLong.Game.Training do
 
   defp fight(a, b) do
     # luật đồ sát (bảng hệ số lớp của đồ sát) như trận ở Võ Đường
-    foe = HacLong.Arena.opponent(b, 2) |> Map.merge(%{training: true, arena: false})
+    foe = copy(b, 2)
     {_, p} = Engine.start_with_monster(a, 1, foe)
-    p = put_in(p.battle[:mirror], Engine.mirror(b, HacLong.Arena.opponent(a, 1)))
+    p = put_in(p.battle[:mirror], Engine.mirror(b, copy(a, 1)))
 
     p =
       Enum.reduce_while(1..200, p, fn _, p ->

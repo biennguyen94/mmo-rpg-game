@@ -1263,7 +1263,12 @@ defmodule HacLong.Game.Session do
 
         p2 =
           if p2.battle && dummy && back,
-            do: put_in(p2.battle[:mirror], Engine.mirror(dummy, Arena.opponent(pf, s.user_id))),
+            # bản sao mình (hình nhân đánh vào) cũng luật đồ sát như bên kia, không phải bảng Đấu trường
+            do:
+              put_in(
+                p2.battle[:mirror],
+                Engine.mirror(dummy, Training.copy(pf, s.user_id))
+              ),
             else: p2
 
         # `npc`: hình nhân đứng trong phòng (⚡ đánh nhanh ở lại bản đồ thì hiệu ứng bám vào đó)

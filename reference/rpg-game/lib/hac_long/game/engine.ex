@@ -1982,7 +1982,11 @@ defmodule HacLong.Game.Engine do
   def mirror(foe, copy) do
     d = derived(foe)
     foe = %{foe | battle: nil, hp: d.maxHp} |> Map.put(:mp, d.maxMp)
-    {_, foe} = start_with_monster(foe, 1, copy)
+
+    # phản sát thương (Excellent) của mình đánh lại đối thủ máy tính một lần ở trận của mình (`mirror_strike` →
+    # `reflect`, theo sát thương thật sau khiên / thủ thế), như đòn của mình vào họ; bản sao trong trận của họ không phản
+    # nữa (trước đây phản 2 lần: đối thủ máy tự mất máu, người thách đấu thắng ~95% trận giữa hai nhân vật giống hệt)
+    {_, foe} = start_with_monster(foe, 1, Map.put(copy, :reflect, 0))
     put_in(foe, [:battle, :live], true)
   end
 
@@ -2054,6 +2058,8 @@ defmodule HacLong.Game.Engine do
         Enum.reject(effects(b.mirror, :player), &(&1.id == "weaken")) ++
           Enum.filter(effects(p, :monster), &(&1.id == "weaken"))
       )
+      # ảnh bộ (né) của mình: bản sao mình trong trận của họ né thêm, như đồ sát (`pvp_aim`)
+      |> aim_dodge(p)
 
     # đối thủ máy uống bình máu như người (dưới nửa máu; luật bình khi đánh người: hồi ×, cách lượt, tối đa mỗi trận)
     {r, mi2} =
@@ -2114,6 +2120,8 @@ defmodule HacLong.Game.Engine do
       |> reflect(dealt, d.excReflect)
       |> pvp_receive(debuffs)
       |> put_in([:battle, :mirror], mi)
+      # ảnh bộ của đối thủ máy (vừa đặt / còn hiệu lực): bản sao của họ trong trận mình né thêm ở đòn tới của mình
+      |> aim_dodge(mi)
 
     p =
       cond do
@@ -2383,6 +2391,15 @@ defmodule HacLong.Game.Engine do
   và kháng choáng nếu họ vừa thoát choáng.
   """
   def pvp_aim(p, foe) do
+    immune? = foe.battle.turn + 1 < (foe.battle[:pstun_free] || 0)
+
+    p
+    |> aim_dodge(foe)
+    |> put_in([:battle, :stun_free], if(immune?, do: p.battle.turn + 2, else: 0))
+  end
+
+  # bản sao người `foe` trong trận của `p` né thêm theo buff ảnh bộ của `foe` (trần như né của người)
+  defp aim_dodge(p, foe) do
     m = p.battle.monster
     base = m[:base_dodge] || m.dodge
     evade = power(foe, :player, "evade")
@@ -2390,11 +2407,7 @@ defmodule HacLong.Game.Engine do
     dodge =
       if evade > 0, do: max(base, min(@combat.dodge.max_with_buff, base + evade)), else: base
 
-    immune? = foe.battle.turn + 1 < (foe.battle[:pstun_free] || 0)
-
-    p
-    |> put_in([:battle, :monster], Map.merge(m, %{dodge: dodge, base_dodge: base}))
-    |> put_in([:battle, :stun_free], if(immune?, do: p.battle.turn + 2, else: 0))
+    put_in(p, [:battle, :monster], Map.merge(m, %{dodge: dodge, base_dodge: base}))
   end
 
   @doc "Thêm một dòng nhật ký trận cho `p` (dùng bên ngoài Engine, vd. đồ sát ghi dòng đỡ đòn của người bị đánh)."

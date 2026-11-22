@@ -30,4 +30,14 @@ defmodule HacLong.Game.TrainingRrTest do
     assert Enum.sort(Map.keys(r)) == Enum.sort(Training.classes())
     assert Enum.all?(Map.values(r), &(&1 >= 0 and &1 <= 1))
   end
+
+  test "bản sao trong Võ Đường theo luật đồ sát cả hai chiều; đối thủ máy không phản sát thương 2 lần" do
+    {_, p} = HacLong.Game.Commands.run(nil, %{"act" => "create", "name" => "Vd", "cls" => "dk"})
+    c = Training.copy(p, 1)
+    assert c.arena == false and c.training == true
+
+    # bản sao trong trận riêng của đối thủ máy không phản (phản tính 1 lần ở trận của người thách đấu)
+    mi = HacLong.Game.Engine.mirror(Training.dummy("dw", 0, "max"), Map.put(c, :reflect, 0.2))
+    assert mi.battle.monster.reflect == 0
+  end
 end
