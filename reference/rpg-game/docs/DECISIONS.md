@@ -3179,3 +3179,8 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Dọn tay: \`bin/hac_long eval 'HacLong.Release.prune_games()'\`. Tắt khi chạy test (\`config :hac_long, :game_history, auto: false\`).
 - Cùng đợt: ngày giờ ván đã chơi gửi dạng UTC ("…Z"); Tiến Lên hết "Invalid Date", Xì Dách / Bầu Cua hết lệch 7 tiếng.
 
+## Bot chuyển sinh tới 100 lần (2026-11-22, anh yêu cầu)
+
+- `bots.max_rebirths`: 25 → 100. Luật chuyển sinh của bot không đổi (như người: hạ lại chúa tể vùng cuối, tối đa
+  `rebirth_per_day` lần / ngày), chỉ nâng trần.
+
