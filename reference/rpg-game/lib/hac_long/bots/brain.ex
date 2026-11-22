@@ -108,11 +108,12 @@ defmodule HacLong.Bots.Brain do
         nil
 
       # cánh đã tháo ra túi để ghép lên cấp: ghép trước (không thì bước mặc đồ lại mặc vào)
-      job = wing_combine(p, spare_gold(p)) ->
+      # (đang nghỉ rèn `opts.no_forge`: bỏ qua, bước mặc đồ mặc lại)
+      job = opts[:no_forge] != true && wing_combine(p, spare_gold(p)) ->
         do_job(p, job, snap)
 
       # món vừa tháo ra để pha dòng Excellent / May mắn: pha trước (không thì bước mặc đồ lại mặc vào)
-      job = line_combine(p, spare_gold(p)) ->
+      job = opts[:no_forge] != true && line_combine(p, spare_gold(p)) ->
         do_job(p, job, snap)
 
       g = better_gear(p) ->
@@ -144,7 +145,7 @@ defmodule HacLong.Bots.Brain do
         heal(p, d, snap)
 
       # rèn đồ đi trước chuyển sinh, sự kiện (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long"): có ngọc, dư vàng là ép
-      job = forge_job(p, opts) ->
+      job = opts[:no_forge] != true && forge_job(p, opts) ->
         do_job(p, job, snap)
 
       rebirth_ready?(p) ->
@@ -558,11 +559,23 @@ defmodule HacLong.Bots.Brain do
     do: if((Map.get(p, :rebirths) || 0) >= @bot_rebirths, do: nil, else: Engine.rebirth_need(p))
 
   # vàng được tiêu cho rèn (giữ lại `gold_keep_per_level` × cấp để mua bình)
-  defp spare_gold(p), do: p.gold - @forge.gold_keep_per_level * p.level
+  @doc false
+  def spare_gold(p), do: p.gold - @forge.gold_keep_per_level * p.level
 
   # `{vai NPC ở Làng hoặc nil, lệnh}`: đi tới NPC rồi gửi lệnh (nil: gửi ngay)
   defp do_job(_p, {nil, cmd}, _snap), do: cmd
   defp do_job(p, {role, cmd}, snap), do: at_village_npc(p, role, snap, fn -> cmd end)
+
+  @doc """
+  Bot đang có việc rèn (ép, pha dòng, ghép cánh…): tiến trình bot đo thời gian rèn liên tục để nghỉ rèn sau
+  `forge.session_max_min` phút (DECISIONS "Bot rèn có giới hạn thời gian").
+  """
+  def forging?(p, opts \\ %{}) do
+    spare = spare_gold(p)
+
+    p[:battle] == nil and
+      (wing_combine(p, spare) || line_combine(p, spare) || forge_job(p, opts)) != nil
+  end
 
   @doc "Cấp tối đa, đủ điều kiện chuyển sinh (đã hạ chúa tể nếu cần, chưa chuyển sinh tối đa)."
   def rebirth_ready?(p) do
@@ -844,12 +857,14 @@ defmodule HacLong.Bots.Brain do
   Excellent, rồi May mắn ở Máy Hỗn Nguyên khi đủ nguyên liệu. Không đủ / đủ dòng thì nil (bước mặc đồ mặc lại).
   """
   def line_combine(p, spare) do
-    with %{"act" => "equip", "id" => uid} <- better_gear(p),
+    with %{"act" => "equip", "id" => uid} = eq <- better_gear(p),
          g when g != nil <- Gear.find(p, uid),
          false <- Gear.equipped?(p, uid),
          true <- g[:locked] != true,
          it = Gear.resolve(g),
-         true <- it.slot != "wing" and p.equip[Engine.equip_slot(p, it)] == nil do
+         # ô sẽ mặc lại: vũ khí cầm tay trái (cầm 2 vũ khí) nằm ở ô khiên
+         dest = if(eq["hand"] == "left", do: :shield, else: Engine.equip_slot(p, it)),
+         true <- it.slot != "wing" and p.equip[dest] == nil do
       up = Engine.upgrade_level(p, uid)
 
       Enum.find_value(

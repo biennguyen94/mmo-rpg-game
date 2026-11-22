@@ -218,4 +218,41 @@ defmodule HacLong.Bots.BrainForgeTest do
     p4 = %{p3 | inv: %{}}
     assert Brain.line_combine(p4, 10_000_000) == nil
   end
+
+  # 6 bot vẫn đứng ở Lão Hỗn Nguyên (anh báo 2026-11-22): cầm 2 vũ khí, vũ khí tay trái ở ô khiên; bot tháo ra để pha
+  # dòng nhưng bước pha chỉ xét ô vũ khí (đang có đồ) nên không pha, bước mặc đồ mặc lại tay trái, rồi lại tháo… mãi
+  test "cầm 2 vũ khí: vũ khí tay trái tháo ra thì pha được (không vòng tháo / mặc); nghỉ rèn thì không rèn" do
+    p = player(%{level: 50})
+    wing = %{uid: "#WX8", base: "wing_dk_3", bonus: %{}, rarity: 0}
+    left = %{uid: "#L1", base: p.gear |> hd() |> Map.get(:base), bonus: %{}, rarity: 0}
+    true = Engine.dual_class?(p.cls)
+
+    p =
+      %{p | gear: [wing, left | p.gear], gold: 10_000_000}
+      |> Map.put(:equip, Map.merge(p.equip, %{wing: "#WX8", shield: "#L1"}))
+      |> Map.put(:inv, %{"jewel_chaos" => 3, "jewel_life" => 6})
+      |> up(p.equip.weapon, 7)
+      |> up("#L1", 7)
+
+    # tháo lần lượt: vũ khí tay phải trước (ô đáng giá), rồi tay trái
+    {_, p} = Engine.unequip(p, "weapon")
+
+    {_, p} =
+      Engine.equip(
+        p,
+        Enum.find(
+          p.gear,
+          &(&1.uid != "#L1" and &1.uid != "#WX8" and not Gear.equipped?(p, &1.uid))
+        ).uid,
+        nil
+      )
+
+    {_, p1} = Engine.unequip(p, "shield")
+    refute Gear.equipped?(p1, "#L1")
+    assert {"chaos", %{"act" => "chaos", "gear" => "#L1"}} = Brain.line_combine(p1, 10_000_000)
+
+    # đang nghỉ rèn: không pha / ép, bước mặc đồ mặc lại tay trái
+    refute match?({"chaos", _}, Brain.decide(p1, nil, %{no_forge: true}))
+    assert Brain.forging?(p1)
+  end
 end

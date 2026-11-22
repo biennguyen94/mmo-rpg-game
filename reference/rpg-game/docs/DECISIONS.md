@@ -3159,3 +3159,14 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   (đứng trước bước mặc đồ, như `wing_combine`) pha Excellent rồi May mắn khi đủ nguyên liệu; hết nguyên liệu / đủ dòng thì
   bước mặc đồ mặc lại. Test đi trọn luồng qua `Chaos.combine`.
 
+## Bot rèn có giới hạn thời gian; sửa vòng tháo / mặc vũ khí tay trái (2026-11-22, anh yêu cầu)
+
+- Vẫn còn ~6 bot đứng ở Lão Hỗn Nguyên sau bản sửa trước: lớp cầm 2 vũ khí (dk, dw, mg) có vũ khí tay trái ở ô khiên; bot
+  tháo ra để pha dòng nhưng `line_combine/2` chỉ xét ô vũ khí (đang có đồ) nên không pha, bước mặc đồ mặc lại tay trái,
+  rồi lại tháo… Mọi lệnh đều thành công nên gỡ kẹt không bắt được. Sửa: xét đúng ô sẽ mặc lại (`"hand" => "left"` → ô khiên).
+- Thêm giới hạn (anh yêu cầu): `bots.forge.session_max_min` = 10 — rèn liên tục (ép, pha dòng, ghép cánh…) quá 10 phút
+  thì nghỉ rèn `cooldown_min` = 30 phút (`Brain.decide` nhận `no_forge`, bước mặc đồ mặc lại món đang tháo), đi luyện /
+  sự kiện / chuyển sinh rồi mới quay lại. Hết ngọc, vàng thì tự hết việc rèn.
+- Mô phỏng: `MIX_ENV=test mix run --no-start scripts/balance/bot_forge_loop.exs [số bot] [số bước]` chạy việc rèn của
+  Brain qua chính `Commands` của server, in lệnh bị từ chối và vòng tháo / mặc (40 bot: 0 / 0; rèn xong trong 3–81 bước).
+

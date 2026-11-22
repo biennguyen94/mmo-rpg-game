@@ -47,6 +47,7 @@ defmodule HacLong.Bots.Bot do
   @tower_max HacLong.Game.Data.rules().bots.play.tower_max_min * 60_000
   # tự gỡ kẹt (DECISIONS "Đưa về Làng"): đứng yên quá chừng này thì về Làng
   @stuck_ms HacLong.Game.Data.rules().bots.play.stuck_min * 60_000
+  @forge HacLong.Game.Data.rules().bots.forge
   # lịch chơi theo phiên (DECISIONS "Bot chơi theo phiên")
   @sched HacLong.Game.Data.rules().bots.schedule
 
@@ -91,6 +92,9 @@ defmodule HacLong.Bots.Bot do
        tab: nil,
        next_switch: nil,
        afk_until: System.monotonic_time(:millisecond),
+       # rèn liên tục từ lúc nào; nghỉ rèn tới `no_forge_until` (DECISIONS "Bot rèn có giới hạn thời gian")
+       forge_since: nil,
+       no_forge_until: 0,
        next_afk: next_in(System.monotonic_time(:millisecond), @sched.afk_every_min)
      }}
   end
@@ -181,6 +185,7 @@ defmodule HacLong.Bots.Bot do
 
   defp play(s, p, now) do
     s = afk_turn(s, p, now)
+    s = forge_turn(s, p, now)
 
     # vừa gục (về Làng): nghỉ một lúc rồi mới đi luyện tiếp; gục nhiều ở một chỗ thì tạm tránh chỗ đó
     s = note_death(s, p, now)
@@ -234,6 +239,7 @@ defmodule HacLong.Bots.Bot do
 
         true ->
           Brain.decide(p, snap, %{
+            no_forge: now < s.no_forge_until,
             name: name,
             cls: s.cls,
             seed: s.uid,
@@ -340,6 +346,30 @@ defmodule HacLong.Bots.Bot do
     (p.battle == nil or p.battle.over) and p.pos.map != "tower" and
       p.pos.map != HacLong.BloodMoon.map_id() and not HacLong.Slay.slaying?(p) and
       not HacLong.BloodMoon.bot_on?(uid)
+  end
+
+  # rèn liên tục quá `forge.session_max_min` phút: nghỉ rèn `forge.cooldown_min` phút (đi luyện, sự kiện, chuyển sinh…)
+  defp forge_turn(s, nil, _now), do: s
+  defp forge_turn(%{no_forge_until: t} = s, _p, now) when now < t, do: %{s | forge_since: nil}
+
+  defp forge_turn(s, p, now) do
+    cond do
+      not Brain.forging?(p, %{seed: s.uid}) ->
+        %{s | forge_since: nil}
+
+      s.forge_since == nil ->
+        %{s | forge_since: now}
+
+      now - s.forge_since > @forge.session_max_min * 60_000 ->
+        Logger.info(
+          "bot #{s.uid} rèn quá #{@forge.session_max_min} phút: nghỉ rèn #{@forge.cooldown_min} phút"
+        )
+
+        %{s | forge_since: nil, no_forge_until: now + @forge.cooldown_min * 60_000}
+
+      true ->
+        s
+    end
   end
 
   # treo máy: tới lượt mà đang rảnh ở bản đồ thường thì đứng `afk_min` phút
