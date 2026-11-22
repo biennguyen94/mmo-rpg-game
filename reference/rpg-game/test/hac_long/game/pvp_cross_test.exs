@@ -211,6 +211,32 @@ defmodule HacLong.Game.PvpCrossTest do
     assert amount.(healed.(pvp1)) == round(amount.(healed.(pve1)) * Engine.pvp_rules().heal_mult)
   end
 
+  test "đánh người: khiên Phúc Lành × shield_mult (đánh quái giữ nguyên)" do
+    a = hero("Khien", "elf") |> Map.put(:inv, %{}) |> Map.put(:tower_best, 100)
+    foe = hero("Kia", "dk")
+
+    pool = fn p ->
+      [_, n] =
+        Regex.run(
+          ~r/Khiên hấp thụ (\d+)/u,
+          Enum.find(p.battle.log, &(&1.text =~ "Khiên hấp thụ")).text
+        )
+
+      String.to_integer(n)
+    end
+
+    pvp = in_fight(a, foe, 2)
+    mob = Map.put(Arena.opponent(foe, 2), :pvp, nil)
+    {_, pve} = Engine.start_with_monster(%{a | mp: 9_999}, 1, mob)
+
+    Rng.put_sequence([0.5])
+    {_, pvp1} = Engine.act(pvp, "skill", "t_phuc_lanh")
+    Rng.put_sequence([0.5])
+    {_, pve1} = Engine.act(pve, "skill", "t_phuc_lanh")
+
+    assert pool.(pvp1) == round(pool.(pve1) * Engine.pvp_rules().shield_mult)
+  end
+
   test "trạng thái trận qua lại: pvp_fx / pvp_put_fx / pvp_victim giữ hiệu ứng, kháng choáng, Long Vương đã cứu" do
     p = in_fight(hero("Fx", "elf"), hero("Kia", "dw"), 2)
 

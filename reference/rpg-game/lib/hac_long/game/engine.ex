@@ -1614,7 +1614,7 @@ defmodule HacLong.Game.Engine do
   defp skill_stun(p, _skill, _m), do: p
 
   defp skill_buff(p, %{id: "shield", turns: t, power: f}, d) do
-    pool = max(1, round(d.maxHp * f))
+    pool = max(1, pvp_heal(p, d.maxHp * f, :shield_mult))
 
     p
     |> put_effect(:player, "shield", t, pool)
@@ -2402,10 +2402,13 @@ defmodule HacLong.Game.Engine do
 
   # Hồi máu theo % máu tối đa từ kỹ năng / thú cưng: đánh người × `RULES.pvp.heal_mult` (sát thương lên người × dmg_mult
   # nên hồi máu không giảm thì quá mạnh; DECISIONS "Đánh người: hồi máu kỹ năng"). Hút máu tính theo sát thương nên giữ nguyên.
-  defp pvp_heal(%{battle: %{monster: %{pvp: pvp}}}, n) when pvp not in [nil, false],
-    do: round(n * (@pvp[:heal_mult] || 1))
+  # Khiên kỹ năng (Phúc Lành) cũng vậy: × `RULES.pvp.shield_mult` (DECISIONS "Đánh người: khiên kỹ năng").
+  defp pvp_heal(p, n, key \\ :heal_mult)
 
-  defp pvp_heal(_p, n), do: round(n)
+  defp pvp_heal(%{battle: %{monster: %{pvp: pvp}}}, n, key) when pvp not in [nil, false],
+    do: round(n * (@pvp[key] || 1))
+
+  defp pvp_heal(_p, n, _key), do: round(n)
 
   @doc "Người đánh `p` có đang bị choáng (lượt này mất lượt) không."
   def stunned?(p), do: effect(p, :player, "stun") != nil

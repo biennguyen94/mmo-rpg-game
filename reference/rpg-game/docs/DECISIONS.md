@@ -3196,3 +3196,11 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   đồ, vàng của bot giữ nguyên trong database.
 - Trạng thái là dòng `admin_log` op `bots_on` mới nhất (`params.on`), giữ qua khởi động lại server (`HacLong.Bots.on?/0`).
 
+
+## Đánh người: khiên kỹ năng (anh chọn A, 2026-11-22)
+- Đo bằng `scripts/pvp/rebirth_matrix.exs` (4 lớp tối đa, CS 10/20/30/50): Tiên Nữ thắng 54–61% nhờ khiên Phúc Lành.
+  Hồi máu kỹ năng khi đánh người đã × `pvp.heal_mult` 0.5, hút máu theo sát thương (đã nhỏ theo `dmg_mult`), nhưng khiên
+  vẫn đỡ đủ 30% máu tối đa trong khi sát thương lên người chỉ × 0.2 → khiên mạnh gấp ~5 lần so với đánh quái.
+- Khi đánh người, lượng khiên của kỹ năng × `pvp.shield_mult` 0.5 (bằng `heal_mult`); đánh quái giữ nguyên.
+- Thử 0.2 / 0.35 / 0.5: Tiên Nữ còn 20% / 24–35% / 36–44%. Chọn 0.5. Lệch còn lại (Phù Thủy mạnh nhất, Đấu Sĩ yếu ở CS 50)
+  do bảng `class_taken_by_rebirth` chỉ chỉnh tới CS 10 — việc của đề xuất B.

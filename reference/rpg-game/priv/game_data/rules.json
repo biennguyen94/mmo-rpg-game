@@ -954,7 +954,7 @@
       "verified": false
     },
     "pvp": {
-      "_doc": "DECISIONS \"Cân bằng đánh người\": khi đối thủ là người (thách đấu, đồ sát, Hỗn Chiến). Mọi sát thương lên người (đòn thường, kỹ năng, thú cắn, độc) × dmg_mult; tỉ lệ chí mạng × crit_rate_mult, phần cộng thêm của hệ số chí mạng × crit_bonus_mult (×2.5 → 1 + 1.5 × 0.5); né × dodge_mult (thu nhỏ theo tỉ lệ, không chặn trần: đồ tốt vẫn hơn). Vừa hết choáng thì miễn choáng stun_immune lượt. Tỉ lệ choáng lên người × stun_mult (DECISIONS \"Đồ sát: hiệu ứng chéo\"). Bình máu khi đánh người hồi × potion_mult, mỗi potion_cd lượt của mình uống một lần, tối đa potion_max bình mỗi trận; hồi máu theo % máu tối đa từ kỹ năng / thú cưng × heal_mult (DECISIONS \"Đánh người: hồi máu kỹ năng\"; DECISIONS \"Đánh người: bình máu\"). Hệ số nhận sát thương theo lớp: class_taken_by_rebirth[số lần chuyển sinh của người bị đánh][lớp] (mốc lớn hơn bảng dùng dòng cuối; DECISIONS \"Đánh người: hệ số lớp theo mốc chuyển sinh\"), chỉnh bằng scripts/pvp/tune.exs. Đấu trường: class_taken_arena_by_rebirth (PVP=arena scripts/pvp/tune.exs).",
+      "_doc": "DECISIONS \"Cân bằng đánh người\": khi đối thủ là người (thách đấu, đồ sát, Hỗn Chiến). Mọi sát thương lên người (đòn thường, kỹ năng, thú cắn, độc) × dmg_mult; tỉ lệ chí mạng × crit_rate_mult, phần cộng thêm của hệ số chí mạng × crit_bonus_mult (×2.5 → 1 + 1.5 × 0.5); né × dodge_mult (thu nhỏ theo tỉ lệ, không chặn trần: đồ tốt vẫn hơn). Vừa hết choáng thì miễn choáng stun_immune lượt. Tỉ lệ choáng lên người × stun_mult (DECISIONS \"Đồ sát: hiệu ứng chéo\"). Bình máu khi đánh người hồi × potion_mult, mỗi potion_cd lượt của mình uống một lần, tối đa potion_max bình mỗi trận; hồi máu theo % máu tối đa từ kỹ năng / thú cưng × heal_mult (DECISIONS \"Đánh người: hồi máu kỹ năng\"); khiên kỹ năng (Phúc Lành) × shield_mult (DECISIONS \"Đánh người: khiên kỹ năng\"; DECISIONS \"Đánh người: bình máu\"). Hệ số nhận sát thương theo lớp: class_taken_by_rebirth[số lần chuyển sinh của người bị đánh][lớp] (mốc lớn hơn bảng dùng dòng cuối; DECISIONS \"Đánh người: hệ số lớp theo mốc chuyển sinh\"), chỉnh bằng scripts/pvp/tune.exs. Đấu trường: class_taken_arena_by_rebirth (PVP=arena scripts/pvp/tune.exs).",
       "dmg_mult": 0.2,
       "crit_rate_mult": 0.5,
       "crit_bonus_mult": 0.5,
@@ -971,6 +971,7 @@
       "mana_cap_pct": 0.25,
       "_potion_doc": "DECISIONS \"Đánh người: bình theo % máu / MP tối đa\": bình máu hồi × potion_mult nhưng mỗi bình tối đa potion_cap_pct máu tối đa, mỗi potion_cd lượt một bình, tối đa potion_max bình mỗi trận; bình mana như vậy với mana_mult / mana_cap_pct / mana_cd / mana_max (đếm riêng).",
       "heal_mult": 0.5,
+      "shield_mult": 0.5,
       "class_taken_by_rebirth": {
         "0": {"dk": 0.9, "dw": 0.79, "elf": 1.17, "mg": 0.87},
         "1": {"dk": 1.14, "dw": 0.73, "elf": 1.1, "mg": 0.8},
