@@ -188,7 +188,7 @@ code{font-size:13px}
     <tbody>{{MODEROWS}}</tbody></table></div>
   <p class="note">{{MONSTER}}</p>
   <h3>Hệ số nhận sát thương theo lớp khi đánh người</h3>
-  <p class="note">Theo số lần chuyển sinh của người bị đánh (quá 10 lần dùng dòng 10). Trên 1: nhận đòn đau hơn; dưới 1: nhẹ hơn. Chỉnh tự động để bốn lớp đồ ngang nhau thắng ~50% ở mỗi mốc. Bảng đầu: Đồ sát (scripts/pvp/tune.exs).</p>
+  <p class="note">Theo số lần chuyển sinh của người bị đánh (giữa hai mốc dùng mốc dưới, vd CS 25 dùng dòng 20; quá mốc cuối dùng dòng cuối; đo với nhân vật cấp {{MAXLV}}). Trên 1: nhận đòn đau hơn; dưới 1: nhẹ hơn. Chỉnh tự động để bốn lớp đồ ngang nhau thắng ~50% ở mỗi mốc. Bảng đầu: Đồ sát (scripts/pvp/tune.exs).</p>
   <div class="scroll"><table>
     <thead><tr><th>Chuyển sinh</th><th>Kiếm Sĩ</th><th>Phù Thủy</th><th>Tiên Nữ</th><th>Đấu Sĩ</th></tr></thead>
     <tbody>{{TAKENROWS}}</tbody></table></div>
@@ -215,7 +215,7 @@ code{font-size:13px}
 
 <section id="chuyen-sinh">
   <h2>Chuyển sinh, quái co giãn, vùng tự do</h2>
-  <p>{{REBIRTH}} Cấp tối đa nhân vật vẫn là 50. Không còn bản đồ riêng cho người chuyển sinh: mọi bản đồ thường đều dùng được, quái mạnh lên theo số lần chuyển sinh của <b>người đánh</b>.</p>
+  <p>{{REBIRTH}} Cấp tối đa nhân vật là {{MAXLV}}: đủ cấp {{MAXLV}} mới chuyển sinh. Bản đồ và quái thường chỉ tới cấp {{MONLV}}, đồ yêu cầu tới cấp {{ITEMLV}}; từ cấp 51 luyện ở vùng tự do (quái theo cấp người đánh), Tháp và sự kiện. Không còn bản đồ riêng cho người chuyển sinh: mọi bản đồ thường đều dùng được, quái mạnh lên theo số lần chuyển sinh của <b>người đánh</b>.</p>
   {{REALMS}}
   {{LADDER}}
   <p class="note"><b>Đồ sau chuyển sinh:</b> đồ đang mặc vẫn ở trên người, nhưng món nào chưa đủ cấp / chỉ số yêu cầu (hoặc sai lớp) thì <b>không có tác dụng</b> (không cộng chỉ số, dòng Excellent, thưởng bộ, cánh), viền đỏ ⛔; đủ cấp / chỉ số là tự có tác dụng lại. Nên cất đồ xịn, dùng đồ hợp cấp để lên lại.</p>

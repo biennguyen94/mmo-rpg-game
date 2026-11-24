@@ -29,7 +29,7 @@ defmodule Max do
 
   @doc """
   DS-6: nhân vật ĐỒ NGANG NHAU theo mốc chuyển sinh `k` (mọi lớp cùng một hồ sơ, `priv/game_data/profiles/tier_profile.json`, tạo
-  bằng `scripts/pvp/profile.exs` từ hành trình chơi thật): cấp 50, k lần chuyển sinh, điểm chia như công thức admin;
+  bằng `scripts/pvp/profile.exs` từ hành trình chơi thật): cấp tối đa (`RULES.character.max_level`), k lần chuyển sinh, điểm chia như công thức admin;
   mỗi ô mặc món tốt nhất CỦA LỚP có cấp đồ ≤ cấp trong hồ sơ (vũ khí / giáp / trang sức), ép +up, opt dòng cộng thêm,
   May mắn, exc dòng Excellent, cánh bậc wing +wing_up, tháp, thông thạo, thú cưng như hồ sơ. Mốc có `"max": true`
   (mặc định mốc 10) dùng nhân vật tối đa `build/2`. Kiếm Sĩ / Phù Thủy / Đấu Sĩ

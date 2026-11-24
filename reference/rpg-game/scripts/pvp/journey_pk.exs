@@ -48,7 +48,7 @@ pct = fn w, t -> if t == 0, do: "—", else: "#{round(w * 100 / t)}%" end
 
 for k <- ks do
   ps = for c <- classes, s <- seeds, into: %{}, do: {{c, s}, char.(c, k, s)}
-  IO.puts("\n================ #{k} lần chuyển sinh (cấp 50) ================")
+  IO.puts("\n================ #{k} lần chuyển sinh (cấp #{HacLong.Game.Engine.max_level()}) ================")
 
   for c <- classes do
     p = ps[{c, 1}]
