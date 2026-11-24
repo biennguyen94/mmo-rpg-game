@@ -807,7 +807,7 @@
     return `<div class="card"><h3>Chỉnh nhân vật</h3>
       <p class="small muted">Sửa ngay (người chơi đang online thấy liền), ghi vào nhật ký quản trị và nhật ký vàng/đồ với lý do ADMIN.</p>
       ${line('give_xp', 'Kinh nghiệm', num('xp', 1000, 'min="1"'), 'Cộng')}
-      ${line('set_level', 'Đặt cấp', num('level', u.character.level, `min="1" max="${RULES.maxLevel || 50}"`), 'Đặt')}
+      ${line('set_level', 'Đặt cấp', num('level', u.character.level, `min="1" max="${RULES.maxLevel || 100}"`), 'Đặt')}
       ${line('add_gold', 'Vàng (âm để trừ)', num('amount', 1000), 'Cộng')}
       ${line('set_tower', 'Kỷ lục tháp (mở kỹ năng tháp)', num('floor', 100, 'min="0" max="1000"'), 'Đặt')}
       ${line('set_rebirths', 'Số lần chuyển sinh (mở vùng đất chuyển sinh; quá 10 là chuyển sinh vô hạn)', num('n', 0, 'min="0" max="999"'), 'Đặt')}

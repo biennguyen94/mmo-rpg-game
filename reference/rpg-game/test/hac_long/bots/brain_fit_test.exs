@@ -8,7 +8,7 @@ defmodule HacLong.Bots.BrainFitTest do
 
   defp player(attrs) do
     {:ok, p} = Engine.new_player("Bot", "dw")
-    p = Map.merge(p, Map.merge(%{level: 50, gold: 1_000_000}, attrs))
+    p = Map.merge(p, Map.merge(%{level: Engine.max_level(), gold: 1_000_000}, attrs))
     %{p | hp: Engine.derived(p).maxHp}
   end
 

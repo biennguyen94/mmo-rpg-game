@@ -42,9 +42,9 @@ defmodule HacLongWeb.TrainingTest do
 
   @room %{map: "vo_duong", x: 7, y: 8}
 
-  test "hình nhân dựng theo mốc: cấp 50, đúng số lần chuyển sinh, mặc đồ; Tối đa: +11 đủ dòng, Hắc Long Chân Thân" do
+  test "hình nhân dựng theo mốc: cấp tối đa, đúng số lần chuyển sinh, mặc đồ; Tối đa: +11 đủ dòng, Hắc Long Chân Thân" do
     p = Training.dummy("elf", 3, "typical")
-    assert p.level == 50 and p.rebirths == 3 and p.cls == "elf"
+    assert p.level == HacLong.Game.Engine.max_level() and p.rebirths == 3 and p.cls == "elf"
     assert map_size(Map.reject(p.equip, fn {_, v} -> v == nil end)) >= 6
     strong = Training.dummy("elf", 3, "strong")
     assert HacLong.Game.Engine.derived(strong).atk > HacLong.Game.Engine.derived(p).atk

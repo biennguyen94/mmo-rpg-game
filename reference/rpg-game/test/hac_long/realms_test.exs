@@ -95,8 +95,10 @@ defmodule HacLong.RealmsTest do
     [lo, mid, hi] = Enum.map(map.spawns, & &1.monster)
     assert Enum.map([lo, mid, hi], &fight.(5, &1).level) == [3, 5, 7]
     assert Enum.map([lo, mid, hi], &fight.(45, &1).level) == [43, 45, 47]
-    # mép: cấp 1 không xuống dưới 1, cấp 50 không quá 50
-    assert fight.(1, lo).level == 1 and fight.(50, hi).level == 50
+
+    # mép: cấp 1 không xuống dưới 1, cấp tối đa không vượt cấp tối đa (DECISIONS "Cấp tối đa 100")
+    top = HacLong.Game.Engine.max_level()
+    assert fight.(1, lo).level == 1 and fight.(top, hi).level == top
     # cùng loài: người cấp cao gặp bản mạnh hơn
     assert fight.(45, mid).maxHp > fight.(5, mid).maxHp
   end

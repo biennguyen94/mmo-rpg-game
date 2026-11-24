@@ -91,7 +91,7 @@ defmodule HacLong.Game.JourneyReport do
           |> Enum.take(3)
           |> Enum.map_join(", ", fn {n, x} -> "#{n} (#{x})" end)
 
-        "| #{k} | #{if b == 5, do: "cày (cấp tối đa)", else: "#{b * 10 + 1}–#{b * 10 + 10}"} | #{c.fights} | #{c.losses} | #{dec(c.turns / c.fights)} | #{pct(c.lost / max(1, c.wins))} | #{round(c.gold / c.fights)} | #{maps} |"
+        "| #{k} | #{if b == :farm, do: "cày (cấp tối đa)", else: "#{b * 10 + 1}–#{b * 10 + 10}"} | #{c.fights} | #{c.losses} | #{dec(c.turns / c.fights)} | #{pct(c.lost / max(1, c.wins))} | #{round(c.gold / c.fights)} | #{maps} |"
       end)
 
     head <> rows

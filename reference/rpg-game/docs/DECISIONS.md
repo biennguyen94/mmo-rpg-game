@@ -3271,3 +3271,15 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 ## Bỏ dòng "Người đầu tiên thuần phục Hắc Long" ở màn đăng nhập (anh yêu cầu 2026-11-24)
 - Màn đăng nhập / tạo / chọn nhân vật chỉ còn hình Hắc Long; bỏ `window.HAC_FIRST` (trang chủ không đọc `rare_pets` nữa) và
   CSS `.hac-first`. Bia Hắc Long ở đồi và thông báo cả server khi thuần phục vẫn giữ.
+
+## Cấp tối đa 100 (anh chọn B, 2026-11-24)
+- `character.max_level` 50 → 100: chuyển sinh khi đạt cấp 100. Bản đồ, quái thường, đồ giữ nguyên (quái tới cấp 50, đồ
+  yêu cầu tới cấp 45, anh: "để mặc item giữ như hiện tại"). Công thức kinh nghiệm giữ nguyên, điểm mỗi cấp giữ nguyên, thưởng
+  chuyển sinh giữ nguyên, vẫn 2 lần / ngày.
+- Cấp 51–100 luyện ở vùng tự do (quái theo cấp người đánh, `CsScale.free_level` chặn ở cấp tối đa), Tháp, sự kiện (sự kiện
+  chia tầng theo cấp: quá 50 dùng tầng cuối). Bot quá cấp quái bản đồ thường chỉ chọn vùng tự do (`Brain.target_map`), mỗi
+  bot một bản đồ.
+- Mô phỏng hành trình (`mix hac_long.journey --cls dk --rebirths 3 --seed 1`): một vòng chuyển sinh 382–676 trận → 826–1487
+  trận (≈ 2,2 lần; quái vùng tự do cấp cao cho nhiều kinh nghiệm hơn), gần như không chết thêm.
+- Hình nhân Võ Đường, bộ đo đồ sát (`scripts/pvp/build.exs`), nhân vật tối đa của quản trị (`admin_max_build.level`) dựng ở
+  cấp tối đa. Báo cáo hành trình: nhóm cấp 51–100 đúng nhãn (nhóm "cày" tách riêng `:farm`).

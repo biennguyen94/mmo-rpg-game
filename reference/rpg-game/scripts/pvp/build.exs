@@ -84,7 +84,7 @@ defmodule Max do
     p =
       p
       |> op("set_rebirths", %{"n" => k})
-      |> op("set_level", %{"level" => 50})
+      |> op("set_level", %{"level" => Engine.max_level()})
       |> op("set_tower", %{"floor" => r["tower"]})
       |> op("reset_stats", %{})
 
@@ -186,7 +186,7 @@ defmodule Max do
     p =
       p
       |> op("set_rebirths", %{"n" => prof.rebirths})
-      |> op("set_level", %{"level" => 50})
+      |> op("set_level", %{"level" => Engine.max_level()})
       |> op("set_tower", %{"floor" => prof.tower})
       |> op("reset_stats", %{})
 

@@ -1625,15 +1625,26 @@ defmodule HacLong.Bots.Brain do
           do: {hi, lo, id}
 
     free = for id <- Maps.ids(), m = Maps.get(id), is_integer(m[:endgame]), do: id
+    spread = CsScale.rules().free_spread
+    top = candidates |> Enum.map(&elem(&1, 0)) |> Enum.max(fn -> 0 end)
 
     candidates =
-      if free == [],
-        do: candidates,
-        else: [
-          {p.level, p.level - CsScale.rules().free_spread,
-           Enum.at(free, rem(div(seed, 3), length(free)))}
-          | candidates
-        ]
+      cond do
+        free == [] ->
+          candidates
+
+        # cấp tối đa 100 (DECISIONS "Cấp tối đa 100"): quá cấp quái bản đồ thường (quái cao nhất ≤ 50) thì chỉ vùng tự do
+        # (quái theo cấp mình), không thì quái thấp hơn quá `RULES.xp.penalty.from` cấp bị phạt kinh nghiệm; mỗi bot
+        # (`seed`) một bản đồ để không dồn về một chỗ
+        p.level - top > spread ->
+          [{p.level, p.level - spread, Enum.at(free, rem(seed, length(free)))}]
+
+        true ->
+          [
+            {p.level, p.level - spread, Enum.at(free, rem(div(seed, 3), length(free)))}
+            | candidates
+          ]
+      end
 
     case Enum.sort(candidates, :desc) do
       [] -> "forest_1"

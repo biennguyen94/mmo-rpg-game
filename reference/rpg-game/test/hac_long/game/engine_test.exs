@@ -248,9 +248,11 @@ defmodule HacLong.Game.EngineTest do
 
   test "chuyển sinh ở cấp tối đa: về cấp 1, giữ đồ và vàng, nhận điểm cộng thêm" do
     p = %{player() | gold: 5000, bosses: ["wolf"]}
-    assert {%{ok: false, msg: "Cần đạt cấp 50 mới chuyển sinh được."}, _} = Engine.rebirth(p)
+    top = Engine.max_level()
+    assert {%{ok: false, msg: msg0}, _} = Engine.rebirth(%{p | level: top - 1})
+    assert msg0 == "Cần đạt cấp #{top} mới chuyển sinh được."
 
-    p = %{p | level: 50, stats: %{str: 150, agi: 4, vit: 60, ene: 5}, points: 2}
+    p = %{p | level: top, stats: %{str: 150, agi: 4, vit: 60, ene: 5}, points: 2}
     {%{ok: true, msg: msg}, q} = Engine.rebirth(p)
     assert msg =~ "Chuyển sinh lần 1"
     assert q.level == 1 and q.xp == 0 and q.rebirths == 1
@@ -261,14 +263,14 @@ defmodule HacLong.Game.EngineTest do
 
     # lần 2 cần đã hạ chúa tể vùng chuyển sinh 1
     lord = Engine.realm_lord(1)
-    assert %{id: id, realm: 1} = Engine.rebirth_need(%{q | level: 50})
+    assert %{id: id, realm: 1} = Engine.rebirth_need(%{q | level: top})
     assert id == lord.id
-    assert {%{ok: false, msg: need}, _} = Engine.rebirth(%{q | level: 50})
+    assert {%{ok: false, msg: need}, _} = Engine.rebirth(%{q | level: top})
     assert need =~ lord.name and need =~ "lần 2"
 
     q = Map.put(q, :bestiary, %{lord.id => 1})
     assert Engine.rebirth_need(q) == nil
-    {_, q2} = Engine.rebirth(%{q | level: 50})
+    {_, q2} = Engine.rebirth(%{q | level: top})
     assert q2.rebirths == 2 and q2.points == 2 * Engine.rebirth_points()
 
     # kinh nghiệm lên cấp tăng theo số lần đã chuyển sinh
@@ -282,20 +284,20 @@ defmodule HacLong.Game.EngineTest do
 
     # tối đa RULES.character.rebirth_per_day lần mỗi ngày (DECISIONS "Chuyển sinh tối đa mỗi ngày")
     assert Engine.rebirths_today(q2) == 2
-    assert {%{ok: false, msg: lim}, _} = Engine.rebirth(%{q2 | level: 50})
+    assert {%{ok: false, msg: lim}, _} = Engine.rebirth(%{q2 | level: top})
     assert lim =~ "Mỗi ngày chỉ chuyển sinh"
 
-    at_max = %{q2 | level: 50, rebirths: max} |> Map.put(:daily, nil)
+    at_max = %{q2 | level: top, rebirths: max} |> Map.put(:daily, nil)
     assert {%{ok: false, msg: m10}, _} = Engine.rebirth(at_max)
     assert m10 =~ last.name
     {%{ok: true}, r11} = Engine.rebirth(Map.put(at_max, :bestiary, %{last.id => 1}))
     endless = HacLong.Game.Data.rules().character.endless_points
     assert r11.rebirths == max + 1 and r11.points == max * Engine.rebirth_points() + endless
     # lần kế: phải hạ lại (tổng 2 lần)
-    assert %{times: 2, have: 1} = Engine.rebirth_need(%{r11 | level: 50})
-    assert {%{ok: false, msg: m12}, _} = Engine.rebirth(%{r11 | level: 50})
+    assert %{times: 2, have: 1} = Engine.rebirth_need(%{r11 | level: top})
+    assert {%{ok: false, msg: m12}, _} = Engine.rebirth(%{r11 | level: top})
     assert m12 =~ "1/2"
-    {%{ok: true}, r12} = Engine.rebirth(%{r11 | level: 50, bestiary: %{last.id => 2}})
+    {%{ok: true}, r12} = Engine.rebirth(%{r11 | level: top, bestiary: %{last.id => 2}})
     assert r12.rebirths == max + 2 and r12.points == max * Engine.rebirth_points() + 2 * endless
     # kinh nghiệm lên cấp như mốc tối đa
     assert Engine.xp_need(r12) == Engine.xp_need(%{r12 | rebirths: max})

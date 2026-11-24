@@ -22,11 +22,12 @@ defmodule HacLong.Game.JourneyTest do
 
   test "đủ cấp tối đa thì chuyển sinh, về cấp 1 và đi tiếp" do
     :rand.seed(:exsss, {5, 5, 5})
-    r = Journey.run("dk", rebirths: 1, boss_first: false, max_fights: 1500)
+    r = Journey.run("dk", rebirths: 1, boss_first: false, max_fights: 4000)
 
     assert r.done and r.rebirths == 1
     assert Enum.any?(r.events, fn {_, _, _, t} -> t =~ "Chuyển sinh lần 1" end)
     assert Map.has_key?(r.cycles, 1)
-    assert [{"Trước chuyển sinh 1", _, %{level: 50}}, {"Kết thúc", _, _}] = r.snapshots
+    max = HacLong.Game.Engine.max_level()
+    assert [{"Trước chuyển sinh 1", _, %{level: ^max}}, {"Kết thúc", _, _}] = r.snapshots
   end
 end

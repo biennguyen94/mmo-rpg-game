@@ -107,7 +107,7 @@ Mỗi dòng trong khối là một lệnh (`op` của kênh `"admin"`, xem `HacL
 
 | Dòng | `op` | Tham số | Ghi chú |
 |---|---|---|---|
-| Kinh nghiệm | `give_xp` | `xp` 1..1 000 000 000 | lên cấp như đánh quái (mỗi cấp +5 điểm tiềm năng, Thuật Sĩ Kiếm +7), dừng ở cấp tối đa 50 |
+| Kinh nghiệm | `give_xp` | `xp` 1..1 000 000 000 | lên cấp như đánh quái (mỗi cấp +5 điểm tiềm năng, Thuật Sĩ Kiếm +7), dừng ở cấp tối đa 100 (`RULES.character.max_level`) |
 | Đặt cấp | `set_level` | `level` 1..50 | xp về 0; điểm tiềm năng ± điểm mỗi cấp × số cấp đổi (không dưới 0, **cộng vào** điểm đang có); hồi đầy máu |
 | Vàng | `add_gold` | `amount` (âm để trừ) | không xuống dưới 0 |
 | Điểm tiềm năng | `add_points` | `n` (âm để trừ) | |
@@ -218,9 +218,9 @@ Lệnh kênh `"admin"` đầy đủ (cho người viết công cụ): xem bảng
 ## 6. Công thức: nhân vật admin tối đa
 
 **Cách nhanh (nút bấm):** tab **Quản trị** → **Tra cứu người chơi** (tên nhân vật / tên đăng nhập) → thẻ
-**⚡ Dựng nhân vật tối đa** → chọn **cấp** (mặc định 50) và số lần chuyển sinh (ô nhập 0–999, mặc định 10; chuyển sinh vô hạn: quá 10 lần mỗi lần +10 điểm;
-điểm tiềm năng tự tính đúng theo cấp / chuyển sinh như người chơi thật rồi tự cộng hết, vd cấp 50 chuyển sinh 10:
-495 điểm, Đấu Sĩ 593), bộ giáp Excellent / Đồ Thần, tay trái vũ khí thứ hai
+**⚡ Dựng nhân vật tối đa** → chọn **cấp** (mặc định 100) và số lần chuyển sinh (ô nhập 0–999, mặc định 10; chuyển sinh vô hạn: quá 10 lần mỗi lần +10 điểm;
+điểm tiềm năng tự tính đúng theo cấp / chuyển sinh như người chơi thật rồi tự cộng hết, vd cấp 100 chuyển sinh 10:
+745 điểm, Đấu Sĩ 943), bộ giáp Excellent / Đồ Thần, tay trái vũ khí thứ hai
 hoặc khiên (lớp cầm 2 vũ khí; vũ khí 2 tay như cung Tiên Nữ thì bỏ qua), tick **Mặc luôn đồ**, vàng, ngọc / vật phẩm,
 Long Vương → **⚡ Dựng tối đa**. Thẻ chạy lần lượt đúng các lệnh bên dưới (mỗi lệnh ghi Nhật ký quản trị), hiện ✓ / ✗ từng
 bước. Hàng **Nhẫn 1 / Nhẫn 2 / Dây chuyền** chọn món (mặc định Nhẫn Phép × 2, Dây Chuyền Nước; món kháng hệ ghi
@@ -248,14 +248,14 @@ const A = async (op, p = {}) => { try { const r = await Net.admin(op, { uid, ...
 
 // chuyển sinh 10 lần: mở đủ 10 vùng đất chuyển sinh (Phase 6); lệnh này chỉ đặt số lần, không về cấp 1
 await A('set_rebirths', { n: 10 });
-// cấp tối đa (50)
-await A('set_level', { level: 50 });
+// cấp tối đa (100)
+await A('set_level', { level: 100 });
 // kỷ lục Tháp Thử Thách 100: mở đủ 10 kỹ năng tháp (Phase 3); chọn bộ kỹ năng ở Menu → Kỹ năng → ⚙
 await A('set_tower', { floor: 100 });
 // thông thạo mọi kỹ năng cấp tối đa (10): chạy SAU set_level / set_tower để có đủ kỹ năng
 await A('set_mastery', { lv: 10 });
 // đặt lại chỉ số (chạy SAU set_rebirths / set_level): chỉ số gốc của lớp, điểm tiềm năng đúng như người chơi thật
-// cấp 50 chuyển sinh 10 lần: 49 × 5 + 10 × 25 = 495 (Đấu Sĩ 49 × 7 + 250 = 593). Điểm đã cày / cộng trước đó bỏ hết.
+// cấp 100 chuyển sinh 10 lần: 99 × 5 + 10 × 25 = 745 (Đấu Sĩ 99 × 7 + 250 = 943). Điểm đã cày / cộng trước đó bỏ hết.
 const pts = Number((await A('reset_stats')).msg.match(/(\d+) điểm/)[1]);
 
 // vàng

@@ -3,7 +3,7 @@ defmodule HacLong.Game.Training do
   Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): đánh thử với hình nhân do máy điều khiển, không mất gì, không được gì.
 
   - Đối thủ: hình nhân 4 lớp (`dk`, `dw`, `elf`, `mg`), bao cát (`bag`, không đánh lại) hoặc bản sao chính mình (`self`).
-  - Hình nhân dựng như mô phỏng cân bằng (`scripts/pvp/build.exs`): cấp 50, `k` lần chuyển sinh, đồ / ép / dòng / cánh /
+  - Hình nhân dựng như mô phỏng cân bằng (`scripts/pvp/build.exs`): cấp tối đa (`RULES.character.max_level`), `k` lần chuyển sinh, đồ / ép / dòng / cánh /
     tháp / thông thạo theo hồ sơ người chơi thật ở mốc k (`priv/game_data/profiles/tier_profile.json`), mức đầu tư
     `typical` (hồ sơ), `strong` (ép +7, 2 dòng Excellent, May mắn, cánh 2 +3, tháp ≥ 80) hoặc `max` (mọi món +11, đủ dòng
     Excellent, đủ dòng cộng thêm, May mắn, kỹ năng: vũ khí, khiên / vũ khí tay trái, bộ giáp, 2 nhẫn, dây chuyền, cánh 3;
@@ -148,7 +148,7 @@ defmodule HacLong.Game.Training do
     %{
       id: "training_bag",
       name: "Bao Cát",
-      level: 50,
+      level: Engine.max_level(),
       boss: false,
       final: false,
       special: nil,
@@ -206,7 +206,7 @@ defmodule HacLong.Game.Training do
     p =
       p
       |> op("set_rebirths", %{"n" => k})
-      |> op("set_level", %{"level" => 50})
+      |> op("set_level", %{"level" => Engine.max_level()})
       |> op("set_tower", %{"floor" => tower})
       |> op("reset_stats", %{})
 

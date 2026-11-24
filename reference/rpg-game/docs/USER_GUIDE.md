@@ -69,7 +69,9 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   - **Năng lượng**: MP; tấn công của Phù Thủy, Đấu Sĩ.
 - Bảng nhân vật hiện tấn công thấp ~ cao (ví dụ "68 ~ 84"), phòng thủ, tỉ lệ trúng quái cùng cấp.
 - Đánh quái thấp hơn mình quá 10 cấp thì kinh nghiệm giảm (mỗi cấp −10 %, còn tối thiểu 10 %): hãy lên vùng mới.
-- **Chuyển sinh**: đạt cấp tối đa thì gặp Trưởng Làng để về cấp 1, giữ đồ, vàng, vùng đã mở, nhận thêm điểm tiềm năng vĩnh viễn
+- **Cấp tối đa 100**: bản đồ và quái thường chỉ tới cấp 50; từ cấp 51 nên luyện ở **vùng tự do** (quái luôn quanh cấp
+  của bạn), Tháp Vô Tận và sự kiện. Đồ yêu cầu cấp như cũ (cao nhất 45). Mỗi cấp vẫn cộng điểm tiềm năng như các cấp thấp.
+- **Chuyển sinh**: đạt cấp tối đa (100) thì gặp Trưởng Làng để về cấp 1, giữ đồ, vàng, vùng đã mở, nhận thêm điểm tiềm năng vĩnh viễn
   (25 điểm × số lần đã chuyển sinh). Mỗi lần đã chuyển sinh làm kinh nghiệm lên cấp cần thêm 25 % (lần 4: gấp đôi). Từ lần thứ hai,
   muốn chuyển sinh lần k + 1 phải từng hạ **chúa tể chuyển sinh k** (vd chuyển sinh lần 2 cần hạ Chúa Tể Xích Viêm). Chúa tể k
   đứng trên **vùng tự do thứ k** (Hoang Mạc Xích Viêm: chúa tể 1, …, Thiên Giới Hỗn Mang: chúa tể 10; chỗ xa cổng nhất, hồi

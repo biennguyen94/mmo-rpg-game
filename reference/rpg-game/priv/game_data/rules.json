@@ -1,7 +1,7 @@
 {
   "RULES": {
     "character": {
-      "max_level": 50,
+      "max_level": 100,
       "start_gold": 30,
       "start_items": {
         "potion_s": 3
@@ -1578,7 +1578,7 @@
     },
     "admin_max_build": {
       "_doc": "Thẻ Quản trị → Dựng nhân vật tối đa (docs/ADMIN_GUIDE.md §6): cấp, chuyển sinh, tháp, thông thạo, chia điểm theo share (đủ chỉ số yêu cầu của đồ trước), đồ tốt nhất từng lớp (sets: weapon, left = vũ khí tay trái cho lớp cầm 2 vũ khí, armor = bộ giáp) ép up, opt dòng cộng thêm, May mắn, Excellent (exc_weapon cho vũ khí / dây chuyền, exc_armor cho giáp / khiên / nhẫn) hoặc đồ Thần cho bộ giáp, 2 nhẫn ring, dây chuyền pendant (mặc định; thẻ cho chọn nhẫn / dây chuyền khác, vd kháng hệ RULES.monster_skills.resist), cánh cấp 3 wing_<lớp>_3 (dòng wing_opt), khiên shield khi chọn khiên thay tay trái; vật phẩm items, thần thú pets cấp tối đa (dắt con cuối), qi: đầy Long Khí / Phong Khí, vàng gold.",
-      "level": 50,
+      "level": 100,
       "rebirths": 10,
       "tower_floor": 100,
       "mastery": 10,

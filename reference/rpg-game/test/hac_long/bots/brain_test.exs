@@ -133,6 +133,12 @@ defmodule HacLong.Bots.BrainTest do
     m = Maps.get("realm_01")
     kind = hd(m.spawns).monster
     assert Brain.monster_level(m, kind, 30) <= 32
+
+    # cấp tối đa 100 (DECISIONS "Cấp tối đa 100"): quá cấp quái bản đồ thường thì chỉ vùng tự do, các bot tỏa nhiều bản đồ
+    hi = for s <- 0..19, do: Brain.target_map(%{p | level: 80}, s)
+    assert Enum.all?(hi, &is_integer(Maps.get(&1)[:endgame]))
+    assert length(Enum.uniq(hi)) > 3
+    assert Brain.monster_level(m, kind, 80) in 78..82
   end
 
   # DECISIONS "Tầm đánh theo cánh": quái trong tầm cánh thì đánh từ xa (Tự đánh, bot), không chạy tới sát

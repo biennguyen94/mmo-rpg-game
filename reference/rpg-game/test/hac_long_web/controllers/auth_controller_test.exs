@@ -156,7 +156,7 @@ defmodule HacLongWeb.AuthControllerTest do
     assert html =~ ~r{<script src="js/net.js\?v=[0-9a-f]+"></script>}
     assert html =~ "/vendor/phoenix.js"
     assert html =~ "window.GAME_DATA = "
-    assert html =~ ~s("maxLevel":50)
+    assert html =~ ~s("maxLevel":#{HacLong.Game.Engine.max_level()})
     refute html =~ "<!--GAME_DATA-->"
     assert build_conn() |> get("/js/ui.js") |> response(200) =~ "GAME_DATA"
     assert build_conn() |> get("/vendor/phoenix.js") |> response(200)

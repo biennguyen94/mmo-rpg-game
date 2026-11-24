@@ -630,7 +630,8 @@ defmodule HacLong.Game.Journey do
   # ---------- Ghi số liệu ----------
 
   defp record(st, p, map, m, res, turns, lost, reward, lv0) do
-    key = {rb(p), if(st.farm, do: 5, else: div(lv0 - 1, 10))}
+    # nhóm 10 cấp (1–10 … 91–100); cày sau khi xong mục tiêu: nhãn riêng `:farm` (trước là 5, trùng nhóm 51–60)
+    key = {rb(p), if(st.farm, do: :farm, else: div(lv0 - 1, 10))}
     win? = res == "win"
 
     add = fn acc ->
