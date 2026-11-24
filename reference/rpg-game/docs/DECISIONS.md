@@ -3283,3 +3283,6 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   trận (≈ 2,2 lần; quái vùng tự do cấp cao cho nhiều kinh nghiệm hơn), gần như không chết thêm.
 - Hình nhân Võ Đường, bộ đo đồ sát (`scripts/pvp/build.exs`), nhân vật tối đa của quản trị (`admin_max_build.level`) dựng ở
   cấp tối đa. Báo cáo hành trình: nhóm cấp 51–100 đúng nhãn (nhóm "cày" tách riêng `:farm`).
+- Sau khi lên cấp 100 (anh duyệt chỉnh lại, 2026-11-24): nhân vật cấp 100 nhiều điểm hơn (Đấu Sĩ 7 điểm / cấp so với 5),
+  bảng cũ lệch tới 36% (đồ sát) / 37% (Đấu trường), Đấu Sĩ mạnh, Tiên Nữ yếu → chỉnh lại cả 16 mốc hai bảng với nhân vật
+  cấp 100: Đấu trường lệch còn 2–11%, đồ sát 3–14% (chỉnh thêm các mốc đồ sát còn lệch > 10%).
