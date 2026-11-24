@@ -3285,4 +3285,4 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   cấp tối đa. Báo cáo hành trình: nhóm cấp 51–100 đúng nhãn (nhóm "cày" tách riêng `:farm`).
 - Sau khi lên cấp 100 (anh duyệt chỉnh lại, 2026-11-24): nhân vật cấp 100 nhiều điểm hơn (Đấu Sĩ 7 điểm / cấp so với 5),
   bảng cũ lệch tới 36% (đồ sát) / 37% (Đấu trường), Đấu Sĩ mạnh, Tiên Nữ yếu → chỉnh lại cả 16 mốc hai bảng với nhân vật
-  cấp 100: Đấu trường lệch còn 2–11%, đồ sát 3–14% (chỉnh thêm các mốc đồ sát còn lệch > 10%).
+  cấp 100: Đấu trường lệch còn 2–11%, đồ sát 3–14% (chỉnh thêm lượt 2: CS 4 → 6%, CS 7 → 8%; CS 1, 2, 5, 6, 20 còn 11–14%, chỉnh một hệ số mỗi lớp không giảm thêm được).
