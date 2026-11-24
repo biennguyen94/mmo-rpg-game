@@ -27,8 +27,13 @@ defmodule HacLong.AdaptiveTest do
   test "quản trị đặt: kiểm giới hạn, đặt từng ô, về mặc định" do
     assert {:ok, %{target: 6.0, hp_cap: 2.0}} = Adaptive.set(%{"target" => "6"})
     assert {:ok, %{hp_cap: 2.5}} = Adaptive.set(%{"hp_cap" => "2,5"})
-    assert {:error, _} = Adaptive.set(%{"atk_cap" => "9"})
-    assert Adaptive.settings().atk_cap == Adaptive.defaults().atk_cap
+    # không có mức trần (chỉ mức sàn): trần công 9, mục tiêu 50 lượt được
+    assert {:ok, %{atk_cap: 9.0, target: 50.0}} =
+             Adaptive.set(%{"atk_cap" => "9", "target" => "50"})
+
+    assert {:error, _} = Adaptive.set(%{"atk_cap" => "0.5"})
+    assert {:error, _} = Adaptive.set(%{"target" => "-1"})
+    assert Adaptive.settings().atk_cap == 9.0
     assert {:ok, s} = Adaptive.set(%{"reset" => true})
     assert s == Adaptive.defaults()
   end

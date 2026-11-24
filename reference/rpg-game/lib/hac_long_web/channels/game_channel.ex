@@ -534,7 +534,7 @@ defmodule HacLongWeb.GameChannel do
 
     Map.merge(s, %{
       defaults: HacLong.Adaptive.defaults(),
-      limits: Map.new(HacLong.Adaptive.limits(), fn {k, {lo, hi}} -> {k, [lo, hi]} end)
+      limits: HacLong.Adaptive.limits()
     })
   end
 

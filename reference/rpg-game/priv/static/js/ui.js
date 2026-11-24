@@ -545,10 +545,15 @@
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
-      ${isAdminRole() && RULES.tlTables ? `<div class="card" id="adm-tl-table"><h3>🃏 Sòng bài: mặt bàn (Tiến Lên, Xì Dách)</h3>
+      ${isAdminRole() && (RULES.tet || RULES.tlTables) ? `<div class="card" id="adm-casino"><h3>🎴 Sòng bài</h3>
+        ${RULES.tet ? `<h4>Nút Sòng bài trong Menu</h4>
+        <p class="small muted">Hiện: <b>${RULES.tet.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
+        <div class="kv"><span>Sòng bài</span><span><select id="adm-casino-mode">${[['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${(RULES.tet.casino ? 'on' : 'off') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="casino_mode">💾 Lưu sòng bài</button>` : ''}
+        ${RULES.tlTables ? `<h4>🃏 Mặt bàn (Tiến Lên, Xì Dách)</h4>
         <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên và Xì Dách (người chơi không mua được; Bầu Cua có chiếu riêng). Chỉ là hình.</p>
         <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
-        <button class="btn primary" data-adm="tienlen_table">💾 Lưu</button></div>` : ''}
+        <button class="btn primary block" data-adm="tienlen_table">💾 Lưu mặt bàn</button>` : ''}</div>` : ''}
       ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
         <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (${(T.lixi || []).map((a) => fmt(a)).join(' / ')}). Hiện: <b>${T.on ? 'đang bật' : 'đang tắt'}</b>.</p>
         <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === T.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
@@ -559,10 +564,6 @@
         <h4>Các mục (chạy khi đang Tết)</h4>
         <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa'], ['bots', '🤖 Máy chơi nói câu Tết (Tiến Lên, Xì Dách, Bầu Cua)']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div>
-        <h4>🎴 Sòng bài (nút trong Menu)</h4>
-        <p class="small muted">Hiện: <b>${T.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
-        <div class="kv"><span>Sòng bài</span><span><select id="adm-casino-mode">${[['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${(T.casino ? 'on' : 'off') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-        <button class="btn block" data-adm="casino_mode">💾 Lưu sòng bài</button>
         <h4>🦀 Bầu Cua Tôm Cá</h4>
         <p class="small muted">Hiện: <b>${T.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết ở trên.</p>
         <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === T.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
@@ -639,7 +640,7 @@
     if (!st) { setTimeout(admAdapt, 0); return '<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3><p class="small muted">Đang tải…</p></div>'; }
     const k2 = (x) => x.toFixed(2).replace('.', ',');
     const prev = [1, 2, 3, 4, 6].map((t) => { const [f, a] = adaptK(t, st); return `<tr><td class=n>${t}</td><td class=n>×${k2(f)}</td><td class=n>×${k2(a)}</td><td class=n>×${k2(f)}</td></tr>`; }).join('');
-    const inp = (id, key, step) => `<input type="number" id="adm-ad-${id}" min="${st.limits[key][0]}" max="${st.limits[key][1]}" step="${step}" value="${st[key]}" style="width:5.5em">`;
+    const inp = (id, key, step) => `<input type="number" id="adm-ad-${id}" min="${st.limits[key]}" step="${step}" value="${st[key]}" style="width:5.5em">`;
     return `<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3>
       <p class="small muted">Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do). Lúc vào trận server ước tính người đánh cần t lượt để hạ quái (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ mục tiêu: quái giữ nguyên. t nhỏ hơn: máu × mục tiêu / t (tối đa trần máu), công × √(hệ số máu) (tối đa trần công), kinh nghiệm và vàng × hệ số máu. Chỉ người đã chuyển sinh. Trùm, chúa tể, quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn không áp. Mục tiêu 0: tắt.</p>
       <div class="kv"><span>Mục tiêu số lượt</span><span>${inp('target', 'target', 0.5)}</span></div>

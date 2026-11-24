@@ -34,15 +34,12 @@ defmodule HacLong.Adaptive do
   @doc "Cài đặt đang dùng: `%{target, hp_cap, atk_cap, boss_target, lord_target}`."
   def settings, do: :persistent_term.get(@key, defaults())
 
-  @doc "Giới hạn ô nhập của quản trị."
+  @doc """
+  Mức sàn ô nhập của quản trị (không có mức trần, anh yêu cầu 2026-11-24): số lượt không âm (0 = tắt), trần máu / công
+  không dưới 1 (dưới 1 thì quái yếu đi).
+  """
   def limits,
-    do: %{
-      target: {0.0, 20.0},
-      hp_cap: {1.0, 5.0},
-      atk_cap: {1.0, 3.0},
-      boss_target: {0.0, 30.0},
-      lord_target: {0.0, 30.0}
-    }
+    do: %{target: 0.0, hp_cap: 1.0, atk_cap: 1.0, boss_target: 0.0, lord_target: 0.0}
 
   @doc """
   Đặt cài đặt từ quản trị (`%{"target" => …, "hp_cap" => …, "atk_cap" => …}`, thiếu ô nào giữ ô đó; `"reset"` = true về
@@ -63,11 +60,11 @@ defmodule HacLong.Adaptive do
             {:cont, {:ok, acc}}
 
           v ->
-            {lo, hi} = limits()[k]
+            lo = limits()[k]
 
-            if v >= lo and v <= hi,
+            if v >= lo,
               do: {:cont, {:ok, Map.put(acc, k, v)}},
-              else: {:halt, {:error, "#{label(k)} phải trong #{lo}–#{hi}."}}
+              else: {:halt, {:error, "#{label(k)} không được nhỏ hơn #{fmt(lo)}."}}
         end
       end)
 
@@ -76,6 +73,9 @@ defmodule HacLong.Adaptive do
       {:ok, s}
     end
   end
+
+  defp fmt(x) when x == trunc(x), do: Integer.to_string(trunc(x))
+  defp fmt(x), do: to_string(x)
 
   defp label(:target), do: "Mục tiêu số lượt"
   defp label(:hp_cap), do: "Trần máu"

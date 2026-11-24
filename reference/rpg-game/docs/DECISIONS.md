@@ -3250,3 +3250,10 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Sau khi sửa đối thủ máy (phản sát thương 2 lần, ảnh bộ), bảng `pvp.class_taken_arena_by_rebirth` cũ lệch 18–50% → chỉnh
   lại cả 11 mốc 0–10 và thêm 15, 20, 30, 50, 100 như bảng đồ sát (`PVP=arena TUNE=1 ITERS=10 scripts/pvp/tune.exs`):
   lệch còn 2–11% (kiểm lại seed 1). Mốc ≥ 10 đo với bộ dắt Hắc Long Chân Thân.
+
+## Quản trị: quái thích ứng không mức trần; thẻ Sòng bài riêng (anh yêu cầu 2026-11-24)
+- Quái thích ứng: bỏ mức trần ở các ô (trước: mục tiêu 0–20, trần máu 1–5, trần công 1–3, trùm vùng / chúa tể 0–30). Chỉ giữ
+  mức sàn: số lượt ≥ 0 (0 = tắt), trần máu / công ≥ 1 (dưới 1 quái yếu đi, ngược ý "thích ứng"). `Adaptive.limits/0`.
+- Trang Quản trị: thẻ mới "🎴 Sòng bài" gồm nút Sòng bài trong Menu (mở / đóng) và mặt bàn Tiến Lên, Xì Dách (trước là
+  thẻ riêng "🃏 Sòng bài: mặt bàn"). Thẻ "🧧 Sòng bài: chế độ Tết" còn chế độ Tết và Bầu Cua (mở theo lịch Tết).
+  e2e `e2e/admin_casino_adapt.mjs`.
