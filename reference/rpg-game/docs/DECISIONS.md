@@ -3267,3 +3267,7 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   "Shifting Storm Staff" (chứa "Thunder Staff"), thêm "Nỏ Tổng Lãnh Thiên Thần" → "Nỏ Sứ Giả" / "Herald's Crossbow" (trước
   thành "Nỏ Thánh Sứ", chứa "Nỏ Thánh"). Kiểm toàn bộ 1363 tên dữ liệu: không tên mới nào còn chứa tên MU.
 - `e2e/i18n_sweep.mjs`: lượt bộ tên mới rà cả trang Quản trị và mảnh tên ngọc bị cắt.
+
+## Bỏ dòng "Người đầu tiên thuần phục Hắc Long" ở màn đăng nhập (anh yêu cầu 2026-11-24)
+- Màn đăng nhập / tạo / chọn nhân vật chỉ còn hình Hắc Long; bỏ `window.HAC_FIRST` (trang chủ không đọc `rare_pets` nữa) và
+  CSS `.hac-first`. Bia Hắc Long ở đồi và thông báo cả server khi thuần phục vẫn giữ.

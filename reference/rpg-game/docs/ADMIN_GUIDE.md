@@ -335,8 +335,8 @@ tra chính mình → **Nhật ký quản trị** có đủ các dòng; **Kiểm 
 Chạy lại công thức nhiều lần vẫn ra cùng chỉ số / điểm (nhờ `reset_stats`); riêng **vàng** (`add_gold`) và **đồ / ngọc**
 (`give_gear`, `give_item`) vẫn cộng thêm vào cái đang có.
 
-Thần thú tặng bằng `give_pet` **không** ghi lên Bia Long Vương / Bia Chim Lạc, không báo cả server và không ghi tên
-"người đầu tiên thuần phục Hắc Long" ở màn đăng nhập (chỉ ghi người tự câu / cảm hóa / ấp được); danh hiệu Long Vương Chủ
+Thần thú tặng bằng `give_pet` **không** ghi lên Bia Long Vương / Bia Chim Lạc, không báo cả server (chỉ
+người tự câu / cảm hóa / ấp được); danh hiệu Long Vương Chủ
 thì có (thành tựu tính theo thú đang có).
 
 Không có trong công thức: thành tựu, nhiệm vụ, Bọc Trăm Trứng (tặng món `boc_tram_trung` thì không ấp được vì chưa có trứng
