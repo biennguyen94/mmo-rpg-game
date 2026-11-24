@@ -24,7 +24,7 @@
     {
       "id": "wing2",
       "name": "Cánh cấp 2",
-      "desc": "1 cánh cấp 1 +5 trở lên + 5 Ước Nguyện + 5 Tâm Linh + 2 Hỗn Nguyên → cánh cấp 2 (chọn lớp).",
+      "desc": "1 cánh cấp 1 +5 trở lên + 5 Ngọc Ước Nguyện + 5 Ngọc Tâm Linh + 2 Ngọc Hỗn Nguyên → cánh cấp 2 (chọn lớp).",
       "gear": {
         "slots": [
           "wing"
@@ -46,7 +46,7 @@
     {
       "id": "wing3",
       "name": "Cánh cấp 3",
-      "desc": "1 cánh cấp 2 +9 trở lên + 1 Lông Vũ Kền Kền + 10 Ước Nguyện + 10 Tâm Linh + 3 Hỗn Nguyên + 3 Sinh Mệnh → cánh cấp 3 (chọn lớp).",
+      "desc": "1 cánh cấp 2 +9 trở lên + 1 Lông Vũ Kền Kền + 10 Ngọc Ước Nguyện + 10 Ngọc Tâm Linh + 3 Ngọc Hỗn Nguyên + 3 Ngọc Sinh Mệnh → cánh cấp 3 (chọn lớp).",
       "gear": {
         "slots": [
           "wing"
@@ -83,7 +83,7 @@
       "id": "add_exc",
       "name": "Pha Excellent",
       "mode": "excellent",
-      "desc": "1 vũ khí / giáp / khiên / trang sức +5 trở lên + 1 Hỗn Nguyên + 2 Sinh Mệnh → món đó thêm 1 dòng Excellent (tối đa 6 dòng).",
+      "desc": "1 vũ khí / giáp / khiên / trang sức +5 trở lên + 1 Ngọc Hỗn Nguyên + 2 Ngọc Sinh Mệnh → món đó thêm 1 dòng Excellent (tối đa 6 dòng).",
       "gear": {
         "slots": [
           "weapon",
@@ -111,7 +111,7 @@
       "id": "add_luck",
       "name": "Pha May mắn",
       "mode": "luck",
-      "desc": "1 vũ khí / giáp / khiên / trang sức +3 trở lên (chưa có May mắn) + 1 Hỗn Nguyên + 3 Ước Nguyện → món đó có dòng May mắn.",
+      "desc": "1 vũ khí / giáp / khiên / trang sức +3 trở lên (chưa có May mắn) + 1 Ngọc Hỗn Nguyên + 3 Ngọc Ước Nguyện → món đó có dòng May mắn.",
       "gear": {
         "slots": [
           "weapon",

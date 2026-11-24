@@ -589,6 +589,9 @@
   }
 
   const isAdminRole = () => Net.role === 'admin';
+  // tên bản đồ trên bản đồ thế giới: dịch / đổi bộ tên TRƯỚC rồi mới cắt cho vừa ô (cắt trước thì tên bị cắt không còn khớp
+  // bản dịch / bộ tên mới), phần tử đánh dấu data-notr để không dịch lần nữa
+  const wmName = (n) => { const t = window.I18N ? window.I18N.tr(n) : n; return t.length > 17 ? t.slice(0, 16) + '…' : t; };
 
   // Tài khoản đã đăng ký: tìm theo tên đăng nhập / tên nhân vật, có trang; Tra cứu, Xóa hẳn (gõ tên đăng nhập để xác nhận)
   let admAcc = { q: '', page: 1, bots: false, data: null, del: null };
@@ -658,7 +661,8 @@
   // quà top 1, 2, 3: mỗi hạng một dòng, mỗi loại ngọc một ô số (0..rewardMax); toàn 0 là hạng đó không có quà
   function admBmRewards(st) {
     const R = RULES.bloodMoon, rw = st.rewards || R.topRewards, medal = ['🥇', '🥈', '🥉'];
-    const head = R.jewels.map((id) => `<th>${esc(((ITEMS[id] || {}).name || id).replace(/^Ngọc /, ''))}</th>`).join('');
+    // tên ngọc đầy đủ (không cắt "Ngọc "): bộ tên mới / bản tiếng Anh đổi theo nguyên tên
+    const head = R.jewels.map((id) => `<th>${esc((ITEMS[id] || {}).name || id)}</th>`).join('');
     const rows = rw.map((m, i) => `<tr><th>${medal[i] || ''} Hạng ${i + 1}</th>${R.jewels.map((id) => `<td><input type="number" min="0" max="${R.rewardMax}" step="1" id="adm-bm-rw-${i}-${id}" value="${(m || {})[id] || 0}" aria-label="Hạng ${i + 1}: ${esc((ITEMS[id] || {}).name || id)}"></td>`).join('')}</tr>`).join('');
     return `<h4 class="bm-rw-h">Quà top (ngọc gửi qua thư khi trăng lặn)</h4>
       <div class="bm-rw-wrap"><table class="bm-rw"><tr><th></th>${head}</tr>${rows}</table></div>
@@ -3241,7 +3245,7 @@
       const act = open && !here && P.gold >= cost ? ` role="button" tabindex="0" data-act="travel" data-to="${id}"` : '';
       const tip = `${m.name}${lv ? ' · ' + lv : ''}${m.cs ? ` · cần chuyển sinh ${m.cs}` : ''}${!here && open ? ` · ${cost ? fmt(cost) + ' vàng' : 'miễn phí'}` : ''}`;
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
-        <text x="59" y="13" text-anchor="middle" class="wm-name">${esc(m.name.length > 17 ? m.name.slice(0, 16) + '…' : m.name)}</text><text x="59" y="25" text-anchor="middle" class="wm-lv">${here ? '📍 Đang ở' : !open ? (m.cs ? `🔒 CS ${m.cs}` : `🔒 Cấp ${m.min}`) : lv || 'An toàn'}</text></g>`;
+        <text x="59" y="13" text-anchor="middle" class="wm-name" data-notr>${esc(wmName(m.name))}</text><text x="59" y="25" text-anchor="middle" class="wm-lv">${here ? '📍 Đang ở' : !open ? (m.cs ? `🔒 CS ${m.cs}` : `🔒 Cấp ${m.min}`) : lv || 'An toàn'}</text></g>`;
     }).join('');
     const lines = edges.map(([a, b]) => {
       const [x1, y1] = pos[a], [x2, y2] = pos[b];

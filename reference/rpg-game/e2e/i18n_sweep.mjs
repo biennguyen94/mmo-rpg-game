@@ -1,6 +1,7 @@
 // Rà bản dịch + bộ tên (anh yêu cầu 2026-11-21): chơi bằng tiếng Anh, đi qua mọi tab, mọi mục Menu, mọi NPC ở Làng
 // (từng thẻ), sòng bài (Tiến Lên, Xì Dách, Bầu Cua: sảnh + bàn), trang Quản trị; gom MỌI đoạn chữ còn tiếng Việt
-// (cả title / placeholder / aria-label). Rồi bật bộ tên "alt": quét tên MU gốc còn lộ ra (tiếng Việt và tiếng Anh).
+// (cả title / placeholder / aria-label). Rồi bật bộ tên "alt": quét tên MU gốc còn lộ ra (tiếng Việt và tiếng Anh), cả mảnh tên
+// bị cắt (tên ngọc thiếu chữ "Ngọc", "Bless"…) và trang Quản trị.
 // Ghi danh sách vào <thư_mục_ảnh>/i18n_sweep.json để dò khóa còn thiếu.
 // Chạy: node e2e/i18n_sweep.mjs [url] [thư_mục_ảnh]
 import fs from 'node:fs';
@@ -130,16 +131,28 @@ const keysVi = Object.values(alt.groups).flatMap((g) => Object.keys(g));
 const keysEn = [...new Set(keysVi.map((k) => enDict.names[k]).filter(Boolean).concat(Object.keys(alt.en_terms)))];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordRe = (ks) => `(?<![\\p{L}\\p{N}])(?:${ks.sort((a, b) => b.length - a.length).map(esc).join('|')})(?![\\p{L}\\p{N}])`;
+// tên bị cắt (vd bảng quà Huyết Nguyệt bỏ chữ "Ngọc "): bộ tên mới chỉ đổi nguyên tên nên mảnh tên MU lọt ra
+const FRAG_VI = '(?<![\\p{L}])(?<!Ngọc )(?<!Máy )(?<!Lão )(?:Ước Nguyện|Tâm Linh|Sinh Mệnh|Hỗn Nguyên)(?![\\p{L}])';
+const FRAG_EN = '\\b(?:Jewels? of (?:Bless|Soul|Life|Chaos)|Bless|Blessing(?! Altar)|(?<!Celestial )Chaos(?! (?:Castle|Machine|Elder))|Soul)\\b';
+// trang Quản trị (chỉ quản trị thấy) cũng phải rà với bộ tên mới
+const sweepAdmin = async (label, lang, re) => {
+  await adm.page.evaluate((l) => { try { localStorage.setItem('hl-lang', l); } catch (e) { /* */ } }, lang);
+  await adm.page.reload();
+  await adm.page.waitForFunction(() => window.__hl && window.__hl.player(), null, { timeout: 15000 }).catch(() => null);
+  for (const m of ['admin', 'settings']) { await adm.page.evaluate((m) => window.__hl.menu(m), m); await adm.page.waitForTimeout(1200); note(`${label}-admin menu:${m}`, await collect(adm.page, re)); }
+};
 await adm.page.evaluate(() => window.Net.admin('name_pack', { pack: 'alt' }));
 found.clear();
 const en2 = await newEnPlayer('en');
 await adm.admin('set_level', await en2.evaluate(() => window.__hl.player().name), { level: 60 });
-n = await sweep(en2, 'ALT-EN', wordRe(keysEn));
+n = await sweep(en2, 'ALT-EN', `${wordRe(keysEn)}|${FRAG_EN}`);
+await sweepAdmin('ALT-EN', 'en', `${wordRe(keysEn)}|${FRAG_EN}`);
 const muEn = [...found.keys()];
 R.check(`bộ tên mới (tiếng Anh): không còn tên MU gốc (${n} màn)`, muEn.length === 0, muEn.slice(0, 20).join(' | '));
 found.clear();
 const vi = await newEnPlayer('vi');
-n = await sweep(vi, 'ALT-VI', wordRe(keysVi));
+n = await sweep(vi, 'ALT-VI', `${wordRe(keysVi)}|${FRAG_VI}`);
+await sweepAdmin('ALT-VI', 'vi', `${wordRe(keysVi)}|${FRAG_VI}`);
 const muVi = [...found.keys()];
 R.check(`bộ tên mới (tiếng Việt): không còn tên MU gốc (${n} màn)`, muVi.length === 0, muVi.slice(0, 20).join(' | '));
 await adm.page.evaluate(() => window.Net.admin('name_pack', { pack: 'mu' }));

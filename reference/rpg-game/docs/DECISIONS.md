@@ -3257,3 +3257,13 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Trang Quản trị: thẻ mới "🎴 Sòng bài" gồm nút Sòng bài trong Menu (mở / đóng) và mặt bàn Tiến Lên, Xì Dách (trước là
   thẻ riêng "🃏 Sòng bài: mặt bàn"). Thẻ "🧧 Sòng bài: chế độ Tết" còn chế độ Tết và Bầu Cua (mở theo lịch Tết).
   e2e `e2e/admin_casino_adapt.mjs`.
+
+## Bộ tên mới: tên ngọc bị cắt, tên mới chứa tên MU (anh yêu cầu 2026-11-24)
+- Bộ tên mới đổi theo nguyên tên, nên chỗ nào cắt / rút gọn tên thì tên MU lọt ra. Sửa: bảng quà Huyết Nguyệt (Quản trị) bỏ
+  cắt "Ngọc "; mô tả công thức `chaos.json`, mô tả Ngọc Hỗn Nguyên (`items.json`), câu thoại NPC (`village.json`) ghi đủ tên
+  ngọc; bản tiếng Anh dùng "Jewel of …" đầy đủ, `en_terms` thêm số nhiều "Jewels of …"; bản đồ thế giới dịch / đổi tên
+  trước rồi mới cắt cho vừa ô.
+- Tên mới không được chứa tên MU khác: "Fierce Tiger Bow" → "Tigerclaw Bow" (chứa "Tiger Bow"), "Shifting Thunder Staff" →
+  "Shifting Storm Staff" (chứa "Thunder Staff"), thêm "Nỏ Tổng Lãnh Thiên Thần" → "Nỏ Sứ Giả" / "Herald's Crossbow" (trước
+  thành "Nỏ Thánh Sứ", chứa "Nỏ Thánh"). Kiểm toàn bộ 1363 tên dữ liệu: không tên mới nào còn chứa tên MU.
+- `e2e/i18n_sweep.mjs`: lượt bộ tên mới rà cả trang Quản trị và mảnh tên ngọc bị cắt.

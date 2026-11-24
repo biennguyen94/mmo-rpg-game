@@ -398,6 +398,10 @@
     "Nỏ Ngân Thủy",
     "Quicksilver Crossbow"
    ],
+   "Nỏ Tổng Lãnh Thiên Thần": [
+    "Nỏ Sứ Giả",
+    "Herald's Crossbow"
+   ],
    "Nỏ Thánh": [
     "Nỏ Linh Quang",
     "Holylight Crossbow"
@@ -440,7 +444,7 @@
    ],
    "Cung Hổ": [
     "Cung Mãnh Hổ",
-    "Fierce Tiger Bow"
+    "Tigerclaw Bow"
    ],
    "Cung Bạc": [
     "Cung Ngân Nguyệt",
@@ -532,7 +536,7 @@
    ],
    "Gậy Sấm Hỗn Nguyên": [
     "Gậy Lôi Biến Hóa",
-    "Shifting Thunder Staff"
+    "Shifting Storm Staff"
    ],
    "Gậy Hủy Diệt": [
     "Gậy Diệt Thế",
@@ -1724,6 +1728,10 @@
   "Magic Gladiator": "Gladiator",
   "Dark Raven": "Black Crow",
   "Berdysh": "Long-hafted Axe",
-  "Guardian Spirit": "Ward Spirit"
+  "Guardian Spirit": "Ward Spirit",
+  "Jewels of Bless": "Azure Gems",
+  "Jewels of Soul": "Violet Gems",
+  "Jewels of Life": "Verdant Gems",
+  "Jewels of Chaos": "Crimson Gems"
  }
 }
