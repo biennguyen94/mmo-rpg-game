@@ -3286,3 +3286,12 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Sau khi lên cấp 100 (anh duyệt chỉnh lại, 2026-11-24): nhân vật cấp 100 nhiều điểm hơn (Đấu Sĩ 7 điểm / cấp so với 5),
   bảng cũ lệch tới 36% (đồ sát) / 37% (Đấu trường), Đấu Sĩ mạnh, Tiên Nữ yếu → chỉnh lại cả 16 mốc hai bảng với nhân vật
   cấp 100: Đấu trường lệch còn 2–11%, đồ sát 3–14% (chỉnh thêm lượt 2: CS 4 → 6%, CS 7 → 8%; CS 1, 2, 5, 6, 20 còn 11–14%, chỉnh một hệ số mỗi lớp không giảm thêm được).
+
+## Cấp tối đa 100: quái vùng tự do (anh chọn giữ ×1, chỉnh được ở Quản trị, 2026-11-25)
+- Mô phỏng hành trình 10 lần chuyển sinh: chỉ số quái tính theo cấp (máu 170 + 26L + 0,6L², công 10 + 6,4L) nên quái vùng
+  tự do cấp 71–100 vượt sức người chơi (đồ dừng ở cấp yêu cầu 50): Kiếm Sĩ chết 11 (cấp tối đa 50) → ~300 lần.
+- Hệ số `free_stat_slope`: quái vùng tự do cấp L > `free_stat_from` (50) tính máu / công / thủ ở cấp 50 + hệ số × (L − 50)
+  (`stat_level`); cấp hiện, kinh nghiệm (`xp_level`), vàng giữ theo L. Kiếm Sĩ, trung bình 3 seed: ×1 → 15 317 trận / 297
+  chết; ×0,5 → 14 046 / 71; ×0,3 → 13 353 / 16; ×0 → 12 338 / 33.
+- Anh chọn giữ ×1 (mặc định `rules.json`), quản trị chỉnh được trong thẻ Quái thích ứng, không giới hạn trên / dưới (lưu ở
+  `admin_log` op `free_stat_slope`, giữ qua khởi động lại; cấp tính chỉ số tối thiểu 1 khi hệ số âm).

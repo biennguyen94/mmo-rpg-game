@@ -534,7 +534,11 @@ defmodule HacLongWeb.GameChannel do
 
     Map.merge(s, %{
       defaults: HacLong.Adaptive.defaults(),
-      limits: HacLong.Adaptive.limits()
+      limits: HacLong.Adaptive.limits(),
+      # quái vùng tự do quá cấp free_stat_from (DECISIONS "Cấp tối đa 100: quái vùng tự do"), quản trị chỉnh không giới hạn
+      free_slope: HacLong.Game.CsScale.free_stat_slope(),
+      free_slope_default: HacLong.Game.CsScale.default_free_stat_slope(),
+      free_from: Map.get(HacLong.Game.CsScale.rules(), :free_stat_from, 50)
     })
   end
 
@@ -1257,6 +1261,23 @@ defmodule HacLongWeb.GameChannel do
 
   # Quái thích ứng (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): xem, đặt mục tiêu số lượt / trần máu / trần công
   defp admin("adaptive", _p, _s), do: {:ok, %{adaptive: adaptive_info()}}
+
+  defp admin("free_stat_slope", p, _s) do
+    case HacLong.Game.CsScale.parse_slope(p["slope"]) do
+      nil ->
+        {:error, "Hệ số phải là một số."}
+
+      v ->
+        v = HacLong.Game.CsScale.set_free_stat_slope(v)
+
+        {:ok,
+         %{
+           msg:
+             "Đã lưu: quái vùng tự do quá cấp #{Map.get(HacLong.Game.CsScale.rules(), :free_stat_from, 50)} mạnh lên ×#{v} so với cấp hiện.",
+           adaptive: adaptive_info()
+         }}
+    end
+  end
 
   defp admin("adaptive_set", p, _s) do
     case HacLong.Adaptive.set(Map.drop(p, ["op"])) do

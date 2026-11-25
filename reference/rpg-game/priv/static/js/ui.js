@@ -655,6 +655,11 @@
       <p class="small">${st.target > 0 ? `Đang bật: mục tiêu <b>${st.target}</b> lượt · trần máu ×${k2(st.hp_cap)} · trần công ×${k2(st.atk_cap)}` : '<b style="color:var(--bad)">Đang tắt</b>'} · trùm vùng ${st.boss_target > 0 ? `<b>${st.boss_target}</b> lượt` : 'tắt'} · chúa tể ${st.lord_target > 0 ? `<b>${st.lord_target}</b> lượt` : 'tắt'} <span class="muted">(mặc định ${st.defaults.target} / ×${k2(st.defaults.hp_cap)} / ×${k2(st.defaults.atk_cap)} · ${st.defaults.boss_target} · ${st.defaults.lord_target})</span></p>
       <div class="bm-rw-wrap"><table class="bm-rw"><tr><th>Lượt cần</th><th>Máu quái</th><th>Công quái</th><th>EXP, vàng</th></tr>${prev}</table></div>
       <div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button><button class="btn" data-adm="adaptive_set" data-reset="1">↺ Về mặc định</button><button class="btn" data-adm="adaptive_set" data-off="1" title="Tắt quái thích ứng (trùm vùng, chúa tể giữ như ô trên)">⏻ Tắt</button></div>
+      ${st.free_slope != null ? `<h4 class="small muted">Quái vùng tự do quá cấp ${st.free_from}</h4>
+      <p class="small muted">Máu, công, thủ của quái vùng tự do cấp L &gt; ${st.free_from} tính như quái cấp ${st.free_from} + hệ số × (L − ${st.free_from}); cấp hiện, kinh nghiệm, vàng vẫn theo cấp L. 1 = mạnh lên như cấp hiện; nhỏ hơn 1 = mạnh lên chậm hơn (0 = dừng ở cấp ${st.free_from}); lớn hơn 1 = nhanh hơn. Không giới hạn.</p>
+      <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-free-slope" step="0.05" value="${st.free_slope}" style="width:5.5em"></span></div>
+      <p class="small">Đang dùng ×${k2(st.free_slope)} · quái cấp 100 như cấp ${Math.max(1, Math.round(st.free_from + st.free_slope * (100 - st.free_from)))} <span class="muted">(mặc định ×${k2(st.free_slope_default)})</span></p>
+      <div class="btn-row"><button class="btn primary" data-adm="free_stat_slope">💾 Lưu hệ số</button></div>` : ''}
     </div>`;
   }
 
@@ -1038,6 +1043,7 @@
       else if (d.off) payload.target = 0;
       else Object.assign(payload, { target: ($('#adm-ad-target') || {}).value, hp_cap: ($('#adm-ad-hp') || {}).value, atk_cap: ($('#adm-ad-atk') || {}).value, boss_target: ($('#adm-ad-boss') || {}).value, lord_target: ($('#adm-ad-lord') || {}).value });
     }
+    if (op === 'free_stat_slope') payload.slope = ($('#adm-free-slope') || {}).value;
     if (op === 'blood_moon_daily') payload.at = d.off ? '' : (($('#adm-bm-at') || {}).value || '');
     try {
       const r = await Net.admin(op, payload);

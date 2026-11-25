@@ -93,10 +93,67 @@ defmodule HacLong.Game.CsScale do
   (kinh nghiệm, vàng, rơi theo cấp hiện).
   """
   def free_stat_level(lv) do
-    r = rules()
-    from = Map.get(r, :free_stat_from, 50)
-    slope = Map.get(r, :free_stat_slope, 1)
-    if lv > from and slope < 1, do: round(from + slope * (lv - from)), else: lv
+    from = Map.get(rules(), :free_stat_from, 50)
+    slope = free_stat_slope()
+
+    # hệ số không chặn (quản trị đặt tùy ý, kể cả âm / lớn hơn 1); cấp tính chỉ số tối thiểu 1 cho công thức chỉ số quái
+    if lv > from and slope != 1, do: max(1, round(from + slope * (lv - from))), else: lv
+  end
+
+  @slope_key {__MODULE__, :free_stat_slope}
+
+  @doc """
+  Hệ số `free_stat_slope` đang dùng: quản trị đặt (dòng `admin_log` op `free_stat_slope` mới nhất, giữ qua khởi động lại),
+  không có thì `RULES.cs_scale.free_stat_slope`.
+  """
+  def free_stat_slope do
+    case :persistent_term.get(@slope_key, :unset) do
+      :unset ->
+        v = load_slope()
+        :persistent_term.put(@slope_key, v)
+        v
+
+      v ->
+        v
+    end
+  end
+
+  @doc "Quản trị đặt hệ số (bất kỳ số thực nào, không giới hạn); người gọi ghi `admin_log` với `params.slope`."
+  def set_free_stat_slope(v) when is_number(v) do
+    :persistent_term.put(@slope_key, v * 1.0)
+    v * 1.0
+  end
+
+  @doc "Đọc hệ số từ chữ quản trị nhập (dấu phẩy hoặc chấm), nil nếu không phải số."
+  def parse_slope(v) when is_number(v), do: v * 1.0
+
+  def parse_slope(v) when is_binary(v) do
+    case Float.parse(String.replace(String.trim(v), ",", ".")) do
+      {f, ""} -> f
+      _ -> nil
+    end
+  end
+
+  def parse_slope(_), do: nil
+
+  @doc "Hệ số mặc định trong `rules.json`."
+  def default_free_stat_slope, do: Map.get(rules(), :free_stat_slope, 1) * 1.0
+
+  defp load_slope do
+    case HacLong.Admin.recent_op("free_stat_slope", 1) do
+      [%{params: %{"slope" => v}}] when is_number(v) ->
+        v * 1.0
+
+      [%{params: %{"slope" => v}}] when is_binary(v) ->
+        parse_slope(v) || default_free_stat_slope()
+
+      _ ->
+        default_free_stat_slope()
+    end
+  rescue
+    _ -> default_free_stat_slope()
+  catch
+    :exit, _ -> default_free_stat_slope()
   end
 
   @doc "Quái `spec` đã đặt cấp vùng tự do: thêm `stat_level` (`free_stat_level/1`) khi khác cấp hiện."

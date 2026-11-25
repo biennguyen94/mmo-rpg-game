@@ -94,7 +94,11 @@ Thứ tự các khối trong tab:
    `adaptive` (đọc), `adaptive_set` (`target`, `hp_cap`, `atk_cap`; `reset`: true). Không có mức trần (anh yêu cầu 2026-11-24), chỉ mức sàn: mục tiêu ≥ 0, trần máu ≥ 1,
    trần công ≥ 1. Hai ô thêm **Mục tiêu lượt trùm vùng** (mặc định 9) và **Mục tiêu lượt chúa tể** (mặc định 6): Thức Tỉnh
    của trùm vùng (đánh lại, người đã chuyển sinh hoặc cao hơn trùm từ 10 cấp) và chúa tể (DECISIONS "Trùm vùng, chúa tể Thức
-   Tỉnh"); 0 = tắt, giới hạn 0–30; lệnh `adaptive_set` thêm `boss_target`, `lord_target`.
+   Tỉnh"); 0 = tắt (không có mức trần); lệnh `adaptive_set` thêm `boss_target`, `lord_target`.
+   Mục **Quái vùng tự do quá cấp 50** (DECISIONS "Cấp tối đa 100: quái vùng tự do"): hệ số tốc độ mạnh lên của quái vùng tự
+   do quá cấp 50 — máu / công / thủ như quái cấp 50 + hệ số × (cấp − 50), cấp hiện, kinh nghiệm, vàng giữ theo cấp hiện.
+   Mặc định ×1 (như cấp hiện); 0,3 ≈ số lần chết như khi cấp tối đa còn 50 (mô phỏng); không giới hạn trên / dưới. Lưu ở
+   Nhật ký quản trị (dòng `free_stat_slope` mới nhất), lệnh `free_stat_slope` (`slope`).
 7. **Kiểm tra vàng** (admin): xem mục 4.
 8. **Nhật ký quản trị** (admin): 50 thao tác mới nhất.
 
