@@ -176,8 +176,18 @@ defmodule PvpBalance do
     end
   end
 
-  @doc "Độ lệch: lớp xa 50% nhất."
-  def dev(m), do: @classes |> Enum.map(&abs(m[&1] - 0.5)) |> Enum.max()
+  @doc "Độ lệch: lớp xa 50% nhất; đo nhiều bộ (SET=mix) thì lấy bộ lệch nhiều nhất (cộng chung che lệch ngược chiều)."
+  def dev(m) do
+    one = fn r -> @classes |> Enum.map(&abs(r[&1] - 0.5)) |> Enum.max() end
+
+    case m[:sets] do
+      sets when is_map(sets) and map_size(sets) > 1 ->
+        sets |> Map.values() |> Enum.map(one) |> Enum.max()
+
+      _ ->
+        one.(m)
+    end
+  end
 
   @doc """
   Chỉnh dòng mốc `k` bắt đầu từ `start`: mỗi vòng hệ số[lớp] ×= (thắng / 50%) ^ bước (lớp thắng nhiều nhận sát thương
