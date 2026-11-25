@@ -177,13 +177,14 @@ defmodule HacLong.Game.Journey do
   defp final_boss, do: Data.zone(Data.zone_count() - 1).boss
 
   defp rebirth?(p, st) do
-    p.level >= Engine.max_level() and rb(p) < min(st.opts.rebirths, Engine.max_rebirths()) and
+    # chuyển sinh vô hạn (DECISIONS "Chuyển sinh vô hạn"): mục tiêu có thể quá `max_rebirths` (mỗi lần hạ lại chúa tể cuối)
+    p.level >= Engine.max_level() and rb(p) < st.opts.rebirths and
       Engine.rebirth_need(p) == nil and
       (not st.opts.boss_first or final_boss().id in p.bosses or st.boss_cd > st.fights + 1000)
   end
 
   defp finished?(p, st),
-    do: rb(p) >= min(st.opts.rebirths, Engine.max_rebirths()) and p.level >= Engine.max_level()
+    do: rb(p) >= st.opts.rebirths and p.level >= Engine.max_level()
 
   defp rebirth(p, st) do
     st = snapshot(st, p, "Trước chuyển sinh #{rb(p) + 1}")
@@ -463,8 +464,7 @@ defmodule HacLong.Game.Journey do
   # cần hạ chúa tể để chuyển sinh tiếp và đã ở cấp tối đa: tới phòng trùm có chúa tể (DECISIONS "Bỏ bản đồ chuyển
   # sinh") thử mỗi `lord_every / 4` trận
   defp lord_target(p, st) do
-    with true <- rb(p) < Engine.max_rebirths(),
-         %{realm: k} <- Engine.rebirth_need(p),
+    with %{realm: k} <- Engine.rebirth_need(p),
          true <- p.level >= Engine.max_level(),
          room when is_binary(room) <- CsScale.lord_room(k),
          %{} = m <- Maps.get(room),

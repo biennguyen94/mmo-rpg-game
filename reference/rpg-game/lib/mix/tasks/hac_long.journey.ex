@@ -10,7 +10,7 @@ defmodule Mix.Tasks.HacLong.Journey do
       mix hac_long.journey --cls all --seed 1       # cả 4 lớp, thêm bảng so sánh
       mix hac_long.journey --csv                    # thêm CSV từng trận (mở bằng Excel / Sheets)
 
-  Tùy chọn: `--cls dk|dw|elf|mg|all`, `--rebirths N` (0–10), `--seed N`, `--max-fights N`,
+  Tùy chọn: `--cls dk|dw|elf|mg|all`, `--rebirths N` (0–100+; quá 10 là chuyển sinh vô hạn, mỗi lần hạ lại chúa tể vùng cuối), `--seed N`, `--max-fights N`,
   `--farm N` (đủ chuyển sinh và cấp tối đa rồi cày thêm N trận: xem rơi đồ, ép, cánh ở vùng cuối),
   `--no-quests`, `--no-soul` (không ép +7..+9), `--no-wings`, `--chaos-up` (ép cả +10/+11 ngay từ đầu, thất bại về +0),
   `--chaos-from N` (tự ép +10/+11 từ lần chuyển sinh N, mặc định 5), `--no-tower` (không leo tháp),
