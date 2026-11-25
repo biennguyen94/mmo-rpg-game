@@ -14,6 +14,19 @@ Hai bảng riêng vì luật khác nhau (Đấu trường: đối thủ máy ch�
 `class_taken_by_rebirth` (đồ sát, mặc định) và `class_taken_arena_by_rebirth` (thêm `PVP=arena` vào mọi lệnh dưới,
 ví dụ `PVP=arena TUNE=1 WRITE=1 mix run --no-start scripts/pvp/tune.exs`). Test `mix test --only balance` kiểm cả hai.
 
+## Hai bộ nhân vật đo: đồ ngang nhau + đồ thật
+
+Mỗi mốc đo bằng **hai bộ nhân vật, cộng chung số trận** (`SET=mix`, mặc định; `SET=tier` / `SET=journey` để đo riêng):
+
+- `tier`: 4 lớp đồ ngang nhau theo hồ sơ mốc (`Max.tier/2`, mục dưới); từ mốc 10 là nhân vật tối đa.
+- `journey`: nhân vật **chơi thật** lấy từ hành trình dài tới CS 100 (`scripts/balance/journey_cs100.exs`), lưu ở
+  `scripts/pvp/journey_chars.bin` (vào git, ~40 KB). Đồ thật lệch nhau giữa các lớp (số món, cấp đồ, không thú cưng,
+  cách cộng điểm), nên bảng chỉ chỉnh theo nhân vật tối đa từng làm Kiếm Sĩ đồ thật thua gần 100% từ CS 10.
+  Tạo lại sau khi đổi gameplay: chạy 4 lớp `CLS=<lớp> SEED=1 RB=100 mix run --no-start scripts/balance/journey_cs100.exs`
+  (~1–1,5 giờ, chạy song song được), rồi `mix run --no-start scripts/pvp/journey_snapshot.exs`.
+
+Kết quả in cả từng bộ, ví dụ `dk 49% … [journey: 45 52 55 48 · tier: 52 49 50 49]`.
+
 ## Ba lệnh
 
 Chạy trong thư mục dự án (`reference/rpg-game`), không cần server hay database.
@@ -61,7 +74,8 @@ Nhân vật dùng để đo không phải đồ max mà là **đồ của ngư�
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `KS` | `0,1,…,10` | Mốc cần đo, ví dụ `KS=4,5` |
+| `KS` | `0,1,…,10,15,20,30,50,100` | Mốc cần đo, ví dụ `KS=4,5` |
+| `SET` | `mix` | Bộ nhân vật đo: `tier` (đồ ngang nhau / tối đa), `journey` (đồ thật), `mix` (cả hai) |
 | `N` | 48 (kiểm) / 32 (chỉnh) | Số trận mỗi chiều cho mỗi cặp lớp. Nhiều hơn thì chính xác hơn nhưng lâu hơn |
 | `N_VERIFY` | 48 | Số trận khi kiểm lại bảng gợi ý |
 | `TOL` | `0.10` | Lệch cho phép so với 50% |

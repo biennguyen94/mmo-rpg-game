@@ -1,4 +1,5 @@
-# Cân bằng lớp khi đồ sát theo mốc chuyển sinh (DS-6): đo tỉ lệ thắng 4 lớp đồ giống hệt nhau (Max.tier/2) và tự chỉnh
+# Cân bằng lớp khi đồ sát theo mốc chuyển sinh (DS-6): đo tỉ lệ thắng 4 lớp đồ giống hệt nhau (Max.tier/2) cộng nhân
+# vật chơi thật từ hành trình (journey_chars.bin; biến SET=tier|journey|mix, mặc định mix) và tự chỉnh
 # RULES.pvp.class_taken_by_rebirth. Dùng chung cho scripts/pvp/tune.exs (dòng lệnh) và test `mix test --only balance`.
 # Cách dùng: scripts/pvp/README.md.
 Code.require_file(Path.join(__DIR__, "sim.exs"))
@@ -32,13 +33,37 @@ defmodule PvpBalance do
     |> Enum.reduce(nil, fn {r, row}, acc -> if r <= k or acc == nil, do: row, else: acc end)
   end
 
-  # nhân vật mốc k (đồ giống hệt nhau mọi lớp), mang 100 bình máu / mana
-  defp char(c, k) do
-    key = {__MODULE__, c, k}
+  @journey Path.join(__DIR__, "journey_chars.bin")
+
+  @doc """
+  Bộ nhân vật dùng để đo (biến SET): `:tier` nhân vật theo hồ sơ mốc / tối đa (Max.tier, đồ giống hệt nhau mọi lớp),
+  `:journey` nhân vật chơi thật từ hành trình dài (scripts/pvp/journey_chars.bin, scripts/pvp/journey_snapshot.exs),
+  `:mix` (mặc định) cả hai, cộng chung số trận — bảng phải đúng cho cả người đồ tối đa lẫn người đồ thật.
+  """
+  def sets do
+    case System.get_env("SET") do
+      "tier" -> [:tier]
+      "journey" -> [:journey]
+      _ -> if File.exists?(@journey), do: [:tier, :journey], else: [:tier]
+    end
+  end
+
+  # nhân vật mốc k của bộ `set`, mang 100 bình máu / mana
+  defp char(c, k, set) do
+    key = {__MODULE__, c, k, set}
 
     Process.get(key) ||
       (
-        {p, _} = Max.tier(c, k)
+        p =
+          case set do
+            :tier ->
+              elem(Max.tier(c, k), 0)
+
+            :journey ->
+              chars = (Process.get({__MODULE__, :journey}) || load_journey()).chars[c]
+              chars[k] || chars[chars |> Map.keys() |> Enum.filter(&(&1 <= k)) |> Enum.max()]
+          end
+
         d = Engine.derived(p)
         inv = p.inv |> Map.put("potion_l", 100) |> Map.put("mana_l", 100)
         p = %{p | hp: d.maxHp, battle: nil, inv: inv} |> Map.put(:mp, d.maxMp)
@@ -47,46 +72,67 @@ defmodule PvpBalance do
       )
   end
 
+  defp load_journey do
+    j = @journey |> File.read!() |> :erlang.binary_to_term()
+    Process.put({__MODULE__, :journey}, j)
+    j
+  end
+
   @doc """
   Tỉ lệ thắng mỗi lớp ở mốc `k` với dòng hệ số `row`: mỗi cặp lớp đánh `n` trận mỗi chiều (người tấn công đi trước,
   uống bình như người thật). Trận hòa không tính. Trả %{lớp => tỉ lệ, :draws => tỉ lệ hòa}.
   """
-  def measure(row, k, n, seed, mode \\ :slay) do
+  def measure(row, k, n, seed, mode \\ :slay, sets \\ sets()) do
     System.put_env("POT", "1")
     :persistent_term.put({Engine, :class_taken}, row)
-    :rand.seed(:exsss, {k + 1, 7, 11 + seed})
 
-    {acc, draws, total} =
-      for a <- @classes, b <- @classes, a != b, reduce: {%{}, 0, 0} do
-        {acc, dr, tot} ->
-          b2 = %{char(b, k) | name: "#{b}x"}
+    per =
+      Map.new(sets, fn set ->
+        :rand.seed(:exsss, {k + 1, 7, 11 + seed})
 
-          res =
-            for _ <- 1..n,
-                do:
-                  if(mode == :arena,
-                    do: arena_fight(char(a, k), b2),
-                    else: SlaySim.fight(char(a, k), b2).winner
-                  )
+        acc =
+          for a <- @classes, b <- @classes, a != b, reduce: %{} do
+            acc ->
+              b2 = %{char(b, k, set) | name: "#{b}x"}
 
-          w = Enum.count(res, &(&1 == 1))
-          l = Enum.count(res, &(&1 == 2))
+              res =
+                for _ <- 1..n,
+                    do:
+                      if(mode == :arena,
+                        do: arena_fight(char(a, k, set), b2),
+                        else: SlaySim.fight(char(a, k, set), b2).winner
+                      )
 
-          acc =
-            acc
-            |> Map.update(a, {w, w + l}, fn {x, y} -> {x + w, y + w + l} end)
-            |> Map.update(b, {l, w + l}, fn {x, y} -> {x + l, y + w + l} end)
+              w = Enum.count(res, &(&1 == 1))
+              l = Enum.count(res, &(&1 == 2))
 
-          {acc, dr + n - w - l, tot + n}
-      end
+              acc
+              |> Map.update(a, {w, w + l}, fn {x, y} -> {x + w, y + w + l} end)
+              |> Map.update(b, {l, w + l}, fn {x, y} -> {x + l, y + w + l} end)
+              |> Map.update(:draws, n - w - l, &(&1 + n - w - l))
+          end
+
+        {set, acc}
+      end)
 
     :persistent_term.erase({Engine, :class_taken})
+    total = n * 12 * map_size(per)
+    rate = fn {w, t} -> if t == 0, do: 0.5, else: w / t end
 
-    Map.new(@classes, fn c ->
-      {w, t} = acc[c]
-      {c, if(t == 0, do: 0.5, else: w / t)}
-    end)
-    |> Map.put(:draws, draws / total)
+    sum =
+      Enum.reduce(Map.values(per), fn a, b ->
+        Map.merge(a, b, fn
+          :draws, x, y -> x + y
+          _, {w1, t1}, {w2, t2} -> {w1 + w2, t1 + t2}
+        end)
+      end)
+
+    Map.new(@classes, &{&1, rate.(sum[&1])})
+    |> Map.put(:draws, sum.draws / total)
+    |> Map.put(
+      :sets,
+      Map.new(per, fn {set, a} -> {set, Map.new(@classes, &{&1, rate.(a[&1])})} end)
+    )
   end
 
   @doc """
@@ -187,5 +233,20 @@ defmodule PvpBalance do
   defp num(v), do: :erlang.float_to_binary(v * 1.0, [:compact, decimals: 2])
 
   def fmt_row(r), do: Enum.map_join(@classes, " ", &"#{&1} #{num(r[&1])}")
-  def fmt_m(m), do: Enum.map_join(@classes, "  ", &"#{&1} #{round(m[&1] * 100)}%")
+
+  def fmt_m(m) do
+    base = Enum.map_join(@classes, "  ", &"#{&1} #{round(m[&1] * 100)}%")
+
+    case m[:sets] do
+      sets when is_map(sets) and map_size(sets) > 1 ->
+        base <>
+          "  [" <>
+          Enum.map_join(Enum.sort(sets), " · ", fn {set, r} ->
+            "#{set}: " <> Enum.map_join(@classes, " ", &"#{round(r[&1] * 100)}")
+          end) <> "]"
+
+      _ ->
+        base
+    end
+  end
 end
