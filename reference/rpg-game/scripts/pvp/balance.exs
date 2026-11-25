@@ -176,13 +176,18 @@ defmodule PvpBalance do
     end
   end
 
-  @doc "Độ lệch: lớp xa 50% nhất; đo nhiều bộ (SET=mix) thì lấy bộ lệch nhiều nhất (cộng chung che lệch ngược chiều)."
+  @doc """
+  Độ lệch: lớp xa 50% nhất (số cộng chung khi SET=mix). DEV=max: lấy bộ lệch nhiều nhất — chỉ dùng khi bộ đồ thật có
+  nhiều nhân vật mỗi lớp; một nhân vật mỗi lớp thì trận gần như tất định, luôn có cặp 0% / 100%, chỉnh không được.
+  """
   def dev(m) do
     one = fn r -> @classes |> Enum.map(&abs(r[&1] - 0.5)) |> Enum.max() end
 
     case m[:sets] do
       sets when is_map(sets) and map_size(sets) > 1 ->
-        sets |> Map.values() |> Enum.map(one) |> Enum.max()
+        if System.get_env("DEV") == "max",
+          do: sets |> Map.values() |> Enum.map(one) |> Enum.max(),
+          else: one.(m)
 
       _ ->
         one.(m)
