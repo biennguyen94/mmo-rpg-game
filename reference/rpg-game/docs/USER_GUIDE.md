@@ -64,7 +64,10 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 
 - Mỗi cấp được điểm tiềm năng. Cộng điểm ở tab **Nhân vật** (bấm + nhiều lần rồi xác nhận một lần):
   - **Sức mạnh**: tấn công (Kiếm Sĩ, Đấu Sĩ).
-  - **Nhanh nhẹn**: chí mạng, né, phòng thủ, tỉ lệ trúng; tấn công của Tiên Nữ.
+  - **Nhanh nhẹn**: né, phòng thủ, tỉ lệ trúng; tấn công của Tiên Nữ; chí mạng chỉ một ít (tỉ lệ tối đa 10 %, hệ số tới ×1,8).
+    Chí mạng chủ yếu đến từ **đồ**: dòng Excellent, vũ khí May mắn, thú cưng.
+- **Đặt lại điểm miễn phí một lần**: nhân vật có từ trước khi đổi luật chí mạng (2026-11) thấy nút **↺ Đặt lại điểm** ở tab
+  Nhân vật: chỉ số về gốc của lớp, mọi điểm đã cộng trả lại để cộng lại từ đầu (giữ nguyên tổng điểm). Chỉ được một lần.
   - **Thể lực**: máu tối đa.
   - **Năng lượng**: MP; tấn công của Phù Thủy, Đấu Sĩ.
 - Bảng nhân vật hiện tấn công thấp ~ cao (ví dụ "68 ~ 84"), phòng thủ, tỉ lệ trúng quái cùng cấp.

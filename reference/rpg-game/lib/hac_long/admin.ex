@@ -27,7 +27,7 @@ defmodule HacLong.Admin do
   alias HacLong.Repo
   alias HacLong.Game.{Data, Engine, Gear, Kite, Pets, Session}
 
-  @char_ops ~w(give_xp set_level add_gold give_item give_gear give_pet add_points add_stats reset_stats clear_bag heal set_tower set_rebirths set_mastery set_qi)
+  @char_ops ~w(give_xp set_level add_gold give_item give_gear give_pet add_points add_stats reset_stats grant_respec clear_bag heal set_tower set_rebirths set_mastery set_qi)
   @max_xp 1_000_000_000
   @max_gold 1_000_000_000_000
   @max_count 9_999
@@ -354,6 +354,15 @@ defmodule HacLong.Admin do
 
          {:ok, Map.merge(p, %{hp: min(p.hp, d.maxHp), mp: min(p.mp || 0, d.maxMp)}),
           "Đặt lại chỉ số gốc, #{points} điểm tiềm năng chưa cộng."}
+       end}
+
+  # cho lại một lượt đặt lại điểm miễn phí (DECISIONS "Chí mạng chủ yếu từ đồ"; người chơi tự bấm ở tab Nhân vật)
+  def build("grant_respec", _a),
+    do:
+      {:ok,
+       fn p ->
+         {:ok, Map.put(p, :respec_v, Engine.free_respec_version() - 1),
+          "Cho một lượt đặt lại điểm miễn phí (người chơi bấm ở tab Nhân vật)."}
        end}
 
   # hủy mọi trang bị trong túi trang bị (cả món khóa, kèm cấp ép); đồ đang mặc và đồ cất Tủ Đồ giữ nguyên

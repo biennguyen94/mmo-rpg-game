@@ -3307,3 +3307,19 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   Sức / Thể, không Nhanh) chí mạng 11%, nhân vật tối đa 89,6%; thay riêng chỉ số bằng của nhân vật tối đa: Kiếm Sĩ đồ thật
   thắng 0% → 56%, riêng đồ → 14%, riêng thú → 28%, cả ba → 100%. Một hệ số mỗi lớp không sửa được cả hai bộ.
 - Test `pvp_balance_test` "× dmg_mult": đối thủ là bản sao Đấu trường nên so với `pvp_taken(cls, 0, true)`.
+
+## Chí mạng chủ yếu từ đồ (anh duyệt 2026-11-25)
+- Lý do: chí mạng theo Nhanh nhẹn (+0,35 % / điểm tới 60 %, hệ số +0,4 % / điểm tới ×2,5) làm cách cộng điểm quyết định đồ
+  sát (Kiếm Sĩ cộng Sức / Thể 11 % chí mạng, cộng 250 Nhanh 60 %), Tiên Nữ được chí mạng miễn phí từ chỉ số chính, và bảng hệ
+  số lớp không cân được cùng lúc người đồ tối đa lẫn người đồ thật (mục "Đồ sát: đo bằng nhân vật chơi thật").
+- `RULES.combat.crit`: per_agi 0,0035 → 0,001, max 0,6 → 0,1 (4 % + 0,1 % / Nhanh, tối đa 10 %); `crit_mult`: per_agi 0,004 →
+  0,001, max 2,5 → 1,8. Chí mạng từ đồ giữ nguyên: Excellent vũ khí, May mắn, thú cưng (đồ tối đa ~30 %). Né, trúng, phòng thủ
+  theo Nhanh giữ nguyên.
+- Đặt lại điểm miễn phí một lần: cột mới `characters.respec_v` (migration `20261125000000_add_respec_v_to_characters`,
+  CHANGE_REASON trong file), `RULES.character.free_respec` = 1. Nhân vật cũ (`respec_v` 0) thấy nút ở tab Nhân vật (lệnh
+  `respec`: chỉ số về gốc, trả lại mọi điểm đã cộng — giữ nguyên tổng, kể cả điểm thưởng ngoài công thức cấp / chuyển sinh);
+  nhân vật mới tạo không có. Quản trị cho thêm lượt: `grant_respec`. Tăng `free_respec` để cho mọi nhân vật thêm một lượt.
+- Hành trình 10 lần chuyển sinh (seed 1), trước → sau: Kiếm Sĩ 14 778 → 15 102 trận (chết 340 → 176), Phù Thủy 12 723 →
+  14 848 (172 → 397), Tiên Nữ 12 257 → 15 170 (200 → 226), Đấu Sĩ 14 949 → 15 371 (135 → 139); giờ Tự đánh tới CS 10:
+  38,4 / 33,7 / 26,0 / 34,9 → 38,9 / 42,3 / 38,2 / 39,1 (4 lớp đều nhau hơn; Tiên Nữ, Phù Thủy chậm hơn).
+- Test: `respec_test.exs`; e2e `e2e/respec.mjs` (7/7).
