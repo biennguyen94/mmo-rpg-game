@@ -102,7 +102,11 @@ defmodule HacLong.Game.CsScale do
   @doc "Quái `spec` đã đặt cấp vùng tự do: thêm `stat_level` (`free_stat_level/1`) khi khác cấp hiện."
   def free_stats(spec) do
     sl = free_stat_level(spec.level)
-    if sl == spec.level, do: spec, else: Map.put(spec, :stat_level, sl)
+
+    # kinh nghiệm vẫn theo cấp hiện (`xp_level`, Engine.make_monster), chỉ máu / công / thủ theo `stat_level`
+    if sl == spec.level,
+      do: spec,
+      else: spec |> Map.put(:stat_level, sl) |> Map.put(:xp_level, spec.level)
   end
 
   # ---------- Chúa tể vùng chuyển sinh ở vùng tự do (DECISIONS "Chúa tể ở vùng tự do") ----------

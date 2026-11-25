@@ -623,7 +623,10 @@ defmodule HacLong.Game.Engine do
       # vùng chuyển sinh: kinh nghiệm ở `stat_level` × `xp_mult` (cấp hiện 52–150 cho quá nhiều), không có thì theo cấp hiện × mult
       xp:
         round(
-          if(Map.has_key?(spec, :xp_mult), do: base_xp(sl) * spec.xp_mult, else: base_xp(l) * m) *
+          if(Map.has_key?(spec, :xp_mult),
+            do: base_xp(Map.get(spec, :xp_level, sl)) * spec.xp_mult,
+            else: base_xp(l) * m
+          ) *
             rw * if(boss?, do: @mon.boss.xp, else: 1)
         ),
       gold:
