@@ -3295,3 +3295,15 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   chết; ×0,5 → 14 046 / 71; ×0,3 → 13 353 / 16; ×0 → 12 338 / 33.
 - Anh chọn giữ ×1 (mặc định `rules.json`), quản trị chỉnh được trong thẻ Quái thích ứng, không giới hạn trên / dưới (lưu ở
   `admin_log` op `free_stat_slope`, giữ qua khởi động lại; cấp tính chỉ số tối thiểu 1 khi hệ số âm).
+
+## Đồ sát: đo bằng nhân vật chơi thật (2026-11-25, anh chọn "làm 1"; bảng giữ nguyên, chờ anh chọn hướng)
+- Hành trình tới CS 100 (`scripts/balance/journey_cs100.exs`, 4 lớp, seed 1): đồ sát giữa 4 nhân vật đồ thật cùng mốc lệch
+  hẳn — Kiếm Sĩ thua gần 100% từ CS 10 (`scripts/balance/pvp_from_journey.exs`), trong khi bảng hệ số lớp (chỉnh theo nhân
+  vật tối đa) vẫn cân với nhân vật tối đa.
+- Bộ đo: `scripts/pvp/journey_snapshot.exs` lưu nhân vật đồ thật ở 16 mốc vào `scripts/pvp/journey_chars.bin`;
+  `PvpBalance` / `tune.exs` / test cân bằng nhận `SET=tier|journey|mix` (mặc định `tier` như trước), đủ 16 mốc.
+- Thử chỉnh theo `mix` (cộng chung hai bộ): cộng chung lệch ≤ 10% nhưng tách riêng thì đồ tối đa Kiếm Sĩ thắng ~90%, đồ thật
+  ~0% → không dùng, **giữ bảng cũ**. Nguyên nhân chính: chí mạng (theo Nhanh nhẹn + dòng Excellent). Kiếm Sĩ đồ thật (cộng
+  Sức / Thể, không Nhanh) chí mạng 11%, nhân vật tối đa 89,6%; thay riêng chỉ số bằng của nhân vật tối đa: Kiếm Sĩ đồ thật
+  thắng 0% → 56%, riêng đồ → 14%, riêng thú → 28%, cả ba → 100%. Một hệ số mỗi lớp không sửa được cả hai bộ.
+- Test `pvp_balance_test` "× dmg_mult": đối thủ là bản sao Đấu trường nên so với `pvp_taken(cls, 0, true)`.

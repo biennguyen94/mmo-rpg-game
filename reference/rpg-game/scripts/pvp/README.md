@@ -14,18 +14,18 @@ Hai bảng riêng vì luật khác nhau (Đấu trường: đối thủ máy ch�
 `class_taken_by_rebirth` (đồ sát, mặc định) và `class_taken_arena_by_rebirth` (thêm `PVP=arena` vào mọi lệnh dưới,
 ví dụ `PVP=arena TUNE=1 WRITE=1 mix run --no-start scripts/pvp/tune.exs`). Test `mix test --only balance` kiểm cả hai.
 
-## Hai bộ nhân vật đo: đồ ngang nhau + đồ thật
+## Bộ nhân vật đo: đồ ngang nhau / đồ thật
 
-Mỗi mốc đo bằng **hai bộ nhân vật, cộng chung số trận** (`SET=mix`, mặc định; `SET=tier` / `SET=journey` để đo riêng):
+Biến `SET` chọn bộ nhân vật đo mỗi mốc:
 
-- `tier`: 4 lớp đồ ngang nhau theo hồ sơ mốc (`Max.tier/2`, mục dưới); từ mốc 10 là nhân vật tối đa.
+- `tier` (mặc định): 4 lớp đồ ngang nhau theo hồ sơ mốc (`Max.tier/2`, mục dưới); từ mốc 10 là nhân vật tối đa.
 - `journey`: nhân vật **chơi thật** lấy từ hành trình dài tới CS 100 (`scripts/balance/journey_cs100.exs`), lưu ở
-  `scripts/pvp/journey_chars.bin` (vào git, ~40 KB). Đồ thật lệch nhau giữa các lớp (số món, cấp đồ, không thú cưng,
-  cách cộng điểm), nên bảng chỉ chỉnh theo nhân vật tối đa từng làm Kiếm Sĩ đồ thật thua gần 100% từ CS 10.
-  Tạo lại sau khi đổi gameplay: chạy 4 lớp `CLS=<lớp> SEED=1 RB=100 mix run --no-start scripts/balance/journey_cs100.exs`
-  (~1–1,5 giờ, chạy song song được), rồi `mix run --no-start scripts/pvp/journey_snapshot.exs`.
-
-Kết quả in cả từng bộ, ví dụ `dk 49% … [journey: 45 52 55 48 · tier: 52 49 50 49]`.
+  `scripts/pvp/journey_chars.bin` (vào git, ~40 KB). Tạo lại sau khi đổi gameplay: chạy 4 lớp
+  `CLS=<lớp> SEED=1 RB=100 mix run --no-start scripts/balance/journey_cs100.exs` (~1–1,5 giờ, chạy song song được),
+  rồi `mix run --no-start scripts/pvp/journey_snapshot.exs`.
+- `mix`: cả hai, cộng chung số trận; kết quả in cả từng bộ, ví dụ `dk 46% … [journey: 4 67 29 99 · tier: 88 35 65 12]`.
+  **Đừng chỉnh bảng theo `mix`**: hai bộ lệch ngược nhau (đồ tối đa Kiếm Sĩ thắng ~90%, đồ thật ~0%, do chí mạng theo
+  Nhanh / Excellent), cộng chung ra 50% nhưng không bộ nào cân.
 
 ## Ba lệnh
 

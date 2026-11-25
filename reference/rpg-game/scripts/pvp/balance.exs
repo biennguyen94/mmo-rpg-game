@@ -1,5 +1,5 @@
 # Cân bằng lớp khi đồ sát theo mốc chuyển sinh (DS-6): đo tỉ lệ thắng 4 lớp đồ giống hệt nhau (Max.tier/2) cộng nhân
-# vật chơi thật từ hành trình (journey_chars.bin; biến SET=tier|journey|mix, mặc định mix) và tự chỉnh
+# vật chơi thật từ hành trình (journey_chars.bin; biến SET=tier|journey|mix, mặc định tier) và tự chỉnh
 # RULES.pvp.class_taken_by_rebirth. Dùng chung cho scripts/pvp/tune.exs (dòng lệnh) và test `mix test --only balance`.
 # Cách dùng: scripts/pvp/README.md.
 Code.require_file(Path.join(__DIR__, "sim.exs"))
@@ -38,13 +38,15 @@ defmodule PvpBalance do
   @doc """
   Bộ nhân vật dùng để đo (biến SET): `:tier` nhân vật theo hồ sơ mốc / tối đa (Max.tier, đồ giống hệt nhau mọi lớp),
   `:journey` nhân vật chơi thật từ hành trình dài (scripts/pvp/journey_chars.bin, scripts/pvp/journey_snapshot.exs),
-  `:mix` (mặc định) cả hai, cộng chung số trận — bảng phải đúng cho cả người đồ tối đa lẫn người đồ thật.
+  `:mix` cả hai, cộng chung số trận (in cả từng bộ). Mặc định `:tier`: cộng chung che lệch — đồ tối đa Kiếm Sĩ thắng
+  ~90%, đồ thật ~0% (chí mạng theo Nhanh / Excellent), một hệ số mỗi lớp không sửa được cả hai (DECISIONS
+  "Đồ sát: đo bằng nhân vật chơi thật").
   """
   def sets do
     case System.get_env("SET") do
-      "tier" -> [:tier]
       "journey" -> [:journey]
-      _ -> if File.exists?(@journey), do: [:tier, :journey], else: [:tier]
+      "mix" -> [:tier, :journey]
+      _ -> [:tier]
     end
   end
 

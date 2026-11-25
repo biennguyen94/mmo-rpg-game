@@ -2,8 +2,7 @@ defmodule HacLong.PvpTierBalanceTest do
   @moduledoc """
   Cân bằng lớp khi đánh người theo mốc chuyển sinh — đồ sát (RULES.pvp.class_taken_by_rebirth) và Đấu trường
   (class_taken_arena_by_rebirth): mỗi mốc của bảng (0–10, 15, 20, 30, 50, 100) đo 4 lớp bằng cả nhân vật đồ ngang nhau
-  (Max.tier: hồ sơ mốc / tối đa) lẫn nhân vật chơi thật từ hành trình dài (scripts/pvp/journey_chars.bin), cộng chung
-  (PvpBalance.sets/0, SET=tier|journey để đo riêng): không lớp nào thắng lệch 50% quá BALANCE_TOL (mặc định 15%). Chạy lâu (vài phút) nên không chạy cùng `mix test`:
+  (Max.tier: hồ sơ mốc / tối đa; SET=journey nhân vật chơi thật từ hành trình dài, SET=mix cả hai — PvpBalance.sets/0): không lớp nào thắng lệch 50% quá BALANCE_TOL (mặc định 15%). Chạy lâu (vài phút) nên không chạy cùng `mix test`:
       mix test --only balance
       BALANCE_N=24 BALANCE_TOL=0.20 mix test --only balance   (nhanh hơn, ít chính xác hơn)
   Lỗi thì chạy `TUNE=1 mix run --no-start scripts/pvp/tune.exs` để có bảng gợi ý (scripts/pvp/README.md).
@@ -17,7 +16,7 @@ defmodule HacLong.PvpTierBalanceTest do
 
   for mode <- [:slay, :arena] do
     @mode mode
-    test "#{mode}: mỗi mốc của bảng không lớp nào lệch 50% quá ngưỡng (đồ tối đa + đồ thật)" do
+    test "#{mode}: mỗi mốc của bảng không lớp nào lệch 50% quá ngưỡng (SET: bộ nhân vật đo)" do
       check(@mode)
     end
   end
