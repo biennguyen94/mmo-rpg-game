@@ -3056,6 +3056,8 @@
         <hr class="sep">
         ${Object.keys(STAT_INFO).map(stat).join('')}
         ${kv('Điểm còn', free, free > 0 ? 'free' : '')}
+        ${P.view.respecFree ? `<p class="small muted">Chí mạng nay chủ yếu đến từ đồ (Excellent, May mắn, thú cưng); Nhanh nhẹn chỉ cộng tối đa ${Math.round(((RULES.combatHelp || {}).crit || {}).max * 100)}% chí mạng. Bạn được đặt lại điểm miễn phí một lần.</p>
+        <button class="btn small-btn" data-act="respec">↺ Đặt lại điểm (miễn phí, 1 lần)</button>` : ''}
         <p class="small muted">Mỗi lần lên cấp nhận ${c.points} điểm. Điểm đã cộng không gỡ được.</p>
         <hr class="sep">
         <p class="small muted">Bấm vào từng chỉ số để xem cách tính và dùng ở đâu.</p>
@@ -5607,6 +5609,13 @@
       if (t.closest('.loot') || (tipAt && tipAt.loot && tipAt.id === t.dataset.id)) lootGone.n[t.dataset.id] = (lootGone.n[t.dataset.id] || 0) + n;
       hideTip();
       sendCommand({ act: 'discard', id: t.dataset.id, n });
+      return;
+    }
+    // đặt lại điểm miễn phí một lần (DECISIONS "Chí mạng chủ yếu từ đồ")
+    if (act === 'respec') {
+      if (!confirm('Đặt lại điểm miễn phí? Chỉ số về gốc của lớp, mọi điểm đã cộng trả về điểm tiềm năng để cộng lại. Chỉ được một lần.')) return;
+      allocPending = {};
+      sendCommand({ act: 'respec' });
       return;
     }
     if (act === 'chaos' && t.dataset.gear && !t.dataset.keep && !confirm(`Ghép thất bại sẽ mất ${itemOf(t.dataset.gear).name} +${upLevel(t.dataset.gear)} cùng nguyên liệu. Vẫn ghép?`)) return;

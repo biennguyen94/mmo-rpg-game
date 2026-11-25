@@ -2,6 +2,8 @@
   "RULES": {
     "character": {
       "max_level": 100,
+      "free_respec": 1,
+      "_free_respec_doc": "DECISIONS \"Chí mạng chủ yếu từ đồ\": phiên bản lượt đặt lại điểm miễn phí. Nhân vật có respec_v nhỏ hơn số này được đặt lại chỉ số về gốc một lần (giữ nguyên tổng điểm); tăng số này để cho mọi nhân vật thêm một lượt.",
       "start_gold": 30,
       "start_items": {
         "potion_s": 3
@@ -35,13 +37,13 @@
     "combat": {
       "crit": {
         "base": 0.04,
-        "per_agi": 0.0035,
-        "max": 0.6
+        "per_agi": 0.001,
+        "max": 0.1
       },
       "crit_mult": {
         "base": 1.6,
-        "per_agi": 0.004,
-        "max": 2.5
+        "per_agi": 0.001,
+        "max": 1.8
       },
       "dodge": {
         "base": 0.02,

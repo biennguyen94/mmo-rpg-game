@@ -93,6 +93,9 @@ defmodule HacLong.Game.Commands do
       "alloc" ->
         Engine.allocate(p, c["stat"], int(c["n"] || 1))
 
+      "respec" ->
+        Engine.respec(p)
+
       "equip" ->
         Engine.equip(p, c["id"], c["hand"])
 

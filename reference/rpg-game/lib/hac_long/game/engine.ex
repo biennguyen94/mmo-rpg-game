@@ -137,6 +137,8 @@ defmodule HacLong.Game.Engine do
           gear: [],
           bestiary: %{},
           rebirths: 0,
+          # nhân vật mới không cần lượt đặt lại điểm miễn phí (luật chí mạng đã đổi trước khi tạo)
+          respec_v: free_respec_version(),
           chest_day: nil,
           pet: nil,
           pets: [],
@@ -446,6 +448,8 @@ defmodule HacLong.Game.Engine do
       # điểm tiềm năng nhận được ở lần chuyển sinh kế (giảm sau mốc tối đa)
       rebirthPoints: rebirth_bonus((Map.get(p, :rebirths) || 0) + 1),
       restCost: rest_cost(p),
+      # còn lượt đặt lại điểm miễn phí (DECISIONS "Chí mạng chủ yếu từ đồ")
+      respecFree: free_respec?(p),
       # Phase 13: phần cộng thêm cho tab Nhân vật: % từ thú cưng + món ăn (đồ không cộng chỉ số, B-15)
       extra: %{
         hp: Pets.bonus(p, :hp) + Crafting.food_bonus(p, :hp) + Blessing.bonus(p, :hp),
@@ -4230,6 +4234,30 @@ defmodule HacLong.Game.Engine do
                else: ""
              )
          ), Map.merge(p, %{hp: d.maxHp, mp: d.maxMp})}
+    end
+  end
+
+  @doc "Phiên bản lượt đặt lại điểm miễn phí (RULES.character.free_respec)."
+  def free_respec_version, do: Map.get(@char, :free_respec, 0)
+
+  @doc "Còn lượt đặt lại điểm miễn phí không (`respec_v` nhỏ hơn phiên bản hiện tại)."
+  def free_respec?(p), do: (Map.get(p, :respec_v) || 0) < free_respec_version()
+
+  @doc """
+  Đặt lại điểm miễn phí (DECISIONS "Chí mạng chủ yếu từ đồ"): chỉ số về gốc của lớp, mọi điểm đã cộng trả lại thành
+  điểm tiềm năng (giữ nguyên tổng, kể cả điểm thưởng ngoài cấp / chuyển sinh), dùng hết lượt.
+  """
+  def respec(p) do
+    if free_respec?(p) do
+      base = Data.class(p.cls).base
+      back = Enum.sum(for s <- @stats, do: Map.get(p.stats, s, 0) - Map.get(base, s, 0))
+      p = %{p | stats: base, points: p.points + back} |> Map.put(:respec_v, free_respec_version())
+      d = derived(p)
+
+      {ok("Đã đặt lại chỉ số, #{back} điểm trả về điểm tiềm năng."),
+       Map.merge(p, %{hp: min(p.hp, d.maxHp), mp: min(mp(p), d.maxMp)})}
+    else
+      {err("Đã dùng lượt đặt lại điểm miễn phí."), p}
     end
   end
 

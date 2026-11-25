@@ -212,6 +212,7 @@ defmodule HacLong.Game.Characters do
       skill_mastery: HacLong.Game.Mastery.load(c.skill_mastery),
       auto_cfg: if(is_map(c.auto_cfg), do: c.auto_cfg),
       secret: if(is_map(c.secret), do: HacLong.World.Secret.load(c.secret)),
+      respec_v: c.respec_v || 0,
       crafting: %{
         cook: (c.crafting || %{})["cook"] || 0,
         smith: (c.crafting || %{})["smith"] || 0
