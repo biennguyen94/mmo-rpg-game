@@ -3323,3 +3323,13 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   14 848 (172 → 397), Tiên Nữ 12 257 → 15 170 (200 → 226), Đấu Sĩ 14 949 → 15 371 (135 → 139); giờ Tự đánh tới CS 10:
   38,4 / 33,7 / 26,0 / 34,9 → 38,9 / 42,3 / 38,2 / 39,1 (4 lớp đều nhau hơn; Tiên Nữ, Phù Thủy chậm hơn).
 - Test: `respec_test.exs`; e2e `e2e/respec.mjs` (7/7).
+- Bảng hệ số lớp sau khi đổi chí mạng (2026-11-25): chỉnh lại cả 16 mốc hai bảng theo nhân vật đồ tối đa (`SET=tier`,
+  cách chuẩn): đồ sát lệch 7–45 % → 3–10 % (CS 0 14 %, CS 100 15 % giữ dòng cũ); Đấu trường 10–29 % → 3–12 %.
+- Bộ đồ thật (`SET=journey`, hành trình CS 100 với chí mạng mới) chỉ để tham khảo: mỗi lớp một nhân vật nên trận gần như
+  tất định theo món đồ cụ thể (cặp 0 % / 100 %), lệch ngược chiều bộ tối đa (Tiên Nữ tối đa 90–100 %, đồ thật 0–15 %; Đấu Sĩ
+  ngược lại) — chỉnh theo `SET=mix` cho cộng chung 1–11 % nhưng từng bộ lệch nặng, đã bỏ. Muốn dùng bộ đồ thật để chỉnh cần
+  nhiều seed mỗi lớp.
+- Hành trình tới CS 100 với chí mạng mới (seed 1): Kiếm Sĩ 108 192 trận / chết 3 854 / ≈ 368 giờ Tự đánh (trước 113 150 /
+  4 972 / 377), Phù Thủy 96 761 / 3 014 / 271 (95 546 / 2 242 / 282), Tiên Nữ 111 665 / 4 925 / 380 (77 730 / 2 689 / 210),
+  Đấu Sĩ 170 326 / 12 527 / 536 (125 318 / 6 857 / 386). Đấu Sĩ từ ~CS 60 mỗi vòng 7–9 giờ: thua chúa tể cuối (Hỗn Mang Chi
+  Chủ Thức Tỉnh, cấp 150) 80 % và quái vùng tự do cấp 100 — chưa chỉnh, chờ anh.
