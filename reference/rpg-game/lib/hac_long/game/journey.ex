@@ -531,6 +531,7 @@ defmodule HacLong.Game.Journey do
       |> Enum.map(&Data.side_monster(&1.monster))
       |> Enum.reject(&is_nil/1)
       |> Enum.map(&%{&1 | level: CsScale.free_level(&1.level, m, lv)})
+      |> Enum.map(&if(is_integer(m[:endgame]), do: CsScale.free_stats(&1), else: &1))
 
   defp map_specs(%{zone: zi} = m, _lv) when is_integer(zi) do
     z = Data.zone(zi)

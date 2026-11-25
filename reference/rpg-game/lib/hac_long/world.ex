@@ -970,8 +970,12 @@ defmodule HacLong.World do
   @free Data.rules().cs_scale
   defp free_top, do: @free.free_mid + @free.free_spread
 
-  defp free_level(spec, map, base, lv),
-    do: Map.update!(spec, :level, &(&1 + HacLong.Game.CsScale.free_level(base, map, lv) - base))
+  defp free_level(spec, map, base, lv) do
+    spec =
+      Map.update!(spec, :level, &(&1 + HacLong.Game.CsScale.free_level(base, map, lv) - base))
+
+    if is_integer(map[:endgame]), do: HacLong.Game.CsScale.free_stats(spec), else: spec
+  end
 
   # Quái Tinh Anh (Động Bí Ẩn `RULES.secret`; bản đồ thường `RULES.elite`, DECISIONS "Quái tinh anh trên bản đồ thường"):
   # mạnh hơn, thưởng nhiều hơn, dễ rơi ngọc hơn

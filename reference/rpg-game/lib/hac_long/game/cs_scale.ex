@@ -87,6 +87,24 @@ defmodule HacLong.Game.CsScale do
 
   def free_level(d, _map, _lv), do: d
 
+  @doc """
+  Cấp tính chỉ số của quái vùng tự do cấp `lv` (DECISIONS "Cấp tối đa 100: quái vùng tự do"): tới `free_stat_from` như cấp
+  hiện, quá đó chỉ số lên chậm hơn: `from + free_stat_slope × (lv − from)` (slope 1 = như cấp hiện). Cấp hiện giữ nguyên
+  (kinh nghiệm, vàng, rơi theo cấp hiện).
+  """
+  def free_stat_level(lv) do
+    r = rules()
+    from = Map.get(r, :free_stat_from, 50)
+    slope = Map.get(r, :free_stat_slope, 1)
+    if lv > from and slope < 1, do: round(from + slope * (lv - from)), else: lv
+  end
+
+  @doc "Quái `spec` đã đặt cấp vùng tự do: thêm `stat_level` (`free_stat_level/1`) khi khác cấp hiện."
+  def free_stats(spec) do
+    sl = free_stat_level(spec.level)
+    if sl == spec.level, do: spec, else: Map.put(spec, :stat_level, sl)
+  end
+
   # ---------- Chúa tể vùng chuyển sinh ở vùng tự do (DECISIONS "Chúa tể ở vùng tự do") ----------
 
   @doc "Bản đồ có chúa tể vùng chuyển sinh `k` (vùng tự do `realm_KK`, DECISIONS \"Chúa tể ở vùng tự do\"), nil nếu không có."
