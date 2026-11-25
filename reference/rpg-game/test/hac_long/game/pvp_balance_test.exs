@@ -41,8 +41,9 @@ defmodule HacLong.Game.PvpBalanceTest do
       monster = hit(a, foe, nil, act, skill)
       Rng.put_sequence([0.99, 0.5])
       person = hit(a, foe, 2, act, skill)
-      # đối thủ Kiếm Sĩ: dmg_mult × class_taken.dk
-      assert_in_delta person / monster, Engine.pvp_taken("dk"), 0.02
+
+      # đối thủ Kiếm Sĩ là bản sao Đấu trường (Arena.opponent, arena: true): dmg_mult × class_taken_arena.dk
+      assert_in_delta person / monster, Engine.pvp_taken("dk", 0, true), 0.02
     end
   end
 
