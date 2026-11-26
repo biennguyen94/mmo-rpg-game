@@ -1026,7 +1026,7 @@ cấp 10** (không ai yếu đi), kỹ năng mở sau đó và nhân vật mới
 
 Trước đây bot không ép đồ (ngọc nhặt được nằm yên, đồ luôn +0) và lên cấp tối đa thì đứng luyện mãi. Anh duyệt đề xuất:
 - `HacLong.Bots.Brain.forge_job/2` (`RULES.bots.forge`, DESIGN): lúc rảnh (sau mua bình / nghỉ) mà vàng dư quá
-  `gold_keep_per_level` × cấp (400 × cấp, để mua bình) thì về Làng rèn, gửi đúng lệnh như người chơi:
+  `gold_keep_per_level` × cấp (100 × cấp, trước 400; để mua bình) thì về Làng rèn, gửi đúng lệnh như người chơi:
   - ép món đang mặc cấp thấp nhất trước ở Thợ Rèn; bước có thể hỏng (+7 trở lên) chỉ ép khi còn dư ít nhất `spare` (2) viên
     mỗi loại ngọc cần; +10 / +11 ở Máy Hỗn Nguyên chỉ bot "liều" (seed chia hết cho `daring_every` = 10, khoảng 10 % bot);
   - Ngọc Sinh Mệnh thêm dòng cho vũ khí, áo giáp (tới 4 dòng);
@@ -3350,3 +3350,9 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   Song Đầu Dung Nham ~84 %) và quái thích ứng sau chuyển sinh.
 - Anh chọn (2026-11-26): mặc định **×0,9** (×0,8 gần như không còn ai thua chúa tể hạ lại); Đấu Sĩ giữ nguyên, không cộng
   thêm sát thương đánh quái.
+
+## Bot giữ ít vàng hơn để ép đồ (anh chọn A + B, 2026-11-26)
+- Bot nghèo nên gần như không ép giáp / mũ / quần / găng / giày (+0): vàng < `gold_keep_per_level` × cấp (400) thì không rèn
+  (vd Hắc Phong cấp 61: 1 680 vàng, 87 Ngọc Ước Nguyện). `RULES.bots.forge.gold_keep_per_level` 400 → 100.
+- Dữ liệu dev: bot 09–12 (đặt lại chỉ số trước đó, không chạy khi `HL_BOTS=8`) còn 320–418 điểm chưa cộng → cộng theo
+  `Brain.alloc` (máu ~950 → ~2 100–2 350). Phương án C (bot mua giáp khi món đang mặc quá thấp cấp) chưa làm.
