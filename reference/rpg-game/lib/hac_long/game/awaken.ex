@@ -20,7 +20,7 @@ defmodule HacLong.Game.Awaken do
   Excellent. Không tính khắc hệ, thời tiết, bùa, né: chỉ để so mức.
   """
 
-  alias HacLong.Game.{Data, Engine, Mastery}
+  alias HacLong.Game.{Bestiary, Data, Engine, Mastery}
 
   def rules, do: Data.rules().awaken
 
@@ -75,7 +75,13 @@ defmodule HacLong.Game.Awaken do
   """
   def maybe(p, key, over \\ %{})
 
-  def maybe(%{battle: %{monster: m}} = p, key, over) do
+  def maybe(%{battle: %{monster: _}} = p, "lord", over),
+    do: p |> do_maybe("lord", over) |> rematch()
+
+  def maybe(%{battle: %{monster: _}} = p, key, over), do: do_maybe(p, key, over)
+  def maybe(p, _key, _over), do: p
+
+  defp do_maybe(%{battle: %{monster: m}} = p, key, over) do
     cfg = config(key) && Map.merge(config(key), over)
 
     if cfg == nil or Map.has_key?(m, :base_max) or cfg[:min_turns] == 0 do
@@ -127,7 +133,72 @@ defmodule HacLong.Game.Awaken do
     end
   end
 
-  def maybe(p, _key, _over), do: p
+  @rematch_key {__MODULE__, :lord_rematch_mult}
+
+  @doc """
+  Chúa tể hạ lại (DECISIONS "Chúa tể hạ lại"): người đã chuyển sinh ≥ `Engine.max_rebirths/0` đánh chúa tể mình đã từng
+  hạ (chuyển sinh vô hạn phải hạ lại mỗi lần) — máu, công chúa tể × `lord_rematch_mult/0`. Lần hạ đầu giữ nguyên.
+  """
+  def rematch?(p, m),
+    do:
+      m[:lord] == true and (Map.get(p, :rebirths) || 0) >= Engine.max_rebirths() and
+        Bestiary.count(p, m.id) >= 1
+
+  def rematch(%{battle: %{monster: m}} = p) do
+    f = lord_rematch_mult()
+
+    if f != 1 and rematch?(p, m) do
+      up = fn v -> if is_number(v), do: max(1, round(v * f)), else: v end
+
+      # máu gốc / phần thức tỉnh (máu chung khi đánh cùng) giảm theo cùng hệ số
+      m =
+        Enum.reduce([:maxHp, :hp, :atk, :base_max, :awaken_extra], m, fn k, m ->
+          if is_number(m[k]), do: Map.put(m, k, up.(m[k])), else: m
+        end)
+
+      line = %{text: "#{m.name} từng bị #{p.name} hạ: máu, công ×#{fmt(f)}.", kind: "info"}
+      p = put_in(p.battle.monster, m)
+      put_in(p.battle.log, (p.battle.log || []) ++ [line])
+    else
+      p
+    end
+  end
+
+  def rematch(p), do: p
+
+  @doc "Hệ số chúa tể hạ lại đang dùng: quản trị đặt (admin_log op `lord_rematch_mult`), không có thì rules.json."
+  def lord_rematch_mult do
+    case :persistent_term.get(@rematch_key, :unset) do
+      :unset ->
+        v = load_rematch()
+        :persistent_term.put(@rematch_key, v)
+        v
+
+      v ->
+        v
+    end
+  end
+
+  def set_lord_rematch_mult(v) when is_number(v) do
+    :persistent_term.put(@rematch_key, v * 1.0)
+    v * 1.0
+  end
+
+  def default_lord_rematch_mult, do: Map.get(config("lord") || %{}, :rematch_mult, 1) * 1.0
+
+  defp load_rematch do
+    case HacLong.Admin.recent_op("lord_rematch_mult", 1) do
+      [%{params: %{"mult" => v}}] ->
+        HacLong.Game.CsScale.parse_slope(v) || default_lord_rematch_mult()
+
+      _ ->
+        default_lord_rematch_mult()
+    end
+  rescue
+    _ -> default_lord_rematch_mult()
+  catch
+    :exit, _ -> default_lord_rematch_mult()
+  end
 
   # công thức tỉnh: nhích về mức hạ người này trong `die_turns` lượt (ước tính), theo mức thức tỉnh `w`; không giảm.
   # Trần `burst` (của trùm, không có thì chung): đòn lớn nhất (chiêu đặc biệt hoặc chí mạng) không quá `burst` × máu tối đa của người này (không bị

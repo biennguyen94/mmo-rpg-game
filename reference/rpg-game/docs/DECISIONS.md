@@ -3333,3 +3333,13 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   4 972 / 377), Phù Thủy 96 761 / 3 014 / 271 (95 546 / 2 242 / 282), Tiên Nữ 111 665 / 4 925 / 380 (77 730 / 2 689 / 210),
   Đấu Sĩ 170 326 / 12 527 / 536 (125 318 / 6 857 / 386). Đấu Sĩ từ ~CS 60 mỗi vòng 7–9 giờ: thua chúa tể cuối (Hỗn Mang Chi
   Chủ Thức Tỉnh, cấp 150) 80 % và quái vùng tự do cấp 100 — chưa chỉnh, chờ anh.
+
+## Chúa tể hạ lại (anh duyệt 2026-11-26)
+- Từ chuyển sinh 10, mỗi lần chuyển sinh phải hạ lại chúa tể vùng cuối (cấp 150, Thức Tỉnh theo sức người đánh). Hành trình
+  tới CS 100 (seed 1, sau khi đổi chí mạng): Đấu Sĩ thua chúa tể này 80 %, Kiếm Sĩ 60 %, Phù Thủy 51 %; Đấu Sĩ từ ~CS 60
+  mỗi vòng 7–9 giờ Tự đánh.
+- `RULES.awaken.bosses.lord.rematch_mult` 0,8: người đã chuyển sinh ≥ `max_rebirths` đánh chúa tể mình đã từng hạ thì máu,
+  công chúa tể (sau Thức Tỉnh, kể cả máu gốc / phần thức tỉnh của máu chung) × hệ số (`Awaken.rematch/1`, gọi trong
+  `Awaken.maybe(p, "lord", …)` nên áp cả bản đồ thật lẫn mô phỏng). Lần hạ đầu giữ nguyên. Không đổi chỉ số lớp nên bảng hệ
+  số lớp đồ sát / Đấu trường không bị ảnh hưởng.
+- Quản trị chỉnh (Quái thích ứng → Chúa tể đánh lại), lưu `admin_log` op `lord_rematch_mult`. Test `lord_rematch_test.exs`.

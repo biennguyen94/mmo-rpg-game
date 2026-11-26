@@ -99,6 +99,10 @@ Thứ tự các khối trong tab:
    do quá cấp 50 — máu / công / thủ như quái cấp 50 + hệ số × (cấp − 50), cấp hiện, kinh nghiệm, vàng giữ theo cấp hiện.
    Mặc định ×1 (như cấp hiện); 0,3 ≈ số lần chết như khi cấp tối đa còn 50 (mô phỏng); không giới hạn trên / dưới. Lưu ở
    Nhật ký quản trị (dòng `free_stat_slope` mới nhất), lệnh `free_stat_slope` (`slope`).
+   Mục **Chúa tể đánh lại** (DECISIONS "Chúa tể hạ lại"): từ chuyển sinh 10, mỗi lần chuyển sinh phải hạ lại chúa tể vùng
+   cuối; chúa tể người đó đã từng hạ thì máu, công (sau Thức Tỉnh) × hệ số (mặc định ×0,8 trong `rules.json`
+   `awaken.bosses.lord.rematch_mult`; lần hạ đầu giữ nguyên). Lớn hơn 0, lưu ở Nhật ký quản trị (dòng `lord_rematch_mult`),
+   lệnh `lord_rematch_mult` (`mult`).
 7. **Kiểm tra vàng** (admin): xem mục 4.
 8. **Nhật ký quản trị** (admin): 50 thao tác mới nhất.
 

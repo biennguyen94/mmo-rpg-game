@@ -660,6 +660,11 @@
       <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-free-slope" step="0.05" value="${st.free_slope}" style="width:5.5em"></span></div>
       <p class="small">Đang dùng ×${k2(st.free_slope)} · quái cấp 100 như cấp ${Math.max(1, Math.round(st.free_from + st.free_slope * (100 - st.free_from)))} <span class="muted">(mặc định ×${k2(st.free_slope_default)})</span></p>
       <div class="btn-row"><button class="btn primary" data-adm="free_stat_slope">💾 Lưu hệ số</button></div>` : ''}
+      ${st.lord_rematch != null ? `<h4 class="small muted">Chúa tể đánh lại</h4>
+      <p class="small muted">Từ chuyển sinh ${st.max_rebirths}, mỗi lần chuyển sinh phải hạ lại chúa tể vùng cuối. Chúa tể mà người đó đã từng hạ thì máu, công (sau Thức Tỉnh) × hệ số; lần hạ đầu giữ nguyên. 1 = như lần đầu, nhỏ hơn 1 = dễ hơn.</p>
+      <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-lord-rematch" step="0.05" min="0.05" value="${st.lord_rematch}" style="width:5.5em"></span></div>
+      <p class="small">Đang dùng ×${k2(st.lord_rematch)} <span class="muted">(mặc định ×${k2(st.lord_rematch_default)})</span></p>
+      <div class="btn-row"><button class="btn primary" data-adm="lord_rematch_mult">💾 Lưu hệ số</button></div>` : ''}
     </div>`;
   }
 
@@ -1044,6 +1049,7 @@
       else Object.assign(payload, { target: ($('#adm-ad-target') || {}).value, hp_cap: ($('#adm-ad-hp') || {}).value, atk_cap: ($('#adm-ad-atk') || {}).value, boss_target: ($('#adm-ad-boss') || {}).value, lord_target: ($('#adm-ad-lord') || {}).value });
     }
     if (op === 'free_stat_slope') payload.slope = ($('#adm-free-slope') || {}).value;
+    if (op === 'lord_rematch_mult') payload.mult = ($('#adm-lord-rematch') || {}).value;
     if (op === 'blood_moon_daily') payload.at = d.off ? '' : (($('#adm-bm-at') || {}).value || '');
     try {
       const r = await Net.admin(op, payload);

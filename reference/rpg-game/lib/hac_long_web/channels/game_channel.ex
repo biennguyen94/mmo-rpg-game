@@ -538,7 +538,11 @@ defmodule HacLongWeb.GameChannel do
       # quái vùng tự do quá cấp free_stat_from (DECISIONS "Cấp tối đa 100: quái vùng tự do"), quản trị chỉnh không giới hạn
       free_slope: HacLong.Game.CsScale.free_stat_slope(),
       free_slope_default: HacLong.Game.CsScale.default_free_stat_slope(),
-      free_from: Map.get(HacLong.Game.CsScale.rules(), :free_stat_from, 50)
+      free_from: Map.get(HacLong.Game.CsScale.rules(), :free_stat_from, 50),
+      # chúa tể hạ lại (DECISIONS "Chúa tể hạ lại")
+      lord_rematch: HacLong.Game.Awaken.lord_rematch_mult(),
+      lord_rematch_default: HacLong.Game.Awaken.default_lord_rematch_mult(),
+      max_rebirths: HacLong.Game.Engine.max_rebirths()
     })
   end
 
@@ -1276,6 +1280,23 @@ defmodule HacLongWeb.GameChannel do
              "Đã lưu: quái vùng tự do quá cấp #{Map.get(HacLong.Game.CsScale.rules(), :free_stat_from, 50)} mạnh lên ×#{v} so với cấp hiện.",
            adaptive: adaptive_info()
          }}
+    end
+  end
+
+  defp admin("lord_rematch_mult", p, _s) do
+    case HacLong.Game.CsScale.parse_slope(p["mult"]) do
+      v when is_number(v) and v > 0 ->
+        v = HacLong.Game.Awaken.set_lord_rematch_mult(v)
+
+        {:ok,
+         %{
+           msg:
+             "Đã lưu: chúa tể đánh lại (từ chuyển sinh #{HacLong.Game.Engine.max_rebirths()}) máu, công ×#{v}.",
+           adaptive: adaptive_info()
+         }}
+
+      _ ->
+        {:error, "Hệ số phải là số lớn hơn 0."}
     end
   end
 
