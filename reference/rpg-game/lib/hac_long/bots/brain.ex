@@ -1063,8 +1063,12 @@ defmodule HacLong.Bots.Brain do
     pick = lead || best
     mult = if lead != nil and lead == p[:pet], do: @hac.feed_mult, else: @play.feed_mult
 
+    # ép đồ trước, nuôi thú sau (DECISIONS "Bot giữ vàng ép đồ"): còn việc rèn làm được bằng vàng dư thì chưa mua /
+    # thuần / cho ăn (vẫn dắt con mạnh nhất)
+    forge_first = forge_job(p, Map.delete(opts, :no_forge)) != nil
+
     cond do
-      match?({_, _, pw} when pw > cur * @play.pet_better, cand) ->
+      not forge_first and match?({_, _, pw} when pw > cur * @play.pet_better, cand) ->
         {act, id, _} = cand
         {"pets", %{"act" => act, "id" => id}}
 
@@ -1072,7 +1076,7 @@ defmodule HacLong.Bots.Brain do
         {nil, %{"act" => "pet_choose", "id" => pick}}
 
       # cho ăn từ từ như người thật: tiến trình bot hẹn giờ (`feed_due`, `play.feed_every_min`)
-      feed && spare > feed * mult && Map.get(opts, :feed_due, true) ->
+      not forge_first and feed && spare > feed * mult && Map.get(opts, :feed_due, true) ->
         {"pets", %{"act" => "pet_feed"}}
 
       true ->
@@ -1218,7 +1222,9 @@ defmodule HacLong.Bots.Brain do
   tránh chỗ đó `hours` giờ (DECISIONS "Bot cuối game").
   """
   def note_death(st, map, now) do
-    st = note_one(st, map, now)
+    # gục nhiều lần bất kể ở đâu (khóa `:any`): bot đang quá sức → tạm luyện bản đồ thấp hơn (`target_map/3`,
+    # DECISIONS "Bot giữ vàng ép đồ")
+    st = st |> note_one(map, now) |> note_one(:any, now)
 
     # gục rải rác ở nhiều bản đồ của cùng một vùng chuyển sinh cũng tính (trước đây mỗi bản đồ đếm riêng, bot chết khắp
     # vùng 1–4 mà không lần nào đủ 3 lần ở một bản đồ)
@@ -1242,7 +1248,10 @@ defmodule HacLong.Bots.Brain do
   end
 
   @doc "Các bản đồ đang tránh lúc `now`."
-  def avoiding(st, now), do: for({m, t} <- st.avoid, now < t, do: m)
+  def avoiding(st, now), do: for({m, t} <- st.avoid, m != :any, now < t, do: m)
+
+  @doc "Đang quá sức lúc `now`: gục `play.avoid.deaths` lần trong `window_min` phút ở bất cứ đâu, trong `hours` giờ sau đó."
+  def struggling?(st, now), do: now < Map.get(st.avoid, :any, 0)
 
   # ---------- Dọn túi ----------
   @sell Data.rules().bots.sell
@@ -1612,7 +1621,32 @@ defmodule HacLong.Bots.Brain do
   cấp mình −2 / 0 / +2, DECISIONS "Vùng tự do: quái theo cấp người đánh") hợp mọi cấp: thêm một vùng (theo `seed`) vào
   danh sách như bản đồ quái cấp mình − 2 … cấp mình.
   """
-  def target_map(p, seed \\ 0) do
+  def target_map(p, seed \\ 0, struggle \\ false)
+
+  # quá sức (gục `play.avoid.deaths` lần trong `window_min` phút ở bất cứ đâu): bỏ vùng tự do (quái theo cấp mình), luyện
+  # bản đồ thường có quái thấp hơn mình ít nhất `play.struggle_gap` cấp để giữ vàng ép đồ (DECISIONS "Bot giữ vàng ép đồ")
+  def target_map(p, seed, true) do
+    gap = Map.get(@play, :struggle_gap, 5)
+
+    safe =
+      for id <- Maps.ids(),
+          m = Maps.get(id),
+          not m.private and id != "tower" and m.spawns != [] and m.secret == nil and
+            not is_integer(m[:endgame]),
+          reachable?(p, m),
+          lo = World.min_level(m),
+          lo != nil and lo <= p.level,
+          hi = max_level(m),
+          hi <= p.level - gap,
+          do: {hi, lo, id}
+
+    case Enum.sort(safe, :desc) do
+      [] -> target_map(p, seed, false)
+      best -> best |> Enum.at(rem(seed, min(3, length(best)))) |> elem(2)
+    end
+  end
+
+  def target_map(p, seed, false) do
     candidates =
       for id <- Maps.ids(),
           m = Maps.get(id),
@@ -1675,7 +1709,7 @@ defmodule HacLong.Bots.Brain do
     realm = realm_target(p, avoid)
     inv = !realm && invasion_map(p, opts[:invasion])
     boss = boss_room(p, avoid)
-    target = boss || realm || inv || target_map(p, seed)
+    target = boss || realm || inv || target_map(p, seed, opts[:struggle] == true)
 
     cond do
       here != target ->

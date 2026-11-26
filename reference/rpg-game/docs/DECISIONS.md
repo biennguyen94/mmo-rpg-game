@@ -3356,3 +3356,14 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   (vd Hắc Phong cấp 61: 1 680 vàng, 87 Ngọc Ước Nguyện). `RULES.bots.forge.gold_keep_per_level` 400 → 100.
 - Dữ liệu dev: bot 09–12 (đặt lại chỉ số trước đó, không chạy khi `HL_BOTS=8`) còn 320–418 điểm chưa cộng → cộng theo
   `Brain.alloc` (máu ~950 → ~2 100–2 350). Phương án C (bot mua giáp khi món đang mặc quá thấp cấp) chưa làm.
+
+## Bot giữ vàng ép đồ (anh chọn A + B, 2026-11-26)
+- Bot phòng thủ thấp vì hết vàng (vd Gia Huy CS 32: 0 vàng, thủ 130; Bảo Ngọc CS 33: 98 nghìn vàng, thủ 786): nhật ký vàng
+  7 ngày (dev) — mất khi gục (10 % vàng mỗi lần) ~1,6–1,9 triệu, cho thú ăn 0,35–0,55 triệu mỗi bot → không còn vàng ép giáp,
+  giáp +0 thì gục nhiều hơn.
+- A: `Brain.pet_job/2` — còn việc ép đồ làm được bằng vàng dư (`forge_job/2` ≠ nil) thì chưa mua / thuần / cho thú ăn
+  (vẫn dắt con mạnh nhất).
+- B: gục `play.avoid.deaths` (3) lần trong `window_min` (30) phút ở bất cứ đâu (`Brain.note_death` khóa `:any`,
+  `struggling?/2`) thì `avoid.hours` (2) giờ luyện bản đồ thường quái thấp hơn mình ít nhất `play.struggle_gap` (5) cấp, bỏ
+  vùng tự do (`target_map/3`); không có bản đồ nào như vậy thì chọn như cũ.
+- Test `brain_gold_test.exs`.
