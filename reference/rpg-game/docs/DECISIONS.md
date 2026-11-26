@@ -3343,3 +3343,8 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   `Awaken.maybe(p, "lord", …)` nên áp cả bản đồ thật lẫn mô phỏng). Lần hạ đầu giữ nguyên. Không đổi chỉ số lớp nên bảng hệ
   số lớp đồ sát / Đấu trường không bị ảnh hưởng.
 - Quản trị chỉnh (Quái thích ứng → Chúa tể đánh lại), lưu `admin_log` op `lord_rematch_mult`. Test `lord_rematch_test.exs`.
+- Đo (seed 1, tới CS 100), trước → sau ×0,8: thua chúa tể hạ lại Kiếm Sĩ 134 → 3, Phù Thủy 94 → 1, Tiên Nữ 11 → 0, Đấu Sĩ
+  351 → 0; giờ Tự đánh Kiếm Sĩ 368 → 347, Phù Thủy 271 → 287, Tiên Nữ 380 → 379, Đấu Sĩ 536 → 433 (chết 12 527 → 8 157).
+  Đấu Sĩ trước khi đổi, 3 seed: 536 / 672 / 564 giờ, thua chúa tể 80 / 74 / 84 % (Kiếm Sĩ 368 / 296 / 329 giờ, 60 / 46 / 51 %)
+  — yếu thật, không do một seed. Đấu Sĩ vẫn chậm nhất (vòng cuối ~6,5 giờ): thua quái vùng tự do cấp 100 (Điểu Nữ Lôi Phong,
+  Song Đầu Dung Nham ~84 %) và quái thích ứng sau chuyển sinh.
