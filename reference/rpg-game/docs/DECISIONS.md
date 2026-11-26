@@ -3338,7 +3338,7 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Từ chuyển sinh 10, mỗi lần chuyển sinh phải hạ lại chúa tể vùng cuối (cấp 150, Thức Tỉnh theo sức người đánh). Hành trình
   tới CS 100 (seed 1, sau khi đổi chí mạng): Đấu Sĩ thua chúa tể này 80 %, Kiếm Sĩ 60 %, Phù Thủy 51 %; Đấu Sĩ từ ~CS 60
   mỗi vòng 7–9 giờ Tự đánh.
-- `RULES.awaken.bosses.lord.rematch_mult` 0,8: người đã chuyển sinh ≥ `max_rebirths` đánh chúa tể mình đã từng hạ thì máu,
+- `RULES.awaken.bosses.lord.rematch_mult` (0,9, xem dưới): người đã chuyển sinh ≥ `max_rebirths` đánh chúa tể mình đã từng hạ thì máu,
   công chúa tể (sau Thức Tỉnh, kể cả máu gốc / phần thức tỉnh của máu chung) × hệ số (`Awaken.rematch/1`, gọi trong
   `Awaken.maybe(p, "lord", …)` nên áp cả bản đồ thật lẫn mô phỏng). Lần hạ đầu giữ nguyên. Không đổi chỉ số lớp nên bảng hệ
   số lớp đồ sát / Đấu trường không bị ảnh hưởng.
@@ -3348,3 +3348,5 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   Đấu Sĩ trước khi đổi, 3 seed: 536 / 672 / 564 giờ, thua chúa tể 80 / 74 / 84 % (Kiếm Sĩ 368 / 296 / 329 giờ, 60 / 46 / 51 %)
   — yếu thật, không do một seed. Đấu Sĩ vẫn chậm nhất (vòng cuối ~6,5 giờ): thua quái vùng tự do cấp 100 (Điểu Nữ Lôi Phong,
   Song Đầu Dung Nham ~84 %) và quái thích ứng sau chuyển sinh.
+- Anh chọn (2026-11-26): mặc định **×0,9** (×0,8 gần như không còn ai thua chúa tể hạ lại); Đấu Sĩ giữ nguyên, không cộng
+  thêm sát thương đánh quái.
