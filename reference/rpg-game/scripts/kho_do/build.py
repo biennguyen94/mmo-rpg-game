@@ -320,6 +320,66 @@ mode_rows = "".join([
     f"<tr><td><b>Kỹ năng</b></td><td>bộ {R['tower_skills']['loadout']} kỹ năng mang vào trận</td><td>như đánh quái; đối thủ Đấu trường (máy) dùng kỹ năng mạnh nhất, thú, buff, hồi máu, uống bình máu dưới một nửa máu, khiên đỡ đòn, chịu độc và suy yếu như người</td></tr>",
     f"<tr><td><b>Thắng thua</b></td><td>hết máu</td><td>hết máu; Đồ sát: luân phiên lượt, người tấn công đi trước, đòn mở màn (lượt đầu) chỉ gây ×{n(R['slay']['first_strike_mult'])} sát thương; Đấu trường: đòn mở màn của người thách đấu chỉ gây ×{n(R['arena'].get('first_strike_mult', 1))} sát thương, cả hai cùng gục thì bên bị đánh lố ít hơn thắng</td></tr>",
 ])
+# ---------- Đồ sát: vì sao đồ tối đa thắng (scripts/pvp/gear_gap.exs) và ma trận (scripts/pvp/matrix.exs) ----------
+# hai file JSON tùy chọn cạnh data.json (build.sh tạo pvp_gear.json; pvp_matrix.json chép từ tmp/ nếu đã chạy matrix.exs)
+def _opt_json(name):
+    f = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), name)
+    return json.load(open(f, encoding="utf-8")) if os.path.exists(f) else None
+
+def pvp_gear_html(G):
+    if not G:
+        return ""
+    k = G["k"]
+    x = lambda v: f"×{v:.2f}".replace(".", ",")
+    f0 = lambda v: f"{round(v):,}".replace(",", ".")
+    rows = G["rows"]
+    stat = [("Ép đồ (giáp)", lambda s: f"+{s['up']}"), ("Công trung bình", lambda s: f0(s["atk"])),
+            ("Kỹ năng mạnh nhất (× thông thạo)", lambda s: f"{s['skill_name']} {x(s['skill'])}"),
+            ("% sát thương cánh", lambda s: "+" + pct(s["wing_dmg"], 0)), ("% sát thương kỹ năng", lambda s: "+" + pct(s["skill_dmg"], 0)),
+            ("Chí mạng", lambda s: f"{pct(s['crit'], 0)} {x(s['crit_mult'])}"), ("Phòng thủ", lambda s: f0(s["def"])),
+            ("% hấp thụ cánh", lambda s: pct(s["wing_absorb"], 0)), ("Giảm sát thương Excellent", lambda s: pct(s["exc_absorb"], 0)),
+            ("Bỏ qua phòng thủ", lambda s: pct(s["ignore_def"], 0)), ("Né", lambda s: pct(s["dodge"], 0)),
+            ("Máu", lambda s: f0(s["hp"])), ("Thú", lambda s: s["pet"] or "—")]
+    head = "".join(f"<th>{CLN[r['cls']]}<br><small>tối đa · theo mốc</small></th>" for r in rows)
+    body = "".join(f"<tr><td><b>{name}</b></td>" + "".join(f"<td>{fn(r['max'])} · {fn(r['tier'])}</td>" for r in rows) + "</tr>" for name, fn in stat)
+    hitrow = lambda lab, key: f"<tr><td><b>{lab}</b></td>" + "".join(
+        f"<td>{f0(r[key]['raw'])} → {f0(r[key]['after_def'])} → <b>{f0(r[key]['final'])}</b> (~{r[key]['hits']:.1f} đòn hạ)</td>".replace(".", ",", 1) for r in rows) + "</tr>"
+    fac = "".join(f"<tr><td>{fr['name']}</td>" + "".join(f"<td>{x(r['factors'][i]['x'])}</td>" for r in rows) + "</tr>" for i, fr in enumerate(rows[0]["factors"]))
+    tot = "<tr><td><b>Tổng (đòn nhận thật hai chiều)</b></td>" + "".join(f"<td><b>{x(r['ratio'])}</b></td>" for r in rows) + "</tr>"
+    sim = "<tr><td><b>Mô phỏng: đồ tối đa thắng</b></td>" + "".join(f"<td>{pct(r['win'], 0)} · {r['turns']:.1f} lượt</td>".replace(".", ",") for r in rows) + "</tr>"
+    return f"""<h3>Vì sao đồ tối đa gần như luôn thắng</h3>
+  <p class="note">Cùng lớp, cùng {k} lần chuyển sinh, cùng cấp {R['character']['max_level']}: <b>đồ tối đa</b> (+11, đủ Excellent, cánh bậc 3, thú, kỹ năng tháp, thông thạo tối đa)
+  so với <b>đồ theo mốc</b> (đồ trung bình người vừa tới mốc, hồ sơ priv/game_data/profiles/tier_profile.json). Một đòn đồ sát:
+  <b>đòn gốc</b> = công trung bình × hệ số kỹ năng × (1 + % sát thương cánh) × (1 + % sát thương kỹ năng) × kỳ vọng chí mạng (đánh người: tỉ lệ ×{n(G['crit_rate_mult'])}, phần cộng thêm ×{n(G['crit_bonus_mult'])});
+  <b>sau thủ</b> = đòn² / (đòn + thủ đối phương × (1 − bỏ qua phòng thủ)), không dưới {pct(G['soft_floor'])} đòn;
+  <b>đòn nhận thật</b> = sau thủ × {n(G['dmg_mult'])} (đánh người) × hệ số lớp × (1 − % hấp thụ cánh) × (1 − giảm sát thương Excellent). Đòn thường còn bị né (né ×{n(G['dodge_mult'])} khi đánh người).</p>
+  <div class="scroll"><table><thead><tr><th>Chỉ số</th>{head}</tr></thead><tbody>{body}</tbody></table></div>
+  <p class="note">Một đòn kỹ năng mạnh nhất: đòn gốc → sau thủ → <b>đòn nhận thật</b> (số đòn để hạ đầy máu, chưa tính bình).</p>
+  <div class="scroll"><table><thead><tr><th></th>{"".join(f"<th>{CLN[r['cls']]}</th>" for r in rows)}</tr></thead><tbody>{hitrow("Đồ tối đa đánh", "hit_max")}{hitrow("Đồ theo mốc đánh", "hit_tier")}</tbody></table></div>
+  <p class="note">Khoảng cách mỗi đòn tách theo yếu tố: các hệ số <b>nhân với nhau</b> (không cộng), nên mỗi thứ chỉ ×1,2–×2 mà gộp lại ×12–×13. Thủ ít tác dụng khi đòn lớn hơn thủ nhiều (đòn 20 nghìn gặp thủ 250 chỉ mất ~1 %); cánh tác dụng cả hai chiều (tăng đòn mình, giảm đòn nhận). Hệ số lớp (×0,7–×1,3) và chênh CS / cấp chỉ xê dịch vài chục %, không bù được.</p>
+  <div class="scroll"><table><thead><tr><th>Yếu tố</th>{"".join(f"<th>{CLN[r['cls']]}</th>" for r in rows)}</tr></thead><tbody>{fac}{tot}{sim}</tbody></table></div>
+  <p class="note">Tạo lại: scripts/pvp/gear_gap.exs (K = số lần chuyển sinh, N = số trận mô phỏng mỗi chiều); Kho Đồ tự chạy khi dựng.</p>"""
+
+def pvp_matrix_html(M):
+    if not M:
+        return ""
+    groups = {"same": "Cùng mọi thứ", "level": "Lệch cấp (đồ theo mốc)", "cs": "Lệch CS (đồ theo mốc / tối đa)", "cs_pure": "Lệch CS, cùng đồ tối đa",
+              "level_pure": "Lệch cấp, cùng đồ tối đa", "gear": "Lệch đồ", "mix": "Kết hợp"}
+    rows = "".join(
+        f"<tr><td>{groups.get(s['group'], s['group'])}</td><td>{s['a']}</td><td>{s['b']}</td><td><b>{pct(s['avg'], 0)}</b></td>"
+        f"<td>{pct(s['lo'], 0)}–{pct(s['hi'], 0)}</td><td>{' / '.join(pct(v, 0) for v in s['mirror'])}</td><td>{s['turns']:.0f}</td><td>{s['draws']}</td></tr>"
+        for s in M["scenarios"])
+    return f"""<h3>Ma trận đồ sát: lệch / cùng cấp, CS, đồ</h3>
+  <p class="note">Mỗi tình huống: bên A đấu bên B ở cả 16 cặp lớp (kể cả cùng lớp), mỗi chiều {M['n']} trận (A tấn công trước rồi B tấn công trước), đúng đường server.
+  Cột "A thắng" là trung bình 16 cặp; "cặp lệch nhất" là cặp thấp nhất – cao nhất; "cùng lớp" theo thứ tự Kiếm Sĩ / Phù Thủy / Tiên Nữ / Đấu Sĩ; trận quá 200 lượt là hòa.
+  Đọc nhanh: cùng đồ thì lệch CS / cấp tăng dần (hơn 1 CS ~57 %, hơn 5 CS ~77 %, kém 20 cấp ~95 %); lệch đồ quyết định gần như hết (mục trên);
+  đồ theo mốc thấp (CS 0–10) trận kéo rất dài, Tiên Nữ đấu Tiên Nữ hồi máu gần bằng sát thương nên hòa.</p>
+  <div class="scroll"><table><thead><tr><th>Nhóm</th><th>Bên A</th><th>Bên B</th><th>A thắng</th><th>Cặp lệch nhất</th><th>Cùng lớp</th><th>Lượt TB</th><th>Hòa</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="note">Tạo lại: N=12 mix run --no-start scripts/pvp/matrix.exs (vài phút; ghi tmp/pvp_matrix.json) rồi dựng lại Kho Đồ. Bảng từng cặp lớp: tmp/pvp_matrix.md.</p>"""
+
+PVPGEAR = pvp_gear_html(_opt_json("pvp_gear.json"))
+PVPMATRIX = pvp_matrix_html(_opt_json("pvp_matrix.json"))
+
 mh, ma, md = MON["hp"], MON["atk"], MON["def"]
 monster_line = (f"Quái cấp L: máu {n(mh['base'])} + {n(mh['level'])}L + {n(mh['level_sq'])}L², công {n(ma['base'])} + {n(ma['level'])}L, "
                 f"thủ {n(md['base'])} + {n(md['level'])}L. Quái không né (mình trúng theo tỉ lệ trúng). "
@@ -1155,7 +1215,7 @@ TET_HTML = (
 page = open(os.path.join(os.path.dirname(__file__), "tpl.html"), encoding="utf-8").read()
 for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jrows, WINGS=wrows, WINGUP=wuprows, UPG=erows, EXC_W=exl("weapon"),
                  EXC_A=exl("armor"), ANC=anc_li, OPT=opt_li, LOOT=lrows, SLOTS=", ".join(slot_txt), STABS=stabs, SPANES=spanes,
-                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, BAUCUA=BAUCUA_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
+                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, PVPGEAR=PVPGEAR, PVPMATRIX=PVPMATRIX, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, BAUCUA=BAUCUA_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
                  SB=f"+{pct(sb['def_pct'])} thủ, +{pct(sb['atk_pct'])} công, +{sb['hp_per_tier']} máu × bậc bộ",
                  UPPCT=pct(R['upgrade']['bonus_pct']), ANNOUNCE=str(up['announce_from']), DOUBLE=str(up['double_from']),
                  LUCKUP=luck_up, LUCKMAX=pct(ls['luck_max_rate']), LUCKCRIT=pct(ls['luck_crit']), SKILLDMG=pct(ls['skill_dmg']),

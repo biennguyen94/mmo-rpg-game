@@ -9,6 +9,9 @@ OUT="${1:-tmp/kho_do}"
 mkdir -p "$OUT"
 
 MIX_ENV=test mix run --no-start scripts/kho_do/export.exs "$OUT/data.json"
+# đồ sát: vì sao đồ tối đa thắng (nhanh, luôn chạy); ma trận lệch / cùng cấp, CS, đồ: chép nếu đã chạy scripts/pvp/matrix.exs
+MIX_ENV=test mix run --no-start scripts/pvp/gear_gap.exs "$OUT/pvp_gear.json" > /dev/null
+if [ -f tmp/pvp_matrix.json ] && [ "$OUT" != "tmp" ]; then cp tmp/pvp_matrix.json "$OUT/pvp_matrix.json"; fi
 python3 scripts/kho_do/build.py "$OUT/data.json" priv/static/assets/pixel_icons.json "$OUT/kho_do.html"
 
 # chép đúng các hình trang dùng (đường dẫn trong kho_do.html.files.json tương đối với priv/static/assets/)

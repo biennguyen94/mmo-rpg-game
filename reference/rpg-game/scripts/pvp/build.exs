@@ -80,7 +80,7 @@ defmodule Max do
   end
 
   # `level`: cấp nhân vật (mặc định cấp tối đa; điểm tiềm năng đúng như người chơi ở cấp đó, scripts/pvp/matrix.exs)
-  defp tier_gen(cls, k, r, level \\ nil) do
+  defp tier_gen(cls, k, r, level) do
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Max#{cls}", "cls" => cls})
 
     p =

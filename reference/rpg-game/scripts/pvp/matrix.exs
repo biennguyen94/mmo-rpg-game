@@ -2,7 +2,7 @@
 # Mỗi ô: tỉ lệ thắng của bên A (cột trái của tình huống) trước bên B, đánh N trận mỗi chiều (A tấn công trước, rồi B tấn
 # công trước), đúng đường server (scripts/pvp/sim.exs SlaySim, uống bình như người, hệ số lớp theo CS người bị đánh).
 # Nhân vật: Max.tier/3 (đồ theo hồ sơ mốc `tier`) hoặc Max.build/2 (đồ tối đa `max`), cấp `level`.
-#   N=12 mix run --no-start scripts/pvp/matrix.exs            (ghi tmp/pvp_matrix.md)
+#   N=12 mix run --no-start scripts/pvp/matrix.exs            (ghi tmp/pvp_matrix.md, tmp/pvp_matrix.json cho Kho Đồ)
 #   ONLY=same,level N=24 mix run --no-start scripts/pvp/matrix.exs
 System.put_env("POT", System.get_env("POT") || "1")
 Code.require_file(Path.join(__DIR__, "sim.exs"))
@@ -119,8 +119,24 @@ blocks =
       "#{name}: #{lbl.(a)} vs #{lbl.(b)} → A #{pct.(avg)} (#{pct.(lo)}–#{pct.(hi)}), cùng lớp #{Enum.map_join(mirror, "/", pct)}, lượt #{Float.round(turns, 1)}, hòa #{draws}"
     )
 
-    head <> table <> "\n"
+    summary = %{
+      group: elem(Enum.find(scen, &(elem(&1, 2) == a and elem(&1, 3) == b)), 0),
+      name: name,
+      a: lbl.(a),
+      b: lbl.(b),
+      avg: avg,
+      lo: lo,
+      hi: hi,
+      mirror: mirror,
+      turns: turns,
+      draws: draws,
+      cells: Map.new(cells, fn {{x, y}, c} -> {"#{x}-#{y}", c.w} end)
+    }
+
+    {head <> table <> "\n", summary}
   end
+
+{blocks, summaries} = Enum.unzip(blocks)
 
 stats =
   for c <- cls, s <- specs do
@@ -139,4 +155,10 @@ File.write!(
     Enum.join(stats, "\n") <> "\n"
 )
 
-IO.puts("→ tmp/pvp_matrix.md")
+# cho Kho Đồ (scripts/kho_do/build.sh đọc nếu có): MATRIX_JSON=đường/dẫn.json, mặc định tmp/pvp_matrix.json
+File.write!(
+  System.get_env("MATRIX_JSON") || "tmp/pvp_matrix.json",
+  Jason.encode!(%{n: n, scenarios: summaries}, pretty: true)
+)
+
+IO.puts("→ tmp/pvp_matrix.md, tmp/pvp_matrix.json")
