@@ -281,7 +281,10 @@
       const win = nb.result === 'win', sub = win ? `Hạ ${nb.monster.name}!` : `Gục trước ${nb.monster.name}`;
       setTimeout(() => Celebrate.ko(win, sub), Math.max(KO_DELAY_MS, vsHold - Date.now() + 300));
     }
+    // Tết: hạ trùm (trùm vùng / thế giới / chúa tể / trùm sự kiện) → pháo giấy, chữ Phúc
+    if (ob && nb && !ob.over && nb.over && nb.result === 'win' && nb.monster && !nb.monster.pvp && (nb.monster.boss || nb.monster.world || nb.monster.lord) && window.TetFx) window.TetFx.playerFx('boss');
     if ((p.rebirths || 0) > (old.rebirths || 0)) {
+      if (window.TetFx) setTimeout(() => window.TetFx.playerFx('rebirth'), 600);
       Celebrate.rebirth(p.rebirths, window.Doll.url(p.view.look), p.name);
       return;
     }
@@ -290,6 +293,7 @@
       const lines = [d('maxHp') > 0 && `+${fmt(d('maxHp'))} máu`, d('maxMp') > 0 && `+${fmt(d('maxMp'))} MP`, d('atk') > 0 && `+${fmt(d('atk'))} tấn công`,
         d('def') > 0 && `+${fmt(d('def'))} phòng thủ`, p.points > old.points && `+${p.points - old.points} điểm cộng`].filter(Boolean);
       Celebrate.levelUp(p.level, lines);
+      if (window.TetFx) window.TetFx.playerFx('level');
       Map_.levelUp();
       note(`Lên cấp ${p.level}.`, 'good');
     }
@@ -320,6 +324,8 @@
     if (b && !b.over) return b.monster.boss || b.monster.world ? 'boss' : 'battle';
     const map = P.pos.map, phase = Map_.world().phase;
     if (map === 'tower') return 'tower';
+    // Tết (mục music): nhạc Tết ở Làng
+    if (map === 'village' && window.TetFx && window.TetFx.feature('music')) return 'tet';
     if (phase === 'night') return 'night';
     return map === 'village' ? 'village' : 'wild';
   }
@@ -387,6 +393,9 @@
     hideTip();
     Sound.music(musicMood());
     const hud = $('#hud'), tabs = $('#tabs'), view = $('#view');
+    // Tết (mục screens): nền đỏ ở màn đăng nhập / chọn / tạo nhân vật
+    document.body.dataset.tetScreen = (loading || !Net.username || charSel || !P) && window.TetFx && window.TetFx.feature('screens') ? '1' : '';
+    if (P) tetGreet();
     if (loading || !Net.username) {
       hud.hidden = true; tabs.hidden = true;
       view.innerHTML = loading ? viewLoading() : viewLogin();
@@ -553,7 +562,11 @@
         <div class="kv"><span>Mùng 1 Tết (giao thừa 0h)</span><span><input type="date" id="adm-tet-newyear" value="${esc(gtDay)}"></span></div>
         <button class="btn primary block" data-adm="tet_mode">💾 Lưu chế độ, ngày</button>
         <h4>Các mục (chạy khi đang Tết)</h4>
-        <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa'],
+          ['map_fx', '🌸 Bản đồ: hoa đào / mai rơi, đèn lồng ở cổng, mưa xuân sáng sớm, câu đối, bánh chưng, múa lân ở Làng'],
+          ['player_fx', '🎉 Nhân vật: pháo giấy + chữ Phúc / Lộc khi lên cấp, chuyển sinh, hạ trùm; tên viền đỏ vàng; lì xì lướt qua khi qua cổng; danh hiệu Đón Xuân'],
+          ['screens', '🐐 Màn đăng nhập Tết, lời chúc khi vào game, biểu tượng Tết trong chat'], ['cards', '💌 Thiệp chúc Tết gửi bạn bè qua Hộp thư'],
+          ['music', '🎵 Nhạc Tết ở Làng, nhạc + pháo tép lúc giao thừa']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div></div>`; })() : ''}
       ${isAdminRole() && (RULES.tet || RULES.tlTables) ? `<div class="card" id="adm-casino"><h3>🎴 Sòng bài</h3>
         ${RULES.tet ? `<h4>Nút Sòng bài trong Menu</h4>
@@ -2211,11 +2224,24 @@
   // (nút 💬 ở góc dưới phải, chấm đỏ khi có tin mới lúc ô nhập đang đóng).
   let chatOpen = false, chatUnread = false, chatWide = false;
   const chatBtn = () => `<button class="chat-btn" data-act="chat-open" aria-label="${chatOpen ? 'Đóng chat' : 'Mở chat'}">💬${chatUnread && !chatOpen ? '<span class="chat-dot"></span>' : ''}</button>`;
+  // Tết: thiệp chúc Tết cho bạn bè (mục cards): chọn mẫu thiệp + câu chúc chọn sẵn, gửi qua Hộp thư
+  let tetCardFor = null, tetCardSel = { card: null, wish: 0 };
+  function tetCardPicker(f) {
+    const T = window.TetFx.info || {}, cards = T.cards || [], wishes = T.greetings || [];
+    const card = tetCardSel.card || (cards[0] && cards[0].id);
+    return `<div class="card tet-card-pick"><div class="small muted">Gửi thiệp chúc Tết cho <b>${esc(f.name)}</b> (qua Hộp thư, tối đa ${T.cards_daily_max || 10} thiệp mỗi ngày)</div>
+      <div class="btn-row">${cards.map((c) => `<button class="btn ${c.id === card ? 'primary' : ''}" data-act="tet-card-pick" data-card="${c.id}" title="${esc(c.name)}">${c.emoji} ${esc(c.name)}</button>`).join('')}</div>
+      <label class="field">Lời chúc<select id="tet-card-wish">${wishes.map((w, i) => `<option value="${i}" ${i === tetCardSel.wish ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
+      <div class="btn-row"><button class="btn primary" data-act="tet-card-send" data-uid="${f.id}">🧧 Gửi thiệp</button><button class="btn" data-act="tet-card" data-uid="${f.id}">Thôi</button></div></div>`;
+  }
+  // Tết: biểu tượng Tết chèn nhanh vào ô chat (mục screens)
+  const TET_EMO = ['🧧', '🌸', '🌼', '🏮', '🧨', '🎆', '🐐', '🍊', '🎋', '🎇'];
+  const tetChatRow = () => (window.TetFx && window.TetFx.feature('screens') ? `<div class="tet-emo-row">${TET_EMO.map((e) => `<button type="button" class="btn small-btn" data-act="chat-emo" data-e="${e}" aria-label="Chèn ${e}">${e}</button>`).join('')}</div>` : '');
   function viewChat() {
     return `<div class="chat-ov ${chatOpen || chatWide ? 'open' : ''}" id="chat-ov">
       ${chatOpen ? `<button class="chat-wide" data-act="chat-wide" aria-label="Xem lịch sử chat">${chatWide ? '▾' : '▴'}</button>` : ''}
       <div class="chat-log" id="chat-log" aria-live="polite">${chats.map(ovLine).join('')}</div>
-      ${chatOpen ? `<form id="chat-form" class="chat-form" autocomplete="off">
+      ${chatOpen ? `${tetChatRow()}<form id="chat-form" class="chat-form" autocomplete="off">
         ${chatChannels().length > 1 ? `<button type="button" class="btn chat-to ${chatTo !== 'world' ? 'on' : ''}" data-act="chat-to" aria-label="Đổi kênh chat">${{ world: 'Tất cả', guild: 'Bang', party: 'Đội' }[chatTo]}</button>` : ''}
         <input type="text" id="chat-input" maxlength="120" placeholder="${{ world: 'Nói với mọi người…', guild: 'Nói trong bang…', party: 'Nói trong tổ đội…' }[chatTo]}" value="${esc(chatDraft)}" aria-label="Tin nhắn">
         <button class="btn" type="submit">Gửi</button>
@@ -2487,7 +2513,8 @@
           <div class="btn-row">${f.admin && !d.admin ? '<span class="small muted">Luôn là bạn</span>' : friendsUi.confirm === f.id
             ? `<button class="btn small-btn danger" data-act="friend-op" data-op="remove" data-uid="${f.id}">Xóa thật?</button>`
             : `<button class="btn small-btn" data-act="friend-ask" data-uid="${f.id}">Xóa bạn</button>`}</div></div>
-          <button class="btn ${f.unread ? 'primary' : ''}" data-act="dm-open" data-uid="${f.id}">💬 Nhắn</button></div>`).join('')}</div>` : '<p class="small muted">Chưa có bạn nào.</p>'}</div>
+          ${window.TetFx && window.TetFx.feature('cards') ? `<button class="btn" data-act="tet-card" data-uid="${f.id}" title="Gửi thiệp chúc Tết">🧧</button>` : ''}
+          <button class="btn ${f.unread ? 'primary' : ''}" data-act="dm-open" data-uid="${f.id}">💬 Nhắn</button></div>${tetCardFor === f.id ? tetCardPicker(f) : ''}`).join('')}</div>` : '<p class="small muted">Chưa có bạn nào.</p>'}</div>
       ${d.outgoing.length ? `<div class="card"><h3>Đã mời, đang chờ</h3><div class="list">${d.outgoing.map((f) => `<div class="item"><div class="grow">${person(f)}</div><button class="btn small-btn" data-act="friend-op" data-op="decline" data-uid="${f.id}">Rút lời mời</button></div>`).join('')}</div></div>` : ''}`;
   }
 
@@ -2521,7 +2548,7 @@
     return `
       <div class="intro">
         ${heroArt()}
-        <h1>Hắc Long</h1>
+        <h1>Hắc Long</h1>${tetIntro()}
         <p>Hắc Long đã khủng bố vùng đất này nhiều năm. Rèn luyện qua sáu vùng đất, hạ các trùm canh giữ và tiêu diệt nó.</p>
       </div>
       <form id="create" class="card" autocomplete="off">
@@ -2553,6 +2580,26 @@
   function heroArt() {
     return '<img class="hero-art" src="assets/art/hac_long.webp" width="458" height="291" alt="Hắc Long" decoding="async">';
   }
+  // Tết (mục screens): màn đăng nhập / chọn nhân vật nền đỏ, con giáp của năm, câu đối, lời chúc
+  function tetIntro() {
+    if (!(window.TetFx && window.TetFx.feature('screens'))) return '';
+    const T = window.TetFx.info || {}, c = T.couplet || ['', ''], g = (T.greetings || [])[new Date().getDate() % Math.max(1, (T.greetings || []).length)] || '';
+    return `<div class="tet-intro" aria-label="${esc(T.year || 'Chúc mừng năm mới')}"><span class="tet-zodiac" aria-hidden="true">🐐</span>
+      <div class="tet-year">🏮 ${esc(T.year || 'Chúc mừng năm mới')} 🏮</div><div class="tet-wish">${esc(g)}</div>
+      <div class="tet-intro-couplet small"><span>${esc(c[0])}</span><span>${esc(c[1])}</span></div></div>`;
+  }
+  // Tết (mục screens): lời chúc có tên người chơi khi vào game, mỗi ngày một lần (lưu ở máy)
+  let tetGreeted = false;
+  function tetGreet() {
+    if (tetGreeted || !P || !(window.TetFx && window.TetFx.feature('screens'))) return;
+    tetGreeted = true;
+    const day = new Date().toISOString().slice(0, 10), key = 'hl-tet-greet';
+    try { if (localStorage.getItem(key) === day) return; localStorage.setItem(key, day); } catch (e) { /* không lưu được: vẫn chúc */ }
+    const g = (window.TetFx.info.greetings || ['Chúc mừng năm mới!']);
+    toast(`🧧 ${P.name} ơi, ${g[Math.floor(Math.random() * g.length)]}`);
+    if (window.TetFx.raw) window.TetFx.raw.confetti(null);
+    if (window.TetFx.feature('music')) Sound.play('tet_jingle');
+  }
   function viewSelect() {
     // theo thứ tự tạo (server sắp sẵn)
     const list = Net.chars;
@@ -2574,7 +2621,7 @@
         </form>` : ''}`;
     };
     return `
-      <div class="intro">${heroArt()}<h1>Chọn nhân vật</h1>
+      <div class="intro">${heroArt()}<h1>Chọn nhân vật</h1>${tetIntro()}
         <p>Mỗi tài khoản tối đa ${Net.maxChars} nhân vật, chơi một nhân vật một lúc. Thùng đồ ở Thủ Kho dùng chung.</p></div>
       <div class="card"><div class="list">${list.map(row).join('')}</div>
         ${list.length < Net.maxChars ? `<button class="btn block" data-act="char-new" ${busy ? 'disabled' : ''}>＋ Tạo nhân vật mới (${list.length}/${Net.maxChars})</button>` : `<p class="small muted">Đã đủ ${Net.maxChars} nhân vật.</p>`}</div>
@@ -2650,7 +2697,7 @@
       <p class="small" style="text-align:right;margin:0" data-notr><button class="btn small-btn" data-act="lang" data-lang="${lg === 'vi' ? 'en' : 'vi'}">${lg === 'vi' ? 'English' : 'Tiếng Việt'}</button></p>
       <div class="intro">
         ${heroArt()}
-        <h1>Hắc Long</h1>
+        <h1>Hắc Long</h1>${tetIntro()}
         <p>${reg ? 'Tạo tài khoản để lưu nhân vật trên máy chủ và chơi trên mọi thiết bị.' : 'Đăng nhập để tiếp tục hành trình.'}</p>
       </div>
       ${authMode === 'forgot' ? viewForgot() : `<form id="auth" class="card">
@@ -5532,6 +5579,16 @@
       return;
     }
     if (act === 'chat-open') { toggleChat(!chatOpen); return; }
+    // Tết: chèn biểu tượng vào ô chat; thiệp chúc Tết cho bạn bè
+    if (act === 'chat-emo') { const ci = $('#chat-input'); if (ci) { ci.value += t.dataset.e; chatDraft = ci.value; ci.focus(); } return; }
+    if (act === 'tet-card') { const u = +t.dataset.uid; tetCardFor = tetCardFor === u ? null : u; tetCardSel = { card: null, wish: 0 }; render(); return; }
+    if (act === 'tet-card-pick') { tetCardSel.card = t.dataset.card; const w = $('#tet-card-wish'); if (w) tetCardSel.wish = +w.value; render(); return; }
+    if (act === 'tet-card-send') {
+      const T = (window.TetFx && window.TetFx.info) || {}, w = $('#tet-card-wish');
+      const card = tetCardSel.card || ((T.cards || [])[0] || {}).id;
+      Net.tetCard(+t.dataset.uid, card, w ? +w.value : 0).then((r) => { toast(r.msg || 'Đã gửi thiệp.'); tetCardFor = null; render(); }, (e) => toast(e.msg, true));
+      return;
+    }
     if (act === 'chat-wide') { chatWide = !chatWide; const ov = $('#chat-ov'); if (ov) ov.classList.toggle('open', chatOpen || chatWide); if (chatWide) { const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight; } return; }
     if (act === 'menu-back') { menuSec = null; render(); return; }
     if (act === 'pet-slot') { goTab('menu'); menuSec = 'pets'; render(); return; }

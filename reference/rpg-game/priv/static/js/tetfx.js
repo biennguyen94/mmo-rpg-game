@@ -190,7 +190,8 @@
   const petalBtn = (attr) => (T.on ? `<button class="btn" ${attr}="petals" title="Hoa rơi: ${petalsOn() ? 'bật' : 'tắt'}">${petalsOn() ? '🌸' : '🚫'}</button>` : '');
   function togglePetals() { try { localStorage.setItem(PETAL_KEY, petalsOn() ? 'off' : 'on'); } catch (e) { /* không lưu được */ } }
 
-  // mục Tết (quản trị bật / tắt từng mục; chỉ chạy khi đang Tết): village, countdown, bots
+  // mục Tết (quản trị bật / tắt từng mục; chỉ chạy khi đang Tết): village, countdown, bots, map_fx, player_fx, screens,
+  // cards, music
   const feature = (name) => !!(T.on && T.info && (!T.info.features || T.info.features[name] !== false));
   // giờ server (đồng hồ máy người chơi có thể sai): lệch = giờ server lúc gửi − giờ máy lúc nhận
   let skew = 0;
@@ -205,6 +206,8 @@
     text(innerWidth / 2, innerHeight * 0.3, `🎆 Chúc mừng năm mới ${(i.year || '').replace(/^Xuân\s*/, '')}! 🎆`);
     confetti(null);
     sound('drum');
+    // mục music: nhạc Tết + tràng pháo tép lúc giao thừa
+    if (feature('music')) { sound('tet_jingle'); for (let k = 1; k <= 6; k++) setTimeout(() => sound('firecracker'), 800 + k * 700); }
     clearInterval(fwTimer);
     fwTimer = setInterval(() => {
       if (Date.now() > fwUntil) { clearInterval(fwTimer); fwTimer = null; return; }
@@ -232,7 +235,37 @@
   }
   setInterval(tickCountdown, 1000);
 
+  // Tết, mục player_fx (DECISIONS "Tết: không khí, hiệu ứng, giao diện"): lên cấp / chuyển sinh / hạ trùm → pháo giấy, chữ
+  // Phúc / Lộc / Xuân bay lên, bao lì xì bung, tiếng pháo tép
+  const WORDS = { level: ['Lộc', 'Phúc', 'An Khang'], rebirth: ['Xuân', 'Vạn Sự Như Ý'], boss: ['Phúc', 'Đại Cát', 'Phát Tài'] };
+  function playerFx(kind) {
+    if (!feature('player_fx')) return;
+    const w = WORDS[kind] || WORDS.level, word = w[Math.floor(Math.random() * w.length)];
+    const x = innerWidth / 2, y = innerHeight * 0.42;
+    confetti(null);
+    burst(x, y, ['🧧', '🌸', '🌼', '✨', '#ffd35a', '#d62828'], kind === 'level' ? 14 : 24, { spread: 160, up: 140, size: 20 });
+    setTimeout(() => text(x, y - 40, `🌸 ${word} 🌸`, 'gold'), 250);
+    sound('firecracker');
+  }
+  // màn chuyển cảnh qua cổng: đèn lồng / bao lì xì lướt ngang màn hình
+  function portal() {
+    if (!feature('player_fx') || reduce()) return;
+    const k = 7;
+    for (let i = 0; i < k; i++) {
+      const el = document.createElement('span');
+      el.className = 'tet-p';
+      el.textContent = i % 2 ? '🧧' : '🏮';
+      el.style.left = '-40px'; el.style.top = (innerHeight * (0.15 + 0.7 * (i / k))) + 'px'; el.style.fontSize = '26px';
+      layer().appendChild(el);
+      el.animate([{ transform: 'translate(0, 0) rotate(-10deg)', opacity: 0 }, { opacity: 1, offset: 0.15 },
+        { transform: `translate(${innerWidth + 80}px, ${(Math.random() - 0.5) * 60}px) rotate(10deg)`, opacity: 0 }],
+        { duration: 900, delay: i * 60, easing: 'ease-in-out' }).onfinish = () => el.remove();
+      setTimeout(() => el.remove(), 1400);
+    }
+  }
+
   Object.assign(fx, {
+    playerFx, portal,
     set(info) {
       T.info = info || null; T.on = !!(info && info.on);
       if (info && info.server_now) skew = info.server_now - Date.now();

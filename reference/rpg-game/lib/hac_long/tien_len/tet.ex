@@ -5,7 +5,9 @@ defmodule HacLong.TienLen.Tet do
   Lúc Tết: giao diện Tết ở client, câu chat / biểu cảm / đồ ném Tết, lì xì thật (`HacLong.TienLen.Lixi`).
   """
   @modes ~w(auto on off)
-  @features ~w(village countdown bots)
+  # mục Tết (DECISIONS "Tết: không khí, hiệu ứng, giao diện"): map_fx bản đồ; player_fx nhân vật; screens màn hình, chat;
+  # cards thiệp chúc Tết; music nhạc, tiếng pháo
+  @features ~w(village countdown bots map_fx player_fx screens cards music)
 
   defp cfg, do: HacLong.Game.Data.rules().tet
 
@@ -279,7 +281,9 @@ defmodule HacLong.TienLen.Tet do
       year: c.year_name,
       couplet: c.couplet,
       greetings: c.greetings,
-      lixi: c.lixi.amounts
+      lixi: c.lixi.amounts,
+      cards: Map.get(c, :cards, []),
+      cards_daily_max: Map.get(c, :cards_daily_max, 10)
     }
   end
 

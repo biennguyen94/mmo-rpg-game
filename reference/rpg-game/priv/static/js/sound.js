@@ -68,6 +68,8 @@
     // Bầu Cua: hột lắc lạch cạch trong bát
     dice() { for (let i = 0; i < 7; i++) { noise(0.025, { at: i * 0.07 + Math.random() * 0.03, freq: 2600 + Math.random() * 1200, vol: 0.35 }); tone(900 + Math.random() * 500, 0.02, { type: 'square', at: i * 0.07, vol: 0.03 }); } },
     firecracker() { for (let i = 0; i < 9; i++) noise(0.03, { at: i * 0.06 + Math.random() * 0.03, freq: 1800 + Math.random() * 1500, vol: 0.45 }); },
+    // Tết: đoạn nhạc ngắn ngũ cung (vào game, giao thừa)
+    tet_jingle() { notes([587, 659, 784, 880, 1047, 880, 1047, 1175], 0.12, { type: 'triangle', vol: 0.16, dur: 0.2 }); tone(1175, 0.6, { type: 'sine', at: 1.0, vol: 0.18 }); },
     drum() { tone(110, 0.22, { type: 'sine', to: 55, vol: 0.5 }); tone(110, 0.22, { type: 'sine', to: 55, vol: 0.5, at: 0.22 }); noise(0.05, { at: 0.44, freq: 2500, vol: 0.3 }); tone(150, 0.3, { type: 'sine', to: 60, vol: 0.55, at: 0.55 }); },
     potion() { notes([520, 660, 780], 0.06, { type: 'sine', vol: 0.2, dur: 0.12 }); },
     win() { notes([523, 659, 784, 1047], 0.09, { type: 'square', vol: 0.14, dur: 0.16 }); },
@@ -111,6 +113,8 @@
     night: { root: 55, step: 0.44, prog: [[0, 3], [5, 3], [0, 3], [7, 3]], scale: MIN, density: 0.22, bass: [0], pad: 'sine' },
     tower: { root: 58, step: 0.3, prog: [[0, 3], [1, 4], [0, 3], [10, 4]], scale: [0, 1, 5, 7, 8], density: 0.35, bass: [0, 4], pad: 'sine' },
     battle: { root: 52, step: 0.2, prog: [[0, 3], [8, 4], [5, 3], [7, 4]], scale: MIN, density: 0.5, bass: [0, 2, 4, 6], pad: 'triangle', drum: true },
+    // Tết: ngũ cung trưởng, nhịp vui, trống (DECISIONS "Tết: không khí, hiệu ứng, giao diện")
+    tet: { root: 62, step: 0.24, prog: [[0, 4], [5, 4], [7, 4], [0, 4]], scale: MAJ, density: 0.6, bass: [0, 2, 4, 6], pad: 'triangle', drum: true },
     boss: { root: 50, step: 0.18, prog: [[0, 3], [1, 4], [8, 4], [7, 4]], scale: [0, 1, 3, 7, 8], density: 0.55, bass: [0, 1, 2, 3, 4, 5, 6, 7], pad: 'sawtooth', drum: true },
   };
   let musicIn = null, musicOut = null, mood = null, want = null, timer = null;

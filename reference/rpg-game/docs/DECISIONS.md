@@ -3381,3 +3381,22 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   giao thừa, 🎆 bắn pháo hoa thử — không liên quan sòng bài.
 - Thẻ "🎴 Sòng bài": nút Sòng bài trong Menu, chế độ Tết của sòng bài (theo lịch Tết; 🤖 máy chơi nói câu Tết), 🦀 Bầu Cua, mặt bàn.
   Lưu các mục Tết gửi đủ hộp chọn ở cả hai thẻ (`tet_features`). Không đổi luật / dữ liệu.
+
+## Tết: không khí, hiệu ứng, giao diện (anh duyệt "làm hết", 2026-11-27)
+- Chỉ hình / tiếng, không đổi luật (trừ danh hiệu). Hình vẽ bằng canvas / CSS / emoji, tiếng tổng hợp Web Audio — không dùng
+  ảnh, nhạc ngoài. Chạy khi đang Tết (lịch ở thẻ 🧧 Tết); quản trị bật / tắt từng mục (`tet_features`, mặc định bật):
+  - `map_fx` (`priv/static/js/tetmap.js`): hoa rơi theo vùng — hoa mai vàng ở vùng nóng (sa mạc, núi lửa, đầm, biển, trại),
+    hoa đào hồng ở vùng còn lại; đèn lồng đỏ hai bên mỗi cổng và Đá Dịch Chuyển (tỏa sáng ban đêm); ở Làng thêm câu đối đỏ ở
+    cổng, bánh chưng cạnh người dân, đoàn múa lân (mỗi 2 giờ từ 8h tới 22h giờ Việt Nam, 4 phút, vòng quanh Đá Dịch Chuyển,
+    trống); mưa xuân lất phất 6h–9h. Không ở Tháp, Động Bí Ẩn.
+  - `player_fx`: lên cấp / chuyển sinh / hạ trùm → pháo giấy, chữ Phúc / Lộc / Xuân…, tiếng pháo tép; tên người chơi trên bản đồ
+    nền đỏ son viền vàng; qua cổng sang bản đồ khác → đèn lồng / lì xì lướt ngang màn hình; thành tựu "Đón Xuân" (vào game lúc
+    Tết, danh hiệu "Đón " + `tet.year_name`).
+  - `screens`: màn đăng nhập / chọn / tạo nhân vật nền đỏ, con giáp năm 2027 (Đinh Mùi — 🐐), câu đối, lời chúc; lời chúc có tên
+    người chơi khi vào game (mỗi ngày một lần, lưu ở máy); hàng biểu tượng Tết bấm chèn vào ô chat.
+  - `cards` (`HacLong.TetCard`, lệnh kênh `tet_card`): thiệp chúc Tết cho bạn bè qua Hộp thư — mẫu thiệp `tet.cards` + một câu
+    trong `tet.greetings` (không gõ tự do), không kèm vàng / đồ, tối đa `tet.cards_daily_max` (10) thiệp mỗi người mỗi ngày.
+    Nút 🧧 cạnh mỗi bạn ở trang Bạn bè.
+  - `music`: nhạc nền Tết ở Làng (ngũ cung trưởng, có trống, `Sound` mood `tet`), đoạn nhạc ngắn `tet_jingle` khi vào game và
+    lúc giao thừa, kèm tràng pháo tép.
+- Test `tet_card_test.exs`; e2e `e2e/tet_extra.mjs` (9/9).

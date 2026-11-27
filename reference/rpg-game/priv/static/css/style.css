@@ -1745,3 +1745,21 @@ body:not(.tl-on) .tet-deco { display: none; }
   background: #0007; border: 1px dashed #ffd35a88; font-size: 0.7rem; color: #ffd35a; white-space: nowrap; }
 .xd-peek-deck .tl-card { width: 22px; height: auto; margin-right: 2px; }
 .xd-peek-n { font-weight: 800; opacity: 0.8; }
+
+/* Tết (DECISIONS "Tết: không khí, hiệu ứng, giao diện"), mục screens: màn đăng nhập / chọn / tạo nhân vật nền đỏ */
+body[data-tet-screen="1"] { background: radial-gradient(ellipse at 50% 0%, #8e1418 0%, #5a0b10 45%, #2a0608 100%) fixed; }
+body[data-tet-screen="1"] .intro h1 { color: #ffd35a; text-shadow: 0 2px 0 #7a0d10, 0 0 18px rgba(255, 211, 90, 0.35); }
+.tet-intro { margin: 6px auto 4px; text-align: center; color: #ffe8a3; }
+.tet-zodiac { display: inline-block; font-size: 42px; animation: tet-bob 2.4s ease-in-out infinite; }
+.tet-year { font-weight: 800; font-size: 1.05rem; color: #ffd35a; letter-spacing: 0.02em; }
+.tet-wish { font-size: 0.92rem; margin-top: 2px; }
+.tet-intro-couplet { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.tet-intro-couplet span { flex: 1; background: #b3161b; border: 1px solid #ffd35a; border-radius: 4px; padding: 4px 6px; color: #ffd35a; font-weight: 700; }
+@keyframes tet-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .tet-zodiac { animation: none; } }
+/* mục screens: biểu tượng Tết chèn nhanh vào chat */
+.tet-emo-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 0; }
+.tet-emo-row .btn { min-width: 34px; padding: 2px 6px; font-size: 16px; }
+/* mục cards: chọn thiệp chúc Tết */
+.tet-card-pick { margin: 6px 0 10px; border: 1px solid #b3161b; background: linear-gradient(180deg, rgba(179, 22, 27, 0.18), transparent); }
+.tet-card-pick .btn-row { flex-wrap: wrap; }

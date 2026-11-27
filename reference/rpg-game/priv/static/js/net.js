@@ -382,6 +382,8 @@
     bc(op, payload) { return push('bc', Object.assign({ op }, payload || {})); },
     // Bạn bè: friends('list'), friends('request', { uid } | { name }), accept/decline/remove { uid }.
     friends(op, payload) { return push('friends', Object.assign({ op }, payload || {})); },
+    // thiệp chúc Tết (mẫu thiệp, chỉ số câu chúc) cho bạn uid
+    tetCard(to, card, wish) { return push('tet_card', { to, card, wish }); },
     // tab "Đang online" ở Quanh đây
     online() { return push('online', {}); },
     // Tin riêng: dm('history', { uid }), dm('send', { uid, text }).

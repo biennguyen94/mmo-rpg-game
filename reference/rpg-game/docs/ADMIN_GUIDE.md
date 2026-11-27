@@ -426,6 +426,10 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   giờ Việt Nam) / Bật ngay / Tắt. Chọn **Từ ngày / Tới ngày** (cho chế độ Tự động) và **Mùng 1 Tết** (giờ giao thừa) rồi bấm Lưu
   chế độ, ngày. Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao
   thừa (`RULES.tet.giao_thua`). Nút 🎆 Bắn pháo hoa thử: mọi người đang online thấy ngay.
+  Thêm các mục: 🌸 bản đồ (hoa đào / mai rơi, đèn lồng ở cổng, mưa xuân, câu đối, bánh chưng, múa lân ở Làng), 🎉 nhân vật
+  (pháo giấy khi lên cấp / chuyển sinh / hạ trùm, tên viền đỏ vàng, lì xì lướt qua cổng, danh hiệu Đón Xuân), 🐐 màn đăng nhập
+  Tết + lời chúc + biểu tượng Tết trong chat, 💌 thiệp chúc Tết cho bạn bè qua Hộp thư (`rules.json` `tet.cards`,
+  `cards_daily_max`), 🎵 nhạc Tết ở Làng và lúc giao thừa.
 - Thẻ **"🎴 Sòng bài"**: **Nút Sòng bài trong Menu** Mở / Đóng (mặc định Đóng; đóng thì người chơi không thấy nút Sòng bài);
   **chế độ Tết của sòng bài** theo lịch ở thẻ 🧧 Tết (giao diện, câu chúc, lì xì) với mục 🤖 máy chơi nói câu Tết;
   **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng (bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`); **🃏 Mặt bàn** Tiến Lên,

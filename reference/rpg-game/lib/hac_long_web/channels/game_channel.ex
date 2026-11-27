@@ -228,6 +228,19 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # thiệp chúc Tết cho bạn bè (HacLong.TetCard): mẫu thiệp + câu chúc chọn sẵn, gửi qua Hộp thư
+  def handle_in("tet_card", %{"to" => to, "card" => card, "wish" => wish}, socket) do
+    uid = socket.assigns.user_id
+    name = (Session.get(uid) || %{name: "Bạn"}).name
+
+    with :ok <- limit({:tet_card_rate, uid}, 10, :timer.minutes(1)),
+         {:ok, msg} <- HacLong.TetCard.send(uid, name, to, card, wish) do
+      {:reply, {:ok, %{msg: msg}}, socket}
+    else
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
   def handle_in("dm", %{"op" => "history", "uid" => other}, socket) when is_integer(other) do
     uid = socket.assigns.user_id
 

@@ -291,6 +291,15 @@ defmodule HacLong.Game.Achievements do
       goal: 1,
       title: "Diệt Thạch Long"
     },
+    # DECISIONS "Tết: không khí, hiệu ứng, giao diện": chơi trong dịp Tết (mục player_fx bật) nhận danh hiệu theo năm
+    %{
+      id: "don_xuan",
+      name: "Đón Xuân",
+      desc: "Vào game trong dịp Tết.",
+      stat: :tet,
+      goal: 1,
+      title: "Đón " <> ((Data.rules()[:tet] || %{})[:year_name] || "Xuân")
+    },
     %{
       id: "stubborn",
       name: "Lì Đòn",
@@ -366,6 +375,7 @@ defmodule HacLong.Game.Achievements do
     do: min(1, Enum.count(Map.get(p, :gear) || [], &(Gear.kind(&1) in ["exc", "anc"])))
 
   def value(p, :deaths), do: p.deaths
+  def value(_p, :tet), do: if(HacLong.TienLen.Tet.feature?("player_fx"), do: 1, else: 0)
 
   def value(p, :forge),
     do: (Map.get(p, :upgrades) || %{}) |> Map.values() |> Enum.max(fn -> 0 end)

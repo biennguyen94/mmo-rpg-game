@@ -340,7 +340,7 @@
       const lx = px + TILE / 2 + off, ly = py - 15, w = name.length * 5.6 + 10;
       const r = [lx - w / 2, ly - 8, w, 14];
       const hit = placed.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3]);
-      if (!hit || mine || pin) { placed.push(r); labels.push([name, lx, ly, col]); }
+      if (!hit || mine || pin) { placed.push(r); labels.push([name, lx, ly, col, 'p']); }
       else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, py - 4, 2.5, 0, Math.PI * 2); ctx.fill(); }
     }
     // cùng ô quá 3 người: huy hiệu "+N" ở góc ô
@@ -967,12 +967,15 @@
     return [Math.round(axis(vw, mw, x)), Math.round(axis(vh, mh, y))];
   }
 
-  function label(text, cx, y, color) {
+  function label(text, cx, y, color, kind) {
     if (window.I18N) text = window.I18N.tr(text);
     ctx.font = '600 10px "Be Vietnam Pro", system-ui, sans-serif';
     const w = ctx.measureText(text).width + 6;
-    ctx.fillStyle = 'rgba(12, 9, 16, 0.78)';
+    // Tết (mục player_fx): tên người chơi nền đỏ son, viền vàng
+    const tet = kind === 'p' && window.TetFx && window.TetFx.feature('player_fx');
+    ctx.fillStyle = tet ? 'rgba(150, 18, 24, 0.88)' : 'rgba(12, 9, 16, 0.78)';
     ctx.fillRect(Math.round(cx - w / 2), y, w, 13);
+    if (tet) { ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(cx - w / 2) + 0.5, y + 0.5, w - 1, 12); }
     ctx.fillStyle = color || '#f1e6cf';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
@@ -1331,6 +1334,7 @@
       ctx.fillRect(0, 0, VW(), VH());
       if (fx && dark >= 0.3) nightGlow(now, m, cx, cy, dark);
       if (fx && dark >= 0.3) nightFx(now, m, cx, cy, dark, x0, y0, x1, y1);
+      if (window.TetMap && !m.tower && !m.secret) window.TetMap.night(ctx, { t: now, m, id: P.pos.map, cx, cy, vw: VW(), vh: VH(), tile: TILE, fx, dark });
       // đèn lồng (Biển Long Vương) tỏa sáng ban đêm
       if (dark >= 0.3) for (const [lx0, ly0] of lanterns) {
         const x = lx0 + 23, y = ly0 + 17, f = fx ? 0.85 + 0.15 * Math.sin(now / 230 + lx0) : 1;
@@ -1356,12 +1360,23 @@
     if (crownSpot) edgeArrow(crownSpot[0], crownSpot[1], '240, 207, 122', fx ? now : 0, '👑');
     // Tết: trang trí Làng vẽ sau cùng (trên cỏ, hiệu ứng mặt đất), dưới tên
     if (P.pos.map === 'village' && window.TetFx && window.TetFx.feature('village')) tetVillage(now, cx, cy, fx);
+    // Tết (mục map_fx, tetmap.js): câu đối, đèn lồng ở cổng, bánh chưng, múa lân; hoa đào / mai rơi, mưa xuân sáng sớm
+    if (window.TetMap && !m.tower && !m.secret) {
+      const to = { t: now, m, id: P.pos.map, cx, cy, vw: VW(), vh: VH(), tile: TILE, fx, dark };
+      window.TetMap.ground(ctx, to);
+      if (outdoors(P)) window.TetMap.sky(ctx, to);
+      if (window.TetMap.lionActive() && P.pos.map === 'village' && fx && !tutTimer) tutTimer = setTimeout(() => { tutTimer = null; draw(); }, 60);
+    }
     for (const l of labels) label(...l);
     for (const t of talk) bubble(...t);
     eventHud(P, m, now);
     drawFloats(mpos, [Math.round(mx * TILE - cx) + TILE / 2, Math.round(my * TILE - cy)]);
     spots = { mpos, me: [Math.round(mx * TILE - cx) + TILE / 2, Math.round(my * TILE - cy)] };
-    if (enter.map !== P.pos.map) enter = { map: P.pos.map, at: now };
+    if (enter.map !== P.pos.map) {
+      // Tết: đèn lồng / lì xì lướt qua khi sang bản đồ khác (không tính lần vẽ đầu)
+      if (enter.map && window.TetFx && window.TetFx.portal) window.TetFx.portal();
+      enter = { map: P.pos.map, at: now };
+    }
     if (fx) enterFx(now, P, m, px, py);
     // vẽ lại khi bong bóng hết hạn
     if (bubbles.size && !bubbleTimer) bubbleTimer = setTimeout(() => { bubbleTimer = null; draw(); }, 1000);

@@ -441,6 +441,11 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 - **Dịp Tết** (quản trị bật, hoặc tự bật 23 tháng Chạp → mùng 10): sòng đổi màu Tết, hoa mai rơi (nút 🌸 tắt được), pháo hoa
   khi tới trắng / ăn lớn, heo đất vỡ khi chặt heo, bao lì xì bung khi xì bàng / xì dách, đồ ném Tết (🧨 pháo tép, 🍊 quýt, 🧧 bao
   rỗng). **Lì xì thật**: bấm ghế người khác → 🧧 Lì xì 10.000 / 50.000 / 200.000 (mỗi ngày gửi tối đa 500.000, nhận tối đa 1.000.000).
+- **Không khí Tết trong game** (cùng lịch Tết): màn đăng nhập đỏ có con giáp năm Đinh Mùi, lời chúc khi vào game; hoa đào /
+  hoa mai rơi trên bản đồ, đèn lồng ở cổng, mưa xuân sáng sớm; ở Làng có câu đối, bánh chưng và **múa lân** (mỗi 2 giờ từ 8h tới
+  22h); lên cấp / chuyển sinh / hạ trùm có pháo giấy, chữ Phúc / Lộc; tên viền đỏ vàng; danh hiệu **Đón Xuân** (chọn ở tab Nhân
+  vật); hàng biểu tượng Tết trong chat; nút 🧧 ở trang Bạn bè để **gửi thiệp chúc Tết** qua Hộp thư (tối đa 10 thiệp mỗi ngày);
+  nhạc Tết ở Làng.
 - **🦀 Bầu Cua Tôm Cá** (dịp Tết hoặc khi quản trị mở; tab ở sảnh sòng): mở bàn là làm cái. Chạm chip chọn mệnh giá, chạm ô để
   đặt. Nhà cái lắc trước (úp bát), mọi người đặt rồi bấm **✅ Sẵn sàng** (hết 30 giây tự sẵn sàng); cả bàn sẵn sàng thì nhà cái
   **Mở bát** (20 giây không bấm thì tự mở; bát hé dần, hột lộ từng con). Mỗi ô đặt 1k–1M vàng (chơi vui 10–10.000 xu). Nhà
