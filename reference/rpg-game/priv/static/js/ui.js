@@ -555,7 +555,7 @@
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
       ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Tết</h3>
-        <p class="small muted">Lịch Tết dùng chung: Làng trang trí, đếm ngược giao thừa và chế độ Tết của Sòng bài (thẻ 🎴 Sòng bài). Hiện: <b>${T.on ? 'đang Tết' : 'không phải Tết'}</b>.</p>
+        <p class="small muted">Lịch Tết dùng chung: Làng trang trí, đếm ngược giao thừa và chế độ Tết của Sòng bài (thẻ 🎴 Sòng bài).</p><p class="small muted">Hiện: <b>${T.on ? 'đang Tết' : 'không phải Tết'}</b>.</p>
         <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === T.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
         <div class="kv"><span>Từ ngày</span><span><input type="date" id="adm-tet-from" value="${esc(T.from || '')}"></span></div>
         <div class="kv"><span>Tới ngày</span><span><input type="date" id="adm-tet-to" value="${esc(T.to || '')}"></span></div>
