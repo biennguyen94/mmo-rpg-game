@@ -420,16 +420,20 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
 
 - **Tài khoản đã đăng ký** hiện thêm "Đăng nhập gần nhất" (cột `users.last_login_at`, ghi mỗi lần vào game).
 
-### Sòng bài: chế độ Tết
+### Tết (lịch chung) và chế độ Tết của Sòng bài
 
-- Tab Quản trị → "🧧 Sòng bài: chế độ Tết": Tự động (theo `RULES.tet.auto_from`–`auto_to`, giờ Việt Nam) / Bật ngay / Tắt.
-  Chọn **Từ ngày / Tới ngày** (cho chế độ Tự động) và **Mùng 1 Tết** (giờ giao thừa) rồi bấm Lưu chế độ, ngày.
-  **Ván đã chơi** (cả 3 trò): server tự dọn mỗi đêm 4 giờ — giữ 30 ngày, 50 ván gần nhất mỗi người mỗi trò (`rules.json` → `game_history`); dọn ngay: `bin/hac_long eval 'HacLong.Release.prune_games()'`.
-  **🤖 Bot** (Quản trị → Bản đồ): Tắt bot / Bật bot — tắt thì bot thoát game, không chạy nữa; dữ liệu bot giữ nguyên, trạng thái giữ qua khởi động lại.
-  **🎴 Sòng bài**: Mở / Đóng (mặc định Đóng; đóng thì người chơi không thấy nút Sòng bài trong Menu).
-  **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng. Bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`.
-  Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao thừa (`RULES.tet.giao_thua`),
-  🤖 máy chơi nói câu Tết. Nút 🎆 Bắn pháo hoa thử: mọi người đang online thấy ngay. Đổi gì cũng áp dụng ngay, không cần ai tải lại.
+- Tab Quản trị → thẻ **"🧧 Tết"** (lịch dùng chung cho Làng, giao thừa và Sòng bài): Tự động (theo `RULES.tet.auto_from`–`auto_to`,
+  giờ Việt Nam) / Bật ngay / Tắt. Chọn **Từ ngày / Tới ngày** (cho chế độ Tự động) và **Mùng 1 Tết** (giờ giao thừa) rồi bấm Lưu
+  chế độ, ngày. Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao
+  thừa (`RULES.tet.giao_thua`). Nút 🎆 Bắn pháo hoa thử: mọi người đang online thấy ngay.
+- Thẻ **"🎴 Sòng bài"**: **Nút Sòng bài trong Menu** Mở / Đóng (mặc định Đóng; đóng thì người chơi không thấy nút Sòng bài);
+  **chế độ Tết của sòng bài** theo lịch ở thẻ 🧧 Tết (giao diện, câu chúc, lì xì) với mục 🤖 máy chơi nói câu Tết;
+  **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng (bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`); **🃏 Mặt bàn** Tiến Lên,
+  Xì Dách. Đổi gì cũng áp dụng ngay, không cần ai tải lại.
+- **Ván đã chơi** (cả 3 trò): server tự dọn mỗi đêm 4 giờ — giữ 30 ngày, 50 ván gần nhất mỗi người mỗi trò (`rules.json` →
+  `game_history`); dọn ngay: `bin/hac_long eval 'HacLong.Release.prune_games()'`.
+- **🤖 Bot** (Quản trị → Bản đồ): Tắt bot / Bật bot — tắt thì bot thoát game, không chạy nữa; dữ liệu bot giữ nguyên, trạng thái
+  giữ qua khởi động lại.
 - Lì xì thật trong ván: bảng `lixi_log` (from_id, to_id, amount, inserted_at); nhật ký vàng lý do `TIENLEN`, ref `LIXI …`. Giới hạn
   mỗi ngày ở `RULES.tet.lixi` (gửi 500.000, nhận 1.000.000). Nghi chuyển vàng giữa nick thì tra `lixi_log` theo người.
 

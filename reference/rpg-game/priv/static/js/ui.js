@@ -545,29 +545,33 @@
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
-      ${isAdminRole() && (RULES.tet || RULES.tlTables) ? `<div class="card" id="adm-casino"><h3>🎴 Sòng bài</h3>
-        ${RULES.tet ? `<h4>Nút Sòng bài trong Menu</h4>
-        <p class="small muted">Hiện: <b>${RULES.tet.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
-        <div class="kv"><span>Sòng bài</span><span><select id="adm-casino-mode">${[['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${(RULES.tet.casino ? 'on' : 'off') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-        <button class="btn block" data-adm="casino_mode">💾 Lưu sòng bài</button>` : ''}
-        ${RULES.tlTables ? `<h4>🃏 Mặt bàn (Tiến Lên, Xì Dách)</h4>
-        <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên và Xì Dách (người chơi không mua được; Bầu Cua có chiếu riêng). Chỉ là hình.</p>
-        <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
-        <button class="btn primary block" data-adm="tienlen_table">💾 Lưu mặt bàn</button>` : ''}</div>` : ''}
-      ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Sòng bài: chế độ Tết</h3>
-        <p class="small muted">Giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (${(T.lixi || []).map((a) => fmt(a)).join(' / ')}). Hiện: <b>${T.on ? 'đang bật' : 'đang tắt'}</b>.</p>
+      ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Tết</h3>
+        <p class="small muted">Lịch Tết dùng chung: Làng trang trí, đếm ngược giao thừa và chế độ Tết của Sòng bài (thẻ 🎴 Sòng bài). Hiện: <b>${T.on ? 'đang Tết' : 'không phải Tết'}</b>.</p>
         <div class="kv"><span>Chế độ</span><span><select id="adm-tet-mode">${[['auto', 'Tự động theo ngày'], ['on', 'Bật ngay'], ['off', 'Tắt']].map(([k, l]) => `<option value="${k}" ${k === T.mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
         <div class="kv"><span>Từ ngày</span><span><input type="date" id="adm-tet-from" value="${esc(T.from || '')}"></span></div>
         <div class="kv"><span>Tới ngày</span><span><input type="date" id="adm-tet-to" value="${esc(T.to || '')}"></span></div>
         <div class="kv"><span>Mùng 1 Tết (giao thừa 0h)</span><span><input type="date" id="adm-tet-newyear" value="${esc(gtDay)}"></span></div>
         <button class="btn primary block" data-adm="tet_mode">💾 Lưu chế độ, ngày</button>
         <h4>Các mục (chạy khi đang Tết)</h4>
-        <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa'], ['bots', '🤖 Máy chơi nói câu Tết (Tiến Lên, Xì Dách, Bầu Cua)']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
-        <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div>
+        <div class="adm-checks small">${[['village', '🎋 Làng trang trí Tết, NPC chào Tết'], ['countdown', '🧨 Đếm ngược + pháo hoa giao thừa']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div></div>`; })() : ''}
+      ${isAdminRole() && (RULES.tet || RULES.tlTables) ? `<div class="card" id="adm-casino"><h3>🎴 Sòng bài</h3>
+        ${RULES.tet ? `<h4>Nút Sòng bài trong Menu</h4>
+        <p class="small muted">Hiện: <b>${RULES.tet.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
+        <div class="kv"><span>Sòng bài</span><span><select id="adm-casino-mode">${[['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${(RULES.tet.casino ? 'on' : 'off') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="casino_mode">💾 Lưu sòng bài</button>
+        <h4>🧧 Chế độ Tết của sòng bài</h4>
+        <p class="small muted">Theo lịch Tết ở thẻ 🧧 Tết (hiện <b>${RULES.tet.on ? 'đang Tết' : 'không phải Tết'}</b>): giao diện + hiệu ứng Tết, câu chúc / biểu cảm / đồ ném Tết, lì xì thật trong ván (${(RULES.tet.lixi || []).map((a) => fmt(a)).join(' / ')}).</p>
+        <div class="adm-checks small">${[['bots', '🤖 Máy chơi nói câu Tết (Tiến Lên, Xì Dách, Bầu Cua)']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(RULES.tet.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        <button class="btn block" data-adm="tet_features">💾 Lưu</button>
         <h4>🦀 Bầu Cua Tôm Cá</h4>
-        <p class="small muted">Hiện: <b>${T.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết ở trên.</p>
-        <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === T.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-        <button class="btn block" data-adm="baucua_mode">💾 Lưu Bầu Cua</button></div>`; })() : ''}
+        <p class="small muted">Hiện: <b>${RULES.tet.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết.</p>
+        <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === RULES.tet.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="baucua_mode">💾 Lưu Bầu Cua</button>` : ''}
+        ${RULES.tlTables ? `<h4>🃏 Mặt bàn (Tiến Lên, Xì Dách)</h4>
+        <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên và Xì Dách (người chơi không mua được; Bầu Cua có chiếu riêng). Chỉ là hình.</p>
+        <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
+        <button class="btn primary block" data-adm="tienlen_table">💾 Lưu mặt bàn</button>` : ''}</div>` : ''}
       ${isAdminRole() && RULES.petSkill ? `<div class="card" id="adm-pet-skill"><h3>🐉 Kỹ năng thú: ${esc(RULES.petSkill.name)}</h3>
         <p class="small muted">Người đang dắt Hắc Long Chân Thân có thêm kỹ năng này (mọi lớp, ${RULES.petSkill.hits} con rồng, ${RULES.petSkill.mp} MP, không hồi chiêu). Hệ số sát thương tổng (chia đều cho các con rồng), ${RULES.petSkillMin}–${RULES.petSkillMax}.</p>
         <div class="kv"><span>Hệ số sát thương</span><span><input type="number" id="adm-ps-mult" step="0.1" min="${RULES.petSkillMin}" max="${RULES.petSkillMax}" value="${RULES.petSkill.mult}" style="width:5em"></span></div>
@@ -1041,7 +1045,8 @@
     if (op === 'tet_mode') { payload.mode = ($('#adm-tet-mode') || {}).value; payload.from = ($('#adm-tet-from') || {}).value; payload.to = ($('#adm-tet-to') || {}).value; payload.new_year = ($('#adm-tet-newyear') || {}).value; }
     if (op === 'baucua_mode') payload.mode = ($('#adm-bc-mode') || {}).value;
     if (op === 'casino_mode') payload.mode = ($('#adm-casino-mode') || {}).value;
-    if (op === 'tet_features') document.querySelectorAll('#adm-tet input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
+    // các mục Tết nằm ở hai thẻ (🧧 Tết: Làng, giao thừa; 🎴 Sòng bài: máy chơi nói câu Tết): gửi đủ cả hai
+    if (op === 'tet_features') document.querySelectorAll('input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
     if (op === 'pet_skill_set') payload.mult = +(($('#adm-ps-mult') || {}).value || 0);
     if (op === 'training_cfg') payload.max_k = +(($('#adm-tr-maxk') || {}).value || 0);
     if (op === 'training_rr') Object.assign(payload, { k: +((($('#adm-tr-kp') || {}).value) || (($('#adm-tr-k') || {}).value) || 10), mode: ($('#adm-tr-mode') || {}).value || 'typical', n: +(($('#adm-tr-n') || {}).value || 6) });

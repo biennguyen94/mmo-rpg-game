@@ -3375,3 +3375,9 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
 - Vàng trong tủ tính vào vàng dư (`Brain.spare_gold/1`) khi chọn việc ép đồ, pha dòng, ghép cánh, thú; có việc thì về Thủ Kho
   rút hết ra trước (`with_cash`), xong việc vàng dư lại được cất. Mua bình: tính cả vàng trong tủ, túi thiếu thì rút đúng số thiếu.
 - Test `brain_bank_test.exs`.
+
+## Quản trị: tách thẻ Tết khỏi Sòng bài (anh yêu cầu 2026-11-27)
+- Thẻ "🧧 Tết": lịch Tết dùng chung (chế độ, từ / tới ngày, Mùng 1), 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa
+  giao thừa, 🎆 bắn pháo hoa thử — không liên quan sòng bài.
+- Thẻ "🎴 Sòng bài": nút Sòng bài trong Menu, chế độ Tết của sòng bài (theo lịch Tết; 🤖 máy chơi nói câu Tết), 🦀 Bầu Cua, mặt bàn.
+  Lưu các mục Tết gửi đủ hộp chọn ở cả hai thẻ (`tet_features`). Không đổi luật / dữ liệu.
