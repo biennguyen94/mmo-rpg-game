@@ -491,6 +491,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   **Xóa thư đã đọc**. Giữ 100 thư; thư quá 30 ngày tự xóa, **trừ thư còn quà chưa nhận**.
 - **Thông báo** (🔔): giữ lại các tin đáng nhớ — lên cấp, ép / ghép thành công hay thất bại, thư mới, lời mời, kết quả cược, tin
   hệ thống. Số đỏ là tin chưa xem; "Xóa hết" để dọn. Danh sách lưu trên trình duyệt đang dùng (tối đa 50 tin).
+- **Bảo trì**: trước khi server bảo trì, kênh hệ thống báo trước 10, 5, 3, 1 phút — hãy về chỗ an toàn. Trong lúc bảo trì không
+  vào game được (màn đăng nhập hiện lời nhắn); mở lại có thể có quà đền bù trong Hộp thư.
 - **Bảng xếp hạng** (tab Khác): Cấp cao (chọn được từng lớp, có hạng của bạn trong lớp), Săn nhiều, Tháp, Diệt rồng, Bang, Bang
   diệt Cổ Long, Đấu trường. Bảng làm mới mỗi phút.
 

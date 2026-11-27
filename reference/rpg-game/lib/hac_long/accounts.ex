@@ -292,6 +292,17 @@ defmodule HacLong.Accounts do
 
   @admin_page 30
 
+  @doc "Ghi IP lần đăng nhập gần nhất của tài khoản (Quản trị → tài khoản nghi nhiều nick)."
+  def touch_ip(acct_id, ip) when is_integer(acct_id) and is_binary(ip) do
+    Repo.update_all(from(u in User, where: u.id == ^acct_id),
+      set: [last_ip: String.slice(ip, 0, 64)]
+    )
+
+    :ok
+  end
+
+  def touch_ip(_, _), do: :ok
+
   @doc "Ghi lần vào game gần nhất của tài khoản (dòng tài khoản `acct_id`)."
   def touch_login(acct_id) do
     now = DateTime.truncate(DateTime.utc_now(), :second)

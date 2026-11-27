@@ -8,6 +8,8 @@ defmodule HacLong.Application do
   @impl true
   def start(_type, _args) do
     HacLong.Leaderboard.init_cache()
+    # lỗi gần đây cho Quản trị → 🩺 Sức khỏe server
+    HacLong.ErrorLog.install()
 
     children = [
       HacLongWeb.Telemetry,
@@ -66,6 +68,8 @@ defmodule HacLong.Application do
       },
       # Phase 16: người chơi AI (sau bản đồ và Session)
       HacLong.Bots,
+      # Quản trị: đếm ngược / bật bảo trì, thông báo hẹn giờ
+      HacLong.AdminTools.Clock,
       # Start to serve requests, typically the last entry
       HacLongWeb.Endpoint
     ]

@@ -77,7 +77,8 @@ defmodule HacLongWeb.GameChannel do
   # mod: xử lý báo cáo, tra cứu, cấm chat, thông báo (không khóa tài khoản, không sửa nhân vật)
   @mod_ops ~w(reports lookup resolve mute unmute announce online)
   # chỉ đọc: không ghi admin_log
-  @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive)
+  @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive
+               bots_status health maintenance_get economy stats events_today ip_groups history notes announce_list)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
@@ -761,6 +762,17 @@ defmodule HacLongWeb.GameChannel do
 
   defp admin_of(socket), do: %{id: socket.assigns.user_id, username: socket.assigns.username}
 
+  # trạng thái bảo trì giữ qua khởi động lại: dòng admin_log op maintenance_state (HacLong.AdminTools.maintenance/0 đọc)
+  defp save_maintenance(m, socket),
+    do:
+      HacLong.Admin.log!(
+        admin_of(socket),
+        "maintenance_state",
+        nil,
+        %{"on" => m.on, "at" => m.at, "msg" => m.msg},
+        nil
+      )
+
   defp target(%{"uid" => id}) when is_integer(id), do: id
   defp target(_), do: nil
 
@@ -1242,6 +1254,140 @@ defmodule HacLongWeb.GameChannel do
     case HacLong.Game.Training.set_max_k(p["max_k"]) do
       {:ok, k} -> {:ok, %{msg: "Võ Đường: hình nhân chọn được tới CS #{k}.", max_k: k}}
       {:error, msg} -> {:error, msg}
+    end
+  end
+
+  # ---------- Quản trị: công cụ vận hành (HacLong.AdminTools, DECISIONS "Quản trị: 13 tính năng") ----------
+  defp admin("bots_status", _p, _s), do: {:ok, %{bots: HacLong.AdminTools.bots()}}
+  defp admin("health", _p, _s), do: {:ok, %{health: HacLong.AdminTools.health()}}
+
+  defp admin("maintenance_get", _p, _s),
+    do: {:ok, %{maintenance: HacLong.AdminTools.maintenance()}}
+
+  defp admin("events_today", _p, _s),
+    do: {:ok, %{events: HacLong.AdminTools.events(), now: System.system_time(:second)}}
+
+  defp admin("economy", p, _s) do
+    days = if is_integer(p["days"]) and p["days"] in 1..30, do: p["days"], else: 1
+    {:ok, %{economy: HacLong.AdminTools.economy(days)}}
+  end
+
+  defp admin("stats", _p, _s), do: {:ok, %{stats: HacLong.AdminTools.stats()}}
+  defp admin("ip_groups", _p, _s), do: {:ok, %{groups: HacLong.AdminTools.ip_groups()}}
+
+  defp admin("history", %{"uid" => id}, _s) when is_integer(id),
+    do: {:ok, %{history: HacLong.AdminTools.history(id)}}
+
+  defp admin("notes", %{"uid" => id}, _s) when is_integer(id),
+    do: {:ok, %{notes: HacLong.AdminTools.notes(id)}}
+
+  # ghi chú: chính dòng admin_log (op "note", params text) là ghi chú
+  defp admin("note", %{"uid" => id, "text" => t}, _s) when is_integer(id) and is_binary(t) do
+    if String.trim(t) == "",
+      do: {:error, "Ghi chú trống."},
+      else: {:ok, %{msg: "Đã ghi chú.", notes: HacLong.AdminTools.notes(id)}}
+  end
+
+  defp admin("announce_list", _p, _s),
+    do: {:ok, %{announcements: HacLong.AdminTools.announcements()}}
+
+  # danh sách thông báo hẹn giờ: lưu cả danh sách (dòng admin_log op announce_schedule là bản lưu)
+  defp admin("announce_schedule", %{"list" => l}, s) do
+    with {:ok, l} <- HacLong.AdminTools.set_announcements(l) do
+      HacLong.Admin.log!(admin_of(s), "announce_state", nil, %{"list" => l}, nil)
+      {:ok, %{msg: "Đã lưu #{length(l)} thông báo hẹn giờ.", announcements: l}}
+    end
+  end
+
+  defp admin("maintenance", %{"action" => "schedule"} = p, s) do
+    min = if is_integer(p["minutes"]) and p["minutes"] in 0..240, do: p["minutes"], else: 10
+
+    with {:ok, m} <- HacLong.AdminTools.schedule_maintenance(min, p["msg"]) do
+      save_maintenance(m, s)
+
+      {:ok,
+       %{
+         msg: if(min == 0, do: "Đã bật bảo trì.", else: "Đã hẹn bảo trì sau #{min} phút."),
+         maintenance: m
+       }}
+    end
+  end
+
+  defp admin("maintenance", %{"action" => "end"} = p, s) do
+    gift = if is_integer(p["gift"]) and p["gift"] in 0..100_000_000, do: p["gift"], else: 0
+
+    with {:ok, m} <- HacLong.AdminTools.end_maintenance(gift) do
+      save_maintenance(m, s)
+
+      {:ok,
+       %{
+         msg:
+           "Đã mở lại server#{if gift > 0, do: ", gửi #{gift} vàng đền bù cho mọi người", else: ""}.",
+         maintenance: m
+       }}
+    end
+  end
+
+  # ma trận đồ sát từ Quản trị (chạy nền, xong báo kết quả): bên A (mốc, mức) đấu bên B (mốc, mức), 16 cặp lớp
+  defp admin("sim_matrix", p, _s) do
+    alias HacLong.Game.Training
+    kmax = Training.max_k_limit()
+
+    side = fn k, m ->
+      {if(is_integer(k), do: min(max(k, 0), kmax), else: 10),
+       if(m in Training.modes(), do: m, else: "typical")}
+    end
+
+    a = side.(p["ka"], p["ma"])
+    b = side.(p["kb"], p["mb"])
+    n = if is_integer(p["n"]), do: min(max(p["n"], 1), 30), else: 8
+    tag = fn {k, m} -> "CS #{k} #{Training.mode_name(m)}" end
+    label = "Ma trận đồ sát: A = #{tag.(a)} · B = #{tag.(b)}"
+    me = self()
+
+    run = fn ->
+      r = Training.matrix(a, b, n)
+
+      send(
+        me,
+        {:notice,
+         "🧪 #{label}: A thắng trung bình #{round(r.avg * 100)}% (cặp lệch nhất #{round(r.lo * 100)}–#{round(r.hi * 100)}%)."}
+      )
+    end
+
+    case Training.start_round_robin(run) do
+      :ok -> {:ok, %{msg: "#{label}: đang chạy, xong sẽ báo kết quả."}}
+      :busy -> {:error, "Đang chạy một mô phỏng khác, chờ xong rồi chạy lại."}
+    end
+  end
+
+  # hành trình mô phỏng (chạy nền): một lớp tới N lần chuyển sinh
+  defp admin("sim_journey", p, _s) do
+    alias HacLong.Game.Training
+    cls = if p["cls"] in Training.classes(), do: p["cls"], else: "dk"
+    rb = if is_integer(p["rebirths"]), do: min(max(p["rebirths"], 0), 10), else: 2
+    me = self()
+
+    run = fn ->
+      r = HacLong.AdminTools.journey(cls, rb)
+
+      send(
+        me,
+        {:notice,
+         "🧪 Hành trình #{Data.class(cls).name} tới CS #{rb}: #{if r.done, do: "xong", else: "chưa xong"} · #{r.fights} trận · gục #{r.deaths} lần · ≈ #{r.hours} giờ Tự đánh."}
+      )
+    end
+
+    case Training.start_round_robin(run) do
+      :ok ->
+        {:ok,
+         %{
+           msg:
+             "Hành trình #{Data.class(cls).name} tới CS #{rb}: đang chạy (có thể vài phút), xong sẽ báo kết quả."
+         }}
+
+      :busy ->
+        {:error, "Đang chạy một mô phỏng khác, chờ xong rồi chạy lại."}
     end
   end
 

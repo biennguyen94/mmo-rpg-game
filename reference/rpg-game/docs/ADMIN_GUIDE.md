@@ -664,3 +664,31 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
   nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ), không hoàn tác. Không xóa được tài khoản quản trị, chính mình. Nhân vật đang là
   chủ bang thì tự nhường chủ bang cho phó bang góp nhiều nhất (không có phó: thành viên góp nhiều nhất); bang chỉ còn người đó thì
   giải tán.
+
+## Công cụ quản trị (2026-11-27)
+
+Ô **🔍 Tìm mục quản trị** đầu tab: gõ (có dấu hay không dấu đều được, vd. `bao tri`) để chỉ còn thẻ khớp tiêu đề; **Mục lục** liệt
+kê các thẻ, bấm để cuộn tới. Mỗi thẻ công cụ bấm **Xem** để tải, **↻** để tải lại.
+
+- **🛠 Bảo trì**: nhập số phút (0 = ngay) và lời nhắn → **Hẹn bảo trì**. Cả server được báo trước 10, 5, 3, 1 phút; tới giờ người
+  không phải quản trị bị ngắt kết nối, đăng nhập thấy "Server đang bảo trì: <lời nhắn>". Quản trị vẫn vào được để kiểm tra. Xong:
+  nhập vàng đền bù (0 = không gửi) → **Mở lại server** (khi mới hẹn thì nút là **Hủy hẹn bảo trì**). Khởi động lại server giữa chừng
+  vẫn nhớ đang bảo trì.
+- **🩺 Sức khỏe server**: online / bot, bộ nhớ, tiến trình, hàng đợi CPU (cao kéo dài = server quá tải), thời gian chạy, database
+  (ổn / lỗi, độ trễ), 30 lỗi gần nhất kể từ lúc khởi động.
+- **🤖 Bảng bot**: mỗi bot ở đâu, đang làm gì, vàng túi / tủ, ngọc, số lần gục. 🏠 đưa về Làng, **Tra** mở thẻ tra cứu.
+- **📊 Kinh tế toàn server**: chọn 1 / 7 / 30 ngày → tổng vàng, ngọc, vàng thu / chi theo nguồn; **⚠ Tăng vàng bất thường**: người
+  tăng ròng hơn 20 triệu vàng trong 24 giờ (đổi ở `rules.json` → `admin_tools.anomaly_gold_day`), bấm **Tra** để xem lịch sử.
+- **📅 Lịch sự kiện**: sự kiện đang mở / sắp mở và còn bao lâu.
+- **📈 Thống kê người chơi**: số nhân vật theo lớp, CS, cấp; tỉ lệ thắng đồ sát thật theo lớp (đối chiếu với mô phỏng).
+- **👥 Nghi nhiều nick (cùng IP)**: các nhóm tài khoản cùng IP đăng nhập gần nhất + lì xì qua lại trong nhóm. Chỉ để xem; cùng IP
+  có thể là quán net / cùng nhà.
+- **📢 Thông báo hẹn giờ**: **＋ Thêm** → nhập chữ, điền *Mỗi N phút* (≥ 10) **hoặc** *lúc HH:MM* (giờ Việt Nam) → **💾 Lưu**. ✖ để xóa
+  một dòng (nhớ bấm Lưu).
+- **🧪 Chạy mô phỏng**: ma trận đồ sát (bên A, bên B: mốc CS + mức đầu tư) hoặc hành trình một lớp tới CS N. Chạy nền; kết quả hiện
+  thành thông báo khi xong.
+- **🧧 Xem trước Tết**: bật trên máy này để xem mọi hiệu ứng Tết mà không bật Tết cho cả server; tải lại trang để thấy đủ.
+- Ở thẻ **tra cứu** người chơi có thêm:
+  - **📝 Ghi chú quản trị**: ghi lại (vd. đã cảnh cáo), quản trị khác cũng thấy.
+  - **🔁 Lịch sử đồ, vàng**: bấm **Xem**. Dòng đồ "ra" có **↩ Trả lại**: nhập cấp ép (lịch sử không lưu cấp ép, dòng, Excellent —
+    cần đủ dòng thì dùng *Tặng trang bị*). Dòng vàng bị trừ có **↩ Trả lại** đúng số đó.

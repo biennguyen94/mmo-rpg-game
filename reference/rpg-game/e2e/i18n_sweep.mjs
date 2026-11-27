@@ -118,7 +118,13 @@ let n = await sweep(en, 'EN');
 await adm.page.evaluate(() => { try { localStorage.setItem('hl-lang', 'en'); } catch (e) { /* */ } });
 await adm.page.reload();
 await adm.page.waitForFunction(() => window.__hl && window.__hl.player(), null, { timeout: 15000 }).catch(() => null);
-for (const m of ['admin', 'settings']) { await adm.page.evaluate((m) => window.__hl.menu(m), m); await adm.page.waitForTimeout(600); note(`EN-admin menu:${m}`, await collect(adm.page, VI)); }
+for (const m of ['admin', 'settings']) {
+  await adm.page.evaluate((m) => window.__hl.menu(m), m);
+  await adm.page.waitForTimeout(600);
+  // Quản trị: 13 tính năng — tải mọi thẻ công cụ (bảng bot, kinh tế, lịch, thống kê…) rồi mới quét
+  if (m === 'admin') for (const b of await adm.page.$$('[data-adm="t-load"]')) { await b.click().catch(() => null); await adm.page.waitForTimeout(500); }
+  note(`EN-admin menu:${m}`, await collect(adm.page, VI));
+}
 // tên riêng cố ý giữ tiếng Việt trong bản tiếng Anh (tên trò chơi, dịp Tết, địa danh, tên người) — như scripts/i18n_check.cjs
 const KEEP = /Bầu Cua Tôm Cá|Bầu Cua|Tiến Lên|Xì Dách|Tết|Đinh Mùi|Vũng Tàu|Sài Gòn|Tư/g;
 const leftEn = [...found.entries()].filter(([t]) => new RegExp(VI, 'u').test(t.replace(KEEP, ''))).map(([t, s]) => ({ text: t, screens: [...s].slice(0, 4) }));

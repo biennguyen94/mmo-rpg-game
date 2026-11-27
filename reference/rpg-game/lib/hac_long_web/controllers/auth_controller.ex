@@ -36,7 +36,13 @@ defmodule HacLongWeb.AuthController do
          :ok <- limit(conn, {:login_name, name}, @login_per_name) do
       case Accounts.authenticate(params["username"], params["password"]) do
         {:ok, user} ->
-          json(conn, session(user))
+          # bảo trì (Quản trị → 🛠 Bảo trì): chỉ quản trị vào được
+          if user.role != "admin" and HacLong.AdminTools.maintenance_on?() do
+            conn |> put_status(:service_unavailable) |> json(%{error: maintenance_msg()})
+          else
+            Accounts.touch_ip(user.id, ip(conn))
+            json(conn, session(user))
+          end
 
         {:error, {:banned, user}} ->
           conn |> put_status(:forbidden) |> json(%{error: banned_msg(user)})
@@ -190,7 +196,10 @@ defmodule HacLongWeb.AuthController do
   """
   def ws_ticket(conn, params) do
     with {:ok, user, _token} <- current(conn),
-         :ok <- limit(conn, {:ws_ticket, user.id}, @ws_ticket_per_user) do
+         :ok <- limit(conn, {:ws_ticket, user.id}, @ws_ticket_per_user),
+         :ok <- maintenance_gate(conn, user) do
+      Accounts.touch_ip(user.account_id || user.id, ip(conn))
+
       # `cid`: nhân vật muốn vào (mặc định nhân vật trên dòng tài khoản)
       case Accounts.issue_ws_ticket(user, if(is_integer(params["cid"]), do: params["cid"])) do
         nil -> conn |> put_status(:forbidden) |> json(%{error: "Không có nhân vật này."})
@@ -246,6 +255,20 @@ defmodule HacLongWeb.AuthController do
   end
 
   defp session(user), do: %{token: Accounts.sign_token(user), username: user.username}
+
+  # vào game lúc bảo trì: chỉ tài khoản quản trị
+  defp maintenance_gate(conn, user) do
+    acct = if user.account_id, do: Accounts.get_user(user.account_id) || user, else: user
+
+    if acct.role != "admin" and HacLong.AdminTools.maintenance_on?(),
+      do: conn |> put_status(:service_unavailable) |> json(%{error: maintenance_msg()}),
+      else: :ok
+  end
+
+  defp maintenance_msg do
+    m = HacLong.AdminTools.maintenance()
+    "Server đang bảo trì#{if m.msg != "", do: ": " <> m.msg, else: ""}. Vui lòng quay lại sau."
+  end
 
   @labels %{
     username: "Tên đăng nhập",

@@ -440,6 +440,15 @@ ol.board .rank { width: 1.6em; text-align: right; color: var(--gold); font-weigh
 .adm-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
 .adm-table th, .adm-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line, #3a3020); vertical-align: top; word-break: break-word; }
 .adm-table th { color: var(--muted, #a89a7a); font-weight: normal; }
+/* Quản trị: 13 tính năng — bảng rộng cuộn ngang trong thẻ, lỗi gần đây, thông báo hẹn giờ, tìm nhanh */
+.adm-scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+.adm-scroll .adm-table { min-width: 560px; word-break: normal; }
+.adm-errs { max-height: 240px; overflow-y: auto; display: grid; gap: 4px; }
+.adm-errs code { white-space: pre-wrap; word-break: break-word; font-size: 11px; }
+.adm-ann-row { border-bottom: 1px solid var(--line, #3a3020); padding: 6px 0; display: grid; gap: 4px; }
+.adm-ann-row input[name="text"] { width: 100%; }
+#adm-find input[type="search"] { width: 100%; }
+#adm-find .adm-toc-box { margin-top: 6px; }
 
 /* Trang trí nhà */
 .decor-panel .chip { display: inline-flex; align-items: center; gap: 4px; }

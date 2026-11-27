@@ -3410,3 +3410,36 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   2. Trùm 6 vùng: mục tiêu lượt Thức Tỉnh.
   3. Chúa tể: bước 1 mục tiêu lượt Thức Tỉnh (mọi lần, cả lần hạ đầu) → bước 2 hệ số đánh lại (chỉ từ lần hạ lại).
 - Cùng ô nhập, cùng lệnh lưu như trước; nút "↺ Mục tiêu lượt, trần về mặc định" (không đụng hệ số vùng tự do, đánh lại).
+
+## Quản trị: 13 tính năng (anh duyệt "làm hết", 2026-11-27)
+Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc nằm trong `@read_ops` nên không ghi `admin_log`). Mỗi thẻ có nút
+**Xem / ↻**, chỉ tải và vẽ lại thẻ đó (🛠 Bảo trì, 📢 Thông báo hẹn giờ tự tải). Chỉ vai trò quản trị thấy.
+1. **🤖 Bảng bot** (`bots_status`): mỗi bot: lớp, CS · cấp, bản đồ, vàng túi / Thủ Kho, ngọc, số lần gục, đang làm gì (đọc trạng thái
+   tiến trình bot; bot tắt thì đọc database). Nút 🏠 về Làng, Tra.
+2. **📊 Kinh tế toàn server** (`economy`, 1 / 7 / 30 ngày): tổng vàng túi + Thủ Kho, ngọc đang có, vàng thu / chi theo nguồn
+   (`Audit.stats`), cảnh báo nhân vật tăng ròng hơn `RULES.admin_tools.anomaly_gold_day` (20 triệu) trong 24 giờ. Không tính bot.
+3. **🩺 Sức khỏe server** (`health`): online, bộ nhớ, tiến trình, hàng đợi CPU, thời gian chạy, độ trễ database, 30 lỗi gần nhất
+   (`HacLong.ErrorLog`, handler `:logger` giữ trong bộ nhớ, khởi động lại thì mất).
+4. **🛠 Bảo trì** (`maintenance` action `schedule` / `end`): hẹn N phút (0 = ngay, ≤ 240) + lời nhắn; `HacLong.AdminTools.Clock`
+   (20 giây) báo 10 / 5 / 3 / 1 phút rồi bật: ngắt kết nối người không phải quản trị, chặn đăng nhập (`/api/login` trả 503 kèm lời
+   nhắn), chặn vé WebSocket và `UserSocket.connect`. Mở lại / hủy hẹn: tùy chọn vàng đền bù gửi thư mọi nhân vật. Trạng thái lưu ở
+   `admin_log` op `maintenance_state` (cả khi đồng hồ tự bật), khởi động lại vẫn giữ.
+5. **📅 Lịch sự kiện**: sự kiện đang mở / sắp mở (Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành, Công Thành Chiến, Golden
+   Invasion, trùm thế giới, Huyết Nguyệt, các đợt xâm lăng, múa lân / giao thừa khi Tết), giờ và còn bao lâu.
+6. **📈 Thống kê người chơi** (`stats`, không tính bot): số nhân vật theo lớp (kèm số lần gục trung bình), theo mốc CS, theo khoảng
+   20 cấp; đồ sát thật theo lớp (`pk_matches`, tỉ lệ thắng). Chưa có: thời gian lên CS, số lần gục theo bản đồ (chưa ghi lại).
+7. **🧪 Chạy mô phỏng** (chạy nền, xong báo bằng thông báo, mỗi lần một mô phỏng): ma trận đồ sát 16 cặp lớp (bên A / B: mốc CS,
+   mức Điển hình / Chăm / Tối đa, số trận ≤ 30, `Training.matrix`), hành trình một lớp tới CS ≤ 10 (`Journey`, ra số trận, số lần
+   gục, giờ Tự đánh ước tính).
+8. **🔁 Lịch sử đồ, vàng (khôi phục)** ở thẻ tra cứu: 60 dòng `gear_log` + 60 dòng `gold_log`. **↩ Trả lại** đồ: `gear_log` chỉ lưu
+   loại đồ và độ hiếm, không lưu cấp ép / dòng / Excellent → quản trị nhập cấp ép, cần đủ dòng thì dùng "Tặng trang bị". Trả lại
+   vàng: `add_gold` đúng số đã mất (hỏi xác nhận). Cả hai đi qua lệnh có sẵn, ghi `admin_log` như thường.
+9. **👥 Nghi nhiều nick**: cột mới `users.last_ip` (migration `20261127000000`, ghi lúc đăng nhập và lúc lấy vé WebSocket, IP thật
+   qua `TRUSTED_PROXIES`); nhóm tài khoản (không tính bot) cùng IP gần nhất, IP che bớt (`a.b.*.d`), kèm số lì xì qua lại trong nhóm
+   30 ngày. Cùng IP chưa chắc là một người — chỉ để xem, không tự xử lý.
+10. **📢 Thông báo hẹn giờ** (`announce_schedule`): danh sách chữ + lặp mỗi N phút (≥ 10) hoặc mỗi ngày lúc HH:MM (giờ Việt Nam),
+    gửi kênh hệ thống. Lưu cả danh sách đã kiểm ở `admin_log` op `announce_state` (danh sách sai bị từ chối, không lưu).
+11. **📝 Ghi chú quản trị** ở thẻ tra cứu (op `note`; chính dòng `admin_log` là ghi chú, kèm người viết, giờ). Chỉ quản trị thấy.
+12. **🧧 Xem trước Tết**: công tắc chỉ trên máy quản trị (`localStorage hl_tet_preview`): `TetFx` coi như đang Tết, mọi mục bật.
+    Không đổi gì trên server, người khác không thấy.
+13. **🔍 Tìm nhanh + mục lục** đầu tab: lọc thẻ theo tiêu đề (gõ không dấu được), mục lục bấm để cuộn tới thẻ.

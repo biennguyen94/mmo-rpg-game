@@ -1,5 +1,9 @@
 {
   "RULES": {
+    "admin_tools": {
+      "anomaly_gold_day": 20000000,
+      "_anomaly_gold_day_doc": "DECISIONS \"Quản trị: 13 tính năng\": thẻ 📊 Kinh tế cảnh báo nhân vật người chơi (không tính bot) tăng ròng hơn số vàng này trong 24 giờ (gold_log)."
+    },
     "character": {
       "max_level": 100,
       "free_respec": 1,

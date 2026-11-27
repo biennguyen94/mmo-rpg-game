@@ -10,6 +10,8 @@ defmodule HacLong.Accounts.User do
     field :role, :string, default: "player"
     field :banned_until, :utc_datetime
     field :last_login_at, :utc_datetime
+    # IP lần đăng nhập gần nhất (Quản trị → tài khoản nghi nhiều nick)
+    field :last_ip, :string
     field :ban_reason, :string
     field :muted_until, :utc_datetime
 

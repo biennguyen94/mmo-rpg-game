@@ -419,6 +419,34 @@ defmodule HacLong.Game.Training do
     end)
   end
 
+  @doc """
+  Quản trị → 🧪 Mô phỏng (DECISIONS "Quản trị: 13 tính năng"): ma trận đồ sát bên A (mốc `ka`, mức `ma`) đấu bên B (mốc
+  `kb`, mức `mb`) ở cả 16 cặp lớp (kể cả cùng lớp), `n` trận mỗi chiều, luật đồ sát thật (`SlayDuel`). Trả
+  `%{avg, lo, hi, cells: %{"a-b" => tỉ lệ A thắng}}` (trận hòa không tính).
+  """
+  def matrix({ka, ma}, {kb, mb}, n) do
+    pairs =
+      for(a <- @classes, b <- @classes, do: {a, b})
+      |> Task.async_stream(
+        fn {a, b} ->
+          pa = dummy(a, ka, ma)
+          pb = %{dummy(b, kb, mb) | name: "#{b}B"}
+          r1 = for _ <- 1..n, do: HacLong.Game.SlayDuel.fight(pa, pb)
+          r2 = for _ <- 1..n, do: HacLong.Game.SlayDuel.fight(pb, pa)
+          w = Enum.count(r1, &(&1 == 1)) + Enum.count(r2, &(&1 == 2))
+          decided = Enum.count(r1 ++ r2, &(&1 in [1, 2]))
+          {"#{a}-#{b}", w / max(decided, 1)}
+        end,
+        timeout: :infinity,
+        ordered: false
+      )
+      |> Map.new(fn {:ok, r} -> r end)
+
+    vals = Map.values(pairs)
+    {lo, hi} = Enum.min_max(vals)
+    %{avg: Float.round(Enum.sum(vals) / length(vals), 2), lo: lo, hi: hi, cells: pairs}
+  end
+
   @doc "Mốc chuyển sinh cao nhất cho mô phỏng vòng tròn của quản trị (`RULES.training.max_k_limit`)."
   def max_k_limit, do: @r.max_k_limit
 end

@@ -192,7 +192,9 @@
 
   // mục Tết (quản trị bật / tắt từng mục; chỉ chạy khi đang Tết): village, countdown, bots, map_fx, player_fx, screens,
   // cards, music
-  const feature = (name) => !!(T.on && T.info && (!T.info.features || T.info.features[name] !== false));
+  // Quản trị → 🧧 Xem trước Tết: chỉ máy này bật mọi hiệu ứng (localStorage, không đổi gì trên server)
+  const preview = () => { try { return localStorage.getItem('hl_tet_preview') === '1'; } catch (e) { return false; } };
+  const feature = (name) => !!(T.info && (preview() || (T.on && (!T.info.features || T.info.features[name] !== false))));
   // giờ server (đồng hồ máy người chơi có thể sai): lệch = giờ server lúc gửi − giờ máy lúc nhận
   let skew = 0;
   const serverNow = () => Date.now() + skew;
@@ -267,7 +269,7 @@
   Object.assign(fx, {
     playerFx, portal,
     set(info) {
-      T.info = info || null; T.on = !!(info && info.on);
+      T.info = info || null; T.on = !!(info && (info.on || preview()));
       if (info && info.server_now) skew = info.server_now - Date.now();
       tickCountdown();
     },

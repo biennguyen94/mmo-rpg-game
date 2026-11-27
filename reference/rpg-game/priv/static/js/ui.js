@@ -521,8 +521,9 @@
         </div>
 ` : ''}
       </div>
-      ${isAdminRole() && u.character ? viewCharEdit(u) + viewMaxBuild(u) : ''}`;
+      ${isAdminRole() && u.character ? viewCharEdit(u) + viewMaxBuild(u) : ''}${viewAdmUserTools(u)}`;
     return `<h2 class="display">Quản trị</h2>
+      ${viewAdmFind()}
       <div class="card"><div class="row"><h3 class="grow">Báo cáo chưa xử lý</h3><button class="btn small-btn" data-adm="reload">Tải lại</button></div>${reports}</div>
       ${viewAdmOnline()}
       <div class="card"><h3>Tra cứu người chơi</h3>
@@ -530,6 +531,7 @@
       </div>
       ${user}
       ${viewAdmAccounts()}
+      ${viewAdmTools()}
       <div class="card"><h3>Thông báo cho cả server</h3>
         <form id="adm-announce" class="chat-form"><input type="text" id="adm-text" maxlength="200" placeholder="Nội dung thông báo" autocomplete="off"><button class="btn" type="submit">Gửi</button></form>
       </div>
@@ -640,6 +642,183 @@
     try { adaptSt = (await Net.admin('adaptive')).adaptive; } catch (e) { return; }
     const el = $('#adm-adapt');
     if (el) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = viewAdmAdapt(); restoreInputs(box, kept); }
+  }
+  // ---------- Công cụ quản trị (DECISIONS "Quản trị: 13 tính năng") ----------
+  // Mỗi thẻ tải dữ liệu riêng (nút Xem / ↻), chỉ vẽ lại thẻ đó (giữ chữ đang gõ ở thẻ khác).
+  const admT = { tried: {} };
+  const T_OPS = { maint: ['maintenance_get', 'maintenance'], health: ['health', 'health'], bots: ['bots_status', 'bots'], econ: ['economy', 'economy'], events: ['events_today', 'events'], stats: ['stats', 'stats'], ipg: ['ip_groups', 'groups'], ann: ['announce_list', 'announcements'] };
+  const T_TITLE = { maint: '🛠 Bảo trì', health: '🩺 Sức khỏe server', bots: '🤖 Bảng bot', econ: '📊 Kinh tế toàn server', events: '📅 Lịch sự kiện', stats: '📈 Thống kê người chơi', ipg: '👥 Nghi nhiều nick (cùng IP)', ann: '📢 Thông báo hẹn giờ', sim: '🧪 Chạy mô phỏng', tetpv: '🧧 Xem trước Tết' };
+  const T_AUTO = ['maint', 'ann'];
+  const clsName = (c) => (CLASSES[c] || {}).name || c || '—';
+  const itName = (k) => (ITEMS[k] || {}).name || k;
+  const tetPreview = () => { try { return localStorage.getItem('hl_tet_preview') === '1'; } catch (e) { return false; } };
+  async function admTLoad(k) {
+    const [op, key] = T_OPS[k];
+    const payload = k === 'econ' ? { days: +(($('#adm-ec-days') || {}).value || 1) } : {};
+    admT.tried[k] = true;
+    try { admT[k] = (await Net.admin(op, payload))[key]; } catch (e) { toast(e.msg, true); return; }
+    admTPaint(k);
+  }
+  function admTPaint(k) {
+    const el = $(`#adm-t-${k}`);
+    if (el) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = admTCard(k); restoreInputs(box, kept); }
+  }
+  const tLoading = (k) => { if (T_AUTO.includes(k) && !admT.tried[k]) setTimeout(() => admTLoad(k), 0); return `<p class="small muted">${T_AUTO.includes(k) ? 'Đang tải…' : 'Bấm Xem để tải.'}</p>`; };
+  const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} giờ ${min % 60} phút` : `${min} phút`);
+  const T_BODY = {
+    maint: (m) => !m ? tLoading('maint') : `<p class="small muted">Hẹn giờ thì cả server được báo trước 10, 5, 3, 1 phút. Tới giờ: người không phải quản trị bị ngắt kết nối và không vào lại được (màn đăng nhập hiện lời nhắn). Mở lại: có thể gửi vàng đền bù vào hộp thư mọi người.</p>
+      <p class="small">Hiện: <b>${m.on ? 'Đang bảo trì' : m.at ? 'Đã hẹn' : 'Không bảo trì'}</b>${!m.on && m.at ? ` lúc ${new Date(m.at).toLocaleString('vi-VN')}` : ''}${m.msg ? ` · ${esc(m.msg)}` : ''}</p>
+      <div class="kv"><span>Bắt đầu sau (phút, 0 = ngay)</span><span><input type="number" id="adm-mt-min" min="0" max="240" value="10" style="width:5em"></span></div>
+      <div class="kv"><span>Lời nhắn</span><span><input type="text" id="adm-mt-msg" maxlength="200" placeholder="vd. cập nhật bản mới" autocomplete="off"></span></div>
+      <div class="btn-row"><button class="btn danger" data-adm="t-maint" data-action="schedule">🛠 Hẹn bảo trì</button></div>
+      <div class="kv"><span>Vàng đền bù mỗi nhân vật</span><span><input type="number" id="adm-mt-gift" min="0" value="0" style="width:8em"></span></div>
+      <div class="btn-row"><button class="btn primary" data-adm="t-maint" data-action="end"${m.on || m.at ? '' : ' disabled'}>${m.on ? '✅ Mở lại server' : '✖ Hủy hẹn bảo trì'}</button></div>`,
+    health: (h) => !h ? tLoading('health') : `<div class="kv"><span>Đang online</span><span>${fmt(h.online)} (bot ${fmt(h.bots)})</span></div>
+      <div class="kv"><span>Bộ nhớ</span><span>${fmt(h.memory_mb)} MB</span></div>
+      <div class="kv"><span>Tiến trình</span><span>${fmt(h.processes)}</span></div>
+      <div class="kv"><span>Hàng đợi CPU</span><span>${fmt(h.run_queue)}</span></div>
+      <div class="kv"><span>Đã chạy</span><span>${hm(h.uptime_min)}</span></div>
+      <div class="kv"><span>Cơ sở dữ liệu</span><span>${h.db.ok ? `<span style="color:var(--good)">ổn</span> · ${h.db.ms} ms` : `<span style="color:var(--bad)">lỗi</span>: ${esc(h.db.error || '')}`}</span></div>
+      <h4>Lỗi gần đây (${h.errors.length})</h4>${h.errors.length ? `<div class="adm-errs">${h.errors.map((e) => `<div class="small"><span class="muted">${new Date(e.at).toLocaleString('vi-VN')}</span> <code>${esc(e.text)}</code></div>`).join('')}</div>` : '<p class="small muted">Không có lỗi từ lúc khởi động.</p>'}`,
+    bots: (l) => !l ? tLoading('bots') : !l.length ? '<p class="small muted">Không có bot.</p>' : `<div class="adm-scroll"><table class="adm-table"><tr><th>Bot</th><th>CS · cấp</th><th>Ở đâu</th><th>Vàng (túi / tủ)</th><th>Ngọc</th><th>Gục</th><th>Đang làm</th><th></th></tr>${l.map((b) => `<tr><td><b data-notr>${esc(b.name || '#' + b.id)}</b><br><span class="small muted">${esc(clsName(b.cls))}</span></td><td class="n">${b.rebirths} · ${b.level || '—'}</td><td>${esc(b.map ? mapName(b.map) : '—')}</td><td class="n">${fmt(b.gold)} / ${fmt(b.bank)}</td><td class="small">${Object.entries(b.jewels || {}).filter(([, n]) => n > 0).map(([k, n]) => `${esc(itName(k))} ${fmt(n)}`).join('<br>') || '—'}</td><td class="n">${fmt(b.deaths)}</td><td class="small">${esc(b.doing)}</td><td><button class="btn small-btn" data-adm="to_village" data-uid="${b.id}" title="Đưa về Làng">🏠</button>${b.name ? `<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(b.name)}">Tra</button>` : ''}</td></tr>`).join('')}</table></div>`,
+    econ: (e) => `<div class="kv"><span>Dòng vàng trong</span><span><select id="adm-ec-days">${[1, 7, 30].map((d) => `<option value="${d}"${e && e.flow.days === d ? ' selected' : ''}>${d} ngày</option>`).join('')}</select></span></div>` + (!e ? tLoading('econ') : `<p class="small muted">Không tính bot.</p>
+      <div class="kv"><span>Vàng trong túi nhân vật</span><span>${fmt(e.carried)}</span></div>
+      <div class="kv"><span>Vàng gửi Thủ Kho</span><span>${fmt(e.banked)}</span></div>
+      <div class="kv"><span>Tổng</span><span><b>${fmt(e.carried + e.banked)}</b></span></div>
+      <h4>Ngọc đang có</h4>${Object.entries(e.jewels).map(([k, n]) => `<div class="kv"><span>${esc(itName(k))}</span><span>${fmt(n)}</span></div>`).join('')}
+      <h4>Vàng vào / ra theo nguồn</h4>${e.flow.by_reason.length ? `<table class="adm-table"><tr><th>Nguồn</th><th>Thu</th><th>Chi</th><th>Số lần</th></tr>${e.flow.by_reason.map((r) => `<tr><td>${esc(r.reason)}</td><td class="n" style="color:var(--good)">+${fmt(r.in || 0)}</td><td class="n" style="color:var(--bad)">${fmt(r.out || 0)}</td><td class="n">${fmt(r.n)}</td></tr>`).join('')}</table>` : '<p class="small muted">Chưa có.</p>'}
+      <h4>⚠ Tăng vàng bất thường (24 giờ)</h4><p class="small muted">Nhân vật tăng ròng hơn ${fmt(e.anomaly_limit)} vàng trong 24 giờ (đổi ở rules.json <code>admin_tools.anomaly_gold_day</code>).</p>
+      ${e.anomalies.length ? e.anomalies.map((a) => `<div class="btn-row"><span class="grow">${esc(a.name || '#' + a.user_id)}: <b style="color:var(--bad)">+${fmt(a.net)}</b></span>${a.name ? `<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(a.name)}">Tra</button>` : ''}</div>`).join('') : '<p class="small" style="color:var(--good)">Không có ai.</p>'}`),
+    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => { const left = x.at ? Math.round((x.at * 1000 - Date.now()) / 60000) : null; return `<tr><td>${esc(x.name)}</td><td>${x.at ? new Date(x.at * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}</td><td class="small">${x.state ? `<b>${esc(x.state)}</b>` : left != null && left > 0 ? `còn ${hm(left)}` : ''}</td></tr>`; }).join('')}</table>`,
+    stats: (s) => !s ? tLoading('stats') : `<p class="small muted">${fmt(s.players)} nhân vật người chơi (không tính bot).</p>
+      <h4>Theo lớp</h4><table class="adm-table"><tr><th>Lớp</th><th>Số nhân vật</th><th>Gục TB</th><th>Đồ sát</th><th>Tỉ lệ thắng</th></tr>${Object.keys(CLASSES).map((c) => { const a = s.by_cls[c] || { n: 0, deaths: 0 }, p = s.pvp[c]; return `<tr><td>${esc(clsName(c))}</td><td class="n">${fmt(a.n)}</td><td class="n">${fmt(a.deaths)}</td><td class="n">${p ? fmt(p.n) : 0}</td><td class="n">${p ? Math.round(p.win * 100) + '%' : '—'}</td></tr>`; }).join('')}</table>
+      <p class="small muted">Đồ sát thật: ${fmt(s.pk_total)} trận có thắng thua.</p>
+      <h4>Theo chuyển sinh</h4>${['0', '1–5', '6–10', '11–30', '31–50', '51+'].map((b) => `<div class="kv"><span>CS ${b}</span><span>${fmt(s.by_cs[b] || 0)}</span></div>`).join('')}
+      <h4>Theo cấp</h4>${Object.keys(s.by_lv).map(Number).sort((a, b) => a - b).map((lv) => `<div class="kv"><span>Cấp ${lv}–${lv + 19}</span><span>${fmt(s.by_lv[lv])}</span></div>`).join('')}`,
+    ipg: (g) => !g ? tLoading('ipg') : `<p class="small muted">Tài khoản đăng nhập gần nhất cùng một địa chỉ IP (IP được che bớt). Cùng IP chưa chắc là một người (quán net, nhà có nhiều người chơi); lì xì qua lại nhiều trong nhóm là dấu hiệu đáng xem.</p>
+      ${g.length ? g.map((x) => `<div class="item"><div class="grow"><div class="name"><code>${esc(x.ip)}</code> · ${x.accounts.length} tài khoản</div>
+        <div class="btn-row">${x.accounts.map((a) => `<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(a.username)}">@${esc(a.username)}</button>`).join('')}</div>
+        <div class="small ${x.lixi.n ? '' : 'muted'}">Lì xì trong nhóm (30 ngày): ${fmt(x.lixi.n)} lần, ${fmt(x.lixi.gold)} vàng</div></div></div>`).join('') : '<p class="small" style="color:var(--good)">Không có nhóm nào.</p>'}`,
+    ann: (l) => !l ? tLoading('ann') : `<p class="small muted">Gửi vào kênh hệ thống: lặp lại mỗi N phút (tối thiểu 10) hoặc mỗi ngày lúc HH:MM (giờ Việt Nam). Điền một trong hai. Bấm 💾 Lưu để áp dụng.</p>
+      <div id="adm-ann-list">${l.map((a, i) => `<div class="adm-ann-row" data-i="${i}" data-id="${esc(a.id || '')}"><input type="text" name="text" maxlength="200" value="${esc(a.text || '')}" placeholder="Nội dung"><div class="btn-row"><label class="small">Mỗi <input type="number" name="every_min" min="10" value="${a.every_min || ''}" style="width:4.5em"> phút</label><label class="small">hoặc lúc <input type="time" name="at" value="${esc(a.at || '')}"></label><button class="btn small-btn danger" data-adm="t-ann-del" data-i="${i}" aria-label="Xóa thông báo">✖</button></div></div>`).join('') || '<p class="small muted">Chưa có thông báo hẹn giờ.</p>'}</div>
+      <div class="btn-row"><button class="btn" data-adm="t-ann-add">＋ Thêm</button><button class="btn primary" data-adm="t-ann-save">💾 Lưu</button></div>`,
+    sim: () => {
+      const mode = (id) => `<select id="${id}"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select>`;
+      const kmax = TR().maxKLimit || 100;
+      return `<p class="small muted">Chạy nền trên server, xong thì kết quả hiện thành thông báo (vài giây tới vài phút). Mỗi lần chỉ một mô phỏng.</p>
+      <h4>Ma trận đồ sát (16 cặp lớp)</h4>
+      <div class="kv"><span>Bên A</span><span>CS <input type="number" id="adm-sm-ka" min="0" max="${kmax}" value="10" style="width:4.5em"> ${mode('adm-sm-ma')}</span></div>
+      <div class="kv"><span>Bên B</span><span>CS <input type="number" id="adm-sm-kb" min="0" max="${kmax}" value="10" style="width:4.5em"> ${mode('adm-sm-mb')}</span></div>
+      <div class="kv"><span>Số trận mỗi chiều</span><span><input type="number" id="adm-sm-n" min="1" max="30" value="8" style="width:4.5em"></span></div>
+      <div class="btn-row"><button class="btn primary" data-adm="t-sim-matrix">▶ Chạy ma trận</button></div>
+      <h4>Hành trình (một lớp từ cấp 1)</h4>
+      <div class="kv"><span>Lớp</span><span><select id="adm-sj-cls">${Object.keys(CLASSES).map((c) => `<option value="${c}">${esc(clsName(c))}</option>`).join('')}</select></span></div>
+      <div class="kv"><span>Tới CS</span><span><input type="number" id="adm-sj-rb" min="0" max="10" value="2" style="width:4.5em"></span></div>
+      <div class="btn-row"><button class="btn primary" data-adm="t-sim-journey">▶ Chạy hành trình</button></div>`;
+    },
+    tetpv: () => `<p class="small muted">Chỉ máy này của anh thấy: bật mọi hiệu ứng Tết (bản đồ, lên cấp, màn hình, nhạc) để xem trước, không đổi gì cho người khác và không bật chế độ Tết của server. Tải lại trang để thấy đủ.</p>
+      <div class="btn-row"><span class="grow">Xem trước: <b>${tetPreview() ? 'Đang bật' : 'Đang tắt'}</b></span><button class="btn" data-adm="t-tetpv">${tetPreview() ? 'Tắt' : 'Bật'}</button></div>`,
+  };
+  function admTCard(k) {
+    const d = admT[k];
+    const btn = T_OPS[k] ? `<button class="btn small-btn" data-adm="t-load" data-k="${k}">${d == null ? 'Xem' : '↻'}</button>` : '';
+    return `<div class="card adm-tool" id="adm-t-${k}"><div class="row"><h3 class="grow">${T_TITLE[k]}</h3>${btn}</div>${T_BODY[k](d)}</div>`;
+  }
+  function viewAdmTools() {
+    if (!isAdminRole()) return '';
+    return ['maint', 'health', 'bots', 'econ', 'events', 'stats', 'ipg', 'ann', 'sim', ...(RULES.tet ? ['tetpv'] : [])].map(admTCard).join('');
+  }
+  // 🔍 Tìm nhanh: lọc thẻ theo tiêu đề (bỏ dấu), mục lục bấm để cuộn tới
+  let admQ = '';
+  const admFold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  function admCards() { const v = $('#adm-search'); return v ? [...v.parentElement.parentElement.querySelectorAll(':scope > .card')].filter((c) => c.id !== 'adm-find') : []; }
+  function admFilter() {
+    const q = admFold(admQ.trim()), cards = admCards();
+    cards.forEach((c) => { const h = c.querySelector('h3'); c.hidden = !!q && !(h && admFold(h.textContent).includes(q)); });
+    const toc = $('#adm-toc');
+    if (toc) toc.innerHTML = cards.filter((c) => !c.hidden).map((c, i) => { const h = c.querySelector('h3'); return h ? `<button class="btn small-btn" data-adm="t-goto" data-i="${cards.indexOf(c)}">${esc(h.textContent.trim())}</button>` : ''; }).join('');
+  }
+  function viewAdmFind() {
+    setTimeout(admFilter, 0);
+    return `<div class="card" id="adm-find"><input type="search" id="adm-search" value="${esc(admQ)}" placeholder="Tìm mục quản trị (vd. bảo trì, bot, Tết)" autocomplete="off" aria-label="Tìm mục quản trị">
+      <details class="adm-toc-box"><summary class="small">Mục lục</summary><div class="btn-row" id="adm-toc"></div></details></div>`;
+  }
+  // 🔁 / 📝 ở thẻ tra cứu: ghi chú quản trị, lịch sử đồ và vàng (trả lại)
+  function viewAdmUserTools(u) {
+    if (!isAdminRole()) return '';
+    if (!admT.notes || admT.notes.uid !== u.id) { if (admT.notesFor !== u.id) { admT.notesFor = u.id; setTimeout(() => admNotes(u.id), 0); } }
+    const n = admT.notes && admT.notes.uid === u.id ? admT.notes.list : null;
+    const h = admT.hist && admT.hist.uid === u.id ? admT.hist : null;
+    const gearRows = h ? h.gear.map((g) => `<tr><td>${vnDate(g.at)}</td><td>${esc(g.name || g.base)}${g.rarity && g.rarity !== 'normal' ? ` <span class="muted">${esc(g.rarity)}</span>` : ''}</td><td>${g.action === 'in' ? '<span style="color:var(--good)">vào</span>' : '<span style="color:var(--bad)">ra</span>'}</td><td class="small">${esc(g.reason || '')}${g.ref ? ` <span class="muted">${esc(g.ref)}</span>` : ''}</td><td>${g.action === 'out' ? `<button class="btn small-btn" data-adm="t-restore-gear" data-uid="${u.id}" data-base="${esc(g.base)}" data-name="${esc(g.name || g.base)}">↩ Trả lại</button>` : ''}</td></tr>`).join('') : '';
+    const goldRows = h ? h.gold.map((l) => `<tr><td>${vnDate(l.at)}</td><td class="small">${esc(l.reason)}${l.ref ? ` <span class="muted">${esc(l.ref)}</span>` : ''}</td><td class="n" style="color:var(${l.delta < 0 ? '--bad' : '--good'})">${l.delta > 0 ? '+' : ''}${fmt(l.delta)}</td><td class="n">${fmt(l.balance)}</td><td>${l.delta < 0 ? `<button class="btn small-btn" data-adm="t-restore-gold" data-uid="${u.id}" data-amount="${-l.delta}">↩ Trả lại</button>` : ''}</td></tr>`).join('') : '';
+    return `<div class="card" id="adm-notes"><h3>📝 Ghi chú quản trị</h3><p class="small muted">Chỉ quản trị thấy. Mỗi ghi chú lưu kèm người viết, giờ viết.</p>
+        ${n == null ? '<p class="small muted">Đang tải…</p>' : n.length ? n.map((x) => `<div class="small"><span class="muted">${vnDate(x.at)} · ${esc(x.by || '')}:</span> ${esc(x.text || '')}</div>`).join('') : '<p class="small muted">Chưa có ghi chú.</p>'}
+        <form id="adm-note" class="chat-form" data-uid="${u.id}"><input type="text" id="adm-note-text" maxlength="300" placeholder="vd. đã cảnh cáo vì chửi bậy" autocomplete="off"><button class="btn" type="submit">Ghi</button></form></div>
+      <div class="card" id="adm-hist"><div class="row"><h3 class="grow">🔁 Lịch sử đồ, vàng (khôi phục)</h3><button class="btn small-btn" data-adm="t-hist" data-uid="${u.id}">${h ? '↻' : 'Xem'}</button></div>
+        <p class="small muted">60 dòng mới nhất. Lịch sử đồ chỉ lưu loại đồ và độ hiếm, không lưu cấp ép, dòng cộng thêm, Excellent: khi trả lại anh nhập cấp ép; cần đủ dòng thì dùng "Tặng trang bị" ở Chỉnh nhân vật.</p>
+        ${h ? `<h4>Đồ hiếm</h4>${gearRows ? `<div class="adm-scroll"><table class="adm-table"><tr><th>Lúc</th><th>Món</th><th>Vào / ra</th><th>Lý do</th><th></th></tr>${gearRows}</table></div>` : '<p class="small muted">Chưa có.</p>'}
+        <h4>Vàng</h4>${goldRows ? `<div class="adm-scroll"><table class="adm-table"><tr><th>Lúc</th><th>Lý do</th><th>Thay đổi</th><th>Số dư</th><th></th></tr>${goldRows}</table></div>` : '<p class="small muted">Chưa có.</p>'}` : ''}</div>`;
+  }
+  async function admNotes(uid) {
+    try { admT.notes = { uid, list: (await Net.admin('notes', { uid })).notes }; } catch (e) { return; }
+    const el = $('#adm-notes');
+    if (el && adm.user && adm.user.id === uid) { const kept = keepInputs(el), box = el.parentElement; el.outerHTML = viewAdmUserTools(adm.user); restoreInputs(box, kept); }
+  }
+  async function onAdmTool(t) {
+    const d = t.dataset, op = d.adm;
+    if (op === 't-load') return admTLoad(d.k);
+    if (op === 't-goto') { const c = admCards()[+d.i]; if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (op === 't-tetpv') {
+      try { if (tetPreview()) localStorage.removeItem('hl_tet_preview'); else localStorage.setItem('hl_tet_preview', '1'); } catch (e) { toast('Trình duyệt không cho lưu.', true); return; }
+      if (window.TetFx) window.TetFx.set(window.TetFx.info);
+      toast(tetPreview() ? 'Đã bật xem trước Tết trên máy này. Tải lại trang để thấy đủ.' : 'Đã tắt xem trước Tết.');
+      return admTPaint('tetpv');
+    }
+    const annRead = () => [...document.querySelectorAll('#adm-ann-list .adm-ann-row')].map((r) => {
+      const v = (n) => (r.querySelector(`[name="${n}"]`) || {}).value || '';
+      const a = { text: v('text').trim(), every_min: +v('every_min') || null, at: v('at') || null };
+      if (r.dataset.id) a.id = r.dataset.id;
+      return a;
+    });
+    if (op === 't-ann-add') { admT.ann = [...annRead(), { text: '', every_min: 60, at: null }]; return admTPaint('ann'); }
+    if (op === 't-ann-del') { const l = annRead(); l.splice(+d.i, 1); admT.ann = l; return admTPaint('ann'); }
+    try {
+      if (op === 't-ann-save') { const r = await Net.admin('announce_schedule', { list: annRead() }); admT.ann = r.announcements; toast(r.msg); return admTPaint('ann'); }
+      if (op === 't-maint') {
+        const p = { action: d.action };
+        if (d.action === 'schedule') {
+          p.minutes = Math.max(0, Math.trunc(+(($('#adm-mt-min') || {}).value || 0)));
+          p.msg = ($('#adm-mt-msg') || {}).value || '';
+          if (!confirm(p.minutes === 0 ? 'Bật bảo trì NGAY? Người không phải quản trị bị ngắt kết nối.' : `Hẹn bảo trì sau ${p.minutes} phút? Cả server được báo.`)) return;
+        } else p.gift = Math.max(0, Math.trunc(+(($('#adm-mt-gift') || {}).value || 0)));
+        const r = await Net.admin('maintenance', p);
+        admT.maint = r.maintenance; toast(r.msg); return admTPaint('maint');
+      }
+      if (op === 't-sim-matrix') {
+        const v = (id) => ($(`#${id}`) || {}).value;
+        const r = await Net.admin('sim_matrix', { ka: +v('adm-sm-ka') || 0, ma: v('adm-sm-ma'), kb: +v('adm-sm-kb') || 0, mb: v('adm-sm-mb'), n: +v('adm-sm-n') || 8 });
+        return toast(r.msg);
+      }
+      if (op === 't-sim-journey') {
+        const r = await Net.admin('sim_journey', { cls: ($('#adm-sj-cls') || {}).value, rebirths: +(($('#adm-sj-rb') || {}).value || 0) });
+        return toast(r.msg);
+      }
+      if (op === 't-hist') { admT.hist = { uid: +d.uid, ...(await Net.admin('history', { uid: +d.uid })).history }; return render(); }
+      if (op === 't-restore-gear') {
+        const s = prompt(`Trả lại ${d.name}. Cấp ép (+0 tới +15):`, '0');
+        if (s == null) return;
+        const up = Math.min(15, Math.max(0, Math.trunc(+s || 0)));
+        const r = await Net.admin('give_gear', { uid: +d.uid, base: d.base, up, opt: 0, exc: [] });
+        return toast(r.msg || 'Đã trả lại.');
+      }
+      if (op === 't-restore-gold') {
+        if (!confirm(`Trả lại ${fmt(+d.amount)} vàng cho nhân vật này?`)) return;
+        const r = await Net.admin('add_gold', { uid: +d.uid, amount: +d.amount });
+        toast(r.msg || 'Đã trả lại.');
+        if (adm.user) adm.user = (await Net.admin('lookup', { name: adm.user.username })).user;
+        return render();
+      }
+    } catch (e) { toast(e.msg, true); }
   }
   // thẻ "Đang online" (tự cập nhật: `admOnline` chỉ thay thẻ này, không vẽ lại cả trang)
   function viewAdmOnline() {
@@ -1047,6 +1226,7 @@
 
   async function onAdmin(t) {
     const d = t.dataset, op = d.adm;
+    if (op.startsWith('t-')) return onAdmTool(t);
     if (op === 'reload') { adm.reports = null; render(); return loadReports(); }
     if (op === 'acc-page') { admAcc.page = +d.v; return admAccLoad(); }
     if (op === 'acc-del') { admAcc.del = admAcc.del === +d.uid ? null : +d.uid; render(); return; }
@@ -5899,6 +6079,12 @@
       guildOp('settings', { notice: f.get('notice') || '', open: f.get('open') === 'on' });
       return;
     }
+    if (e.target.id === 'adm-note') {
+      e.preventDefault();
+      const uid = +e.target.dataset.uid, inp = $('#adm-note-text');
+      Net.admin('note', { uid, text: inp.value }).then((r) => { admT.notes = { uid, list: r.notes }; inp.value = ''; toast(r.msg); render(); }).catch((err) => toast(err.msg, true));
+      return;
+    }
     if (e.target.id === 'adm-announce') {
       e.preventDefault();
       Net.admin('announce', { text: $('#adm-text').value }).then(() => { toast('Đã gửi thông báo.'); $('#adm-text').value = ''; }).catch((err) => toast(err.msg, true));
@@ -6041,6 +6227,7 @@
     document.addEventListener('input', (e) => {
       if (e.target.id === 'chat-input') chatDraft = e.target.value;
       if (e.target.id === 'travel-q') { travelQ = e.target.value; const l = $('#travel-list'); if (l) l.innerHTML = travelList(); }
+      if (e.target.id === 'adm-search') { admQ = e.target.value; admFilter(); }
       if (e.target.id === 'lib-q') { libUi.q = e.target.value; libUi.open = null; libRefresh(); }
       if (e.target.dataset.selQ) { selQ[e.target.dataset.selQ] = e.target.value; filterSel(e.target.dataset.selQ); if (e.target.dataset.selQ === 'adm-gear') syncGearForm(); }
     });
