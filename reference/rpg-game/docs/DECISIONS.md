@@ -3443,3 +3443,20 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 12. **🧧 Xem trước Tết**: công tắc chỉ trên máy quản trị (`localStorage hl_tet_preview`): `TetFx` coi như đang Tết, mọi mục bật.
     Không đổi gì trên server, người khác không thấy.
 13. **🔍 Tìm nhanh + mục lục** đầu tab: lọc thẻ theo tiêu đề (gõ không dấu được), mục lục bấm để cuộn tới thẻ.
+
+## Chúa tể: trần máu Thức Tỉnh 20 (anh chọn A, 2026-11-27)
+- Vấn đề: ở CS 100 chúa tể (Hỗn Mang Chi Chủ, máu gốc 20 315) chỉ còn 54 851 máu (Thức Tỉnh ×3 chạm trần `hp_cap` 3, đánh lại
+  ×0,9), trong khi quái thường cùng vùng (Pháp Sư Thiên Giới, gốc 8 480) lên 307 839: quái thường nhân theo CS người đánh
+  (`CsScale`: thang vùng ×6,05 và thêm máu 1 + 0,05 × 100 = ×6), chúa tể chỉ theo vùng của nó (vùng 10: ×3,8 × trùm 1,8).
+  Người CS cao hạ chúa tể 1–2 lượt.
+- Đổi `RULES.awaken.bosses.lord.hp_cap` 3 → 20. Không đổi công thức: Thức Tỉnh vốn muốn chúa tể chịu `min_turns` (6) lượt của
+  người đánh, trước bị trần 3 chặn. Công không đổi (mức thức tỉnh không phụ thuộc trần máu).
+- Đo (nhân vật theo hồ sơ mốc, cấp 100, đã từng hạ chúa tể): số lượt ước tính để hạ chúa tể
+  | | CS 10 | CS 30 | CS 100 |
+  |---|---|---|---|
+  | trần 3 (cũ) | 2,4–3,1 | 2,1–2,8 | 1,5–2,0 |
+  | trần 20 (mới) | 5,4 | 5,4 | 5,4 |
+  Máu chúa tể mới: ~96k–123k (CS 10), ~108k–141k (CS 30), ~148k–198k (CS 100), tùy lớp. 5,4 = 6 lượt × hệ số đánh lại 0,9.
+- Trùm 6 vùng chính (Thức Tỉnh `zone`, trần 20, mục tiêu 9 lượt) không đổi: theo công thức, người CS 100 đánh lại Hắc Long gặp bản
+  Thức Tỉnh ~250k–330k máu (~9 lượt). Trùm vùng chỉ Thức Tỉnh khi đã từng hạ trùm đó và mục tiêu lượt trùm vùng (thẻ ⚡ Độ mạnh của
+  quái) khác 0.

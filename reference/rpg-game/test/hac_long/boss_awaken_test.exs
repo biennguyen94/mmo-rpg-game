@@ -64,14 +64,18 @@ defmodule HacLong.BossAwakenTest do
     refute f.battle.monster[:awakened]
   end
 
-  test "chúa tể: người hạ quá nhanh gặp bản Thức Tỉnh (trần máu ×3)" do
+  test "chúa tể: người hạ quá nhanh gặp bản Thức Tỉnh (trần máu RULES.awaken.bosses.lord.hp_cap)" do
     room = CsScale.lord_room(1)
     kind = Maps.get(room).boss.monster
     strong = %{level: 50, rebirths: 1, stats: %{str: 3000, agi: 50, vit: 300, ene: 30}}
     {%{ok: true}, f} = boss_fight(room, kind, strong)
     m = f.battle.monster
     base = Engine.make_monster(CsScale.lord_spec(room, 1), false)
-    assert m.awakened and m.maxHp > base.maxHp and m.maxHp <= base.maxHp * 3 + 1
+    cap = HacLong.Game.Data.rules().awaken.bosses.lord.hp_cap
+    assert m.awakened and m.maxHp > base.maxHp and m.maxHp <= base.maxHp * cap + 1
+
+    # DECISIONS "Chúa tể: trần máu Thức Tỉnh 20": người mạnh không còn bị trần 3 chặn
+    assert m.maxHp > base.maxHp * 3
 
     {:ok, _} = Adaptive.set(%{"lord_target" => 0})
     {%{ok: true}, f} = boss_fight(room, kind, strong)
