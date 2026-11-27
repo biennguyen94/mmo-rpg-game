@@ -38,6 +38,7 @@ defmodule Max do
   def tier(cls, k, opts \\ []) do
     tiers = profile()["tiers"]
     row = tiers[to_string(k)] || tiers[tiers |> Map.keys() |> Enum.max_by(&String.to_integer/1)]
+
     # `over:` sửa vài trường hồ sơ (mô phỏng trùm sự kiện: người chơi "khá" — ép cao hơn, cánh, tháp…)
     row = Map.merge(row, Map.new(opts[:over] || %{}, fn {k, v} -> {to_string(k), v} end))
 
@@ -45,8 +46,8 @@ defmodule Max do
     # `max: false`: người vừa đạt mốc đó (đồ theo hồ sơ) kể cả mốc cuối
     # mốc quá hồ sơ (CS 20, 30, 50, 100…): nhân vật tối đa với đúng k lần chuyển sinh
     if row["max"] == true and opts[:max] != false,
-      do: {build(cls, rebirths: max(k, 10)), []},
-      else: tier_gen(cls, k, row)
+      do: {build(cls, rebirths: max(k, 10), level: opts[:level]), []},
+      else: tier_gen(cls, k, row, opts[:level])
   end
 
   def profile, do: @profile |> File.read!() |> Jason.decode!()
@@ -78,13 +79,14 @@ defmodule Max do
     end)
   end
 
-  defp tier_gen(cls, k, r) do
+  # `level`: cấp nhân vật (mặc định cấp tối đa; điểm tiềm năng đúng như người chơi ở cấp đó, scripts/pvp/matrix.exs)
+  defp tier_gen(cls, k, r, level \\ nil) do
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Max#{cls}", "cls" => cls})
 
     p =
       p
       |> op("set_rebirths", %{"n" => k})
-      |> op("set_level", %{"level" => Engine.max_level()})
+      |> op("set_level", %{"level" => level || Engine.max_level()})
       |> op("set_tower", %{"floor" => r["tower"]})
       |> op("reset_stats", %{})
 
@@ -165,7 +167,8 @@ defmodule Max do
         mastery: Mastery.max(),
         pet: true,
         potions: true,
-        shield: opts[:shield]
+        shield: opts[:shield],
+        level: opts[:level]
       })
 
     p
@@ -186,7 +189,7 @@ defmodule Max do
     p =
       p
       |> op("set_rebirths", %{"n" => prof.rebirths})
-      |> op("set_level", %{"level" => Engine.max_level()})
+      |> op("set_level", %{"level" => prof[:level] || Engine.max_level()})
       |> op("set_tower", %{"floor" => prof.tower})
       |> op("reset_stats", %{})
 
