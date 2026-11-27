@@ -87,7 +87,11 @@ Thứ tự các khối trong tab:
    (đọc), `blood_moon_open` (`minutes`), `blood_moon_close`, `blood_moon_bots`, `blood_moon_recall`, `blood_moon_daily`
    (`at`: "HH:MM" hoặc rỗng để tắt; dòng Nhật ký quản trị mới nhất là lịch đang dùng, khởi động lại server vẫn giữ). Trạng
    thái sự kiện chỉ trong bộ nhớ: khởi động lại server lúc đang mở thì sự kiện mất, không ai nhận quà.
-6c. **⚡ Quái thích ứng** (admin; DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng", thay thẻ Thang vùng chuyển sinh đã bỏ):
+6c. **⚡ Độ mạnh của quái** (trước tên "Quái thích ứng"; chia 3 nhóm, mỗi ô ghi 🔽 làm quái yếu đi / 🔼 làm quái mạnh lên,
+   áp theo thứ tự): **1. Quái thường** — bước 1 hệ số quái vùng tự do (bớt khó), bước 2 quái theo số lần chuyển sinh (chỉ
+   xem, `rules.json` `cs_scale`), bước 3 quái thích ứng (bớt dễ); **2. Trùm 6 vùng** — mục tiêu lượt Thức Tỉnh; **3. Chúa tể**
+   — bước 1 mục tiêu lượt Thức Tỉnh (mọi lần đánh), bước 2 hệ số đánh lại (chỉ các lần sau). Chi tiết từng mục bên dưới.
+   **Quái thích ứng** (admin; DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng", thay thẻ Thang vùng chuyển sinh đã bỏ):
    3 ô **Mục tiêu số lượt** (0 = tắt), **Trần máu (×)**, **Trần công (×)**, bảng xem trước (người cần 1 / 2 / 3 / 4 / 6 lượt →
    máu, công, kinh nghiệm và vàng của quái), nút **💾 Lưu**, **↺ Về mặc định** (`RULES.adaptive`: 5 / ×2 / ×1,3), **⏻ Tắt**.
    Áp ngay cho trận mới; cài đặt lưu ở Nhật ký quản trị (dòng `adaptive_set` mới nhất, khởi động lại server vẫn giữ). Lệnh:

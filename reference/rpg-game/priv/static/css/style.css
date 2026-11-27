@@ -1763,3 +1763,8 @@ body[data-tet-screen="1"] .intro h1 { color: #ffd35a; text-shadow: 0 2px 0 #7a0d
 /* mục cards: chọn thiệp chúc Tết */
 .tet-card-pick { margin: 6px 0 10px; border: 1px solid #b3161b; background: linear-gradient(180deg, rgba(179, 22, 27, 0.18), transparent); }
 .tet-card-pick .btn-row { flex-wrap: wrap; }
+/* Quản trị → ⚡ Độ mạnh của quái: mỗi bước một khối */
+.adm-adapt h4 { margin: 14px 0 6px; }
+.adm-step { border-left: 3px solid var(--line, #3a3044); padding: 4px 0 4px 10px; margin: 8px 0; }
+.adm-step-h { font-weight: 700; font-size: 0.92rem; }
+.adm-note { background: rgba(240, 207, 122, 0.08); border-radius: 6px; padding: 6px 8px; }

@@ -654,34 +654,59 @@
     const f = Math.min(st.target / t, st.hp_cap);
     return [f, Math.min(Math.sqrt(f), st.atk_cap)];
   };
+  // Thẻ "⚡ Quái thích ứng" (anh yêu cầu 2026-11-27: chia nhóm, ghi rõ ô nào làm quái yếu đi / mạnh lên, áp theo thứ tự nào).
+  // Không đổi luật: cùng ô nhập (id), cùng lệnh lưu (adaptive_set, free_stat_slope, lord_rematch_mult).
   function viewAdmAdapt() {
     if (!isAdminRole()) return '';
     const st = adaptSt;
-    if (!st) { setTimeout(admAdapt, 0); return '<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3><p class="small muted">Đang tải…</p></div>'; }
+    if (!st) { setTimeout(admAdapt, 0); return '<div class="card" id="adm-adapt"><h3>⚡ Độ mạnh của quái</h3><p class="small muted">Đang tải…</p></div>'; }
     const k2 = (x) => x.toFixed(2).replace('.', ',');
     const prev = [1, 2, 3, 4, 6].map((t) => { const [f, a] = adaptK(t, st); return `<tr><td class=n>${t}</td><td class=n>×${k2(f)}</td><td class=n>×${k2(a)}</td><td class=n>×${k2(f)}</td></tr>`; }).join('');
     const inp = (id, key, step) => `<input type="number" id="adm-ad-${id}" min="${st.limits[key]}" step="${step}" value="${st[key]}" style="width:5.5em">`;
-    return `<div class="card" id="adm-adapt"><h3>⚡ Quái thích ứng</h3>
-      <p class="small muted">Quái thường trên mọi bản đồ thường (vùng chính, bản đồ phụ, chất Việt, vùng tự do). Lúc vào trận server ước tính người đánh cần t lượt để hạ quái (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ mục tiêu: quái giữ nguyên. t nhỏ hơn: máu × mục tiêu / t (tối đa trần máu), công × √(hệ số máu) (tối đa trần công), kinh nghiệm và vàng × hệ số máu. Chỉ người đã chuyển sinh. Trùm, chúa tể, quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn không áp. Mục tiêu 0: tắt.</p>
-      <div class="kv"><span>Mục tiêu số lượt</span><span>${inp('target', 'target', 0.5)}</span></div>
-      <div class="kv"><span>Trần máu (×)</span><span>${inp('hp', 'hp_cap', 0.1)}</span></div>
-      <div class="kv"><span>Trần công (×)</span><span>${inp('atk', 'atk_cap', 0.05)}</span></div>
-      <h4 class="small muted">Trùm Thức Tỉnh (máu, công, thủ, thưởng tăng theo sức người đánh)</h4>
-      <div class="kv"><span title="Trùm 6 vùng chính, với người đã chuyển sinh hoặc cao hơn trùm từ ${RULES.awakenZone ? RULES.awakenZone.level_gap : 10} cấp">Mục tiêu lượt trùm vùng</span><span>${inp('boss', 'boss_target', 1)}</span></div>
-      <div class="kv"><span title="Chúa tể vùng tự do">Mục tiêu lượt chúa tể</span><span>${inp('lord', 'lord_target', 1)}</span></div>
-      <p class="small">${st.target > 0 ? `Đang bật: mục tiêu <b>${st.target}</b> lượt · trần máu ×${k2(st.hp_cap)} · trần công ×${k2(st.atk_cap)}` : '<b style="color:var(--bad)">Đang tắt</b>'} · trùm vùng ${st.boss_target > 0 ? `<b>${st.boss_target}</b> lượt` : 'tắt'} · chúa tể ${st.lord_target > 0 ? `<b>${st.lord_target}</b> lượt` : 'tắt'} <span class="muted">(mặc định ${st.defaults.target} / ×${k2(st.defaults.hp_cap)} / ×${k2(st.defaults.atk_cap)} · ${st.defaults.boss_target} · ${st.defaults.lord_target})</span></p>
-      <div class="bm-rw-wrap"><table class="bm-rw"><tr><th>Lượt cần</th><th>Máu quái</th><th>Công quái</th><th>EXP, vàng</th></tr>${prev}</table></div>
-      <div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button><button class="btn" data-adm="adaptive_set" data-reset="1">↺ Về mặc định</button><button class="btn" data-adm="adaptive_set" data-off="1" title="Tắt quái thích ứng (trùm vùng, chúa tể giữ như ô trên)">⏻ Tắt</button></div>
-      ${st.free_slope != null ? `<h4 class="small muted">Quái vùng tự do quá cấp ${st.free_from}</h4>
-      <p class="small muted">Máu, công, thủ của quái vùng tự do cấp L &gt; ${st.free_from} tính như quái cấp ${st.free_from} + hệ số × (L − ${st.free_from}); cấp hiện, kinh nghiệm, vàng vẫn theo cấp L. 1 = mạnh lên như cấp hiện; nhỏ hơn 1 = mạnh lên chậm hơn (0 = dừng ở cấp ${st.free_from}); lớn hơn 1 = nhanh hơn. Không giới hạn.</p>
-      <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-free-slope" step="0.05" value="${st.free_slope}" style="width:5.5em"></span></div>
-      <p class="small">Đang dùng ×${k2(st.free_slope)} · quái cấp 100 như cấp ${Math.max(1, Math.round(st.free_from + st.free_slope * (100 - st.free_from)))} <span class="muted">(mặc định ×${k2(st.free_slope_default)})</span></p>
-      <div class="btn-row"><button class="btn primary" data-adm="free_stat_slope">💾 Lưu hệ số</button></div>` : ''}
-      ${st.lord_rematch != null ? `<h4 class="small muted">Chúa tể đánh lại</h4>
-      <p class="small muted">Từ chuyển sinh ${st.max_rebirths}, mỗi lần chuyển sinh phải hạ lại chúa tể vùng cuối. Chúa tể mà người đó đã từng hạ thì máu, công (sau Thức Tỉnh) × hệ số; lần hạ đầu giữ nguyên. 1 = như lần đầu, nhỏ hơn 1 = dễ hơn.</p>
-      <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-lord-rematch" step="0.05" min="0.05" value="${st.lord_rematch}" style="width:5.5em"></span></div>
-      <p class="small">Đang dùng ×${k2(st.lord_rematch)} <span class="muted">(mặc định ×${k2(st.lord_rematch_default)})</span></p>
-      <div class="btn-row"><button class="btn primary" data-adm="lord_rematch_mult">💾 Lưu hệ số</button></div>` : ''}
+    const save = `<div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button></div>`;
+    const lv100 = st.free_slope != null ? Math.max(1, Math.round(st.free_from + st.free_slope * (100 - st.free_from))) : null;
+    return `<div class="card adm-adapt" id="adm-adapt"><h3>⚡ Độ mạnh của quái</h3>
+      <p class="small muted">Độ mạnh của quái do nhiều lớp chồng lên nhau, áp theo thứ tự từng bước dưới đây. Mỗi ô ghi rõ: 🔽 làm quái yếu đi hay 🔼 làm quái mạnh lên. Đổi xong áp ngay cho trận mới.</p>
+
+      <h4>🐺 1. Quái thường (đánh quái luyện cấp)</h4>
+      ${st.free_slope != null ? `<div class="adm-step"><div class="adm-step-h">Bước 1 · 🔽🔼 Quái vùng tự do (cấp ${st.free_from + 1}–100)</div>
+        <p class="small muted">Ở vùng tự do, quái luôn ngang cấp người đánh. Hệ số này quyết định quái cấp cao mạnh lên nhanh hay chậm: máu / công / thủ của quái cấp L tính như quái cấp ${st.free_from} + hệ số × (L − ${st.free_from}); kinh nghiệm, vàng vẫn theo cấp L. 1 = mạnh đúng theo cấp · nhỏ hơn 1 = dễ hơn (0 = dừng ở mức cấp ${st.free_from}) · lớn hơn 1 = khó hơn. Áp cho mọi người chơi.</p>
+        <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-free-slope" step="0.05" value="${st.free_slope}" style="width:5.5em"></span></div>
+        <p class="small">Đang dùng ×${k2(st.free_slope)} · quái cấp 100 như cấp ${lv100} <span class="muted">(mặc định ×${k2(st.free_slope_default)})</span></p>
+        <div class="btn-row"><button class="btn primary" data-adm="free_stat_slope">💾 Lưu hệ số</button></div></div>` : ''}
+      <div class="adm-step"><div class="adm-step-h">Bước 2 · 🔼 Quái theo số lần chuyển sinh (chỉ xem)</div>
+        <p class="small muted">Người đã chuyển sinh k lần gặp "bản CS k" của quái: máu, công, thủ, kinh nghiệm, rơi đồ tăng theo k (bảng thang vùng, rules.json cs_scale). Không chỉnh ở đây.</p></div>
+      <div class="adm-step"><div class="adm-step-h">Bước 3 · 🔼 Quái thích ứng: chống "quá dễ"</div>
+        <p class="small muted">Chỉ làm quái mạnh lên, không bao giờ làm yếu đi. Lúc vào trận, server ước tính người đánh cần t lượt để hạ quái (công, đồ, cánh, kỹ năng mạnh nhất, thông thạo, chí mạng). t ≥ mục tiêu: quái giữ nguyên. t nhỏ hơn: máu × mục tiêu / t (tối đa trần máu), công × √(hệ số máu) (tối đa trần công), kinh nghiệm và vàng tăng cùng máu. Chỉ người đã chuyển sinh; không áp cho trùm, chúa tể, quái vàng, đột kích, trùm đêm, tháp, sự kiện, Động Bí Ẩn. Mục tiêu 0 = tắt.</p>
+        <div class="kv"><span>Mục tiêu số lượt</span><span>${inp('target', 'target', 0.5)}</span></div>
+        <div class="kv"><span>Trần máu (×)</span><span>${inp('hp', 'hp_cap', 0.1)}</span></div>
+        <div class="kv"><span>Trần công (×)</span><span>${inp('atk', 'atk_cap', 0.05)}</span></div>
+        <p class="small">${st.target > 0 ? `Đang bật: mục tiêu <b>${st.target}</b> lượt · trần máu ×${k2(st.hp_cap)} · trần công ×${k2(st.atk_cap)}` : '<b style="color:var(--bad)">Đang tắt</b>'} <span class="muted">(mặc định ${st.defaults.target} / ×${k2(st.defaults.hp_cap)} / ×${k2(st.defaults.atk_cap)})</span></p>
+        <div class="bm-rw-wrap"><table class="bm-rw"><tr><th>Lượt cần</th><th>Máu quái</th><th>Công quái</th><th>EXP, vàng</th></tr>${prev}</table></div>
+        <div class="btn-row"><button class="btn primary" data-adm="adaptive_set">💾 Lưu</button><button class="btn" data-adm="adaptive_set" data-off="1" title="Tắt bước 3 (trùm vùng, chúa tể giữ nguyên)">⏻ Tắt bước 3</button></div></div>
+      <p class="small adm-note">💡 Bước 1 và bước 3 bổ sung cho nhau: bước 1 làm quái bớt khó, bước 3 làm quái bớt dễ. Với người mạnh, hạ hệ số bước 1 gần như không làm họ dễ hơn vì bước 3 kéo quái mạnh lại; bước 1 tác động chủ yếu lên người yếu hoặc chưa chuyển sinh.</p>
+
+      <h4>👹 2. Trùm 6 vùng chính</h4>
+      <div class="adm-step"><div class="adm-step-h">🔼 Trùm Thức Tỉnh</div>
+        <p class="small muted">Khi người đánh đã chuyển sinh hoặc cao hơn trùm từ ${RULES.awakenZone ? RULES.awakenZone.level_gap : 10} cấp, trùm "thức tỉnh": máu tăng để trận kéo dài ít nhất mục tiêu lượt, công, thủ, phần thưởng tăng theo. Số lớn hơn = trùm trâu hơn. 0 = tắt.</p>
+        <div class="kv"><span>Mục tiêu lượt trùm vùng</span><span>${inp('boss', 'boss_target', 1)}</span></div>
+        <p class="small">Đang dùng: ${st.boss_target > 0 ? `<b>${st.boss_target}</b> lượt` : 'tắt'} <span class="muted">(mặc định ${st.defaults.boss_target})</span></p>
+        ${save}</div>
+
+      <h4>👑 3. Chúa tể (để chuyển sinh)</h4>
+      <div class="adm-step"><div class="adm-step-h">Bước 1 · 🔼 Chúa tể Thức Tỉnh — áp mọi lần đánh</div>
+        <p class="small muted">Như trùm vùng: chúa tể mạnh lên theo sức người đánh để trận kéo dài ít nhất mục tiêu lượt. Đổi số này làm cả lần hạ đầu lẫn các lần sau khó / dễ hơn. 0 = tắt.</p>
+        <div class="kv"><span>Mục tiêu lượt chúa tể</span><span>${inp('lord', 'lord_target', 1)}</span></div>
+        <p class="small">Đang dùng: ${st.lord_target > 0 ? `<b>${st.lord_target}</b> lượt` : 'tắt'} <span class="muted">(mặc định ${st.defaults.lord_target})</span></p>
+        ${save}</div>
+      ${st.lord_rematch != null ? `<div class="adm-step"><div class="adm-step-h">Bước 2 · 🔽 Chúa tể đánh lại — chỉ các lần sau</div>
+        <p class="small muted">Từ chuyển sinh ${st.max_rebirths}, mỗi lần chuyển sinh phải hạ lại chúa tể vùng cuối. Chúa tể đã từng hạ thì máu, công (sau bước 1) × hệ số; lần hạ đầu giữ nguyên. 1 = như lần đầu, nhỏ hơn 1 = dễ hơn.</p>
+        <div class="kv"><span>Hệ số</span><span><input type="number" id="adm-lord-rematch" step="0.05" min="0.05" value="${st.lord_rematch}" style="width:5.5em"></span></div>
+        <p class="small">Đang dùng ×${k2(st.lord_rematch)} <span class="muted">(mặc định ×${k2(st.lord_rematch_default)})</span></p>
+        <div class="btn-row"><button class="btn primary" data-adm="lord_rematch_mult">💾 Lưu hệ số</button></div></div>` : ''}
+      <p class="small adm-note">💡 Muốn chúa tể dễ hơn chỉ cho người đánh lại (lần đầu vẫn khó) thì hạ hệ số bước 2; muốn dễ hơn mọi lần thì hạ mục tiêu lượt bước 1.</p>
+
+      <div class="btn-row"><button class="btn" data-adm="adaptive_set" data-reset="1" title="Bước 3 quái thường, trùm vùng, chúa tể bước 1 về số mặc định (hệ số vùng tự do, chúa tể đánh lại giữ nguyên)">↺ Mục tiêu lượt, trần về mặc định</button></div>
     </div>`;
   }
 

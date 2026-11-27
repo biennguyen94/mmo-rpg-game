@@ -3400,3 +3400,13 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   - `music`: nhạc nền Tết ở Làng (ngũ cung trưởng, có trống, `Sound` mood `tet`), đoạn nhạc ngắn `tet_jingle` khi vào game và
     lúc giao thừa, kèm tràng pháo tép.
 - Test `tet_card_test.exs`; e2e `e2e/tet_extra.mjs` (9/9).
+
+## Quản trị: thẻ "⚡ Độ mạnh của quái" (anh chọn A, 2026-11-27)
+- Thẻ "Quái thích ứng" có các mục chồng chéo (quái vùng tự do vs quái thích ứng; mục tiêu lượt chúa tể vs hệ số chúa tể đánh
+  lại). Không đổi luật; sắp lại thành 3 nhóm theo thứ tự áp, mỗi ô ghi 🔽 làm quái yếu đi / 🔼 làm quái mạnh lên:
+  1. Quái thường: bước 1 hệ số vùng tự do (bớt khó, mọi người) → bước 2 quái theo số lần chuyển sinh (chỉ xem, `cs_scale`) →
+     bước 3 quái thích ứng (bớt dễ, chỉ người đã chuyển sinh). Ghi chú: với người mạnh, hạ bước 1 gần như không có tác dụng
+     vì bước 3 kéo quái mạnh lại.
+  2. Trùm 6 vùng: mục tiêu lượt Thức Tỉnh.
+  3. Chúa tể: bước 1 mục tiêu lượt Thức Tỉnh (mọi lần, cả lần hạ đầu) → bước 2 hệ số đánh lại (chỉ từ lần hạ lại).
+- Cùng ô nhập, cùng lệnh lưu như trước; nút "↺ Mục tiêu lượt, trần về mặc định" (không đụng hệ số vùng tự do, đánh lại).
