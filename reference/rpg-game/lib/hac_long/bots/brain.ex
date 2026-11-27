@@ -56,6 +56,7 @@ defmodule HacLong.Bots.Brain do
     Mastery,
     Pets,
     Rng,
+    Storage,
     Tower
   }
 
@@ -110,11 +111,11 @@ defmodule HacLong.Bots.Brain do
       # cánh đã tháo ra túi để ghép lên cấp: ghép trước (không thì bước mặc đồ lại mặc vào)
       # (đang nghỉ rèn `opts.no_forge`: bỏ qua, bước mặc đồ mặc lại)
       job = opts[:no_forge] != true && wing_combine(p, spare_gold(p)) ->
-        do_job(p, job, snap)
+        with_cash(p, job, snap)
 
       # món vừa tháo ra để pha dòng Excellent / May mắn: pha trước (không thì bước mặc đồ lại mặc vào)
       job = opts[:no_forge] != true && line_combine(p, spare_gold(p)) ->
-        do_job(p, job, snap)
+        with_cash(p, job, snap)
 
       g = better_gear(p) ->
         g
@@ -138,15 +139,20 @@ defmodule HacLong.Bots.Brain do
       p.pos.map == "tower" ->
         tower_play(p, d, opts)
 
-      (need = restock(p)) != [] ->
-        shop(p, need, snap)
+      # mua bình bằng cả vàng trong Thủ Kho: thiếu thì rút đúng số thiếu trước
+      (need = restock(%{p | gold: p.gold + bank(p)})) != [] ->
+        cost = Enum.sum(for {id, n} <- need, do: n * Engine.price(p, id))
+
+        if p.gold < cost,
+          do: with_cash(p, nil, snap, cost),
+          else: shop(p, need, snap)
 
       p.hp < d.maxHp * 0.45 ->
         heal(p, d, snap)
 
       # rèn đồ đi trước chuyển sinh, sự kiện (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long"): có ngọc, dư vàng là ép
       job = opts[:no_forge] != true && forge_job(p, opts) ->
-        do_job(p, job, snap)
+        with_cash(p, job, snap)
 
       rebirth_ready?(p) ->
         at_village_npc(p, "quests", snap, fn -> %{"act" => "rebirth"} end)
@@ -175,6 +181,10 @@ defmodule HacLong.Bots.Brain do
         do_job(p, job, snap)
 
       job = pet_job(p, opts) ->
+        with_cash(p, job, snap)
+
+      # mang nhiều vàng: về Thủ Kho cất (chết chỉ mất 10% số mang theo)
+      job = bank_job(p) ->
         do_job(p, job, snap)
 
       cmd = fish_job(p, snap, opts, :idle) ->
@@ -560,7 +570,46 @@ defmodule HacLong.Bots.Brain do
 
   # vàng được tiêu cho rèn (giữ lại `gold_keep_per_level` × cấp để mua bình)
   @doc false
-  def spare_gold(p), do: p.gold - @forge.gold_keep_per_level * p.level
+  # (cả vàng cất trong Thủ Kho: bước làm rút ra trước, `with_cash/4`)
+  def spare_gold(p), do: p.gold + bank(p) - @forge.gold_keep_per_level * p.level
+
+  # ---------- Thủ Kho: cất / rút vàng (DECISIONS "Bot cất vàng vào Thủ Kho") ----------
+  @bank Data.rules().bots.bank
+
+  @doc "Vàng bot đang cất trong Thủ Kho."
+  def bank(p), do: Storage.gold(p)
+
+  @doc "Vàng bot mang theo khi đi luyện: `bank.carry_per_level` × cấp."
+  def carry(p), do: @bank.carry_per_level * p.level
+
+  @doc """
+  Mang quá `bank.deposit_mult` × `carry/1` vàng: về Thủ Kho cất phần dư (giữ `carry/1`). Trả `{"wardrobe", lệnh}` hoặc nil.
+  """
+  def bank_job(p) do
+    keep = carry(p)
+
+    if p.gold > keep * @bank.deposit_mult,
+      do: {"wardrobe", %{"act" => "gold_store", "n" => p.gold - keep}}
+  end
+
+  # việc cần vàng (`job`, cần `need` vàng trong túi; nil = chưa biết, rút hết): thiếu mà tủ còn thì về Thủ Kho rút trước
+  defp with_cash(p, job, snap, need \\ nil) do
+    b = bank(p)
+
+    cond do
+      b <= 0 ->
+        do_job(p, job, snap)
+
+      need == nil ->
+        do_job(p, {"wardrobe", %{"act" => "gold_take", "n" => b}}, snap)
+
+      p.gold < need ->
+        do_job(p, {"wardrobe", %{"act" => "gold_take", "n" => min(b, need - p.gold)}}, snap)
+
+      true ->
+        do_job(p, job, snap)
+    end
+  end
 
   # `{vai NPC ở Làng hoặc nil, lệnh}`: đi tới NPC rồi gửi lệnh (nil: gửi ngay)
   defp do_job(_p, {nil, cmd}, _snap), do: cmd

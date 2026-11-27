@@ -3367,3 +3367,11 @@ cái chưa đủ điểm thì server rút, đủ thì xét hết. Thanh thời g
   `struggling?/2`) thì `avoid.hours` (2) giờ luyện bản đồ thường quái thấp hơn mình ít nhất `play.struggle_gap` (5) cấp, bỏ
   vùng tự do (`target_map/3`); không có bản đồ nào như vậy thì chọn như cũ.
 - Test `brain_gold_test.exs`.
+
+## Bot cất vàng vào Thủ Kho (anh yêu cầu 2026-11-27)
+- Vàng mang theo bị mất 10 % mỗi lần gục; vàng trong Thủ Kho không mất. Bot mang quá `bots.bank.deposit_mult` (3) ×
+  `carry_per_level` (300) × cấp vàng, và không còn việc ép đồ / nuôi thú cần vàng, thì về Thủ Kho cất, giữ 300 × cấp
+  (`Brain.bank_job/1`).
+- Vàng trong tủ tính vào vàng dư (`Brain.spare_gold/1`) khi chọn việc ép đồ, pha dòng, ghép cánh, thú; có việc thì về Thủ Kho
+  rút hết ra trước (`with_cash`), xong việc vàng dư lại được cất. Mua bình: tính cả vàng trong tủ, túi thiếu thì rút đúng số thiếu.
+- Test `brain_bank_test.exs`.
