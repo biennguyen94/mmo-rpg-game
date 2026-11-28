@@ -160,8 +160,11 @@ defmodule HacLongWeb.GameChannel do
   def handle_in("events_schedule", _payload, socket) do
     case RateLimit.hit({:events_schedule, socket.assigns.user_id}, 20, :timer.minutes(1)) do
       :ok ->
-        {:reply, {:ok, %{events: HacLong.AdminTools.events(), now: System.system_time(:second)}},
-         socket}
+        ev = HacLong.AdminTools.events()
+
+        # hướng dẫn từng sự kiện (nút ⓘ, DECISIONS "Menu Sự kiện: hướng dẫn"), số lấy từ dữ liệu game
+        guides = for %{id: id} <- ev, g = HacLong.EventGuide.guide(id), into: %{}, do: {id, g}
+        {:reply, {:ok, %{events: ev, guides: guides, now: System.system_time(:second)}}, socket}
 
       {:error, _} ->
         {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}

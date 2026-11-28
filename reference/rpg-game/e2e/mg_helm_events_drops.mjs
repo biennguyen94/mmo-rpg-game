@@ -24,7 +24,15 @@ R.check('Kiếm Sĩ: ô Mũ không có ngôi sao', !(await dk.page.$('.slot.mg-h
 await mg.page.evaluate(() => window.__hl.menu('events'));
 await mg.page.waitForFunction(() => /Quảng Trường Quỷ/.test(document.body.textContent), null, { timeout: 10000 }).catch(() => null);
 R.check('Menu Sự kiện: có lịch (Quảng Trường Quỷ, Lâu Đài Máu)', await mg.page.evaluate(() => /Quảng Trường Quỷ/.test(document.body.textContent) && /Lâu Đài Máu/.test(document.body.textContent)));
+// nút ⓘ: mở hướng dẫn chi tiết, bấm lại thì đóng
+await mg.page.click('[data-act="ev-help"][data-id="ds"]');
+await mg.page.waitForSelector('.ev-guide', { timeout: 5000 }).catch(() => null);
+R.check('ⓘ Quảng Trường Quỷ: hướng dẫn (điều kiện, cách chơi, thưởng)', /Điều kiện/.test(await mg.page.textContent('.ev-guide')) && /Cách chơi/.test(await mg.page.textContent('.ev-guide')));
+R.check('lịch có Rồng Đỏ / Phù Thủy Trắng xâm lăng', /Rồng Đỏ xâm lăng/.test(await mg.page.textContent('body')));
 await shot(mg.page, 'menu-events.png');
+await mg.page.click('[data-act="ev-help"][data-id="ds"]');
+await mg.page.waitForTimeout(300);
+R.check('bấm lại ⓘ: đóng hướng dẫn', !(await mg.page.$('.ev-guide')));
 
 // Quản trị → 💎 Tỉ lệ rơi
 const adm = await adminSession(browser);

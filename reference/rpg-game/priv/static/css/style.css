@@ -1789,3 +1789,10 @@ body[data-tet-screen="1"] .intro h1 { color: #ffd35a; text-shadow: 0 2px 0 #7a0d
 @keyframes mg-twinkle { 0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.85) rotate(0deg); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(20deg); } }
 @media (prefers-reduced-motion: reduce) { .slot.mg-helm .mg-star { animation: none; } }
 .drop-row > span:last-child { white-space: nowrap; }
+
+/* Menu → Sự kiện: nút ⓘ hướng dẫn từng sự kiện */
+button.ev-help { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.ev-help .help-i { font-size: 0.85em; opacity: 0.6; }
+button.ev-help[aria-expanded="true"] .help-i { opacity: 1; color: var(--gold); }
+.ev-guide ul { margin: 4px 0 0; padding-left: 18px; }
+.ev-guide li { margin: 3px 0; line-height: 1.45; }

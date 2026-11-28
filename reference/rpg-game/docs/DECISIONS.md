@@ -3513,3 +3513,13 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Số đổi giữ trong `persistent_term`, lưu `admin_log` op `drop_rates_state` (dòng mới nhất), giữ qua khởi động lại; số bằng
   mặc định thì bỏ khỏi phần đã đổi; nút ↺ về mặc định. Chỗ rơi đồ đọc `DropRates.rate/2` (chưa đổi = đúng số trong dữ liệu).
   Không thêm luật mới, không đổi số mặc định.
+
+## Menu Sự kiện: hướng dẫn (anh yêu cầu, 2026-11-28)
+- Mỗi sự kiện trong Menu → Sự kiện có nút ⓘ (như ô chỉ số ở tab Nhân vật): bấm mở / đóng hướng dẫn ngay dưới dòng — khi
+  nào, điều kiện, vé, cách vào, cách chơi, thưởng (top ngày, quà Chủ Thành…).
+- Nội dung dựng trên server (`HacLong.EventGuide`, gửi kèm lịch trong `events_schedule` → `guides`), số lấy từ dữ liệu game
+  (`RULES.devil_square`, `blood_castle`, `chaos_castle`, `castle_siege`, `invasion`, `raids`, `blood_moon`, thưởng Cổ Long
+  `WorldBoss.guide_info/0`, tỉ lệ rơi mảnh vé đang dùng `DropRates`) nên luôn khớp khi dữ liệu / quản trị đổi; lời theo
+  docs/EVENTS.md (docs không vào bản build nên không đọc trực tiếp).
+- Sửa kèm: lịch thiếu Rồng Đỏ / Phù Thủy Trắng xâm lăng (truyền mã sai kiểu cho `Raids.next_start/2`); xâm lăng hiện đúng biểu
+  tượng. Mỗi dòng lịch có `id`, `guide`.

@@ -495,7 +495,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 ## 13. Hộp thư, Thông báo, bảng xếp hạng
 
 - **Sự kiện** (Menu → Sự kiện): lịch các sự kiện đang mở và sắp mở (Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành, Công Thành
-  Chiến, Golden Invasion, trùm thế giới, Huyết Nguyệt, xâm lăng…), giờ mở và còn bao lâu.
+  Chiến, Golden Invasion, trùm thế giới, Huyết Nguyệt, xâm lăng…), giờ mở và còn bao lâu. Bấm **ⓘ** cạnh tên sự kiện xem
+  hướng dẫn: khi nào, điều kiện, vé, cách vào, cách chơi, thưởng.
 
 - **Hộp thư** (✉): quà vắng mặt, tiền bán chợ, quà quản trị, thưởng bang. Lọc Tất cả / Chưa đọc / Có quà; **Nhận tất cả**;
   **Xóa thư đã đọc**. Giữ 100 thư; thư quá 30 ngày tự xóa, **trừ thư còn quà chưa nhận**.

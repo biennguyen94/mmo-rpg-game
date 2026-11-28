@@ -29,6 +29,20 @@ defmodule HacLong.WorldBoss do
     special: %{name: "Hơi Thở Ba Đầu", every: 4, mult: 2.2}
   }
 
+  # thưởng khi trùm gục: vàng / kinh nghiệm = gốc + phần × tỉ lệ sát thương; người ra đòn cuối thêm vàng
+  @reward %{gold: 300, gold_share: 5000, xp: 1000, xp_share: 30_000, killer_gold: 500}
+
+  @doc "Số thưởng, lịch, phần tham gia (cho hướng dẫn Menu → Sự kiện, `HacLong.EventGuide`)."
+  def guide_info do
+    %{
+      reward: @reward,
+      every_minutes: conf(:every_minutes),
+      duration_minutes: conf(:duration_minutes),
+      join_min_share: HacLong.Game.Data.rules().world_boss.join_min_share,
+      join_items: HacLong.Game.Data.rules().world_boss.join_items
+    }
+  end
+
   def topic, do: @topic
   def name, do: @spec_.name
 
@@ -237,8 +251,10 @@ defmodule HacLong.WorldBoss do
         else: %{}
 
     %{
-      gold: round(300 + 5000 * share) + if(killer?, do: 500, else: 0),
-      xp: round(1000 + 30_000 * share),
+      gold:
+        round(@reward.gold + @reward.gold_share * share) +
+          if(killer?, do: @reward.killer_gold, else: 0),
+      xp: round(@reward.xp + @reward.xp_share * share),
       # top 3 sát thương: Vảy Cổ Long + một viên ngọc ép đồ
       items:
         Map.merge(

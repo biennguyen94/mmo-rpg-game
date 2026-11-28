@@ -3456,19 +3456,25 @@
 
   // ---------- Menu → Sự kiện (DECISIONS "Menu Sự kiện") ----------
   // cùng dữ liệu, cùng cách ghi với thẻ quản trị 📅 Lịch sự kiện (`events` trong T_BODY); tải lại mỗi 60 giây khi đang mở
-  const evMenu = { list: null, at: 0, busy: false };
+  // nút ⓘ mỗi sự kiện (DECISIONS "Menu Sự kiện: hướng dẫn"): mở / đóng hướng dẫn chi tiết (server gửi `guides`, số từ dữ liệu game)
+  const evMenu = { list: null, guides: {}, open: null, at: 0, busy: false };
   async function loadEventsMenu(force) {
     if (evMenu.busy || (!force && evMenu.list && Date.now() - evMenu.at < 60000)) return;
     evMenu.busy = true;
-    try { evMenu.list = (await Net.eventsSchedule()).events; evMenu.at = Date.now(); } catch (e) { if (force) toast(e.msg || 'Không tải được.', true); }
+    try { const r = await Net.eventsSchedule(); evMenu.list = r.events; evMenu.guides = r.guides || {}; evMenu.at = Date.now(); } catch (e) { if (force) toast(e.msg || 'Không tải được.', true); }
     evMenu.busy = false;
     if (onMenu('events')) refresh();
   }
   function viewEventsMenu() {
     const l = evMenu.list;
     return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
-      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Vé, cấp cần có xem ở NPC từng sự kiện.</p>
-      ${l == null ? '<p class="small muted">Đang tải…</p>' : T_BODY.events(l)}</div>`;
+      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Bấm ⓘ để xem cách tham gia, cách chơi, thưởng.</p>
+      ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => {
+        const left = x.at ? Math.round((x.at * 1000 - Date.now()) / 60000) : null, g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
+        const nm = g ? `<button class="ev-help" data-act="ev-help" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="Hướng dẫn ${esc(x.name)}">${esc(x.name)} <span class="help-i" aria-hidden="true">ⓘ</span></button>` : esc(x.name);
+        const row = `<tr${open ? ' class="open"' : ''}><td>${nm}</td><td>${x.at ? new Date(x.at * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}</td><td class="small">${x.state ? `<b>${esc(x.state)}</b>` : left != null && left > 0 ? `còn ${hm(left)}` : ''}</td></tr>`;
+        return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b><ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
+      }).join('')}</table>`}</div>`;
   }
 
   // ---------- Menu ----------
@@ -5837,6 +5843,7 @@
     }
     if (act === 'mg-helm') { toast(MG_HELM_TIP); return; }
     if (act === 'events-reload') { loadEventsMenu(true); return; }
+    if (act === 'ev-help') { evMenu.open = evMenu.open === t.dataset.id ? null : t.dataset.id; refresh(); return; }
     if (act === 'bag-tip' || act === 'slot-tip') {
       const same = tipAt && (act === 'bag-tip' ? tipAt.id === t.dataset.id : tipAt.slot === t.dataset.slot);
       if (same) hideTip(); else showTip(act === 'bag-tip' ? { id: t.dataset.id, x: e.clientX, y: e.clientY } : { slot: t.dataset.slot, x: e.clientX, y: e.clientY });
