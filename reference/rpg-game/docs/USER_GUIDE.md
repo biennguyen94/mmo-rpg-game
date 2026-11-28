@@ -463,7 +463,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   câu hô; bảng 90 số sáng dần, tờ của mình tự đánh dấu. **Kinh** = đủ 5 số một hàng ngang: tự dò (mặc định) thì máy kinh hộ; bật
   **Dò tay** thì tự bấm ô và bấm **🎉 KINH!** (kinh sai chỉ báo "chưa đủ"). Hàng thiếu đúng 1 số hiện **⏳ Chờ**. Người kinh ăn
   tiền tờ của người khác (trừ 5% nhà cái); nhiều người kinh cùng một số thì chia đều; tiền tờ của mình giữ nguyên. Nút 🗣 đọc to
-  số vừa hô bằng giọng tiếng Việt của máy; máy chưa có giọng tiếng Việt thì không đọc và báo cách cài (Android: Google Text-to-Speech → Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt; Windows: Cài đặt › Thời gian & ngôn ngữ › Giọng nói). Bàn chơi vui dùng xu ảo, có máy chơi; bàn cược vàng chỉ người thật. Xem lại ở 📜 Ván đã chơi.
+  số vừa hô bằng giọng tiếng Việt của máy; máy chưa có giọng tiếng Việt thì không đọc và báo cách cài (Android: Google Text-to-Speech → Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt; Windows: Cài đặt › Thời gian & ngôn ngữ › Giọng nói). Bàn chơi vui dùng xu ảo, có máy chơi; bàn cược vàng chỉ người thật. Xem lại ở 📜 Ván đã chơi. Lồng cầu quay khi đang bán và hô, mỗi số mới rơi ra từ máng lồng.
 - **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
 
 ![Xì Dách](screenshots/e2e-xidach.png)
@@ -484,7 +484,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   mất khỏi bộ kỹ năng, combo ⚡ Đánh nhanh, Tự đánh; dắt lại thì có lại.
 
 - **Tiến Lên: cóng, cửa hàng**: người cuối còn nguyên 13 lá (cóng) trả thêm 1×cược cho Nhất. Đánh 2 về nhất rồi bị chặt thì không mất
-  tiền chặt. Rời bàn giữa ván thì bị loại, xếp bét, trả tiền hạng khi ván xong. Sảnh Tiến Lên → **🛍 Cửa hàng**: mua mặt sau lá bài
+  tiền chặt. Rời bàn giữa ván thì bị loại, xếp bét, trả tiền hạng khi ván xong. Nút **🛍 Cửa hàng** ở đầu trang sòng (cạnh 📜 Ván đã chơi; hàng tab bên dưới chỉ còn các trò): mua mặt sau lá bài
   (cả bàn thấy, dùng chung cho Xì Dách) bằng vàng, bấm **Dùng** để đổi; chỉ là hình. Ai cũng có sẵn **Heo đất** (mặc định) và Cổ điển.
 
 ## 12. Bang hội và chiến bang

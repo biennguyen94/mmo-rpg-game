@@ -1840,3 +1840,52 @@ button.lt-cell { cursor: pointer; }
 @keyframes lt-pulse { 50% { transform: scale(1.06); } }
 .lt-recent.wrap { margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .lt-ball.now.roll, .lt-spin, .lt-wait, .lt-kinh { animation: none; } }
+
+/* Hàng tab sòng bài: chỉ có các trò (Cửa hàng lên đầu trang), chia đều bề ngang */
+.xd-tabs, .xd-tabs.four, .xd-tabs.five { display: flex; gap: 6px; }
+.xd-tabs .btn { flex: 1 1 0; min-width: 0; padding: 8px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .xd-tabs .btn { font-size: 13px; } }
+
+/* ---------- Lô tô: lồng cầu quay ---------- */
+.lt-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 10px; }
+.lt-globe { position: relative; width: calc(var(--gs) * 1.25); height: calc(var(--gs) * 1.32); flex: 0 0 auto; }
+.lt-sphere { position: absolute; left: 0; top: 0; width: var(--gs); height: var(--gs); border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 55%, #3a1010 0, #1d0707 70%); border: 3px solid #d4a017;
+  box-shadow: 0 0 0 2px #7a4b00, 0 6px 14px #0008, inset 0 0 18px #000a; }
+.lt-gb { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation: lt-orbit 1.5s linear infinite; }
+.lt-gb i { position: absolute; left: calc(var(--gs) * -0.065); top: calc(var(--gs) * -0.065); width: calc(var(--gs) * 0.13); height: calc(var(--gs) * 0.13);
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 15%, var(--c) 55%, #0007); box-shadow: 0 1px 2px #0009; }
+.lt-globe:not(.spin) .lt-gb { animation: none; }
+@keyframes lt-orbit { to { transform: rotate(360deg); } }
+.lt-wire { position: absolute; inset: 2px; border-radius: 50%; border: 2px solid #e8c25acc; animation: lt-wire 1.8s linear infinite; pointer-events: none; }
+.lt-globe:not(.spin) .lt-wire { animation: none; }
+@keyframes lt-wire { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+.lt-equator { position: absolute; left: 0; right: 0; top: 50%; height: 0; border-top: 2px solid #e8c25a99; }
+.lt-glass { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #ffffff55 0 12%, transparent 35%); pointer-events: none; }
+.lt-crank { position: absolute; left: calc(var(--gs) - 2px); top: calc(var(--gs) * 0.5 - 3px); width: calc(var(--gs) * 0.2); height: 6px; background: #b8860b; border-radius: 3px; }
+.lt-crank { transform-origin: 3px 50%; z-index: 1; }
+.lt-crank i { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c8, #b8860b 60%, #5a3a00); }
+.lt-globe.spin .lt-crank { animation: lt-orbit 1.2s linear infinite; }
+.lt-chute { position: absolute; left: calc(var(--gs) * 0.42); top: calc(var(--gs) - 4px); width: calc(var(--gs) * 0.16); height: calc(var(--gs) * 0.12); background: linear-gradient(#d4a017, #7a4b00); border-radius: 0 0 6px 6px; }
+.lt-stand { position: absolute; left: calc(var(--gs) * 0.18); top: calc(var(--gs) * 1.1); width: calc(var(--gs) * 0.64); height: calc(var(--gs) * 0.2);
+  background: linear-gradient(#8e1a12, #4a0905); clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%); border-radius: 4px; }
+.lt-globe.pop .lt-sphere { animation: lt-shake 0.35s ease-in-out 2; }
+@keyframes lt-shake { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.lt-tray { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 6px 10px; border-radius: 30px; background: linear-gradient(#5b0f0f, #2a0505); box-shadow: inset 0 3px 6px #0009; }
+.lt-tray .lt-ball { animation: lt-bob 2.4s ease-in-out infinite; }
+@keyframes lt-bob { 50% { transform: translateY(-3px); } }
+.lt-tray .lt-ball.lt-drop { animation: lt-drop 3.2s ease-in infinite; }
+@keyframes lt-drop {
+  0%, 15% { transform: translate(-40px, -70px) scale(0.3); opacity: 0; }
+  25% { opacity: 1; }
+  45% { transform: translate(0, 0) scale(1) rotate(360deg); }
+  52% { transform: translate(0, -10px) rotate(380deg); }
+  60%, 85% { transform: translate(0, 0) rotate(400deg); opacity: 1; }
+  100% { transform: translate(0, 0) rotate(400deg); opacity: 0; }
+}
+.lt-cagebox { display: flex; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.lt-cagebox .lt-ball.now { width: 58px; height: 58px; font-size: 24px; }
+.lt-cagebox .lt-ball.now.roll { animation: lt-roll-out 0.9s cubic-bezier(.3, 1.3, .5, 1); }
+@keyframes lt-roll-out { 0% { transform: translate(-50px, -14px) scale(0.25) rotate(-300deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@media (max-width: 380px) { .lt-caller { gap: 8px; } .lt-cagebox .lt-ball.now { width: 48px; height: 48px; font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .lt-gb, .lt-wire, .lt-crank, .lt-tray .lt-ball, .lt-sphere, .lt-cagebox .lt-ball.now.roll { animation: none !important; } }

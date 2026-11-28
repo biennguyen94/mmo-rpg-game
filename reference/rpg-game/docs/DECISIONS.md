@@ -3553,3 +3553,11 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   (tab Tờ 1–3), dải "⏳ Chờ: …", nhãn Chờ trên ghế, nút KINH!, pháo hoa khi kinh, tiền bay; 🗣 đọc to số vừa hô bằng giọng
   tiếng Việt của trình duyệt (mặc định tắt, lưu trên máy). Ván đã chơi: bảng `loto_games` (migration `20261128000000`), dọn
   theo `game_history`. Bàn chỉ còn máy không hiện ở sảnh, xong ván thì đóng. Giọng đọc: chỉ dùng giọng có `lang` vi (hoặc tên có "Vietnam"), nạp lại khi `voiceschanged`; không có thì im và báo cách cài — giọng mặc định (tiếng Anh) đọc chữ Việt sai hết.
+
+## Sòng bài: Cửa hàng lên đầu trang · Lô tô lồng cầu quay
+- Hàng tab sòng (Tiến Lên / Xì Dách / Bầu Cua / Lô tô) chỉ còn các trò, chia đều bề ngang (flex) nên không còn bị cắt chữ
+  trên điện thoại; nút 🛍 Cửa hàng chuyển lên đầu trang, cạnh 📜 Ván đã chơi, ở sảnh cả 4 trò.
+- Lô tô: lồng cầu quay vẽ bằng HTML/CSS (`globeHtml` trong `loto.js`), không ảnh ngoài: vỏ cầu viền vàng, nan quay (scaleX),
+  11 bi màu xoay quanh tâm với tốc độ/chiều khác nhau, tay quay, máng, chân đế. Quay khi đang bán / đang hô; nghỉ thì bi nằm
+  đáy. Mỗi số mới: lồng rung, bi số lăn ra từ máng. Pha hoạt ảnh tính theo đồng hồ (animation-delay âm) để vẽ lại màn
+  không làm giật. Sảnh: lồng lớn quay chậm + khay bi. `prefers-reduced-motion` tắt hết hoạt ảnh.

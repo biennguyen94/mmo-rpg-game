@@ -214,7 +214,7 @@
     return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-lt="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${window.TetFx ? window.TetFx.petalBtn('data-lt') : ''}<button class="btn tl-theme" data-lt="theme">${themeIcon()}</button></div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
   const bcOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.baucua);
-  const tabs = () => `<div class="xd-tabs ${bcOpen() ? 'five' : 'four'}"><button class="btn" data-lt="to-tl">🃏 Tiến Lên</button><button class="btn" data-lt="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-lt="to-bc">🦀 Bầu Cua</button>' : ''}<button class="btn primary" aria-pressed="true">🎱 Lô tô</button><button class="btn" data-lt="shop">🛍</button></div>`;
+  const tabs = () => `<div class="xd-tabs"><button class="btn" data-lt="to-tl">🃏 Tiến Lên</button><button class="btn" data-lt="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-lt="to-bc">🦀 Bầu Cua</button>' : ''}<button class="btn primary" aria-pressed="true">🎱 Lô tô</button></div>`;
   function priceOpts(mode) {
     const m = st.meta || {}, list = (mode === 'gold' ? m.prices : m.fun_prices) || [];
     return list.map((p) => `<option value="${p}">${fmt(p)} ${mode === 'gold' ? 'vàng' : 'xu'} / tờ</option>`).join('');
@@ -223,15 +223,15 @@
   function viewLobby() {
     const m = st.meta || {};
     if (!m.open) {
-      return `${head('🎴 Sòng bài')}${tabs()}<div class="card bc-closed"><div class="lt-hero-balls">${[7, 22, 68].map((n) => `<span class="lt-ball big">${n}</span>`).join('')}</div>
+      return `${head('🎴 Sòng bài')}${tabs()}<div class="card bc-closed"><div class="lt-hero">${globeHtml(110, false, false)}</div>
         <h3>🎱 Lô tô đang nghỉ</h3><p class="muted">Lô tô chỉ mở dịp Tết hoặc khi quản trị mở. Hẹn gặp lại khi Tết về nha!</p></div>`;
     }
     const rooms = (st.rooms || []).map((r) => `<div class="item"><div class="grow"><div class="name">Bàn <span class="tl-code">${esc(r.id)}</span> ${r.mode === 'gold' ? '<span class="tag bad">Cược vàng</span>' : '<span class="tag">Chơi vui</span>'}</div>
       <div class="small muted">Chủ bàn: ${esc(r.host_name || '—')} · ${fmt(r.price)} ${r.mode === 'gold' ? 'vàng' : 'xu'} / tờ · ${r.players}/${r.max} người${r.phase === 'calling' || r.phase === 'claim' ? ' · đang hô' : ''}</div></div>${r.players < r.max ? `<button class="btn primary" data-lt="join" data-id="${esc(r.id)}">Vào</button>` : ''}</div>`).join('');
     const cut = Math.round((m.house_cut || 0) * 100);
-    return `${head('🎴 Sòng bài', '<button class="btn" data-lt="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
+    return `${head('🎴 Sòng bài', '<button class="btn" data-lt="shop">🛍 Cửa hàng</button><button class="btn" data-lt="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-lt="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
-      <div class="card lt-hero"><div class="lt-hero-balls">${[9, 27, 45, 63, 81].map((n) => `<span class="lt-ball big">${n}</span>`).join('')}</div>
+      <div class="card"><div class="lt-hero">${globeHtml(130, true, false)}<div class="lt-tray">${[9, 27, 45, 63, 81].map((n, i) => `<span class="lt-ball big" style="animation-delay:${i * 0.12}s">${n}</span>`).join('')}<span class="lt-ball big lt-drop">?</span></div></div>
         <form data-lt-form="create" class="tl-form">
           <label class="small">Loại bàn <select name="mode"><option value="fun">Chơi vui (xu ảo, có máy chơi)</option><option value="gold">Cược vàng (người thật)</option></select></label>
           <label class="small">Giá một tờ <select name="price">${priceOpts('fun')}</select></label>
@@ -252,6 +252,27 @@
     return `<div class="lt-board90" aria-label="Các số đã hô">${cells.join('')}</div>`;
   }
 
+  // ---------- lồng cầu quay (chỉ HTML/CSS; lệch pha theo đồng hồ để vẽ lại không giật) ----------
+  const GLOBE_BALLS = [
+    ['#ffd25a', 30, 1.1, 95], ['#e74c3c', 22, 1.6, 70], ['#3d8bfd', 34, 1.3, 115], ['#2ecc71', 16, 2.1, 85],
+    ['#fff3d6', 27, 1.8, 60], ['#e67e22', 12, 2.6, 105], ['#9b59b6', 32, 1.45, 125], ['#ffd25a', 20, 2.3, 50],
+    ['#e74c3c', 8, 3.1, 90], ['#3d8bfd', 25, 1.95, 135], ['#2ecc71', 31, 1.25, 75],
+  ];
+  function globeHtml(size, spin, pop) {
+    const t = now();
+    const ph = (sec) => `animation-delay:-${((t % (sec * 1000)) / 1000).toFixed(2)}s`;
+    const k = size / 100;
+    const balls = GLOBE_BALLS.map(([c, r, sp, rest], i) => {
+      const dir = i % 2 ? 'reverse' : 'normal';
+      const st2 = spin ? `animation-duration:${sp}s;animation-direction:${dir};${ph(sp)}` : `transform:rotate(${rest}deg)`;
+      return `<b class="lt-gb" style="${st2}"><i style="--c:${c};transform:translateX(${Math.round(r * k)}px)"></i></b>`;
+    }).join('');
+    const wires = [0, 1, 2].map((i) => `<s class="lt-wire" style="${spin ? `animation-delay:-${(((t % 1800) / 1000) + i * 0.6).toFixed(2)}s` : `transform:scaleX(${[1, 0.55, 0.15][i]})`}"></s>`).join('');
+    return `<div class="lt-globe ${spin ? 'spin' : ''} ${pop ? 'pop' : ''}" style="--gs:${size}px" aria-hidden="true">
+      <div class="lt-sphere">${balls}${wires}<s class="lt-equator"></s><span class="lt-glass"></span></div>
+      <div class="lt-crank" style="${spin ? ph(1.2) : ''}"><i></i></div><div class="lt-chute"></div><div class="lt-stand"></div></div>`;
+  }
+
   function callerHtml(v) {
     const recent = (v.called || []).slice(-6, -1).reverse();
     const status = v.phase === 'idle' ? (v.host === v.me ? 'Bấm 🎱 Mở bán để bắt đầu' : 'Chờ chủ bàn mở bán…')
@@ -261,8 +282,8 @@
       : `Xong ván · ${(v.winners || []).map((w) => esc(w.name)).join(', ') || 'không ai kinh'}`;
     const left = st.deadline != null ? Math.max(0, Math.ceil((st.deadline - now()) / 1000)) : null;
     return `<div class="lt-caller">
-      <div class="lt-cage" aria-hidden="true">${v.phase === 'calling' ? '<span class="lt-spin">🎱</span>' : '🧺'}</div>
-      ${v.last ? `<span class="lt-ball now ${now() - (st.rollAt || 0) < 800 ? 'roll' : ''}" aria-label="Số vừa hô">${v.last}</span>` : '<span class="lt-ball now empty">?</span>'}
+      <div class="lt-cagebox">${globeHtml(76, v.phase === 'calling' || v.phase === 'selling', now() - (st.rollAt || 0) < 900)}
+      ${v.last ? `<span class="lt-ball now ${now() - (st.rollAt || 0) < 900 ? 'roll' : ''}" aria-label="Số vừa hô">${v.last}</span>` : '<span class="lt-ball now empty">?</span>'}</div>
       <div class="grow lt-call-text"><div class="lt-phase">${status}</div>${v.last_text ? `<div class="lt-verse" data-notr lang="vi">“${esc(v.last_text)}”</div>` : ''}
         ${recent.length ? `<div class="lt-recent">${recent.map((n) => `<span class="lt-ball mini">${n}</span>`).join('')}</div>` : ''}
         ${left != null ? `<div class="bc-bar ${left <= 10 ? 'urgent' : ''}"><i data-ltbar="${st.deadline}" style="width:${barPct(st.deadline)}%"></i></div><div class="small">Còn <b data-ltdl="${st.deadline}">${left}</b>s</div>` : ''}</div></div>`;

@@ -20,6 +20,8 @@ R.check('sảnh sòng có tab 🎱 Lô tô', !!(await page.$('[data-tl="to-lt"]'
 await page.click('[data-tl="to-lt"]');
 await page.waitForSelector('[data-lt-form="create"]', { timeout: 8000 });
 await shot(page, 'loto-lobby.png');
+R.check('hàng tab chỉ có trò; 🛍 Cửa hàng ở đầu trang', !(await page.$('.xd-tabs [data-lt="shop"]')) && !!(await page.$('.tl-head [data-lt="shop"]')));
+R.check('sảnh có lồng cầu đang quay', !!(await page.$('.lt-hero .lt-globe.spin .lt-gb')));
 
 // mở bàn chơi vui giá 10 xu, thêm 2 máy
 await page.selectOption('[data-lt-form="create"] select[name="price"]', '10');
@@ -54,6 +56,7 @@ R.check('tự dò: ô đã hô trên tờ được tô', await page.evaluate(() 
   return on.every((n) => called.has(n));
 }));
 await shot(page, 'loto-calling.png');
+R.check('bàn đang hô có lồng cầu quay', !!(await page.$('.lt-caller .lt-globe.spin')));
 
 // dò tay: bấm ô, KINH! khi chưa đủ chỉ báo
 await page.click('[data-lt="manual"][data-on="1"]');

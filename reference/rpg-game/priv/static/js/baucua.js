@@ -247,7 +247,7 @@
   }
   // Lô tô (DECISIONS "Lô tô"): tab khi quản trị mở / theo lịch Tết
   const ltOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.loto);
-  const tabs = () => `<div class="xd-tabs ${ltOpen() ? 'five' : 'four'}"><button class="btn" data-bc="to-tl">🃏 Tiến Lên</button><button class="btn" data-bc="to-xd">🂡 Xì Dách</button><button class="btn primary" aria-pressed="true">🦀 Bầu Cua</button>${ltOpen() ? '<button class="btn" data-bc="to-lt">🎱 Lô tô</button>' : ''}<button class="btn" data-bc="shop">🛍</button></div>`;
+  const tabs = () => `<div class="xd-tabs"><button class="btn" data-bc="to-tl">🃏 Tiến Lên</button><button class="btn" data-bc="to-xd">🂡 Xì Dách</button><button class="btn primary" aria-pressed="true">🦀 Bầu Cua</button>${ltOpen() ? '<button class="btn" data-bc="to-lt">🎱 Lô tô</button>' : ''}</div>`;
 
   function viewLobby() {
     const m = st.meta || {};
@@ -257,7 +257,7 @@
     }
     const rooms = (st.rooms || []).map((r) => `<div class="item"><div class="grow"><div class="name">Bàn <span class="tl-code">${esc(r.id)}</span> ${r.mode === 'gold' ? '<span class="tag bad">Cược vàng</span>' : '<span class="tag">Chơi vui</span>'}</div>
       <div class="small muted">Cái: ${esc(r.host_name || '—')} · ${r.players}/${r.max} người</div></div>${r.players < r.max ? `<button class="btn primary" data-bc="join" data-id="${esc(r.id)}">Vào</button>` : ''}</div>`).join('');
-    return `${head('🎴 Sòng bài', '<button class="btn" data-bc="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
+    return `${head('🎴 Sòng bài', '<button class="btn" data-bc="shop">🛍 Cửa hàng</button><button class="btn" data-bc="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-bc="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card bc-hero"><div class="bc-hero-art">${SYMS.map((s) => art(s)).join('')}</div>
         <form data-bc-form="create" class="tl-form">

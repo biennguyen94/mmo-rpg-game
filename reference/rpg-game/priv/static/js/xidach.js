@@ -350,15 +350,14 @@
   const bcOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.baucua);
   // Lô tô (DECISIONS "Lô tô"): tab khi quản trị mở / theo lịch Tết
   const ltOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.loto);
-  const tabsCls = () => (bcOpen() && ltOpen() ? 'five' : bcOpen() || ltOpen() ? 'four' : '');
-  const tabs = () => `<div class="xd-tabs ${tabsCls()}"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-xd="to-bc">🦀 Bầu Cua</button>' : ''}${ltOpen() ? '<button class="btn" data-xd="to-lt">🎱 Lô tô</button>' : ''}${tabsCls() ? '<button class="btn" data-xd="shop">🛍</button>' : '<button class="btn" data-xd="shop">🛍 Cửa hàng</button>'}</div>`;
+  const tabs = () => `<div class="xd-tabs"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-xd="to-bc">🦀 Bầu Cua</button>' : ''}${ltOpen() ? '<button class="btn" data-xd="to-lt">🎱 Lô tô</button>' : ''}</div>`;
 
   function viewLobby() {
     const m = st.meta || {};
     const rooms = st.rooms.map((r) => `<div class="item tl-room"><div class="grow"><div class="name">Bàn <span class="tl-code">${esc(r.id)}</span></div>
       <div class="small muted">${esc(r.host_name || '—')} · ${r.players}/${r.max} người · ${r.playing ? 'đang chơi' : 'đang chờ'} · ${r.stake ? `cược ${fmt(r.stake)} vàng` : 'chơi vui'} · ${r.mode === 'rotate' ? 'cái xoay vòng' : 'cái cố định'}</div></div>
       ${r.players < r.max ? `<button class="btn primary" data-xd="join" data-id="${esc(r.id)}">Vào</button>` : ''}<button class="btn" data-xd="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
-    return `${head('🎴 Sòng bài', '<button class="btn" data-xd="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
+    return `${head('🎴 Sòng bài', '<button class="btn" data-xd="shop">🛍 Cửa hàng</button><button class="btn" data-xd="history">📜 Ván đã chơi</button>')}${window.TetFx ? window.TetFx.banner() : ''}${tabs()}
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-xd="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-xd-form="create" class="tl-form">
