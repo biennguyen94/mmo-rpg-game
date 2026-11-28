@@ -26,15 +26,30 @@
     try { return await window.Net.lt(op, payload); } catch (e) { say((e && e.msg) || 'Có lỗi xảy ra', true); sound('error'); return null; }
   }
 
-  // đọc to số vừa hô (giọng tiếng Việt của trình duyệt, nếu có)
+  // đọc to số vừa hô — CHỈ dùng giọng tiếng Việt của máy; không có thì im (giọng
+  // tiếng Anh đọc chữ Việt nghe sai hết). Danh sách giọng nạp bất đồng bộ.
+  let viVoice = null;
+  function findVi() {
+    try {
+      const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      viVoice = vs.find((x) => /^vi([-_]|$)/i.test(x.lang || '')) ||
+        vs.find((x) => /vietnam|việt|viet/i.test(x.name || '')) || null;
+    } catch (e) { viVoice = null; }
+    return viVoice;
+  }
+  if (window.speechSynthesis) {
+    findVi();
+    try { window.speechSynthesis.addEventListener('voiceschanged', findVi); } catch (e) { /* bỏ qua */ }
+  }
+  const NO_VI = 'Máy chưa có giọng đọc tiếng Việt nên chưa đọc được. Cài thêm giọng Tiếng Việt trong cài đặt máy rồi mở lại trang';
   function speak(n, text) {
     if (!voiceOn() || !window.speechSynthesis) return;
+    const v = viVoice || findVi();
+    if (!v) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text || `Số ${n}`);
-      u.lang = 'vi-VN'; u.rate = 1.05;
-      const v = window.speechSynthesis.getVoices().find((x) => /^vi/i.test(x.lang));
-      if (v) u.voice = v;
+      u.voice = v; u.lang = v.lang || 'vi-VN'; u.rate = 1.0;
       window.speechSynthesis.speak(u);
     } catch (e) { /* trình duyệt không đọc được */ }
   }
@@ -154,7 +169,7 @@
     if (a === 'back-table') { const v = await call('view'); if (v) { setView(v.view); st.screen = 'table'; render(); } return; }
     if (a === 'leave') { await call('leave'); st.roomId = null; st.view = null; st.screen = 'lobby'; loadLobby(); return; }
     if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
-    if (a === 'voice') { setPref('hl-lt-voice', voiceOn() ? '0' : '1'); if (voiceOn() && st.view && st.view.last) speak(st.view.last, st.view.last_text); render(); return; }
+    if (a === 'voice') { setPref('hl-lt-voice', voiceOn() ? '0' : '1'); if (voiceOn() && !window.speechSynthesis) { say('Trình duyệt này không hỗ trợ đọc to', true); return; } if (voiceOn() && !findVi()) { say(NO_VI, true); return; } if (voiceOn() && st.view && st.view.last) speak(st.view.last, st.view.last_text); render(); return; }
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
     if (a === 'buy') { const r = await call('tickets', { n: +t.dataset.n }); if (r) sound('coin'); return; }
     if (a === 'tk') { st.tk = +t.dataset.i; render(); return; }

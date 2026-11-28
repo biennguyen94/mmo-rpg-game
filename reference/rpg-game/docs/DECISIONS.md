@@ -3552,4 +3552,4 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Giao diện (`loto.js`): lồng cầu + quả số lăn ra, câu hô (giữ tiếng Việt cả khi chơi tiếng Anh, `data-notr`), bảng 90 số, tờ dò
   (tab Tờ 1–3), dải "⏳ Chờ: …", nhãn Chờ trên ghế, nút KINH!, pháo hoa khi kinh, tiền bay; 🗣 đọc to số vừa hô bằng giọng
   tiếng Việt của trình duyệt (mặc định tắt, lưu trên máy). Ván đã chơi: bảng `loto_games` (migration `20261128000000`), dọn
-  theo `game_history`. Bàn chỉ còn máy không hiện ở sảnh, xong ván thì đóng.
+  theo `game_history`. Bàn chỉ còn máy không hiện ở sảnh, xong ván thì đóng. Giọng đọc: chỉ dùng giọng có `lang` vi (hoặc tên có "Vietnam"), nạp lại khi `voiceschanged`; không có thì im và báo cách cài — giọng mặc định (tiếng Anh) đọc chữ Việt sai hết.
