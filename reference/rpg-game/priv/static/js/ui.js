@@ -3285,6 +3285,8 @@
     if (it.atk) return `Tấn công +${it.atk}${b ? ` <span class="up">+${b}</span>` : ''}${res}`;
     if (it.hp) { const bh = id ? (P.view.bonusHp || {})[id] || 0 : 0; return `Máu tối đa +${it.hp}${bh ? ` <span class="up">+${bh}</span>` : ''}${b ? `${sep}Phòng thủ <span class="up">+${b}</span>` : ''}${res}`; }
     if (it.def) return `Phòng thủ +${it.def}${b ? ` <span class="up">+${b}</span>` : ''}${res}`;
+    // Bình Máu Lớn (DECISIONS "Bình Máu Lớn theo % máu khi đánh quái"): đánh quái hồi theo % máu tối đa nếu nhiều hơn
+    if (it.heal && it.heal_pct) return `Hồi ${fmt(it.heal)} máu (đánh quái: ${Math.round(it.heal_pct * 100)}% máu tối đa nếu nhiều hơn)`;
     if (it.heal) return `Hồi ${fmt(it.heal)} máu`;
     if (it.mana) return `Hồi ${fmt(it.mana)} MP`;
     return '';

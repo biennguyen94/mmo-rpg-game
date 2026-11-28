@@ -187,6 +187,8 @@
       "icon": "magic-potion",
       "price": 200,
       "heal": 1800,
+      "heal_pct": 0.25,
+      "_heal_pct_doc": "DECISIONS \"Bình Máu Lớn theo % máu khi đánh quái\" (anh chọn A, 2026-11-28): đánh quái / ngoài trận hồi max(heal, heal_pct × máu tối đa); đánh người chỉ hồi heal (rồi × RULES.pvp.potion_mult, trần potion_cap_pct) như cũ.",
       "buy_level": 25
     },
     "mana_s": {

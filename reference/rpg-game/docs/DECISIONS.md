@@ -3484,3 +3484,12 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Lồ, Tế Đàn, vùng tự do) vẽ bên trái Làng, cổng mép phải / trên / dưới vẽ bên phải, đúng hướng đi trong game; các nhánh mỗi
   phía xếp theo thứ tự cổng ở Làng, cách nhau một khoảng. Vùng tự do gập hai hàng (01–05 đi ra, 06–10 quay về) trong khung tím
   "🌀 Vùng tự do". Hai phía 5 / 4 cột. e2e `world_map_sides.mjs`.
+
+## Bình Máu Lớn theo % máu khi đánh quái (anh chọn A, 2026-11-28)
+- Vấn đề: bình Lớn hồi cố định 1 800 (chốt khi game tới ~CS 6, lúc đó ~40 % máu). Máu tối đa (đồ theo mốc, cấp 100): CS 10
+  7 200–8 800 (bình 20–25 %), CS 30 9 300–11 900 (15–19 %), CS 100 18 600–26 800 (7–10 %). Ở vùng tự do CS 100 một trận
+  mất ~20 % máu, uống bình tốn một lượt → máu tụt dần.
+- Đổi: `items.json potion_l.heal_pct` 0,25. Đánh quái và uống ngoài trận: hồi max(`heal`, `heal_pct` × máu tối đa) — đầu game
+  giữ nguyên (25 % máu < 1 800 tới khoảng CS 10), CS 30 ~2 300–3 000, CS 100 ~4 700–6 700. **Đánh người** (thách đấu, đồ sát,
+  Hỗn Chiến…) không áp: vẫn `heal` 1 800 × `RULES.pvp.potion_mult`, trần `potion_cap_pct` như cũ (`Engine.potion_amount/3`
+  `pvp?`), nên cân bằng đồ sát không đổi. Bình Nhỏ / Vừa, bình mana giữ số cố định.

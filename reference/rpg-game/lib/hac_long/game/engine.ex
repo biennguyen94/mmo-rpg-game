@@ -891,12 +891,20 @@ defmodule HacLong.Game.Engine do
   end
 
   @doc "Lượng hồi của bình `id` (số cố định `heal` / `mana`, DECISIONS \"Bình máu / mana hồi số\"): `{:hp | :mp, số}`."
-  def potion_amount(_p, id) do
+  # Bình Máu Lớn theo % máu (DECISIONS "Bình Máu Lớn theo % máu khi đánh quái"): ngoài đánh người hồi
+  # max(`heal`, `heal_pct` × máu tối đa); đánh người (`pvp?`) chỉ số cố định `heal`.
+  def potion_amount(p, id, pvp? \\ false) do
     it = Data.item(id)
 
     cond do
-      it[:mana] -> {:mp, it.mana}
-      true -> {:hp, it[:heal] || 0}
+      it[:mana] ->
+        {:mp, it.mana}
+
+      it[:heal_pct] && !pvp? ->
+        {:hp, max(it[:heal] || 0, round(it.heal_pct * derived(p).maxHp))}
+
+      true ->
+        {:hp, it[:heal] || 0}
     end
   end
 
@@ -915,14 +923,15 @@ defmodule HacLong.Game.Engine do
 
   # `mult`: hệ số hồi máu (đánh người: `RULES.pvp.potion_mult`)
   # `cap`: trần mỗi bình theo phần máu / MP tối đa (đánh người: `potion_cap_pct` / `mana_cap_pct`), nil = không trần
-  defp drink(p, id, mult \\ 1, cap \\ nil) do
+  # `pvp?`: đánh người — bình máu chỉ hồi số cố định (không theo % máu)
+  defp drink(p, id, mult \\ 1, cap \\ nil, pvp? \\ false) do
     d = derived(p)
 
     lim = fn n, max ->
       if cap, do: min(round(n * mult), round(max * cap)), else: round(n * mult)
     end
 
-    case potion_amount(p, id) do
+    case potion_amount(p, id, pvp?) do
       {:mp, n} ->
         before = mp(p)
         p = %{p | mp: min(d.maxMp, before + lim.(n, d.maxMp))} |> take_item(id)
@@ -1176,7 +1185,7 @@ defmodule HacLong.Game.Engine do
       true ->
         {p, got} =
           if pvp?,
-            do: p |> next_turn() |> drink(id, @pvp.mana_mult, @pvp.mana_cap_pct),
+            do: p |> next_turn() |> drink(id, @pvp.mana_mult, @pvp.mana_cap_pct, true),
             else: p |> next_turn() |> drink(id)
 
         p =
@@ -1257,7 +1266,7 @@ defmodule HacLong.Game.Engine do
       true ->
         {p, healed} =
           if pvp?,
-            do: p |> next_turn() |> drink(id, @pvp.potion_mult, @pvp.potion_cap_pct),
+            do: p |> next_turn() |> drink(id, @pvp.potion_mult, @pvp.potion_cap_pct, true),
             else: p |> next_turn() |> drink(id)
 
         p =

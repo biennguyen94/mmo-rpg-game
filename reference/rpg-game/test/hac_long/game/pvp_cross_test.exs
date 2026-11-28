@@ -119,6 +119,35 @@ defmodule HacLong.Game.PvpCrossTest do
     assert u3.hp <= 0
   end
 
+  # DECISIONS "Bình Máu Lớn theo % máu khi đánh quái": người máu cao đánh quái hồi heal_pct × máu tối đa; đánh người số cố định
+  test "Bình Máu Lớn: đánh quái hồi max(1800, 25% máu tối đa), đánh người vẫn theo số cố định" do
+    it = HacLong.Game.Data.item("potion_l")
+    a = hero("Trau", "dk") |> Map.put(:inv, %{"potion_l" => 5}) |> put_in([:stats, :vit], 20_000)
+    max_hp = Engine.derived(a).maxHp
+    assert round(it.heal_pct * max_hp) > it.heal
+    assert Engine.potion_amount(a, "potion_l") == {:hp, round(it.heal_pct * max_hp)}
+    assert Engine.potion_amount(a, "potion_l", true) == {:hp, it.heal}
+    # người máu thấp: vẫn 1800
+    assert Engine.potion_amount(hero("Yeu", "dk"), "potion_l") == {:hp, it.heal}
+
+    low = fn p -> %{p | hp: 100} end
+    mob = Map.put(Arena.opponent(hero("Kia", "dk"), 2), :pvp, nil)
+    {_, pve} = Engine.start_with_monster(%{a | mp: 9_999}, 1, mob)
+    {_, pve1} = Engine.act(low.(pve), "potion")
+    # lượt uống quái vẫn đánh: đọc số hồi trong nhật ký
+    healed = fn p ->
+      t = Enum.find(p.battle.log, &(&1.text =~ "Trau uống")).text
+      [_, n] = Regex.run(~r/hồi (\d+) máu/u, t)
+      String.to_integer(n)
+    end
+
+    assert healed.(pve1) == round(it.heal_pct * max_hp)
+
+    {_, pvp1} = Engine.act(in_fight(a, hero("Kia", "dk"), 2) |> low.(), "potion")
+    r = Engine.pvp_rules()
+    assert healed.(pvp1) == min(round(it.heal * r.potion_mult), round(max_hp * r.potion_cap_pct))
+  end
+
   test "đánh người: bình máu hồi × potion_mult, mỗi potion_cd lượt uống một lần; đánh quái giữ nguyên" do
     r = Engine.pvp_rules()
     a = hero("Binh", "dk") |> Map.put(:inv, %{"potion_l" => 5})
