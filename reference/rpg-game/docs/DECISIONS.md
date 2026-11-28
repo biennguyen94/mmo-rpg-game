@@ -3460,3 +3460,27 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Trùm 6 vùng chính (Thức Tỉnh `zone`, trần 20, mục tiêu 9 lượt) không đổi: theo công thức, người CS 100 đánh lại Hắc Long gặp bản
   Thức Tỉnh ~250k–330k máu (~9 lượt). Trùm vùng chỉ Thức Tỉnh khi đã từng hạ trùm đó và mục tiêu lượt trùm vùng (thẻ ⚡ Độ mạnh của
   quái) khác 0.
+
+## Trùm bản đồ phụ cấp 40–50 (anh chọn A2, 2026-11-28)
+- Trước: 6 trùm vùng dừng ở cấp 36 (Hắc Long); cấp 37–50 chỉ có bản đồ phụ (không thuộc vùng) nên không có trùm, trừ trùm đêm
+  Động Bí Ẩn.
+- Thêm 3 trùm ở bản đồ thứ 2 của nhóm (ô `boss` trong `priv/maps/side_40|45|50.json`, hồi sinh 60 giây), dữ liệu
+  `side.json → SIDE_BOSSES` (giữ `sourceType`, `version`, `verified`), hình tô lại từ hình CC0 sẵn có (`SIDE_BOSS_TINTS`,
+  `node e2e/tint_sprites.mjs sb_`):
+  | Trùm | Cấp | Bản đồ | Chiêu (mỗi 3 lượt) | Hình gốc |
+  |---|---|---|---|---|
+  | Lò Chủ Nguyên Tố | 41 | Lò Nguyên Tố 2 | Lò Lửa Bùng Cháy ×2,5, bỏng | iron_golem |
+  | Vua Khổng Lồ Đỉnh Mây | 46 | Đỉnh Khổng Lồ 2 | Đạp Núi ×2,6, choáng | fire_giant |
+  | Quỷ Vương Vực Sâu | 51 | Vực Quỷ 2 | Lửa Vực Thẳm ×2,7, bỏng | balrug |
+  Chiêu theo cùng nhịp với 6 trùm vùng (×1,8 … ×2,5, tăng dần).
+- Luật như trùm vùng: chỉ số theo cấp × hệ số trùm (`RULES.monster.boss`), mạnh theo chuyển sinh người đánh (`Engine.scale_event`,
+  như trùm vùng, không nhân theo CsScale của quái thường), lần đầu hạ: Bí Kíp, một món đồ có dòng đúng lớp, danh hiệu; mỗi ngày
+  lần đầu hạ lại: ngọc như trùm vùng cuối (`boss_rewards.daily`); đánh lại khi đã hạ và quá mạnh: Thức Tỉnh `zone` (trần ×20,
+  mục tiêu lượt trùm vùng quản trị chỉnh). Không mở vùng. Bot vẫn bỏ qua trùm bản đồ khi luyện quái như cũ.
+
+## Bản đồ thế giới hai phía (anh chọn B2, 2026-11-28)
+- Trước: cột = số bước đi từ Làng, mọi nhánh vẽ bên phải; chuỗi 10 bản đồ vùng tự do làm hình dài gấp đôi.
+- Nay (`worldGraph` trong `ui.js`, chỉ đổi cách vẽ, không đổi cổng): nhánh có cổng ở mép trái Làng (Nghĩa Địa Cổ, Núi Khổng
+  Lồ, Tế Đàn, vùng tự do) vẽ bên trái Làng, cổng mép phải / trên / dưới vẽ bên phải, đúng hướng đi trong game; các nhánh mỗi
+  phía xếp theo thứ tự cổng ở Làng, cách nhau một khoảng. Vùng tự do gập hai hàng (01–05 đi ra, 06–10 quay về) trong khung tím
+  "🌀 Vùng tự do". Hai phía 5 / 4 cột. e2e `world_map_sides.mjs`.

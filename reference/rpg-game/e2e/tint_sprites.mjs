@@ -24,6 +24,8 @@ JOBS.push(...realms.REALM_TINTS.map(([src, dst, f]) => [src, dst.replace('monste
 // DECISIONS "Bản đồ đẹp hơn": quái bản đồ chất Việt, danh sách do scripts/gen_vn_maps.py ghi ở side.json
 const side = JSON.parse(fs.readFileSync(new URL('../priv/game_data/side.json', import.meta.url), 'utf8'));
 JOBS.push(...(side.VN_TINTS || []));
+// DECISIONS "Trùm bản đồ phụ cấp 40–50": trùm Lò Nguyên Tố 2, Đỉnh Khổng Lồ 2, Vực Quỷ 2 (chạy riêng: node e2e/tint_sprites.mjs sb_)
+JOBS.push(...(side.SIDE_BOSS_TINTS || []));
 for (const [src, dst, filter] of JOBS.filter((j) => !only || j[1].includes(only))) {
   const data = 'data:image/png;base64,' + fs.readFileSync(DIR + src + '.png').toString('base64');
   const out = await page.evaluate(async ([data, filter]) => {

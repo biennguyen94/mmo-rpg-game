@@ -117,4 +117,64 @@ defmodule HacLong.BossAwakenTest do
     m5 = fight.(5)
     assert m5.maxHp > m0.maxHp * 2 and m5.atk > m0.atk and m5[:cs_level] == 5.0
   end
+
+  # DECISIONS "Trùm bản đồ phụ cấp 40–50": trùm đứng ở Lò Nguyên Tố 2, Đỉnh Khổng Lồ 2, Vực Quỷ 2
+  test "trùm bản đồ phụ cấp 40–50: là trùm, mạnh theo chuyển sinh, đánh lại Thức Tỉnh; hạ lần đầu được đồ, danh hiệu" do
+    for {room, kind} <- [
+          {"side_40", "sb_lo_chu"},
+          {"side_45", "sb_vua_dinh_may"},
+          {"side_50", "sb_quy_vuong"}
+        ] do
+      assert Maps.get(room).boss.monster == kind
+      assert Data.side_monster(kind).side_boss
+    end
+
+    base = Engine.make_monster(Data.side_monster("sb_quy_vuong"), true)
+
+    {%{ok: true}, f} =
+      boss_fight("side_50", "sb_quy_vuong", %{level: 51, rebirths: 0, bosses: []})
+
+    m = f.battle.monster
+    assert m.boss and m.id == "sb_quy_vuong" and m.maxHp == base.maxHp
+    refute m[:awakened]
+
+    # chuyển sinh: mạnh lên như trùm vùng
+    {%{ok: true}, f} =
+      boss_fight("side_50", "sb_quy_vuong", %{level: 51, rebirths: 3, bosses: []})
+
+    assert f.battle.monster.maxHp > base.maxHp
+
+    # đã hạ, quá mạnh: Thức Tỉnh
+    strong = %{
+      level: 90,
+      rebirths: 2,
+      stats: %{str: 4000, agi: 50, vit: 300, ene: 30},
+      bosses: ["sb_quy_vuong"]
+    }
+
+    {%{ok: true}, f} = boss_fight("side_50", "sb_quy_vuong", strong)
+    assert f.battle.monster.awakened
+
+    # hạ lần đầu: vào danh sách trùm đã hạ, chắc chắn một món đồ và Bí Kíp
+    {%{ok: true}, f} =
+      boss_fight("side_40", "sb_lo_chu", %{
+        level: 60,
+        rebirths: 0,
+        bosses: [],
+        stats: %{str: 4000, agi: 50, vit: 300, ene: 30}
+      })
+
+    f =
+      Enum.reduce_while(1..60, f, fn _, q ->
+        if q.battle.over,
+          do: {:halt, q},
+          else: {:cont, elem(Commands.run(q, %{"act" => "attack"}), 1)}
+      end)
+
+    assert f.battle.result == "win"
+    assert "sb_lo_chu" in f.bosses
+    assert (f.battle.reward[:gear] || []) != []
+    assert f.battle.log |> Enum.any?(&(&1.text =~ "Lần đầu hạ Lò Chủ Nguyên Tố"))
+    assert Map.get(f.inv, HacLong.Game.Mastery.rules().item, 0) >= 1
+  end
 end

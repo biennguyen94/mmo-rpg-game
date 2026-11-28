@@ -681,6 +681,9 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 .wm-box { overflow: auto; max-height: min(62vh, 560px); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(circle at 20% 30%, #241a2c, #120d16); -webkit-overflow-scrolling: touch; }
 .wm { display: block; }
 .wm-edges path { fill: none; stroke: rgba(240, 207, 122, 0.28); stroke-width: 1.5; }
+/* Bản đồ thế giới hai phía: khung vùng tự do (gập hai hàng) */
+.wm-zone rect { fill: rgba(127, 90, 200, 0.08); stroke: rgba(180, 150, 240, 0.35); stroke-dasharray: 4 3; }
+.wm-zone text { fill: #b9a6e6; font: 600 9px "Be Vietnam Pro", system-ui, sans-serif; }
 .wm-node rect { fill: #2a2130; stroke: #4a3d52; stroke-width: 1.2; }
 .wm-node .wm-name { fill: #f1e6cf; font: 600 10px "Be Vietnam Pro", system-ui, sans-serif; }
 .wm-node .wm-lv { fill: #b9aec2; font: 500 9px "Be Vietnam Pro", system-ui, sans-serif; }

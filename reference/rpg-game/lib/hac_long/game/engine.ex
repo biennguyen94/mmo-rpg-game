@@ -3013,7 +3013,7 @@ defmodule HacLong.Game.Engine do
 
     # lần đầu hạ trùm vùng: chắc chắn một món đồ có dòng cộng thêm đúng lớp (danh hiệu ở thành tựu)
     {p, reward} =
-      if is_integer(p.battle.zone),
+      if is_integer(p.battle.zone) or side_boss?(m),
         do: boss_gear(p, m, reward),
         else: {p, reward}
 
@@ -3057,7 +3057,19 @@ defmodule HacLong.Game.Engine do
     end
   end
 
-  # Trùm vùng hạ lại được: lần đầu mỗi ngày (giờ Việt Nam) cho ngọc theo `RULES.boss_rewards.daily`.
+  # trùm bản đồ phụ cấp 40–50 (`SIDE_BOSSES`, DECISIONS "Trùm bản đồ phụ cấp 40–50")
+  defp side_boss?(m), do: (Data.side_monster(m.id) || %{})[:side_boss] == true
+
+  # Trùm vùng hạ lại được: lần đầu mỗi ngày (giờ Việt Nam) cho ngọc theo `RULES.boss_rewards.daily`; trùm bản đồ phụ
+  # cấp 40–50 như trùm vùng cuối.
+  defp boss_daily(%{battle: %{zone: nil}} = p, %{boss: true} = m, reward) do
+    if side_boss?(m),
+      do:
+        boss_daily(put_in(p.battle.zone, length(Data.zones()) - 1), m, reward)
+        |> then(fn {q, r} -> {put_in(q.battle.zone, nil), r} end),
+      else: {p, reward}
+  end
+
   defp boss_daily(%{battle: %{zone: zi}, daily: %{} = d} = p, %{boss: true} = m, reward)
        when is_integer(zi) do
     done = Map.get(d, :bosses) || []

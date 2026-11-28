@@ -3480,33 +3480,74 @@
   // B11: bản đồ thế giới — các bản đồ nối nhau qua cổng, xếp cột theo số bước từ Làng (BFS), hàng giữ nhánh gần nhau.
   // Màu theo độ khó so với cấp mình; ô đang đứng viền vàng; bấm ô mở được là dịch chuyển (như danh sách).
   let worldLayout = null;
+  // Bản đồ thế giới hai phía (DECISIONS "Bản đồ thế giới hai phía", anh chọn B2): mỗi nhánh từ Làng vẽ về phía cổng của nó ở
+  // Làng (cổng mép trái → bên trái, mép phải / trên / dưới → bên phải), cột là số bước đi từ Làng; vùng tự do (chuỗi 10 bản
+  // đồ nối tiếp) gập hai hàng: đi ra 5 bản, quay về 5 bản, có khung riêng. Các nhánh mỗi phía xếp chồng theo thứ tự cổng ở Làng.
+  const WM = { w: 118, h: 30, dx: 132, dy: 40, pad: 16, fold: 5, gap: 0.35 };
   function worldGraph() {
     if (worldLayout) return worldLayout;
     const pub = (id) => WORLD.maps[id] && !WORLD.maps[id].private && !WORLD.maps[id].event && !WORLD.maps[id].secret && id !== 'tower';
-    const depth = { village: 0 }, order = ['village'], parent = {};
+    const V = WORLD.maps.village, vw = (V.tiles[0] || '').length, vh = V.tiles.length;
+    const depth = { village: 0 }, order = ['village'], parent = {}, root = {};
     for (let i = 0; i < order.length; i++) {
       for (const p of WORLD.maps[order[i]].portals || []) {
-        if (pub(p.to) && !(p.to in depth)) { depth[p.to] = depth[order[i]] + 1; parent[p.to] = order[i]; order.push(p.to); }
+        if (pub(p.to) && !(p.to in depth)) {
+          depth[p.to] = depth[order[i]] + 1; parent[p.to] = order[i]; order.push(p.to);
+          root[p.to] = order[i] === 'village' ? p.to : root[order[i]];
+        }
       }
     }
-    const cols = {};
-    for (const id of order) (cols[depth[id]] = cols[depth[id]] || []).push(id);
-    const row = { village: 0 };
-    Object.keys(cols).map(Number).sort((a, b) => a - b).forEach((d) => {
-      if (!d) return;
-      cols[d].sort((a, b) => row[parent[a]] - row[parent[b]]);
-      cols[d].forEach((id, i) => { row[id] = i; });
-    });
-    const H = Math.max(...Object.values(cols).map((c) => c.length));
-    const pos = {};
-    for (const [d, ids] of Object.entries(cols)) ids.forEach((id, i) => { pos[id] = [16 + d * 132, 16 + (i + (H - ids.length) / 2) * 40]; });
+    // các nhánh (bản đồ kề Làng) theo cổng ở Làng: phía, rồi thứ tự từ trên xuống (mép trên trái → phải trước)
+    const gate = {};
+    for (const p of V.portals || []) if (pub(p.to) && root[p.to] === p.to) gate[p.to] = p.at;
+    const sideOf = (r) => (gate[r][0] === 0 ? 'L' : 'R');
+    const key = (r) => { const [x, y] = gate[r]; return y === 0 ? -1000 + x : y === vh - 1 ? 1000 + x : y; };
+    const branches = Object.keys(gate).sort((a, b) => key(a) - key(b));
+    const free = (id) => WORLD.maps[id] && WORLD.maps[id].free;
+    const grid = {}; // id → [cột (bước từ Làng), hàng trong phía]
+    const used = { L: 0, R: 0 }, boxes = [];
+    for (const r of branches) {
+      const side = sideOf(r), ids = order.filter((id) => root[id] === r);
+      // giữa hai nhánh chừa khoảng; khung vùng tự do cần thêm chỗ cho nhãn
+      const fold = ids.every(free) && ids.length > WM.fold;
+      const top = used[side] + (used[side] > 0 ? WM.gap : 0) + (fold ? 0.3 : 0);
+      if (fold) {
+        // chuỗi vùng tự do: hàng trên đi ra, hàng dưới quay về
+        const n = Math.ceil(ids.length / 2);
+        ids.forEach((id, i) => { grid[id] = i < n ? [i + 1, top] : [2 * n - i, top + 1]; });
+        boxes.push({ side, ids, rows: [top, top + 1], cols: n });
+        used[side] = top + 2 + 0.2;
+      } else {
+        const cols = {};
+        for (const id of ids) (cols[depth[id]] = cols[depth[id]] || []).push(id);
+        const row = {};
+        Object.keys(cols).map(Number).sort((a, b) => a - b).forEach((d) => {
+          cols[d].sort((a, b) => (row[parent[a]] || 0) - (row[parent[b]] || 0));
+          cols[d].forEach((id, k) => { row[id] = k; grid[id] = [d, top + k]; });
+        });
+        used[side] = top + Math.max(...Object.values(cols).map((c) => c.length));
+      }
+    }
+    const maxCol = (side) => Math.max(0, ...Object.entries(grid).filter(([id]) => sideOf(root[id]) === side).map(([, g]) => g[0]));
+    const nL = maxCol('L'), nR = maxCol('R'), rows = Math.max(used.L, used.R, 1);
+    const vx = WM.pad + nL * WM.dx;
+    const ypos = (side, r) => WM.pad + (r + (rows - used[side]) / 2) * WM.dy;
+    const pos = { village: [vx, WM.pad + ((rows - 1) / 2) * WM.dy] };
+    for (const [id, [c, r]] of Object.entries(grid)) {
+      const side = sideOf(root[id]);
+      pos[id] = [side === 'L' ? vx - c * WM.dx : vx + c * WM.dx, ypos(side, r)];
+    }
     const edges = [];
     for (const id of order) for (const p of WORLD.maps[id].portals || []) if (pos[p.to] && id < p.to) edges.push([id, p.to]);
-    worldLayout = { pos, edges, w: 16 + (Object.keys(cols).length) * 132, h: 32 + H * 40 };
+    const frames = boxes.map((b) => {
+      const xs = b.ids.map((id) => pos[id][0]), ys = b.ids.map((id) => pos[id][1]);
+      return { x: Math.min(...xs) - 8, y: Math.min(...ys) - 16, w: Math.max(...xs) - Math.min(...xs) + WM.w + 16, h: Math.max(...ys) - Math.min(...ys) + WM.h + 24 };
+    });
+    worldLayout = { pos, edges, frames, w: 2 * WM.pad + (nL + nR) * WM.dx + WM.w, h: 2 * WM.pad + rows * WM.dy };
     return worldLayout;
   }
   function worldMap() {
-    const { pos, edges, w, h } = worldGraph();
+    const { pos, edges, frames, w, h } = worldGraph();
     const lib = (id) => LIB.maps.find((m) => m.id === id) || { id, name: (WORLD.maps[id] || {}).name || id };
     const nodes = Object.entries(pos).map(([id, [x, y]]) => {
       const m = lib(id), here = P.pos.map === id, open = travelOpen(m), cost = travelCost(m);
@@ -3518,17 +3559,21 @@
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
         <text x="59" y="13" text-anchor="middle" class="wm-name" data-notr>${esc(wmName(m.name))}</text><text x="59" y="25" text-anchor="middle" class="wm-lv">${here ? '📍 Đang ở' : !open ? (m.cs ? `🔒 CS ${m.cs}` : `🔒 Cấp ${m.min}`) : lv || 'An toàn'}</text></g>`;
     }).join('');
+    // nối hai ô: cùng cột thì đường dọc, khác cột thì đường cong từ cạnh gần nhau (nhánh bên trái đi ngược)
     const lines = edges.map(([a, b]) => {
-      const [x1, y1] = pos[a], [x2, y2] = pos[b];
-      const sx = x1 + 118, sy = y1 + 15, ex = x2, ey = y2 + 15, mx = (sx + ex) / 2;
-      return x2 > x1 ? `<path d="M${sx} ${sy} C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}"/>` : `<path d="M${x1 + 59} ${y1 + 30} L${x2 + 59} ${y2}"/>`;
+      let [x1, y1] = pos[a], [x2, y2] = pos[b];
+      if (Math.abs(x2 - x1) < 2) { if (y2 < y1) [y1, y2] = [y2, y1]; return `<path d="M${x1 + WM.w / 2} ${y1 + WM.h} L${x2 + WM.w / 2} ${y2}"/>`; }
+      if (x2 < x1) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+      const sx = x1 + WM.w, sy = y1 + WM.h / 2, ex = x2, ey = y2 + WM.h / 2, mx = (sx + ex) / 2;
+      return `<path d="M${sx} ${sy} C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}"/>`;
     }).join('');
+    const boxes = frames.map((f) => `<g class="wm-zone"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="10"/><text x="${f.x + 8}" y="${f.y + 11}">🌀 Vùng tự do · quái theo cấp bạn</text></g>`).join('');
     setTimeout(() => {
       const box = document.getElementById('wm-box'), me = pos[P.pos.map];
       if (box && me) { box.scrollLeft = me[0] - box.clientWidth / 2 + 59; box.scrollTop = me[1] - box.clientHeight / 2 + 15; }
     }, 0);
-    return `<p class="small muted">Các bản đồ nối nhau qua cổng (cột là số bước đi từ Làng). Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span></p>
-      <div class="wm-box" id="wm-box"><svg class="wm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g class="wm-edges">${lines}</g>${nodes}</svg></div>`;
+    return `<p class="small muted">Các bản đồ nối nhau qua cổng, mỗi nhánh nằm về phía cổng của nó ở Làng (cột là số bước đi từ Làng). Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span></p>
+      <div class="wm-box" id="wm-box"><svg class="wm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${boxes}<g class="wm-edges">${lines}</g>${nodes}</svg></div>`;
   }
   // Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp"): tiêu đề dải, nhãn loại bản đồ, dải hợp cấp
   // mình được làm nổi; bản đồ không có quái ở đầu, vùng tự do ở cuối.

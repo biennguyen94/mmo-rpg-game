@@ -567,5 +567,84 @@
   "side_47": "side_46",
   "side_48": "side_46",
   "side_49": "side_50"
- }
+ },
+ "SIDE_BOSSES": [
+  {
+   "id": "sb_lo_chu",
+   "name": "Lò Chủ Nguyên Tố",
+   "level": 41,
+   "side_boss": true,
+   "special": {
+    "name": "Lò Lửa Bùng Cháy",
+    "every": 3,
+    "mult": 2.5,
+    "effect": {
+     "id": "burn",
+     "turns": 3,
+     "power": 0.4
+    }
+   },
+   "sourceType": "DESIGN",
+   "version": 1,
+   "verified": false,
+   "_doc": "DECISIONS \"Trùm bản đồ phụ cấp 40–50\" (anh chọn A2, 2026-11-28): trùm đứng ở bản đồ thứ 2 của nhóm Lò Nguyên Tố / Đỉnh Khổng Lồ / Vực Quỷ (ô boss trong priv/maps/side_40|45|50.json). Như trùm vùng: chỉ số theo cấp × hệ số trùm (RULES.monster.boss), mạnh theo chuyển sinh người đánh (Engine.scale_event), lần đầu hạ chắc chắn Bí Kíp + một món đồ đúng lớp + danh hiệu, mỗi ngày lần đầu hạ ngọc như trùm vùng cuối, đánh lại Thức Tỉnh như trùm vùng (RULES.awaken.bosses.zone). Không mở vùng nào. Hình tô lại từ hình CC0 sẵn có (SIDE_BOSS_TINTS, node e2e/tint_sprites.mjs sb_)."
+  },
+  {
+   "id": "sb_vua_dinh_may",
+   "name": "Vua Khổng Lồ Đỉnh Mây",
+   "level": 46,
+   "side_boss": true,
+   "special": {
+    "name": "Đạp Núi",
+    "every": 3,
+    "mult": 2.6,
+    "effect": {
+     "id": "stun",
+     "turns": 1,
+     "power": 0
+    }
+   },
+   "sourceType": "DESIGN",
+   "version": 1,
+   "verified": false,
+   "_doc": "xem _doc của sb_lo_chu"
+  },
+  {
+   "id": "sb_quy_vuong",
+   "name": "Quỷ Vương Vực Sâu",
+   "level": 51,
+   "side_boss": true,
+   "special": {
+    "name": "Lửa Vực Thẳm",
+    "every": 3,
+    "mult": 2.7,
+    "effect": {
+     "id": "burn",
+     "turns": 3,
+     "power": 0.45
+    }
+   },
+   "sourceType": "DESIGN",
+   "version": 1,
+   "verified": false,
+   "_doc": "xem _doc của sb_lo_chu"
+  }
+ ],
+ "SIDE_BOSS_TINTS": [
+  [
+   "monsters/iron_golem",
+   "monsters/sb_lo_chu",
+   "sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.1)"
+  ],
+  [
+   "monsters/fire_giant",
+   "monsters/sb_vua_dinh_may",
+   "hue-rotate(180deg) saturate(1.3) brightness(1.15)"
+  ],
+  [
+   "monsters/balrug",
+   "monsters/sb_quy_vuong",
+   "hue-rotate(250deg) saturate(1.8) brightness(0.85)"
+  ]
+ ]
 }

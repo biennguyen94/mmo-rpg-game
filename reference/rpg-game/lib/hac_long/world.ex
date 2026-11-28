@@ -812,12 +812,19 @@ defmodule HacLong.World do
           HacLong.Adaptive.zone_boss_awaken?(p, Data.zone(map.zone).boss) ->
         {r, HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target})}
 
+      # trùm bản đồ phụ cấp 40–50: Thức Tỉnh như trùm vùng (DECISIONS "Trùm bản đồ phụ cấp 40–50")
+      m.boss == true and map.side and m[:night_boss] != true and m[:raid] == nil and
+        side_boss?(mon.id) and HacLong.Adaptive.zone_boss_awaken?(p, Data.side_monster(mon.id)) ->
+        {r, HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target})}
+
       true ->
         {r, p}
     end
   end
 
   defp awaken(res, _m, _map), do: res
+
+  defp side_boss?(id), do: (Data.side_monster(id) || %{})[:side_boss] == true
 
   defp scale_encounter(res, map, boss?) do
     case res do
@@ -883,7 +890,8 @@ defmodule HacLong.World do
         spec_of(map, m, Map.get(p, :rebirths) || 0, p.level),
         map.name,
         map.theme,
-        m[:night_boss] == true
+        # trùm đêm (Thạch Long Ẩn), trùm bản đồ phụ cấp 40–50 (DECISIONS "Trùm bản đồ phụ cấp 40–50")
+        m[:night_boss] == true or m.boss == true
       )
 
   # bản đồ sự kiện (B-19, Hỗn Chiến Thành): quái bất kỳ (vùng / bản đồ phụ) thả vào, đánh như bản đồ phụ;
@@ -934,8 +942,8 @@ defmodule HacLong.World do
 
         # DECISIONS "Quái co giãn theo chuyển sinh người đánh": quái thường bản đồ thường mạnh theo CS người đánh
         map.side ->
-          # trùm đêm (Thạch Long Ẩn) đã mạnh theo chuyển sinh ở `scale_encounter`
-          if(m[:night_boss],
+          # trùm đêm (Thạch Long Ẩn), trùm bản đồ phụ đã mạnh theo chuyển sinh ở `scale_encounter`
+          if(m[:night_boss] || m.boss,
             do: Data.side_monster(m.kind),
             else:
               Data.side_monster(m.kind)

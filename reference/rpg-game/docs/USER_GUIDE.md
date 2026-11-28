@@ -106,6 +106,10 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - Gặp trùm là vào trận ngay như quái thường.
 - **20 bản đồ phụ** (cấp quái 1–50, mỗi nhóm gọn trong một dải 5 cấp, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 ba mức cấp thấp, bản 2 ba mức cấp cao). Chọn bản đồ (phím M) chia theo dải 5 cấp,
   dải hợp cấp bạn được làm nổi, bản đồ có trùm ghi 👑 trùm (vùng tự do: 👑 chúa tể), bản đồ chất Việt ghi Chất Việt; vùng tự do ở dải cuối.
+- **Trùm bản đồ phụ** (đứng cuối bản đồ 2 của nhóm, như trùm vùng): **Lò Chủ Nguyên Tố** (cấp 41, Lò Nguyên Tố 2),
+  **Vua Khổng Lồ Đỉnh Mây** (46, Đỉnh Khổng Lồ 2), **Quỷ Vương Vực Sâu** (51, Vực Quỷ 2). Hạ lần đầu: chắc chắn 1 Bí Kíp,
+  một món đồ hợp lớp và danh hiệu; mỗi ngày lần đầu hạ lại được ngọc như trùm vùng cuối; đánh lại khi quá mạnh thì trùm Thức
+  Tỉnh. Hạ trùm bản đồ phụ không mở vùng nào.
 - **Bản đồ mang chất Việt** (cổng xanh ở mép phải bản đồ cha):
 
   | Bản đồ | Cấp quái | Vào từ |
@@ -122,7 +126,8 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   đêm. Gần sáng đá bắt đầu rơi, 5 giờ động sụp và đẩy mọi người ra. Tên người tìm ra động đầu tiên mỗi đêm và người hạ trùm
   được khắc lên Bia ở Đền Cổ.
 - **Bản đồ thế giới**: Chọn map → **🌐 Thế giới** (hoặc bấm bản đồ thu nhỏ ở góc khung bản đồ) xem các bản đồ nối nhau thế
-  nào, màu theo độ khó so với cấp mình; bấm bản đồ đã mở để dịch chuyển. Giữ và kéo bản đồ thu nhỏ để dời nó sang chỗ khác trong khung (máy nhớ vị trí);
+  nào (mỗi nhánh nằm về phía cổng của nó ở Làng: Nghĩa Địa, Núi Khổng Lồ, Tế Đàn và vùng tự do bên trái; vùng tự do gập hai hàng
+  trong khung tím), màu theo độ khó so với cấp mình; bấm bản đồ đã mở để dịch chuyển. Giữ và kéo bản đồ thu nhỏ để dời nó sang chỗ khác trong khung (máy nhớ vị trí);
   tắt bản đồ thu nhỏ ở Menu → Cài đặt. Chấm trên bản đồ thu nhỏ: trắng nhấp nháy là bạn, **hồng là người chơi khác**, vàng chanh
   đồng đội, xanh dương người bang mình, cam viền trắng người bang địch; quái đỏ, NPC xanh lá, cổng tím.
 - **Thời tiết** đổi mỗi giờ, cả server thấy như nhau (biểu tượng cạnh tên bản đồ): nắng, mưa, giông có chớp, sương mù, tuyết,

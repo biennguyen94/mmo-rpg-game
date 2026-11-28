@@ -60,5 +60,13 @@
       "respawn": 70
     }
   ],
-  "npcs": []
+  "npcs": [],
+  "boss": {
+    "at": [
+      20,
+      8
+    ],
+    "respawn": 60,
+    "monster": "sb_lo_chu"
+  }
 }

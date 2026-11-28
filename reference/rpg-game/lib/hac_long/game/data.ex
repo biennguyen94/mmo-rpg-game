@@ -90,7 +90,12 @@ defmodule HacLong.Game.Data do
   @zones atomize.(atomize, raw["ZONES"])
   # Phase 15a: quái của bản đồ phụ (không thuộc vùng nào), `side.json`
   # Phase 6 (B-30): quái 10 vùng đất chuyển sinh (`realms.json`, scripts/gen_realms.py) đánh như quái bản đồ phụ
-  @side_monsters atomize.(atomize, (raw["SIDE_MONSTERS"] || []) ++ (raw["REALM_MONSTERS"] || []))
+  # trùm bản đồ phụ cấp 40–50 (`SIDE_BOSSES`, DECISIONS "Trùm bản đồ phụ cấp 40–50") đi cùng quái bản đồ phụ
+  @side_monsters atomize.(
+                   atomize,
+                   (raw["SIDE_MONSTERS"] || []) ++
+                     (raw["SIDE_BOSSES"] || []) ++ (raw["REALM_MONSTERS"] || [])
+                 )
   @side_by_id Map.new(@side_monsters, &{&1.id, &1})
   # mã bản đồ đã gộp → mã bản đồ mới (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"; scripts/gen_side_maps.py)
   @map_moved (raw["SIDE_MAP_MOVED"] || %{})
