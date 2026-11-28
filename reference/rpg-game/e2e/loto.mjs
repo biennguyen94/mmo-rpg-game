@@ -49,6 +49,8 @@ await page.waitForFunction(() => (window.LT.state().view.called || []).length >=
 await adm.page.evaluate(() => window.Net.admin('loto_set', { call_ms: 300 }));
 const v1 = await page.evaluate(() => window.LT.state().view);
 R.check('đang hô: có số và câu hô', v1.called.length >= 3 && !!v1.last_text, `${v1.called.length} số`);
+R.check('bảng 90 số ẩn mặc định, có nút xem', !(await page.$('.lt-board90')) && !!(await page.$('[data-lt="board"]')));
+await page.click('[data-lt="board"]');
 R.check('bảng 90 số sáng đúng số đã hô', (await page.$$('.lt-board90 .lt-n.on')).length === v1.called.length || (await page.$$('.lt-board90 .lt-n.on')).length >= v1.called.length - 1);
 R.check('tự dò: ô đã hô trên tờ được tô', await page.evaluate(() => {
   const v = window.LT.state().view, called = new Set(v.called);

@@ -1850,7 +1850,7 @@ button.lt-cell { cursor: pointer; }
 .lt-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 10px; }
 .lt-globe { position: relative; width: calc(var(--gs) * 1.25); height: calc(var(--gs) * 1.32); flex: 0 0 auto; }
 .lt-sphere { position: absolute; left: 0; top: 0; width: var(--gs); height: var(--gs); border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 50% 55%, #3a1010 0, #1d0707 70%); border: 3px solid #d4a017;
+  background: radial-gradient(circle at 50% 55%, #1e3350 0, #0b1424 72%); border: 3px solid #d4a017;
   box-shadow: 0 0 0 2px #7a4b00, 0 6px 14px #0008, inset 0 0 18px #000a; }
 .lt-gb { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation: lt-orbit 1.5s linear infinite; }
 .lt-gb i { position: absolute; left: calc(var(--gs) * -0.065); top: calc(var(--gs) * -0.065); width: calc(var(--gs) * 0.13); height: calc(var(--gs) * 0.13);
@@ -1889,3 +1889,9 @@ button.lt-cell { cursor: pointer; }
 @keyframes lt-roll-out { 0% { transform: translate(-50px, -14px) scale(0.25) rotate(-300deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 @media (max-width: 380px) { .lt-caller { gap: 8px; } .lt-cagebox .lt-ball.now { width: 48px; height: 48px; font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .lt-gb, .lt-wire, .lt-crank, .lt-tray .lt-ball, .lt-sphere, .lt-cagebox .lt-ball.now.roll { animation: none !important; } }
+
+/* Lô tô: bảng 90 số thu gọn sau nút; bi số vừa hô màu ngà (nổi trên nền đỏ), số đỏ đậm, vệt sáng nhỏ ở góc */
+.lt-board-tg { width: 100%; font-size: 13px; }
+.lt-ball.now, .lt-cagebox .lt-ball.now { color: #8a0a05; text-shadow: 0 1px 0 #fff8;
+  background: radial-gradient(circle at 28% 22%, #fff 0 7%, transparent 13%), radial-gradient(circle at 50% 50%, #fffdf2 0 46%, #f5dfa0 72%, #c99a2e 100%);
+  box-shadow: 0 0 0 3px #ffd25a, 0 3px 8px #000a, inset 0 -4px 7px #0003; }

@@ -3561,3 +3561,6 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   11 bi màu xoay quanh tâm với tốc độ/chiều khác nhau, tay quay, máng, chân đế. Quay khi đang bán / đang hô; nghỉ thì bi nằm
   đáy. Mỗi số mới: lồng rung, bi số lăn ra từ máng. Pha hoạt ảnh tính theo đồng hồ (animation-delay âm) để vẽ lại màn
   không làm giật. Sảnh: lồng lớn quay chậm + khay bi. `prefers-reduced-motion` tắt hết hoạt ảnh.
+- Bảng 90 số thu gọn mặc định sau nút "🔢 Xem bảng 90 số · đã hô N/90" (nhớ theo máy `hl-lt-board`) vì chiếm nửa màn
+  điện thoại; tờ dò đã tự tô số nên bảng chỉ để tra. Bi số vừa hô đổi sang màu ngà viền vàng, số đỏ đậm, vệt sáng nhỏ ở
+  góc (không đè số) cho nổi trên khung đỏ; lòng lồng cầu đổi sang xanh đêm để bi đỏ không chìm.

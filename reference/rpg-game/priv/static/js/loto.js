@@ -168,6 +168,7 @@
     if (a === 'lobby') { st.screen = 'lobby'; loadLobby(); return; }
     if (a === 'back-table') { const v = await call('view'); if (v) { setView(v.view); st.screen = 'table'; render(); } return; }
     if (a === 'leave') { await call('leave'); st.roomId = null; st.view = null; st.screen = 'lobby'; loadLobby(); return; }
+    if (a === 'board') { setPref('hl-lt-board', pref('hl-lt-board', '0') === '1' ? '0' : '1'); render(); return; }
     if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
     if (a === 'voice') { setPref('hl-lt-voice', voiceOn() ? '0' : '1'); if (voiceOn() && !window.speechSynthesis) { say('Trình duyệt này không hỗ trợ đọc to', true); return; } if (voiceOn() && !findVi()) { say(NO_VI, true); return; } if (voiceOn() && st.view && st.view.last) speak(st.view.last, st.view.last_text); render(); return; }
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
@@ -249,7 +250,9 @@
     const called = new Set(v.called || []);
     const cells = [];
     for (let n = 1; n <= 90; n++) cells.push(`<span class="lt-n ${called.has(n) ? 'on' : ''} ${n === v.last ? 'last' : ''}">${n}</span>`);
-    return `<div class="lt-board90" aria-label="Các số đã hô">${cells.join('')}</div>`;
+    const show = pref('hl-lt-board', '0') === '1';
+    const btn = `<button class="btn lt-board-tg" data-lt="board" aria-expanded="${show}">🔢 ${show ? 'Ẩn bảng 90 số' : 'Xem bảng 90 số'} · đã hô ${called.size}/90</button>`;
+    return show ? `${btn}<div class="lt-board90" aria-label="Các số đã hô">${cells.join('')}</div>` : btn;
   }
 
   // ---------- lồng cầu quay (chỉ HTML/CSS; lệch pha theo đồng hồ để vẽ lại không giật) ----------
