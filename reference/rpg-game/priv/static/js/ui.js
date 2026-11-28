@@ -666,6 +666,15 @@
   }
   const tLoading = (k) => { if (T_AUTO.includes(k) && !admT.tried[k]) setTimeout(() => admTLoad(k), 0); return `<p class="small muted">${T_AUTO.includes(k) ? 'Đang tải…' : 'Bấm Xem để tải.'}</p>`; };
   const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} giờ ${min % 60} phút` : `${min} phút`);
+  // ô "Lúc" / "Trạng thái" của một dòng lịch sự kiện (Menu → Sự kiện, Quản trị 📅): đang mở thì ghi giờ đóng và còn bao lâu
+  // (`until`), không thì giờ mở lần sau (DECISIONS "Lịch sự kiện: giờ đóng")
+  const evTime = (t) => new Date(t * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+  function evCells(x) {
+    const mins = (t) => Math.max(0, Math.round((t * 1000 - Date.now()) / 60000));
+    if (x.until) return `<td>tới ${evTime(x.until)}</td><td class="small"><b>${esc(x.state)}</b><br>còn ${hm(mins(x.until))}</td>`;
+    const left = x.at ? mins(x.at) : null;
+    return `<td>${x.at ? evTime(x.at) : '—'}</td><td class="small">${x.state ? `<b>${esc(x.state)}</b>` : left != null && left > 0 ? `còn ${hm(left)}` : ''}</td>`;
+  }
   const T_BODY = {
     maint: (m) => !m ? tLoading('maint') : `<p class="small muted">Hẹn giờ thì cả server được báo trước 10, 5, 3, 1 phút. Tới giờ: người không phải quản trị bị ngắt kết nối và không vào lại được (màn đăng nhập hiện lời nhắn). Mở lại: có thể gửi vàng đền bù vào hộp thư mọi người.</p>
       <p class="small">Hiện: <b>${m.on ? 'Đang bảo trì' : m.at ? 'Đã hẹn' : 'Không bảo trì'}</b>${!m.on && m.at ? ` lúc ${new Date(m.at).toLocaleString('vi-VN')}` : ''}${m.msg ? ` · ${esc(m.msg)}` : ''}</p>
@@ -690,7 +699,7 @@
       <h4>Vàng vào / ra theo nguồn</h4>${e.flow.by_reason.length ? `<table class="adm-table"><tr><th>Nguồn</th><th>Thu</th><th>Chi</th><th>Số lần</th></tr>${e.flow.by_reason.map((r) => `<tr><td>${esc(r.reason)}</td><td class="n" style="color:var(--good)">+${fmt(r.in || 0)}</td><td class="n" style="color:var(--bad)">${fmt(r.out || 0)}</td><td class="n">${fmt(r.n)}</td></tr>`).join('')}</table>` : '<p class="small muted">Chưa có.</p>'}
       <h4>⚠ Tăng vàng bất thường (24 giờ)</h4><p class="small muted">Nhân vật tăng ròng hơn ${fmt(e.anomaly_limit)} vàng trong 24 giờ (đổi ở rules.json <code>admin_tools.anomaly_gold_day</code>).</p>
       ${e.anomalies.length ? e.anomalies.map((a) => `<div class="btn-row"><span class="grow">${esc(a.name || '#' + a.user_id)}: <b style="color:var(--bad)">+${fmt(a.net)}</b></span>${a.name ? `<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(a.name)}">Tra</button>` : ''}</div>`).join('') : '<p class="small" style="color:var(--good)">Không có ai.</p>'}`),
-    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => { const left = x.at ? Math.round((x.at * 1000 - Date.now()) / 60000) : null; return `<tr><td>${esc(x.name)}</td><td>${x.at ? new Date(x.at * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}</td><td class="small">${x.state ? `<b>${esc(x.state)}</b>` : left != null && left > 0 ? `còn ${hm(left)}` : ''}</td></tr>`; }).join('')}</table>`,
+    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => `<tr><td>${esc(x.name)}</td>${evCells(x)}</tr>`).join('')}</table>`,
     stats: (s) => !s ? tLoading('stats') : `<p class="small muted">${fmt(s.players)} nhân vật người chơi (không tính bot).</p>
       <h4>Theo lớp</h4><table class="adm-table"><tr><th>Lớp</th><th>Số nhân vật</th><th>Gục TB</th><th>Đồ sát</th><th>Tỉ lệ thắng</th></tr>${Object.keys(CLASSES).map((c) => { const a = s.by_cls[c] || { n: 0, deaths: 0 }, p = s.pvp[c]; return `<tr><td>${esc(clsName(c))}</td><td class="n">${fmt(a.n)}</td><td class="n">${fmt(a.deaths)}</td><td class="n">${p ? fmt(p.n) : 0}</td><td class="n">${p ? Math.round(p.win * 100) + '%' : '—'}</td></tr>`; }).join('')}</table>
       <p class="small muted">Đồ sát thật: ${fmt(s.pk_total)} trận có thắng thua.</p>
@@ -3470,9 +3479,9 @@
     return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
       <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Bấm ⓘ để xem cách tham gia, cách chơi, thưởng.</p>
       ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => {
-        const left = x.at ? Math.round((x.at * 1000 - Date.now()) / 60000) : null, g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
+        const g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
         const nm = g ? `<button class="ev-help" data-act="ev-help" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="Hướng dẫn ${esc(x.name)}">${esc(x.name)} <span class="help-i" aria-hidden="true">ⓘ</span></button>` : esc(x.name);
-        const row = `<tr${open ? ' class="open"' : ''}><td>${nm}</td><td>${x.at ? new Date(x.at * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}</td><td class="small">${x.state ? `<b>${esc(x.state)}</b>` : left != null && left > 0 ? `còn ${hm(left)}` : ''}</td></tr>`;
+        const row = `<tr${open ? ' class="open"' : ''}><td>${nm}</td>${evCells(x)}</tr>`;
         return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b><ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
       }).join('')}</table>`}</div>`;
   }

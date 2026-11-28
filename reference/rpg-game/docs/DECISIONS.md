@@ -3523,3 +3523,12 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   docs/EVENTS.md (docs không vào bản build nên không đọc trực tiếp).
 - Sửa kèm: lịch thiếu Rồng Đỏ / Phù Thủy Trắng xâm lăng (truyền mã sai kiểu cho `Raids.next_start/2`); xâm lăng hiện đúng biểu
   tượng. Mỗi dòng lịch có `id`, `guide`.
+
+## Lịch sự kiện: giờ đóng (anh báo 2026-11-28)
+- Trước: sự kiện đang mở vẫn ghi cột "Lúc" là lần mở **sau** (vd Lâu Đài Máu mở theo lịch 16:30–16:40 nhưng ghi 18:30 · "đang
+  mở"), dễ tưởng lần quản trị mở buổi trưa chưa đóng. Lần quản trị mở chỉ cho vào `entry_minutes` (10) phút rồi tự đóng; dòng
+  "đang mở" lúc 16:36 là lượt theo lịch 16:30.
+- Nay mỗi dòng lịch có `until` (giờ đóng, unix) khi đang mở: Quảng Trường Quỷ / Lâu Đài Máu (hết giờ cho vào), Hỗn Chiến
+  Thành (hết giờ cho vào / hết hỗn chiến), Công Thành Chiến, Golden Invasion, trùm thế giới, Huyết Nguyệt. Cột "Lúc" ghi "tới
+  HH:MM", trạng thái ghi "đang mở … · còn N phút" (Menu → Sự kiện và thẻ quản trị 📅). Sửa kèm: Hỗn Chiến Thành hiện "đang
+  cho vào" / "đang hỗn chiến" (trước lộ chữ "đang entry" / "đang fight").

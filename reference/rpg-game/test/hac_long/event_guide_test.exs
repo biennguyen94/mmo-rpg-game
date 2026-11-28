@@ -35,4 +35,15 @@ defmodule HacLong.EventGuideTest do
     assert "ds" in ids and "raid_red_dragon" in ids and "raid_white_wizard" in ids
     assert Enum.all?(ev, &(&1.guide == (EventGuide.guide(&1.id) != nil)))
   end
+
+  # DECISIONS "Lịch sự kiện: giờ đóng": đang mở thì có `until` (giờ đóng), hết giờ thì thôi
+  test "sự kiện đang mở có giờ đóng (until), đóng rồi thì không" do
+    w = HacLong.Game.BloodCastle.open_now()
+    bc = Enum.find(HacLong.AdminTools.events(), &(&1.id == "bc"))
+    assert bc.state =~ "đang mở" and bc.until == w.closes_at
+
+    :persistent_term.erase({HacLong.Game.BloodCastle, :forced})
+    bc = Enum.find(HacLong.AdminTools.events(), &(&1.id == "bc"))
+    if HacLong.Game.BloodCastle.window() == nil, do: assert(bc.until == nil and bc.state == "")
+  end
 end

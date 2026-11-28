@@ -347,45 +347,65 @@ defmodule HacLong.AdminTools do
 
   # ---------- 📅 Lịch sự kiện hôm nay ----------
 
-  @doc "Sự kiện đang mở / sắp mở: `[%{name, at (unix), state}]`, sắp xếp theo giờ."
+  @doc "Sự kiện đang mở / sắp mở: `[%{id, name, at (lần mở sau, unix), state, until (đang mở: giờ đóng, unix), guide}]`."
   def events do
     now = DateTime.utc_now()
     unix = DateTime.to_unix(now)
 
+    # đang mở: `until` = giờ đóng (unix) — cột "Lúc" ghi giờ đóng, không ghi lần mở sau (DECISIONS "Lịch sự kiện: giờ đóng")
+    win = fn mod ->
+      case mod.window(now) do
+        %{closes_at: c} -> {mod.next_open(now), "đang mở (còn cho vào)", c}
+        _ -> {mod.next_open(now), "", nil}
+      end
+    end
+
     rows = [
       fn ->
-        {"ds", "😈 Quảng Trường Quỷ", HacLong.Game.DevilSquare.next_open(now),
-         if(HacLong.Game.DevilSquare.window(now), do: "đang mở", else: "")}
+        {at, st, until} = win.(HacLong.Game.DevilSquare)
+        {"ds", "😈 Quảng Trường Quỷ", at, st, until}
       end,
       fn ->
-        {"bc", "🏰 Lâu Đài Máu", HacLong.Game.BloodCastle.next_open(now),
-         if(HacLong.Game.BloodCastle.window(now), do: "đang mở", else: "")}
+        {at, st, until} = win.(HacLong.Game.BloodCastle)
+        {"bc", "🏰 Lâu Đài Máu", at, st, until}
       end,
       fn ->
         st = HacLong.ChaosCastle.status()
 
-        {"cc", "⚔ Hỗn Chiến Thành", st[:next_at] || st[:starts_at],
-         if(st.phase != "idle", do: "đang " <> st.phase, else: "")}
+        case st.phase do
+          "entry" -> {"cc", "⚔ Hỗn Chiến Thành", st[:next_at], "đang cho vào", st[:starts_at]}
+          "fight" -> {"cc", "⚔ Hỗn Chiến Thành", st[:next_at], "đang hỗn chiến", st[:ends_at]}
+          _ -> {"cc", "⚔ Hỗn Chiến Thành", st[:next_at] || st[:starts_at], "", nil}
+        end
       end,
       fn ->
         st = HacLong.CastleSiege.status()
+        fight = st.phase == "fight"
 
-        {"cs", "👑 Công Thành Chiến", st[:next_at],
-         if(st.phase == "fight", do: "đang đánh", else: "")}
+        {"cs", "👑 Công Thành Chiến", st[:next_at], if(fight, do: "đang đánh", else: ""),
+         if(fight, do: st[:ends_at])}
       end,
       fn ->
-        {"invasion", "✨ Golden Invasion", DateTime.to_unix(HacLong.Invasion.next_start(now)), ""}
+        iv = safe(fn -> HacLong.Invasion.status() end) || %{}
+        on = iv[:active] == true
+
+        {"invasion", "✨ Golden Invasion", DateTime.to_unix(HacLong.Invasion.next_start(now)),
+         if(on, do: "đang diễn ra", else: ""), if(on, do: iv[:ends_at])}
       end,
       fn ->
         st = HacLong.WorldBoss.status()
-        nx = st[:nextAt] && div(st.nextAt, if(st.nextAt > 10_000_000_000, do: 1000, else: 1))
-        {"world_boss", "🐲 Trùm thế giới", nx, if(st[:alive], do: "đang xuất hiện", else: "")}
+        ms = fn t -> t && div(t, if(t > 10_000_000_000, do: 1000, else: 1)) end
+        alive = st[:alive] == true
+
+        {"world_boss", "🐲 Trùm thế giới", ms.(st[:nextAt]),
+         if(alive, do: "đang xuất hiện", else: ""), if(alive, do: ms.(st[:endsAt]))}
       end,
       fn ->
         bm = HacLong.BloodMoon.public()
 
         {"blood_moon", "🩸 Huyết Nguyệt", nil,
-         if(bm.open, do: "đang mở", else: if(bm[:daily], do: "hằng ngày #{bm.daily}", else: ""))}
+         if(bm.open, do: "đang mở", else: if(bm[:daily], do: "hằng ngày #{bm.daily}", else: "")),
+         if(bm.open and (bm[:left] || 0) > 0, do: unix + div(bm.left, 1000))}
       end
     ]
 
@@ -393,7 +413,7 @@ defmodule HacLong.AdminTools do
       for {k, r} <- HacLong.Game.Data.rules().raids, is_map(r), r[:name] do
         fn ->
           {"raid_#{k}", "#{r[:icon] || "🐉"} " <> r.name,
-           DateTime.to_unix(HacLong.Raids.next_start(to_string(k), now)), ""}
+           DateTime.to_unix(HacLong.Raids.next_start(to_string(k), now)), "", nil}
         end
       end
 
@@ -407,9 +427,9 @@ defmodule HacLong.AdminTools do
                do: DateTime.to_unix(d),
                else: (_ -> nil)
 
-        [fn -> {"lion", "🦁 Múa lân (Làng)", next_lion(unix), ""} end] ++
+        [fn -> {"lion", "🦁 Múa lân (Làng)", next_lion(unix), "", nil} end] ++
           if(gt_unix && gt_unix > unix,
-            do: [fn -> {"giao_thua", "🧨 Giao thừa", gt_unix, ""} end],
+            do: [fn -> {"giao_thua", "🧨 Giao thừa", gt_unix, "", nil} end],
             else: []
           )
       else
@@ -419,8 +439,8 @@ defmodule HacLong.AdminTools do
     (rows ++ raids ++ tet)
     |> Enum.map(fn f -> safe(f) end)
     |> Enum.reject(&is_nil/1)
-    |> Enum.map(fn {id, name, at, state} ->
-      %{id: id, name: name, at: at, state: state, guide: id != nil}
+    |> Enum.map(fn {id, name, at, state, until} ->
+      %{id: id, name: name, at: at, state: state, until: until, guide: id != nil}
     end)
     |> Enum.sort_by(&{&1.state == "", &1.at || 9_999_999_999})
   end
