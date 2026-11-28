@@ -1780,3 +1780,12 @@ body[data-tet-screen="1"] .intro h1 { color: #ffd35a; text-shadow: 0 2px 0 #7a0d
 .adm-step { border-left: 3px solid var(--line, #3a3044); padding: 4px 0 4px 10px; margin: 8px 0; }
 .adm-step-h { font-weight: 700; font-size: 0.92rem; }
 .adm-note { background: rgba(240, 207, 122, 0.08); border-radius: 6px; padding: 6px 8px; }
+
+/* Ô Mũ của Đấu Sĩ (không đội mũ): ngôi sao lấp lánh */
+.slot.mg-helm { position: relative; border-color: #c9a2ff; background: radial-gradient(circle at 50% 45%, rgba(201, 162, 255, 0.28), rgba(60, 30, 90, 0.35) 70%); box-shadow: 0 0 10px rgba(201, 162, 255, 0.45) inset; overflow: hidden; }
+.slot.mg-helm .mg-star { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); color: #f3e3ff; font-size: 22px; text-shadow: 0 0 6px #c9a2ff, 0 0 14px #9b6bff; animation: mg-twinkle 2.2s ease-in-out infinite; }
+.slot.mg-helm .mg-star.s2 { left: 24%; top: 24%; font-size: 11px; animation-delay: 0.7s; }
+.slot.mg-helm .mg-star.s3 { left: 76%; top: 30%; font-size: 9px; animation-delay: 1.4s; }
+@keyframes mg-twinkle { 0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.85) rotate(0deg); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .slot.mg-helm .mg-star { animation: none; } }
+.drop-row > span:last-child { white-space: nowrap; }

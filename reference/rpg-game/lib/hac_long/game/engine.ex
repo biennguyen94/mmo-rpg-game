@@ -2764,7 +2764,8 @@ defmodule HacLong.Game.Engine do
           )
 
     {p, reward} =
-      if not m.boss and !m[:world] and !m[:pvp] and chance(@loot.potion_chance) do
+      if not m.boss and !m[:world] and !m[:pvp] and
+           chance(HacLong.DropRates.rate("potion", @loot.potion_chance)) do
         id = Data.potion_for(m.level)
 
         p = p |> add_item(id) |> log("Nhặt được #{Data.item(id).name}.", "good")
@@ -2835,8 +2836,9 @@ defmodule HacLong.Game.Engine do
       cond do
         m[:world] || m[:pvp] -> 0
         m[:jewel_chance] -> m.jewel_chance
-        m.boss and not tower? -> j.boss_chance
-        m.level >= j.monster_level -> j.monster_chance
+        # quản trị chỉnh được (DECISIONS "Quản trị: tỉ lệ rơi")
+        m.boss and not tower? -> HacLong.DropRates.rate("jewel_boss", j.boss_chance)
+        m.level >= j.monster_level -> HacLong.DropRates.rate("jewel_monster", j.monster_chance)
         true -> 0
       end
 
@@ -2912,8 +2914,8 @@ defmodule HacLong.Game.Engine do
       cond do
         m[:pvp] -> 0
         m[:world] -> dr.world
-        m.boss -> dr.boss
-        m[:elite] -> dr.elite
+        m.boss -> HacLong.DropRates.rate("bikip_boss", dr.boss)
+        m[:elite] -> HacLong.DropRates.rate("bikip_elite", dr.elite)
         true -> 0
       end
 
@@ -2963,7 +2965,7 @@ defmodule HacLong.Game.Engine do
 
   @doc "Một viên ngọc ngẫu nhiên theo trọng số `JEWELS.weights`."
   def pick_jewel do
-    w = Enum.sort(Data.jewels().weights)
+    w = Enum.sort(HacLong.DropRates.jewel_weights())
     r = Rng.uniform() * (w |> Enum.map(&elem(&1, 1)) |> Enum.sum())
 
     Enum.reduce_while(w, 0, fn {id, n}, acc ->

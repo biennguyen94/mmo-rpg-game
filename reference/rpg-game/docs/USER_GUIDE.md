@@ -56,6 +56,8 @@
 
 Kỹ năng tốn MP, tốn nhiều hơn khi lên cấp (MP gốc × (1 + 2 % × (cấp − 1))). Mỗi lượt trong trận hồi 3 % MP tối đa + Năng lượng / 10; nghỉ trọ hồi đầy. Kỹ năng luôn trúng (đòn thường có thể trượt).
 
+**Đấu Sĩ không đội mũ:** ô Mũ của Đấu Sĩ hiện ngôi sao tím; bộ giáp của Đấu Sĩ chỉ cần 4 món (giáp, quần, găng, giày) là đủ bộ.
+
 **Thông thạo kỹ năng:** mỗi kỹ năng có cấp 1–10, luyện bằng cách dùng khi đánh quái (+2 điểm mỗi lần, tự đánh +1, trùm / quái tinh anh ×3; quái thấp hơn mình quá 10 cấp và đánh người không tính). Cấp 1 gây 75 % sức của cấp 10, cấp thấp tốn thêm MP (dưới cấp 4), hồi chiêu chậm hơn 1 lượt (dưới cấp 7), tác dụng phụ yếu hơn (dưới cấp 10). Lên cấp 5 và cấp 10 cần **đột phá** ở Menu → Kỹ năng: 1 / 3 **Bí Kíp** (lần đầu hạ mỗi trùm vùng / chúa tể chắc chắn 1 cuốn, Tháp Vô Tận mỗi 10 tầng vượt lần đầu 1 cuốn; còn rơi từ trùm hạ lại, quái tinh anh, trùm thế giới) hoặc 5 / 15 Ngọc Tâm Linh. Nhân vật tạo trước bản cập nhật có sẵn cấp 10 cho mọi kỹ năng đang có.
 
 Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình máu nhỏ / vừa / lớn 60 / 400 / 1 800 máu, bình mana 25 / 120 / 400 MP, giá cố định 10 / 60 / 200 vàng. Bình vừa mua được từ cấp 10, bình lớn từ cấp 25 (đã chuyển sinh thì mua được cả ba). Trong trận có nút **Uống máu** và **Uống mana** (mất một lượt). **Bình máu lớn khi đánh quái** (và uống ngoài trận) hồi 1 800 hoặc 25 % máu tối đa, lấy số nào lớn hơn — người máu cao vẫn hồi được một phần đáng kể; khi **đánh người** bình lớn chỉ hồi 1 800 như cũ.
@@ -491,6 +493,9 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   đồ sát thường). Đang chiến: người bang địch có vòng đỏ nhấp nháy dưới chân, mép trên bản đồ có tỉ số hai bang. Bang thắng: quỹ +5 000, ai ghi điểm nhận 500 vàng qua thư. Đầu hàng được; hai bang chỉ chiến lại sau 24 giờ.
 
 ## 13. Hộp thư, Thông báo, bảng xếp hạng
+
+- **Sự kiện** (Menu → Sự kiện): lịch các sự kiện đang mở và sắp mở (Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành, Công Thành
+  Chiến, Golden Invasion, trùm thế giới, Huyết Nguyệt, xâm lăng…), giờ mở và còn bao lâu.
 
 - **Hộp thư** (✉): quà vắng mặt, tiền bán chợ, quà quản trị, thưởng bang. Lọc Tất cả / Chưa đọc / Có quà; **Nhận tất cả**;
   **Xóa thư đã đọc**. Giữ 100 thư; thư quá 30 ngày tự xóa, **trừ thư còn quà chưa nhận**.

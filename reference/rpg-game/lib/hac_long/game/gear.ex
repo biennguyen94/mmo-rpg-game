@@ -183,10 +183,10 @@ defmodule HacLong.Game.Gear do
   defp base_drop_chance(m) do
     cond do
       m[:world] || m[:pvp] -> 0
-      m[:elite] -> @loot.gear_chance.elite
-      m[:night] -> @loot.gear_chance.night
-      m.boss -> @loot.gear_chance.boss
-      true -> @loot.gear_chance.normal
+      m[:elite] -> HacLong.DropRates.rate("gear_elite", @loot.gear_chance.elite)
+      m[:night] -> HacLong.DropRates.rate("gear_night", @loot.gear_chance.night)
+      m.boss -> HacLong.DropRates.rate("gear_boss", @loot.gear_chance.boss)
+      true -> HacLong.DropRates.rate("gear_normal", @loot.gear_chance.normal)
     end
   end
 
@@ -298,10 +298,10 @@ defmodule HacLong.Game.Gear do
 
     cond do
       m[:world] || m[:pvp] -> 0
-      m[:elite] -> c.elite
-      m[:night] -> c.night
-      m[:boss] -> c.boss
-      true -> c.normal
+      m[:elite] -> HacLong.DropRates.rate("exc_elite", c.elite)
+      m[:night] -> HacLong.DropRates.rate("exc_night", c.night)
+      m[:boss] -> HacLong.DropRates.rate("exc_boss", c.boss)
+      true -> HacLong.DropRates.rate("exc_normal", c.normal)
     end
   end
 
@@ -467,10 +467,10 @@ defmodule HacLong.Game.Gear do
 
     cond do
       m[:world] || m[:pvp] -> 0
-      m[:elite] -> c.elite
-      m[:night] -> c.night
-      m[:boss] -> c.boss
-      true -> c.normal
+      m[:elite] -> HacLong.DropRates.rate("anc_elite", c.elite)
+      m[:night] -> HacLong.DropRates.rate("anc_night", c.night)
+      m[:boss] -> HacLong.DropRates.rate("anc_boss", c.boss)
+      true -> HacLong.DropRates.rate("anc_normal", c.normal)
     end
   end
 

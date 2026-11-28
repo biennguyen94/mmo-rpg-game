@@ -3493,3 +3493,23 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   giữ nguyên (25 % máu < 1 800 tới khoảng CS 10), CS 30 ~2 300–3 000, CS 100 ~4 700–6 700. **Đánh người** (thách đấu, đồ sát,
   Hỗn Chiến…) không áp: vẫn `heal` 1 800 × `RULES.pvp.potion_mult`, trần `potion_cap_pct` như cũ (`Engine.potion_amount/3`
   `pvp?`), nên cân bằng đồ sát không đổi. Bình Nhỏ / Vừa, bình mana giữ số cố định.
+
+## Ô Mũ của Đấu Sĩ (anh yêu cầu, 2026-11-28)
+- Đấu Sĩ không đội mũ (bộ giáp đủ 4 món, `Data.set_size/2`). Ô Mũ trống của Đấu Sĩ (Túi đồ, Hồ sơ) thành ô ngôi sao tím lấp lánh,
+  nhãn "Đấu Sĩ"; bấm (hoặc rê chuột) ra giải thích "Đấu Sĩ không đội mũ: ô này để trống, bộ giáp chỉ cần 4 món là đủ bộ". Lớp
+  khác giữ ô Mũ thường. Tắt chuyển động khi máy bật giảm chuyển động.
+
+## Menu Sự kiện (anh yêu cầu, 2026-11-28)
+- Menu → **Sự kiện**: lịch sự kiện đang mở / sắp mở, cùng dữ liệu và cách ghi với thẻ quản trị 📅 Lịch sự kiện
+  (`HacLong.AdminTools.events/0`; kênh `events_schedule`, 20 lần / phút / người). Tự tải lại sau 60 giây khi mở lại, nút ↻.
+
+## Quản trị: tỉ lệ rơi (anh yêu cầu, 2026-11-28)
+- Thẻ **💎 Tỉ lệ rơi ngọc, đồ quý** (`HacLong.DropRates`, op `drop_rates` / `drop_rates_set`): mỗi dòng ghi rõ món rơi (tên
+  ngọc, tên mảnh vé, Bí Kíp, Dấu Ấn Kundun…), số mặc định (từ rules.json / upgrade.json) và số đang dùng; ô đã đổi có ●.
+  - Ngọc: quái thường cấp ≥ 12 rơi ngọc, trùm rơi ngọc, trọng số từng loại ngọc (kèm % mỗi loại).
+  - Trang bị rơi theo loại quái (thường, Tinh Anh, Bóng Đêm, trùm); tỉ lệ Excellent; tỉ lệ đồ Thần.
+  - Bí Kíp (trùm hạ lại, Tinh Anh), mảnh vé Quảng Trường Quỷ / Lâu Đài Máu, vé Hỗn Chiến Thành, Dấu Ấn Kundun, bình máu, vật
+    phẩm lễ hội.
+- Số đổi giữ trong `persistent_term`, lưu `admin_log` op `drop_rates_state` (dòng mới nhất), giữ qua khởi động lại; số bằng
+  mặc định thì bỏ khỏi phần đã đổi; nút ↺ về mặc định. Chỗ rơi đồ đọc `DropRates.rate/2` (chưa đổi = đúng số trong dữ liệu).
+  Không thêm luật mới, không đổi số mặc định.

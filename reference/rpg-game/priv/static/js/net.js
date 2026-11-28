@@ -403,6 +403,8 @@
 
     // Bảng xếp hạng: { level, kills, dragon, me }.
     leaderboard() { return push('leaderboard', {}); },
+    // Menu → Sự kiện: lịch sự kiện đang mở / sắp mở
+    eventsSchedule() { return push('events_schedule', {}); },
 
     // Chặn / bỏ chặn chat của một người (trả { blocked }); báo cáo một tin nhắn.
     block(uid) { return push('block', { uid }); },

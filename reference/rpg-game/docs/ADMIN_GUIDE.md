@@ -692,3 +692,7 @@ kê các thẻ, bấm để cuộn tới. Mỗi thẻ công cụ bấm **Xem** �
   - **📝 Ghi chú quản trị**: ghi lại (vd. đã cảnh cáo), quản trị khác cũng thấy.
   - **🔁 Lịch sử đồ, vàng**: bấm **Xem**. Dòng đồ "ra" có **↩ Trả lại**: nhập cấp ép (lịch sử không lưu cấp ép, dòng, Excellent —
     cần đủ dòng thì dùng *Tặng trang bị*). Dòng vàng bị trừ có **↩ Trả lại** đúng số đó.
+- **💎 Tỉ lệ rơi ngọc, đồ quý**: bấm **Xem**, sửa ô (tỉ lệ theo %, trọng số loại ngọc là số tương đối) → **💾 Lưu**; áp dụng
+  ngay cho cả server, giữ qua khởi động lại. Mỗi dòng ghi món rơi và số mặc định; ô đã đổi có ●. **↺ Về mặc định** trả mọi số
+  như trong dữ liệu game. Ví dụ sự kiện nhân đôi ngọc: tăng "Quái thường cấp ≥ 12 rơi 1 viên ngọc" từ 1,5 % lên 3 %, xong thì về
+  mặc định.

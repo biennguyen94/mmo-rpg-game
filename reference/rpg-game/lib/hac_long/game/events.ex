@@ -21,7 +21,8 @@ defmodule HacLong.Game.Events do
   @xp_bonus @rules.xp_bonus
   @gear_weights Enum.map(@rules.gear_weights, &List.to_tuple/1)
 
-  def drop_chance, do: @drop_chance
+  # quản trị chỉnh được (DECISIONS "Quản trị: tỉ lệ rơi")
+  def drop_chance, do: HacLong.DropRates.rate("event_token", @drop_chance)
   def xp_bonus(nil), do: 0
   def xp_bonus(_event), do: @xp_bonus
 

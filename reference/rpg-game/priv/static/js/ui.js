@@ -473,6 +473,7 @@
     }
     if (onMenu('arena')) loadArena();
     if (onMenu('board')) loadBoard();
+    if (onMenu('events')) loadEventsMenu();
     if (onMenu('admin') && adm.reports == null && !adm.loading) loadReports();
     if (onMenu('admin') && adm.online == null) admOnline();
     applySel();
@@ -646,8 +647,8 @@
   // ---------- Công cụ quản trị (DECISIONS "Quản trị: 13 tính năng") ----------
   // Mỗi thẻ tải dữ liệu riêng (nút Xem / ↻), chỉ vẽ lại thẻ đó (giữ chữ đang gõ ở thẻ khác).
   const admT = { tried: {} };
-  const T_OPS = { maint: ['maintenance_get', 'maintenance'], health: ['health', 'health'], bots: ['bots_status', 'bots'], econ: ['economy', 'economy'], events: ['events_today', 'events'], stats: ['stats', 'stats'], ipg: ['ip_groups', 'groups'], ann: ['announce_list', 'announcements'] };
-  const T_TITLE = { maint: '🛠 Bảo trì', health: '🩺 Sức khỏe server', bots: '🤖 Bảng bot', econ: '📊 Kinh tế toàn server', events: '📅 Lịch sự kiện', stats: '📈 Thống kê người chơi', ipg: '👥 Nghi nhiều nick (cùng IP)', ann: '📢 Thông báo hẹn giờ', sim: '🧪 Chạy mô phỏng', tetpv: '🧧 Xem trước Tết' };
+  const T_OPS = { maint: ['maintenance_get', 'maintenance'], health: ['health', 'health'], bots: ['bots_status', 'bots'], econ: ['economy', 'economy'], events: ['events_today', 'events'], stats: ['stats', 'stats'], ipg: ['ip_groups', 'groups'], ann: ['announce_list', 'announcements'], drops: ['drop_rates', 'rates'] };
+  const T_TITLE = { maint: '🛠 Bảo trì', health: '🩺 Sức khỏe server', bots: '🤖 Bảng bot', econ: '📊 Kinh tế toàn server', events: '📅 Lịch sự kiện', stats: '📈 Thống kê người chơi', ipg: '👥 Nghi nhiều nick (cùng IP)', ann: '📢 Thông báo hẹn giờ', drops: '💎 Tỉ lệ rơi ngọc, đồ quý', sim: '🧪 Chạy mô phỏng', tetpv: '🧧 Xem trước Tết' };
   const T_AUTO = ['maint', 'ann'];
   const clsName = (c) => (CLASSES[c] || {}).name || c || '—';
   const itName = (k) => (ITEMS[k] || {}).name || k;
@@ -702,6 +703,19 @@
     ann: (l) => !l ? tLoading('ann') : `<p class="small muted">Gửi vào kênh hệ thống: lặp lại mỗi N phút (tối thiểu 10) hoặc mỗi ngày lúc HH:MM (giờ Việt Nam). Điền một trong hai. Bấm 💾 Lưu để áp dụng.</p>
       <div id="adm-ann-list">${l.map((a, i) => `<div class="adm-ann-row" data-i="${i}" data-id="${esc(a.id || '')}"><input type="text" name="text" maxlength="200" value="${esc(a.text || '')}" placeholder="Nội dung"><div class="btn-row"><label class="small">Mỗi <input type="number" name="every_min" min="10" value="${a.every_min || ''}" style="width:4.5em"> phút</label><label class="small">hoặc lúc <input type="time" name="at" value="${esc(a.at || '')}"></label><button class="btn small-btn danger" data-adm="t-ann-del" data-i="${i}" aria-label="Xóa thông báo">✖</button></div></div>`).join('') || '<p class="small muted">Chưa có thông báo hẹn giờ.</p>'}</div>
       <div class="btn-row"><button class="btn" data-adm="t-ann-add">＋ Thêm</button><button class="btn primary" data-adm="t-ann-save">💾 Lưu</button></div>`,
+    // 💎 Tỉ lệ rơi (DECISIONS "Quản trị: tỉ lệ rơi"): tỉ lệ ghi %, trọng số loại ngọc là số tương đối (kèm % mỗi loại)
+    drops: (l) => {
+      if (!l) return tLoading('drops');
+      const pc = (x) => (Math.round(x * 10000) / 100).toString().replace('.', ',');
+      const jw = l.filter((x) => x.kind === 'weight'), jsum = jw.reduce((a, x) => a + x.value, 0) || 1;
+      const groups = [...new Set(l.map((x) => x.group))];
+      const inp = (x) => x.kind === 'chance'
+        ? `<input type="number" data-drop-id="${x.id}" data-kind="chance" min="0" max="100" step="0.01" value="${pc(x.value).replace(',', '.')}" style="width:5.5em"> %`
+        : `<input type="number" data-drop-id="${x.id}" data-kind="weight" min="0" step="1" value="${x.value}" style="width:5.5em">`;
+      return `<p class="small muted">Áp dụng ngay cho cả server, lưu qua khởi động lại. Số gốc lấy từ dữ liệu game (rules.json, upgrade.json); ô đã đổi có dấu ●. Tỉ lệ ghi theo %, trọng số loại ngọc là số tương đối (loại nào rơi theo tỉ lệ trọng số, % mỗi loại ghi bên cạnh).</p>
+        ${groups.map((g) => `<h4>${esc(g)}</h4>${l.filter((x) => x.group === g).map((x) => `<div class="kv drop-row"><span>${x.changed ? '<b class="up">●</b> ' : ''}${esc(x.label)}<br><span class="small muted">mặc định ${x.kind === 'chance' ? pc(x.default) + '%' : fmt(x.default)}${x.kind === 'weight' ? ` · đang ≈ ${pc(x.value / jsum)}% mỗi lần rơi ngọc` : ''}</span></span><span>${inp(x)}</span></div>`).join('')}`).join('')}
+        <div class="btn-row"><button class="btn primary" data-adm="t-drops-save">💾 Lưu</button><button class="btn" data-adm="t-drops-reset">↺ Về mặc định</button></div>`;
+    },
     sim: () => {
       const mode = (id) => `<select id="${id}"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select>`;
       const kmax = TR().maxKLimit || 100;
@@ -726,7 +740,7 @@
   }
   function viewAdmTools() {
     if (!isAdminRole()) return '';
-    return ['maint', 'health', 'bots', 'econ', 'events', 'stats', 'ipg', 'ann', 'sim', ...(RULES.tet ? ['tetpv'] : [])].map(admTCard).join('');
+    return ['maint', 'health', 'bots', 'econ', 'events', 'stats', 'ipg', 'ann', 'drops', 'sim', ...(RULES.tet ? ['tetpv'] : [])].map(admTCard).join('');
   }
   // 🔍 Tìm nhanh: lọc thẻ theo tiêu đề (bỏ dấu), mục lục bấm để cuộn tới
   let admQ = '';
@@ -783,6 +797,21 @@
     if (op === 't-ann-add') { admT.ann = [...annRead(), { text: '', every_min: 60, at: null }]; return admTPaint('ann'); }
     if (op === 't-ann-del') { const l = annRead(); l.splice(+d.i, 1); admT.ann = l; return admTPaint('ann'); }
     try {
+      if (op === 't-drops-save' || op === 't-drops-reset') {
+        let payload;
+        if (op === 't-drops-reset') { if (!confirm('Đưa mọi tỉ lệ rơi về mặc định?')) return; payload = { reset: true }; }
+        else {
+          const rates = {};
+          for (const el of document.querySelectorAll('#adm-t-drops [data-drop-id]')) {
+            const v = Number(String(el.value).replace(',', '.'));
+            if (!Number.isFinite(v) || v < 0 || (el.dataset.kind === 'chance' && v > 100)) { toast('Số không hợp lệ: tỉ lệ 0–100%, trọng số ≥ 0.', true); el.focus(); return; }
+            rates[el.dataset.dropId] = el.dataset.kind === 'chance' ? Math.round(v * 100) / 10000 : v;
+          }
+          payload = { rates };
+        }
+        const r = await Net.admin('drop_rates_set', payload);
+        admT.drops = r.rates; toast(r.msg); return admTPaint('drops');
+      }
       if (op === 't-ann-save') { const r = await Net.admin('announce_schedule', { list: annRead() }); admT.ann = r.announcements; toast(r.msg); return admTPaint('ann'); }
       if (op === 't-maint') {
         const p = { action: d.action };
@@ -2306,7 +2335,7 @@
         ${bar('xp', pr.xp, pr.xp_need, '')}
       </div>
       <div class="card"><h3>Trang bị</h3>
-        <div class="grid3 prof-equip">${profEquip(pr)}</div>
+        <div class="grid3 prof-equip">${profEquip(pr, o.cls)}</div>
         ${pr.equip.length ? '' : '<p class="small muted" style="text-align:center">Chưa mặc gì.</p>'}
       </div>
       <div class="card">
@@ -3425,11 +3454,29 @@
       </div>${viewCombo()}${viewSkillPick()}`;
   }
 
+  // ---------- Menu → Sự kiện (DECISIONS "Menu Sự kiện") ----------
+  // cùng dữ liệu, cùng cách ghi với thẻ quản trị 📅 Lịch sự kiện (`events` trong T_BODY); tải lại mỗi 60 giây khi đang mở
+  const evMenu = { list: null, at: 0, busy: false };
+  async function loadEventsMenu(force) {
+    if (evMenu.busy || (!force && evMenu.list && Date.now() - evMenu.at < 60000)) return;
+    evMenu.busy = true;
+    try { evMenu.list = (await Net.eventsSchedule()).events; evMenu.at = Date.now(); } catch (e) { if (force) toast(e.msg || 'Không tải được.', true); }
+    evMenu.busy = false;
+    if (onMenu('events')) refresh();
+  }
+  function viewEventsMenu() {
+    const l = evMenu.list;
+    return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
+      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Vé, cấp cần có xem ở NPC từng sự kiện.</p>
+      ${l == null ? '<p class="small muted">Đang tải…</p>' : T_BODY.events(l)}</div>`;
+  }
+
   // ---------- Menu ----------
   const MENU = [
     ['quests', 'scroll-unfurled', 'Nhiệm vụ'],
     ['arena', 'crossed-swords', 'Đấu trường'],
     ['board', 'laurels', 'Xếp hạng'],
+    ['events', 'campfire', 'Sự kiện'],
     ['guild', 'hill-fort', 'Bang hội'],
     ['stats', 'trophy', 'Thành tựu'],
     ['pets', 'forest', 'Thú cưng'],
@@ -3441,7 +3488,7 @@
   ];
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
-  const MENU_VIEW = { quests: () => viewQuests(), arena: () => viewArena(), board: () => viewBoard(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => viewAdmin() };
+  const MENU_VIEW = { quests: () => viewQuests(), arena: () => viewArena(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => viewAdmin() };
   function viewMenu() {
     // Sòng bài chỉ hiện khi quản trị mở (anh yêu cầu 2026-11-21)
     const casino = !!(window.TetFx && window.TetFx.info && window.TetFx.info.casino);
@@ -3879,9 +3926,14 @@
   }
 
   // Hồ sơ: lưới ô y như Túi đồ → Trang bị đang mặc (viền loại đồ, viền +N, thú hiếm phát sáng); bấm ô xem chi tiết
-  function profEquip(pr) {
+  // Đấu Sĩ không đội mũ (bộ giáp đủ 4 món, `Data.set_size/2`): ô Mũ trống thành ô ngôi sao lấp lánh, bấm xem giải thích
+  // (DECISIONS "Ô Mũ của Đấu Sĩ")
+  const MG_HELM_TIP = 'Đấu Sĩ không đội mũ: ô này để trống, bộ giáp chỉ cần 4 món (giáp, quần, găng, giày) là đủ bộ.';
+  const mgHelmSlot = (tag) => `<${tag} class="slot mg-helm"${tag === 'button' ? ' data-act="mg-helm"' : ''} title="${MG_HELM_TIP}" aria-label="${MG_HELM_TIP}"><span class="mg-star" aria-hidden="true">✦</span><span class="mg-star s2" aria-hidden="true">✧</span><span class="mg-star s3" aria-hidden="true">✦</span><span class="lbl">Đấu Sĩ</span></${tag}>`;
+  function profEquip(pr, cls) {
     return EQUIP_GRID.flat().map((slot) => {
       if (!slot) return '<span class="slot none"></span>';
+      if (slot === 'helm' && cls === 'mg' && !pr.equip.some((g) => g.slot === 'helm')) return mgHelmSlot('span');
       if (slot === 'pet') {
         const pt = pr.pet_id && petInfo(pr.pet_id), own = pt && pt.ref && ownIcon(pt, 0);
         const img = !pt ? '' : own ? `<img src="${own}" alt="" draggable="false" class="own">` : `<img src="${asset(pt.sprite + '.png')}" alt="" draggable="false" class="px">`;
@@ -3903,6 +3955,7 @@
     const equip = EQUIP_GRID.flat().map((slot) => {
       if (!slot) return '<span class="slot none"></span>';
       if (slot === 'pet') return petSlot();
+      if (slot === 'helm' && P.cls === 'mg' && !P.equip.helm) return mgHelmSlot('button');
       const id = SLOT_OPEN.includes(slot) ? P.equip[slot] : null, it = id ? itemOf(id) : null;
       const locked = !SLOT_OPEN.includes(slot);
       // ô khiên khi cầm vũ khí 2 tay: khóa (server cũng chặn)
@@ -5782,6 +5835,8 @@
       if (tipAt && tipAt.id === t.dataset.id) hideTip(); else showTip({ id: t.dataset.id, loot: +t.dataset.n || 1, x: e.clientX, y: e.clientY });
       return;
     }
+    if (act === 'mg-helm') { toast(MG_HELM_TIP); return; }
+    if (act === 'events-reload') { loadEventsMenu(true); return; }
     if (act === 'bag-tip' || act === 'slot-tip') {
       const same = tipAt && (act === 'bag-tip' ? tipAt.id === t.dataset.id : tipAt.slot === t.dataset.slot);
       if (same) hideTip(); else showTip(act === 'bag-tip' ? { id: t.dataset.id, x: e.clientX, y: e.clientY } : { slot: t.dataset.slot, x: e.clientX, y: e.clientY });

@@ -78,7 +78,8 @@ defmodule HacLongWeb.GameChannel do
   @mod_ops ~w(reports lookup resolve mute unmute announce online)
   # chỉ đọc: không ghi admin_log
   @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive
-               bots_status health maintenance_get economy stats events_today ip_groups history notes announce_list)
+               bots_status health maintenance_get economy stats events_today ip_groups history notes announce_list
+               drop_rates)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
@@ -152,6 +153,18 @@ defmodule HacLongWeb.GameChannel do
       {:reply, :ok, socket}
     else
       {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
+  # Menu → Sự kiện (DECISIONS "Menu Sự kiện"): lịch sự kiện đang mở / sắp mở như thẻ quản trị 📅 Lịch sự kiện
+  def handle_in("events_schedule", _payload, socket) do
+    case RateLimit.hit({:events_schedule, socket.assigns.user_id}, 20, :timer.minutes(1)) do
+      :ok ->
+        {:reply, {:ok, %{events: HacLong.AdminTools.events(), now: System.system_time(:second)}},
+         socket}
+
+      {:error, _} ->
+        {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
     end
   end
 
@@ -763,6 +776,9 @@ defmodule HacLongWeb.GameChannel do
   defp admin_of(socket), do: %{id: socket.assigns.user_id, username: socket.assigns.username}
 
   # trạng thái bảo trì giữ qua khởi động lại: dòng admin_log op maintenance_state (HacLong.AdminTools.maintenance/0 đọc)
+  defp drop_rates_view,
+    do: Enum.map(HacLong.DropRates.list(), &Map.update!(&1, :kind, fn k -> Atom.to_string(k) end))
+
   defp save_maintenance(m, socket),
     do:
       HacLong.Admin.log!(
@@ -1259,6 +1275,23 @@ defmodule HacLongWeb.GameChannel do
 
   # ---------- Quản trị: công cụ vận hành (HacLong.AdminTools, DECISIONS "Quản trị: 13 tính năng") ----------
   defp admin("bots_status", _p, _s), do: {:ok, %{bots: HacLong.AdminTools.bots()}}
+
+  # 💎 Tỉ lệ rơi (DECISIONS "Quản trị: tỉ lệ rơi"): đọc / đặt; trạng thái lưu ở dòng admin_log op drop_rates_state
+  defp admin("drop_rates", _p, _s), do: {:ok, %{rates: drop_rates_view()}}
+
+  defp admin("drop_rates_set", p, s) do
+    with {:ok, o} <- HacLong.DropRates.set(Map.take(p, ["rates", "reset"])) do
+      HacLong.Admin.log!(admin_of(s), "drop_rates_state", nil, %{"rates" => o}, nil)
+
+      {:ok,
+       %{
+         msg:
+           if(p["reset"] == true, do: "Đã đưa tỉ lệ rơi về mặc định.", else: "Đã lưu tỉ lệ rơi."),
+         rates: drop_rates_view()
+       }}
+    end
+  end
+
   defp admin("health", _p, _s), do: {:ok, %{health: HacLong.AdminTools.health()}}
 
   defp admin("maintenance_get", _p, _s),

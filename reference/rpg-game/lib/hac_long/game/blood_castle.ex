@@ -105,7 +105,10 @@ defmodule HacLong.Game.BloodCastle do
 
   def ticket_chance(m) do
     d = @rules.ticket_drop
-    if m[:world] || m[:pvp] || m[:tower] || m.level < d.min_level, do: 0, else: d.chance
+
+    if m[:world] || m[:pvp] || m[:tower] || m.level < d.min_level,
+      do: 0,
+      else: HacLong.DropRates.rate("bc_ticket", d.chance)
   end
 
   # ---------- Vào ----------

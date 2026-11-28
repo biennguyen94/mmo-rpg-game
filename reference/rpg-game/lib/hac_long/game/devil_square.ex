@@ -114,7 +114,10 @@ defmodule HacLong.Game.DevilSquare do
   @doc "Tỉ lệ quái `m` rơi mảnh vé (quái thường cấp ≥ `ticket_drop.min_level`)."
   def ticket_chance(m) do
     d = @rules.ticket_drop
-    if m[:world] || m[:pvp] || m[:tower] || m.level < d.min_level, do: 0, else: d.chance
+
+    if m[:world] || m[:pvp] || m[:tower] || m.level < d.min_level,
+      do: 0,
+      else: HacLong.DropRates.rate("ds_ticket", d.chance)
   end
 
   # ---------- Vào ----------

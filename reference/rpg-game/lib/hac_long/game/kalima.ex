@@ -32,7 +32,10 @@ defmodule HacLong.Game.Kalima do
   @doc "Tỉ lệ quái `m` rơi Dấu Ấn Kundun (quái thường cấp ≥ `mark_drop.min_level`)."
   def mark_chance(m) do
     d = @rules.mark_drop
-    if m[:world] || m[:pvp] || m[:tower] || m.level < d.min_level, do: 0, else: d.chance
+
+    if m[:world] || m[:pvp] || m[:tower] || m.level < d.min_level,
+      do: 0,
+      else: HacLong.DropRates.rate("kundun_mark", d.chance)
   end
 
   @doc "Thông tin cho giao diện (thẻ ở Người Gác Tháp)."
