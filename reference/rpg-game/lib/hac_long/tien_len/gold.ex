@@ -33,13 +33,14 @@ defmodule HacLong.TienLen.Gold do
 
   @doc """
   Trả các khoản nợ `debts` (`%{from, to, amount, reason}`, id người chơi) đúng một lần cho
-  `key`. Trả `{:ok, khoản_đã_trả}`, `{:ok, :already_applied}` hoặc `{:error, lý_do}`.
+  `key`. `to: :house` là trả vào hệ thống (vàng mất khỏi game, vd phần cái Lô tô). Trả `{:ok, khoản_đã_trả}`,
+  `{:ok, :already_applied}` hoặc `{:error, lý_do}`.
   """
   def settle(key, debts, ref \\ nil) do
     debts =
       Enum.filter(debts, fn d ->
-        is_integer(d.from) and is_integer(d.to) and d.from != d.to and is_integer(d.amount) and
-          d.amount > 0
+        is_integer(d.from) and (is_integer(d.to) or d.to == :house) and d.from != d.to and
+          is_integer(d.amount) and d.amount > 0
       end)
 
     cond do
@@ -50,19 +51,24 @@ defmodule HacLong.TienLen.Gold do
   end
 
   defp settle_held(key, debts, ref) do
-    ids = debts |> Enum.flat_map(&[&1.from, &1.to]) |> Enum.uniq() |> Enum.sort()
+    ids =
+      debts
+      |> Enum.flat_map(&[&1.from, &1.to])
+      |> Enum.filter(&is_integer/1)
+      |> Enum.uniq()
+      |> Enum.sort()
 
     with {:ok, held} <- hold_all(ids) do
       players = Map.new(held, fn {id, _ref, p} -> {id, p} end)
 
       try do
-        paid = pay(debts, Map.new(players, fn {id, p} -> {id, p.gold} end))
+        paid =
+          pay(debts, players |> Map.new(fn {id, p} -> {id, p.gold} end) |> Map.put(:house, 0))
 
         new =
           Enum.reduce(paid, players, fn d, acc ->
-            acc
-            |> update_in([d.from, :gold], &(&1 - d.amount))
-            |> update_in([d.to, :gold], &(&1 + d.amount))
+            acc = update_in(acc, [d.from, :gold], &(&1 - d.amount))
+            if d.to == :house, do: acc, else: update_in(acc, [d.to, :gold], &(&1 + d.amount))
           end)
 
         changed = for {id, p} <- new, p.gold != players[id].gold, into: %{}, do: {id, p}

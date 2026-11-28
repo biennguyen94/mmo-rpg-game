@@ -243,6 +243,19 @@ defmodule HacLong.Game.Data do
   def zones, do: @zones
   @doc "Quái bản đồ phụ (Phase 15a)."
   def side_monsters, do: @side_monsters
+
+  # Lô tô (`loto.json`, DECISIONS "Lô tô"): câu hô mỗi số `"1"`…`"90"` (khóa `_doc`, `sourceType`… bỏ qua)
+  @loto_calls (raw["LOTO_CALLS"] || %{})
+              |> Enum.flat_map(fn {k, v} ->
+                case Integer.parse(k) do
+                  {n, ""} -> [{n, v}]
+                  _ -> []
+                end
+              end)
+              |> Map.new()
+
+  @doc "Câu hô lô tô của số `n` (1..90), nil nếu không có."
+  def loto_call(n), do: Map.get(@loto_calls, n)
   def side_monster(id), do: Map.get(@side_by_id, id)
 
   @doc "Bản đồ đã gộp: mã cũ → mã mới (nil nếu `id` không phải mã cũ đã bỏ)."

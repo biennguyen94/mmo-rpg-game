@@ -436,9 +436,13 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   `cards_daily_max`), 🎵 nhạc Tết ở Làng và lúc giao thừa.
 - Thẻ **"🎴 Sòng bài"**: **Nút Sòng bài trong Menu** Mở / Đóng (mặc định Đóng; đóng thì người chơi không thấy nút Sòng bài);
   **chế độ Tết của sòng bài** theo lịch ở thẻ 🧧 Tết (giao diện, câu chúc, lì xì) với mục 🤖 máy chơi nói câu Tết;
-  **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng (bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`); **🃏 Mặt bàn** Tiến Lên,
+  **🦀 Bầu Cua**: Tự động theo lịch Tết / Mở / Đóng (bàn cược vàng trả qua nhật ký vàng ref `BAUCUA …`); **🎱 Lô tô**: như Bầu
+  Cua (ref `LOTO …`; phần nhà cái mất khỏi game); **🃏 Mặt bàn** Tiến Lên,
   Xì Dách. Đổi gì cũng áp dụng ngay, không cần ai tải lại.
-- **Ván đã chơi** (cả 3 trò): server tự dọn mỗi đêm 4 giờ — giữ 30 ngày, 50 ván gần nhất mỗi người mỗi trò (`rules.json` →
+- Thẻ **"🎱 Lô tô: cài đặt"** (Công cụ quản trị): giây mỗi số hô (mặc định 5), thời gian bán tờ (30 giây), số tờ tối đa mỗi
+  người (3), phần nhà cái (5%), giá tờ bàn vàng / chơi vui (danh sách, cách nhau dấu phẩy). Áp dụng ngay (bàn đang hô theo tốc độ
+  mới từ số kế tiếp; giá tờ cho bàn mở sau), giữ qua khởi động lại; ↺ về mặc định. Câu hô 90 số ở `priv/game_data/loto.json`.
+- **Ván đã chơi** (cả 4 trò): server tự dọn mỗi đêm 4 giờ — giữ 30 ngày, 50 ván gần nhất mỗi người mỗi trò (`rules.json` →
   `game_history`); dọn ngay: `bin/hac_long eval 'HacLong.Release.prune_games()'`.
 - **🤖 Bot** (Quản trị → Bản đồ): Tắt bot / Bật bot — tắt thì bot thoát game, không chạy nữa; dữ liệu bot giữ nguyên, trạng thái
   giữ qua khởi động lại.

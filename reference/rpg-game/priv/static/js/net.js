@@ -161,6 +161,10 @@
         ch.on('bc', (m) => cb.bc && cb.bc(m));
         ch.on('bc_fx', (m) => cb.bcFx && cb.bcFx(m));
         ch.on('bc_lobby', () => cb.bcLobby && cb.bcLobby());
+        // Lô tô (DECISIONS "Lô tô")
+        ch.on('lt', (m) => cb.lt && cb.lt(m));
+        ch.on('lt_fx', (m) => cb.ltFx && cb.ltFx(m));
+        ch.on('lt_lobby', () => cb.ltLobby && cb.ltLobby());
         ch.on('tet_fw', (m) => cb.tetFw && cb.tetFw(m));
         ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
         ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
@@ -380,6 +384,7 @@
     tl(op, payload) { return push('tl', Object.assign({ op }, payload || {})); },
     xd(op, payload) { return push('xd', Object.assign({ op }, payload || {})); },
     bc(op, payload) { return push('bc', Object.assign({ op }, payload || {})); },
+    lt(op, payload) { return push('lt', Object.assign({ op }, payload || {})); },
     // Bạn bè: friends('list'), friends('request', { uid } | { name }), accept/decline/remove { uid }.
     friends(op, payload) { return push('friends', Object.assign({ op }, payload || {})); },
     // thiệp chúc Tết (mẫu thiệp, chỉ số câu chúc) cho bạn uid
@@ -460,6 +465,9 @@
     onBc(f) { cb.bc = f; },
     onBcFx(f) { cb.bcFx = f; },
     onBcLobby(f) { cb.bcLobby = f; },
+    onLt(f) { cb.lt = f; },
+    onLtFx(f) { cb.ltFx = f; },
+    onLtLobby(f) { cb.ltLobby = f; },
     onTetFw(f) { cb.tetFw = f; },
     onXdFx(f) { cb.xdFx = f; },
     onXdChat(f) { cb.xdChat = f; },

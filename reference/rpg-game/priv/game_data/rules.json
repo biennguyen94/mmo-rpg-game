@@ -1466,6 +1466,13 @@
         "special": ["Xì dách đầu xuân! Lộc vào nhà!", "Trời ơi hên dữ thần!"]
       },
       "_bot_lines_bc_doc": "Máy chơi Bầu Cua (mục bots): bet lúc đặt, win / lose khi mở bát.",
+      "_bot_lines_lt_doc": "Câu máy chơi nói ở bàn Lô tô (mua tờ, chờ, kinh, thua).",
+      "bot_lines_lt": {
+        "buy": ["Mua ba tờ cho chắc ăn!", "Tờ này đẹp số, kinh chắc luôn!", "Đầu năm thử vận nè!"],
+        "wait": ["Chờ con này nãy giờ rồi đó!", "Hô số của tui đi mà!", "Sắp kinh rồi bà con ơi!"],
+        "win": ["Kinh rồi bà con ơi!", "Kinh! Kinh! Lì xì cả xóm!", "Đầu năm hên quá trời!"],
+        "lose": ["Chờ hoài không tới, thôi ván sau!", "Thiếu đúng một con, tiếc quá!", "Người ta kinh mất rồi!"]
+      },
       "bot_lines_bc": {
         "bet": ["Tết này dồn hết vô con cua!", "Đặt con nai cho lộc!", "Bầu ơi về đi bầu!", "Gà gáy đầu năm, ăn chắc!"],
         "win": ["Trúng rồi! Lì xì cả xóm!", "Ăn ba con, phát tài!", "Đầu năm hên quá trời!"],
@@ -1477,6 +1484,25 @@
       "keep_days": 30,
       "keep_per_player": 50,
       "prune_hour": 4
+    },
+    "loto": {
+      "_doc": "DECISIONS \"Lô tô\" (anh duyệt đề xuất, 2026-11-28): lô tô kiểu Việt Nam trong sòng bài. Tờ dò 9 hàng × 9 cột, mỗi hàng 5 số (1–90, cột 1: 1–9 … cột 9: 80–90). Chủ bàn mở bán (sell_ms), mỗi người mua 1..max_tickets tờ theo giá bàn (prices / fun_prices), góp vào quỹ; hô mỗi call_ms một số; đủ 5 số một hàng là kinh (tự dò thì máy kinh hộ, dò tay thì bấm KINH! trong claim_ms sau số đó; kinh sai chỉ báo). Người kinh chia đều phần tiền tờ của người thua trừ house_cut (vào hệ thống); tiền tờ của chính người kinh giữ nguyên.",
+      "max_rooms": 30,
+      "max_seats": 10,
+      "max_tickets": 3,
+      "prices": [1000, 5000, 10000, 50000],
+      "fun_prices": [10, 50, 100, 500],
+      "fun_start": 10000,
+      "house_cut": 0.05,
+      "sell_ms": 30000,
+      "call_ms": 5000,
+      "claim_ms": 3000,
+      "bot_ms": 1500,
+      "disconnect_ms": 60000,
+      "history": 12,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
     },
     "baucua": {
       "_doc": "DECISIONS \"Bầu Cua Tôm Cá\": trò Tết, quản trị mở (Tự động theo lịch Tết / Mở / Đóng). Bàn cược vàng (người thật, nhà cái = chủ bàn, đủ vàng cho 3 × ô bị đặt nhiều nhất) hoặc chơi vui (xu ảo fun_start mỗi người, có máy). Nhà cái lắc trước (roll_ms) rồi mới cho đặt; đặt xong bấm Sẵn sàng, hết bet_ms (30 giây) cả bàn tự sẵn sàng; cả bàn sẵn sàng thì nhà cái bấm Mở bát (quá open_ms 20 giây chưa bấm thì tự mở); mở bát xong nhà cái bấm Lắc ván mới (anh yêu cầu 2026-11-21).",

@@ -3532,3 +3532,24 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Thành (hết giờ cho vào / hết hỗn chiến), Công Thành Chiến, Golden Invasion, trùm thế giới, Huyết Nguyệt. Cột "Lúc" ghi "tới
   HH:MM", trạng thái ghi "đang mở … · còn N phút" (Menu → Sự kiện và thẻ quản trị 📅). Sửa kèm: Hỗn Chiến Thành hiện "đang
   cho vào" / "đang hỗn chiến" (trước lộ chữ "đang entry" / "đang fight").
+
+## Lô tô (anh duyệt đề xuất "làm tất cả và theo e đề xuất", 2026-11-28)
+- Trò thứ tư trong sòng (tab 🎱 Lô tô ở sảnh Tiến Lên / Xì Dách / Bầu Cua). Mở theo `Tet.loto_mode/0` như Bầu Cua: Tự động theo
+  lịch Tết (mặc định) / Mở / Đóng (lệnh `loto_mode`, thẻ 🎴 Sòng bài).
+- Luật (`HacLong.Loto.Game`, hàm thuần): tờ dò 9 hàng × 9 cột, mỗi hàng 5 số; cột 1: 1–9, cột 2: 10–19 … cột 9: 80–90; không
+  trùng, mỗi cột tăng dần từ trên xuống. Hô lần lượt 1..90 ngẫu nhiên. **Kinh** = đủ 5 số một hàng ngang; **Chờ** = hàng thiếu
+  đúng 1 số. Chỉ người kinh đầu tiên (cùng một số hô thì chia đều) thắng ván.
+- Bàn (`HacLong.Loto.Room`, `RULES.loto`): chủ bàn Mở bán (`sell_ms` 30 giây) → mỗi người mua 0–3 tờ, Sẵn sàng (hết giờ tự chốt)
+  → hô mỗi `call_ms` (5 giây) một số kèm câu hô (`loto.json → LOTO_CALLS`, em tự viết 90 câu) → có người kinh thì chờ `claim_ms`
+  (3 giây) cho người dò tay cùng kinh → kết quả → chủ bàn mở bán ván mới. Tự dò (mặc định): máy kinh hộ ngay; Dò tay: tự bấm ô
+  (lưu trên máy), bấm KINH!, server kiểm theo số đã hô, kinh sai chỉ báo "chưa đủ", không phạt. Rời lúc bán thì bỏ tờ; rời
+  lúc hô thì tờ vẫn tự dò tới hết ván. Chủ bàn rời: người thật kế tiếp làm chủ, ván vẫn chạy.
+- Tiền (`Game.payout/3`): người thua mất tiền tờ; 5% (`house_cut`) vào hệ thống, còn lại chia đều cho người kinh; tiền tờ của
+  người kinh giữ nguyên. Bàn vàng trả một lần mỗi ván qua `Gold.settle` (ref `LOTO`; thêm hỗ trợ `to: :house` = vàng rời khỏi
+  game, trong cùng giao dịch). Bàn chơi vui: xu ảo 10.000, xin thêm xu khi hết; có máy chơi (mua 1–3 tờ, nói câu `bot_lines_lt`).
+- Quản trị chỉnh được (`HacLong.Loto.Settings`, thẻ "🎱 Lô tô: cài đặt", lưu `admin_log` op `loto_state`): giây mỗi số hô, thời
+  gian bán, số tờ tối đa, phần nhà cái, giá tờ.
+- Giao diện (`loto.js`): lồng cầu + quả số lăn ra, câu hô (giữ tiếng Việt cả khi chơi tiếng Anh, `data-notr`), bảng 90 số, tờ dò
+  (tab Tờ 1–3), dải "⏳ Chờ: …", nhãn Chờ trên ghế, nút KINH!, pháo hoa khi kinh, tiền bay; 🗣 đọc to số vừa hô bằng giọng
+  tiếng Việt của trình duyệt (mặc định tắt, lưu trên máy). Ván đã chơi: bảng `loto_games` (migration `20261128000000`), dọn
+  theo `game_history`. Bàn chỉ còn máy không hiện ở sảnh, xong ván thì đóng.

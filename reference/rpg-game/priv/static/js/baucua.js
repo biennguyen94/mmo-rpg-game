@@ -201,6 +201,7 @@
     if (a === 'theme') { const T = [['system'], ['light'], ['dark']]; const i = T.findIndex((x) => x[0] === themeNow()); try { localStorage.setItem('hl-tl-theme', T[(i + 1) % 3][0]); } catch (er) { /* */ } applyTheme(); render(); return; }
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
     if (a === 'to-xd') { close(); if (window.XD) window.XD.open(); return; }
+    if (a === 'to-lt') { close(); if (window.LT) window.LT.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'refresh') { loadLobby(); return; }
     if (a === 'history') { const r = await call('history'); st.games = (r && r.games) || []; st.screen = 'history'; render(); return; }
@@ -244,7 +245,9 @@
   function head(title, right) {
     return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-bc="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${window.TetFx ? window.TetFx.petalBtn('data-bc') : ''}<button class="btn tl-theme" data-bc="theme">${themeIcon()}</button></div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
-  const tabs = () => '<div class="xd-tabs four"><button class="btn" data-bc="to-tl">🃏 Tiến Lên</button><button class="btn" data-bc="to-xd">🂡 Xì Dách</button><button class="btn primary" aria-pressed="true">🦀 Bầu Cua</button><button class="btn" data-bc="shop">🛍</button></div>';
+  // Lô tô (DECISIONS "Lô tô"): tab khi quản trị mở / theo lịch Tết
+  const ltOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.loto);
+  const tabs = () => `<div class="xd-tabs ${ltOpen() ? 'five' : 'four'}"><button class="btn" data-bc="to-tl">🃏 Tiến Lên</button><button class="btn" data-bc="to-xd">🂡 Xì Dách</button><button class="btn primary" aria-pressed="true">🦀 Bầu Cua</button>${ltOpen() ? '<button class="btn" data-bc="to-lt">🎱 Lô tô</button>' : ''}<button class="btn" data-bc="shop">🛍</button></div>`;
 
   function viewLobby() {
     const m = st.meta || {};

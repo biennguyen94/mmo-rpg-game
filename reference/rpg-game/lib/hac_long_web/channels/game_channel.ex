@@ -79,7 +79,7 @@ defmodule HacLongWeb.GameChannel do
   # chỉ đọc: không ghi admin_log
   @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive
                bots_status health maintenance_get economy stats events_today ip_groups history notes announce_list
-               drop_rates)
+               drop_rates loto_settings)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
@@ -362,6 +362,14 @@ defmodule HacLongWeb.GameChannel do
 
   # Xì Dách: bàn, nhà cái, xét bài (`HacLongWeb.XiDachHandler`)
   # Bầu Cua Tôm Cá (`HacLongWeb.BauCuaHandler`)
+  # Lô tô (`HacLongWeb.LotoHandler`, DECISIONS "Lô tô")
+  def handle_in("lt", p, socket) do
+    case limit({:lt, socket.assigns.user_id}, 400, :timer.minutes(1)) do
+      :ok -> HacLongWeb.LotoHandler.handle_in(p, socket)
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
   def handle_in("bc", p, socket) do
     case limit({:bc, socket.assigns.user_id}, 400, :timer.minutes(1)) do
       :ok -> HacLongWeb.BauCuaHandler.handle_in(p, socket)
@@ -1236,6 +1244,33 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # Lô tô: cài đặt (tốc độ hô, thời gian bán, số tờ, phần nhà cái, giá tờ); dòng admin_log op loto_state là trạng thái
+  defp admin("loto_settings", _p, _s), do: {:ok, %{settings: HacLong.Loto.Settings.view()}}
+
+  defp admin("loto_set", p, s) do
+    with {:ok, o} <- HacLong.Loto.Settings.set(Map.drop(p, ["op"])) do
+      HacLong.Admin.log!(admin_of(s), "loto_state", nil, %{"settings" => o}, nil)
+
+      {:ok,
+       %{
+         msg:
+           if(p["reset"] == true, do: "Đã đưa Lô tô về mặc định.", else: "Đã lưu cài đặt Lô tô."),
+         settings: HacLong.Loto.Settings.view()
+       }}
+    end
+  end
+
+  defp admin("loto_mode", %{"mode" => m}, _s) do
+    case HacLong.TienLen.Tet.set_loto_mode(m) do
+      {:ok, _} ->
+        HacLong.TienLen.Tet.broadcast()
+        {:ok, %{msg: "Đã đổi chế độ Lô tô.", tet: HacLong.TienLen.Tet.client()}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
   defp admin("baucua_mode", %{"mode" => m}, _s) do
     case HacLong.TienLen.Tet.set_baucua_mode(m) do
       {:ok, _} ->
@@ -1785,8 +1820,14 @@ defmodule HacLongWeb.GameChannel do
         case HacLongWeb.XiDachHandler.handle_info(msg, socket) do
           :skip ->
             case HacLongWeb.BauCuaHandler.handle_info(msg, socket) do
-              :skip -> {:noreply, socket}
-              other -> other
+              :skip ->
+                case HacLongWeb.LotoHandler.handle_info(msg, socket) do
+                  :skip -> {:noreply, socket}
+                  other -> other
+                end
+
+              other ->
+                other
             end
 
           other ->

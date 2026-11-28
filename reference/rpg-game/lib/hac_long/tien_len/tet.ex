@@ -225,6 +225,44 @@ defmodule HacLong.TienLen.Tet do
 
   def set_baucua_mode(_), do: {:error, "Chế độ không hợp lệ."}
 
+  @doc "Lô tô (DECISIONS \"Lô tô\"): quản trị chọn `auto` (theo lịch Tết, mặc định) / `on` / `off`, như Bầu Cua."
+  def loto_mode do
+    case :persistent_term.get({__MODULE__, :loto}, nil) do
+      nil ->
+        m =
+          try do
+            case HacLong.Admin.recent_op("loto_mode", 1) do
+              [%{params: %{"mode" => m}}] when m in @modes -> m
+              _ -> "auto"
+            end
+          rescue
+            _ -> "auto"
+          end
+
+        :persistent_term.put({__MODULE__, :loto}, m)
+        m
+
+      m ->
+        m
+    end
+  end
+
+  def set_loto_mode(m) when m in @modes do
+    :persistent_term.put({__MODULE__, :loto}, m)
+    {:ok, m}
+  end
+
+  def set_loto_mode(_), do: {:error, "Chế độ không hợp lệ."}
+
+  @doc "Lô tô đang mở không (quản trị mở, hoặc tự động và đang Tết)."
+  def loto_open? do
+    case loto_mode() do
+      "on" -> true
+      "off" -> false
+      _ -> on?()
+    end
+  end
+
   @doc "Bầu Cua đang mở không (quản trị mở, hoặc tự động và đang Tết)."
   def baucua_open? do
     case baucua_mode() do
@@ -247,7 +285,7 @@ defmodule HacLong.TienLen.Tet do
 
   @doc "Câu thoại Tết của máy chơi cho `trigger` (chỉ khi mục `bots` đang chạy)."
   def bot_lines(trigger, game \\ :tl) do
-    key = %{tl: :bot_lines, xd: :bot_lines_xd, bc: :bot_lines_bc}[game]
+    key = %{tl: :bot_lines, xd: :bot_lines_xd, bc: :bot_lines_bc, lt: :bot_lines_lt}[game]
     if feature?(:bots), do: Map.get(Map.get(cfg(), key, %{}), trigger, []), else: []
   end
 
@@ -267,6 +305,8 @@ defmodule HacLong.TienLen.Tet do
       casino: casino_open?(),
       baucua: baucua_open?(),
       baucua_mode: baucua_mode(),
+      loto: loto_open?(),
+      loto_mode: loto_mode(),
       features: features(),
       giao_thua: range().giao_thua,
       countdown_hours: c.countdown_hours,

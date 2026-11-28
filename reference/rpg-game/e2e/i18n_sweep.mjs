@@ -13,6 +13,7 @@ const browser = await launch();
 const adm = await adminSession(browser);
 await adm.page.evaluate(() => window.Net.admin('casino_mode', { mode: 'on' }));
 await adm.page.evaluate(() => window.Net.admin('baucua_mode', { mode: 'on' }));
+await adm.page.evaluate(() => window.Net.admin('loto_mode', { mode: 'on' }));
 await adm.page.evaluate(() => window.Net.admin('name_pack', { pack: 'mu' }));
 
 async function newEnPlayer(lang) {
@@ -89,8 +90,24 @@ async function sweep(page, label, re = VI) {
     await add('bc:betting');
     await page.click('[data-bc="leave"]').catch(() => null);
   }
+  // Lô tô: sảnh, bàn, đang bán tờ (có tờ dò)
+  await page.evaluate(async () => { await window.LT.open(); });
+  await page.waitForTimeout(500);
+  await add('lt:lobby');
+  if (await page.$('[data-lt-form="create"]')) {
+    await page.click('[data-lt-form="create"] button');
+    await page.waitForFunction(() => window.LT.state().screen === 'table', null, { timeout: 8000 }).catch(() => null);
+    await add('lt:table');
+    await page.click('[data-lt="add_bot"]').catch(() => null);
+    await page.click('[data-lt="start"]').catch(() => null);
+    await page.waitForSelector('[data-lt="buy"][data-n="1"]', { timeout: 8000 }).catch(() => null);
+    await page.click('[data-lt="buy"][data-n="1"]').catch(() => null);
+    await page.waitForTimeout(500);
+    await add('lt:selling');
+    await page.click('[data-lt="leave"]').catch(() => null);
+  }
   await page.keyboard.press('Escape').catch(() => null);
-  await page.evaluate(() => { for (const g of ['TL', 'XD', 'BC']) try { window[g].close && window[g].close(); } catch (e) { /* */ } });
+  await page.evaluate(() => { for (const g of ['TL', 'XD', 'BC', 'LT']) try { window[g].close && window[g].close(); } catch (e) { /* */ } });
   return screens.length;
 }
 

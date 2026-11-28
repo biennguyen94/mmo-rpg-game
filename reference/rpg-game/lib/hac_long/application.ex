@@ -37,6 +37,9 @@ defmodule HacLong.Application do
       {DynamicSupervisor, name: HacLong.XiDach.RoomSupervisor, strategy: :one_for_one},
       {Registry, keys: :unique, name: HacLong.BauCua.Registry},
       {DynamicSupervisor, name: HacLong.BauCua.RoomSupervisor, strategy: :one_for_one},
+      # Lô tô (DECISIONS "Lô tô")
+      {Registry, keys: :unique, name: HacLong.Loto.Registry},
+      {DynamicSupervisor, name: HacLong.Loto.RoomSupervisor, strategy: :one_for_one},
       # dọn "Ván đã chơi" của sòng bài mỗi đêm (DECISIONS "Giới hạn ván đã chơi")
       HacLong.GameHistory,
       HacLong.GuildWars,

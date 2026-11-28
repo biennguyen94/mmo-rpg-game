@@ -583,7 +583,11 @@
         <h4>🦀 Bầu Cua Tôm Cá</h4>
         <p class="small muted">Hiện: <b>${RULES.tet.baucua ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết.</p>
         <div class="kv"><span>Bầu Cua</span><span><select id="adm-bc-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === RULES.tet.baucua_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-        <button class="btn block" data-adm="baucua_mode">💾 Lưu Bầu Cua</button>` : ''}
+        <button class="btn block" data-adm="baucua_mode">💾 Lưu Bầu Cua</button>
+        <h4>🎱 Lô tô</h4>
+        <p class="small muted">Hiện: <b>${RULES.tet.loto ? 'đang mở' : 'đang đóng'}</b>. Tự động: mở theo lịch Tết.</p>
+        <div class="kv"><span>Lô tô</span><span><select id="adm-lt-mode">${[['auto', 'Tự động theo lịch Tết'], ['on', 'Mở'], ['off', 'Đóng']].map(([k, l]) => `<option value="${k}" ${k === RULES.tet.loto_mode ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
+        <button class="btn block" data-adm="loto_mode">💾 Lưu Lô tô</button>` : ''}
         ${RULES.tlTables ? `<h4>🃏 Mặt bàn (Tiến Lên, Xì Dách)</h4>
         <p class="small muted">Mặt bàn chung cho mọi bàn Tiến Lên và Xì Dách (người chơi không mua được; Bầu Cua có chiếu riêng). Chỉ là hình.</p>
         <div class="kv"><span>Mặt bàn</span><span><select id="adm-tl-table-id">${RULES.tlTables.map((t) => `<option value="${t.id}" ${t.id === RULES.tlTable ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></span></div>
@@ -647,8 +651,8 @@
   // ---------- Công cụ quản trị (DECISIONS "Quản trị: 13 tính năng") ----------
   // Mỗi thẻ tải dữ liệu riêng (nút Xem / ↻), chỉ vẽ lại thẻ đó (giữ chữ đang gõ ở thẻ khác).
   const admT = { tried: {} };
-  const T_OPS = { maint: ['maintenance_get', 'maintenance'], health: ['health', 'health'], bots: ['bots_status', 'bots'], econ: ['economy', 'economy'], events: ['events_today', 'events'], stats: ['stats', 'stats'], ipg: ['ip_groups', 'groups'], ann: ['announce_list', 'announcements'], drops: ['drop_rates', 'rates'] };
-  const T_TITLE = { maint: '🛠 Bảo trì', health: '🩺 Sức khỏe server', bots: '🤖 Bảng bot', econ: '📊 Kinh tế toàn server', events: '📅 Lịch sự kiện', stats: '📈 Thống kê người chơi', ipg: '👥 Nghi nhiều nick (cùng IP)', ann: '📢 Thông báo hẹn giờ', drops: '💎 Tỉ lệ rơi ngọc, đồ quý', sim: '🧪 Chạy mô phỏng', tetpv: '🧧 Xem trước Tết' };
+  const T_OPS = { maint: ['maintenance_get', 'maintenance'], health: ['health', 'health'], bots: ['bots_status', 'bots'], econ: ['economy', 'economy'], events: ['events_today', 'events'], stats: ['stats', 'stats'], ipg: ['ip_groups', 'groups'], ann: ['announce_list', 'announcements'], drops: ['drop_rates', 'rates'], loto: ['loto_settings', 'settings'] };
+  const T_TITLE = { maint: '🛠 Bảo trì', health: '🩺 Sức khỏe server', bots: '🤖 Bảng bot', econ: '📊 Kinh tế toàn server', events: '📅 Lịch sự kiện', stats: '📈 Thống kê người chơi', ipg: '👥 Nghi nhiều nick (cùng IP)', ann: '📢 Thông báo hẹn giờ', drops: '💎 Tỉ lệ rơi ngọc, đồ quý', loto: '🎱 Lô tô: cài đặt', sim: '🧪 Chạy mô phỏng', tetpv: '🧧 Xem trước Tết' };
   const T_AUTO = ['maint', 'ann'];
   const clsName = (c) => (CLASSES[c] || {}).name || c || '—';
   const itName = (k) => (ITEMS[k] || {}).name || k;
@@ -725,6 +729,21 @@
         ${groups.map((g) => `<h4>${esc(g)}</h4>${l.filter((x) => x.group === g).map((x) => `<div class="kv drop-row"><span>${x.changed ? '<b class="up">●</b> ' : ''}${esc(x.label)}<br><span class="small muted">mặc định ${x.kind === 'chance' ? pc(x.default) + '%' : fmt(x.default)}${x.kind === 'weight' ? ` · đang ≈ ${pc(x.value / jsum)}% mỗi lần rơi ngọc` : ''}</span></span><span>${inp(x)}</span></div>`).join('')}`).join('')}
         <div class="btn-row"><button class="btn primary" data-adm="t-drops-save">💾 Lưu</button><button class="btn" data-adm="t-drops-reset">↺ Về mặc định</button></div>`;
     },
+    // 🎱 Lô tô (DECISIONS "Lô tô"): tốc độ hô, thời gian bán, số tờ, phần nhà cái, giá tờ; áp cho mọi bàn (bàn đang mở theo luôn)
+    loto: (s) => {
+      if (!s) return tLoading('loto');
+      const row = (k, label, val, def, inp) => `<div class="kv"><span>${s[k].changed ? '<b class="up">●</b> ' : ''}${label}<br><span class="small muted">mặc định ${def}</span></span><span>${inp}</span></div>`;
+      const num = (id, v, step, min, max) => `<input type="number" id="adm-lt-${id}" value="${v}" step="${step}" min="${min}" max="${max}" style="width:6em">`;
+      const list = (a) => (a || []).join(', ');
+      return `<p class="small muted">Áp dụng ngay cho mọi bàn Lô tô (bàn đang mở hô theo tốc độ mới từ số kế tiếp; giá tờ áp cho bàn mở sau). Mở / đóng Lô tô ở thẻ 🎴 Sòng bài.</p>
+        ${row('call_ms', 'Giây mỗi số hô', '', s.call_ms.default / 1000 + ' giây', num('call', s.call_ms.value / 1000, 0.1, 0.3, 20) + ' giây')}
+        ${row('sell_ms', 'Thời gian bán tờ', '', s.sell_ms.default / 1000 + ' giây', num('sell', s.sell_ms.value / 1000, 1, 5, 120) + ' giây')}
+        ${row('max_tickets', 'Số tờ tối đa mỗi người', '', s.max_tickets.default, num('max', s.max_tickets.value, 1, 1, 6))}
+        ${row('house_cut', 'Phần nhà cái (vào hệ thống)', '', Math.round(s.house_cut.default * 100) + '%', num('cut', Math.round(s.house_cut.value * 1000) / 10, 0.5, 0, 50) + ' %')}
+        ${row('prices', 'Giá tờ bàn cược vàng', '', list(s.prices.default), `<input type="text" id="adm-lt-prices" value="${esc(list(s.prices.value))}" style="width:12em">`)}
+        ${row('fun_prices', 'Giá tờ bàn chơi vui (xu)', '', list(s.fun_prices.default), `<input type="text" id="adm-lt-fun" value="${esc(list(s.fun_prices.value))}" style="width:12em">`)}
+        <div class="btn-row"><button class="btn primary" data-adm="t-loto-save">💾 Lưu</button><button class="btn" data-adm="t-loto-reset">↺ Về mặc định</button></div>`;
+    },
     sim: () => {
       const mode = (id) => `<select id="${id}"><option value="typical">Điển hình</option><option value="strong">Chăm</option><option value="max">Tối đa</option></select>`;
       const kmax = TR().maxKLimit || 100;
@@ -749,7 +768,7 @@
   }
   function viewAdmTools() {
     if (!isAdminRole()) return '';
-    return ['maint', 'health', 'bots', 'econ', 'events', 'stats', 'ipg', 'ann', 'drops', 'sim', ...(RULES.tet ? ['tetpv'] : [])].map(admTCard).join('');
+    return ['maint', 'health', 'bots', 'econ', 'events', 'stats', 'ipg', 'ann', 'drops', 'loto', 'sim', ...(RULES.tet ? ['tetpv'] : [])].map(admTCard).join('');
   }
   // 🔍 Tìm nhanh: lọc thẻ theo tiêu đề (bỏ dấu), mục lục bấm để cuộn tới
   let admQ = '';
@@ -806,6 +825,17 @@
     if (op === 't-ann-add') { admT.ann = [...annRead(), { text: '', every_min: 60, at: null }]; return admTPaint('ann'); }
     if (op === 't-ann-del') { const l = annRead(); l.splice(+d.i, 1); admT.ann = l; return admTPaint('ann'); }
     try {
+      if (op === 't-loto-save' || op === 't-loto-reset') {
+        let payload;
+        if (op === 't-loto-reset') { if (!confirm('Đưa cài đặt Lô tô về mặc định?')) return; payload = { reset: true }; }
+        else {
+          const v = (id) => Number(String(($(`#adm-lt-${id}`) || {}).value || '').replace(',', '.'));
+          const list = (id) => String(($(`#adm-lt-${id}`) || {}).value || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+          payload = { call_ms: Math.round(v('call') * 1000), sell_ms: Math.round(v('sell') * 1000), max_tickets: Math.round(v('max')), house_cut: Math.round(v('cut') * 10) / 1000, prices: list('prices'), fun_prices: list('fun') };
+        }
+        const r = await Net.admin('loto_set', payload);
+        admT.loto = r.settings; toast(r.msg); return admTPaint('loto');
+      }
       if (op === 't-drops-save' || op === 't-drops-reset') {
         let payload;
         if (op === 't-drops-reset') { if (!confirm('Đưa mọi tỉ lệ rơi về mặc định?')) return; payload = { reset: true }; }
@@ -1300,6 +1330,7 @@
     if (op === 'tienlen_table') payload.id = ($('#adm-tl-table-id') || {}).value;
     if (op === 'tet_mode') { payload.mode = ($('#adm-tet-mode') || {}).value; payload.from = ($('#adm-tet-from') || {}).value; payload.to = ($('#adm-tet-to') || {}).value; payload.new_year = ($('#adm-tet-newyear') || {}).value; }
     if (op === 'baucua_mode') payload.mode = ($('#adm-bc-mode') || {}).value;
+    if (op === 'loto_mode') payload.mode = ($('#adm-lt-mode') || {}).value;
     if (op === 'casino_mode') payload.mode = ($('#adm-casino-mode') || {}).value;
     // các mục Tết nằm ở hai thẻ (🧧 Tết: Làng, giao thừa; 🎴 Sòng bài: máy chơi nói câu Tết): gửi đủ cả hai
     if (op === 'tet_features') document.querySelectorAll('input[name="tetf"]').forEach((c) => { payload[c.value] = c.checked; });
@@ -1327,7 +1358,7 @@
       if (op === 'pw_requests') { adm.pw = r.requests; return render(); }
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
       if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
-      if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode' || op === 'casino_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
+      if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode' || op === 'loto_mode' || op === 'casino_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
       if (op === 'tet_fireworks') { toast(r.msg); return; }
       if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
@@ -5636,7 +5667,7 @@
   }
 
   function onKey(e) {
-    if ((window.TL && window.TL.isOpen()) || (window.XD && window.XD.isOpen()) || (window.BC && window.BC.isOpen())) return;
+    if ((window.TL && window.TL.isOpen()) || (window.XD && window.XD.isOpen()) || (window.BC && window.BC.isOpen()) || (window.LT && window.LT.isOpen())) return;
     if (!P || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === 'Escape') { if (hotkeyEscape()) e.preventDefault(); return; }
@@ -5704,7 +5735,7 @@
     loading = false;
     render();
     // đang ngồi bàn bài (tải lại trang / ra app khác lâu): tự mở lại bàn, không cần bấm
-    if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); if (window.BC && BC.resume) BC.resume(); }
+    if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); if (window.BC && BC.resume) BC.resume(); if (window.LT && LT.resume) LT.resume(); }
   }
 
   function resetPerUser() {
@@ -6296,6 +6327,7 @@
     if (window.TL) window.TL.init();
     if (window.XD) window.XD.init();
     if (window.BC) window.BC.init();
+    if (window.LT) window.LT.init();
     // chế độ Tết đổi (quản trị): Làng, giao thừa, sòng đổi ngay; pháo hoa thử
     Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); if (tab === 'menu' && !menuSec) render(); });
     Net.onTetFw((m) => { if (window.TetFx) window.TetFx.giaoThua((m && m.seconds) || 12); });
@@ -6386,6 +6418,7 @@
       if (window.TL && window.TL.rejoin) window.TL.rejoin();
       if (window.XD && window.XD.rejoin) window.XD.rejoin();
       if (window.BC && window.BC.rejoin) window.BC.rejoin();
+      if (window.LT && window.LT.rejoin) window.LT.rejoin();
     });
     Net.onKicked((msg) => {
       $('#netbar').hidden = true;

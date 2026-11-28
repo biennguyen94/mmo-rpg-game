@@ -163,6 +163,7 @@
     if (a === 'to-tl') { close(); if (window.TL) window.TL.open(); return; }
     if (a === 'shop') { close(); if (window.TL) window.TL.shop(); return; }
     if (a === 'to-bc') { close(); if (window.BC) window.BC.open(); return; }
+    if (a === 'to-lt') { close(); if (window.LT) window.LT.open(); return; }
     if (a === 'refresh') { loadLobby(); return; }
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
     if (a === 'lixi') {
@@ -347,7 +348,10 @@
     return `<div class="tl-head"><div class="tl-head-top"><button class="btn" data-xd="close">‹ Bản đồ</button><h2 class="grow">${title}</h2>${window.TetFx ? window.TetFx.petalBtn('data-xd') : ''}${themeBtn()}</div>${right ? `<div class="tl-head-actions">${right}</div>` : ''}</div>`;
   }
   const bcOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.baucua);
-  const tabs = () => `<div class="xd-tabs ${bcOpen() ? 'four' : ''}"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-xd="to-bc">🦀 Bầu Cua</button><button class="btn" data-xd="shop">🛍</button>' : '<button class="btn" data-xd="shop">🛍 Cửa hàng</button>'}</div>`;
+  // Lô tô (DECISIONS "Lô tô"): tab khi quản trị mở / theo lịch Tết
+  const ltOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.loto);
+  const tabsCls = () => (bcOpen() && ltOpen() ? 'five' : bcOpen() || ltOpen() ? 'four' : '');
+  const tabs = () => `<div class="xd-tabs ${tabsCls()}"><button class="btn" data-xd="to-tl">🃏 Tiến Lên</button><button class="btn primary" aria-pressed="true">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-xd="to-bc">🦀 Bầu Cua</button>' : ''}${ltOpen() ? '<button class="btn" data-xd="to-lt">🎱 Lô tô</button>' : ''}${tabsCls() ? '<button class="btn" data-xd="shop">🛍</button>' : '<button class="btn" data-xd="shop">🛍 Cửa hàng</button>'}</div>`;
 
   function viewLobby() {
     const m = st.meta || {};

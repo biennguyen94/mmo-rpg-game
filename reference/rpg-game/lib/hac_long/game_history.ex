@@ -1,7 +1,7 @@
 defmodule HacLong.GameHistory do
   @moduledoc """
   Dọn "Ván đã chơi" của sòng bài (DECISIONS "Giới hạn ván đã chơi", anh chọn A 2026-11-22): bảng `tienlen_games`,
-  `xidach_games`, `baucua_games`. Mỗi đêm lúc `RULES.game_history.prune_hour` giờ Việt Nam xóa ván:
+  `xidach_games`, `baucua_games`, `loto_games`. Mỗi đêm lúc `RULES.game_history.prune_hour` giờ Việt Nam xóa ván:
 
   - cũ hơn `keep_days` ngày, hoặc
   - không còn nằm trong `keep_per_player` ván gần nhất của **bất kỳ** người chơi thật nào trong ván đó (ván chung chỉ mất
@@ -15,7 +15,7 @@ defmodule HacLong.GameHistory do
 
   alias HacLong.Repo
 
-  @tables ~w(tienlen_games xidach_games baucua_games)
+  @tables ~w(tienlen_games xidach_games baucua_games loto_games)
   # giờ Việt Nam = UTC + 7
   @vn_offset_s 7 * 3600
 

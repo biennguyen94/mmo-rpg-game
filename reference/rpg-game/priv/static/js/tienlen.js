@@ -108,6 +108,10 @@
   // lúc Tết, mặt bàn mặc định (nỉ xanh) tự thành Chiếu hoa ngày Tết; quản trị đã chọn mặt bàn khác thì giữ
   // Bầu Cua đang mở (quản trị mở / theo lịch Tết): thêm tab
   const bcOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.baucua);
+  // Lô tô (DECISIONS "Lô tô"): tab khi quản trị mở / theo lịch Tết
+  const ltOpen = () => !!(window.TetFx && window.TetFx.info && window.TetFx.info.loto);
+  const tabsCls = () => (bcOpen() && ltOpen() ? 'five' : bcOpen() || ltOpen() ? 'four' : '');
+  const ltTab = (attr) => (ltOpen() ? `<button class="btn" ${attr}="to-lt">🎱 Lô tô</button>` : '');
   const myFelt = () => { const f = (st.shop && st.shop.table) || 'felt'; return f === 'felt' && window.TetFx && window.TetFx.on ? 'chieu_hoa' : f; };
   function viewShop() {
     const s = st.shop, own = new Set(s.owned), eq = s.equipped || {};
@@ -119,7 +123,7 @@
     };
     const sec = (kind, title, note) => `<div class="card"><h3>${title}</h3><p class="small muted">${note}</p><div class="list">${s.items.filter((i) => i.kind === kind).map(row).join('')}</div></div>`;
     return `${head('🛍 Cửa hàng sòng bài')}
-      <div class="xd-tabs ${bcOpen() ? 'four' : ''}"><button class="btn" data-tl="lobby">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-tl="to-bc">🦀 Bầu Cua</button>' : ''}<button class="btn primary" aria-pressed="true">🛍${bcOpen() ? '' : ' Cửa hàng'}</button></div>
+      <div class="xd-tabs ${tabsCls()}"><button class="btn" data-tl="lobby">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-tl="to-bc">🦀 Bầu Cua</button>' : ''}${ltTab('data-tl')}<button class="btn primary" aria-pressed="true">🛍${tabsCls() ? '' : ' Cửa hàng'}</button></div>
       ${sec('card_back', '🂠 Mặt sau lá bài', 'Dùng chung cho Tiến Lên và Xì Dách; người cùng bàn đều thấy mặt sau bài của bạn. Ai cũng có sẵn Heo đất (mặc định) và Cổ điển; mua thêm rồi bấm Dùng để đổi. Chỉ là hình, không ảnh hưởng gì tới ván.')}`;
   }
 
@@ -421,6 +425,7 @@
       }
       case 'to-xd': close(); if (window.XD) window.XD.open(); break;
       case 'to-bc': close(); if (window.BC) window.BC.open(); break;
+      case 'to-lt': close(); if (window.LT) window.LT.open(); break;
       case 'shop-buy': case 'shop-equip': shopAct(a === 'shop-buy' ? 'shop_buy' : 'shop_equip', d.id); break;
       case 'leave': st.peek = false; st.peekHands = {}; leave(); break;
       case 'peek': st.peek = !st.peek; st.peekHands = {}; if (st.peek) refreshPeek(); else render(); break;
@@ -573,7 +578,7 @@
         <button class="btn" data-tl="watch" data-id="${esc(r.id)}">👀 Xem</button></div>`).join('');
     return `${head('🎴 Sòng bài', `<button class="btn" data-tl="history">📜 Ván đã chơi</button>`)}
       ${window.TetFx ? window.TetFx.banner() : ''}
-      <div class="xd-tabs ${bcOpen() ? 'four' : ''}"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-tl="to-bc">🦀 Bầu Cua</button><button class="btn" data-tl="shop">🛍</button>' : '<button class="btn" data-tl="shop">🛍 Cửa hàng</button>'}</div>
+      <div class="xd-tabs ${tabsCls()}"><button class="btn primary" aria-pressed="true">🃏 Tiến Lên</button><button class="btn" data-tl="to-xd">🂡 Xì Dách</button>${bcOpen() ? '<button class="btn" data-tl="to-bc">🦀 Bầu Cua</button>' : ''}${ltTab('data-tl')}${tabsCls() ? '<button class="btn" data-tl="shop">🛍</button>' : '<button class="btn" data-tl="shop">🛍 Cửa hàng</button>'}</div>
       ${st.roomId ? `<div class="card"><button class="btn primary block" data-tl="back-table">Về bàn đang ngồi (${esc(st.roomId)})</button></div>` : ''}
       <div class="card"><h3>Mở bàn mới</h3>
         <form data-tl-form="create" class="tl-form">

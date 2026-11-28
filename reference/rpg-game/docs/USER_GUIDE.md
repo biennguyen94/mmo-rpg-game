@@ -458,6 +458,12 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   **Mở bát** (20 giây không bấm thì tự mở; bát hé dần, hột lộ từng con). Mỗi ô đặt 1k–1M vàng (chơi vui 10–10.000 xu). Nhà
   cái cố định hoặc xoay vòng; giữa hai ván nhà cái bấm **🎩 Đề xuất làm cái** để nhường (bán) cái, người kia đồng ý mới đổi: ô ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần, không ra mất tiền đặt. Bàn chơi vui dùng xu ảo (có máy chơi), bàn
   cược vàng chỉ người thật.
+- **🎱 Lô tô** (dịp Tết hoặc khi quản trị mở; tab ở sảnh sòng): mỗi tờ dò 9 hàng, mỗi hàng 5 số (1–90). Chủ bàn bấm **Mở bán**,
+  mỗi người mua 1–3 tờ (giá tờ chọn lúc mở bàn) rồi bấm **✅ Sẵn sàng** (hết 30 giây tự sẵn sàng). Người hô rút từng số kèm một
+  câu hô; bảng 90 số sáng dần, tờ của mình tự đánh dấu. **Kinh** = đủ 5 số một hàng ngang: tự dò (mặc định) thì máy kinh hộ; bật
+  **Dò tay** thì tự bấm ô và bấm **🎉 KINH!** (kinh sai chỉ báo "chưa đủ"). Hàng thiếu đúng 1 số hiện **⏳ Chờ**. Người kinh ăn
+  tiền tờ của người khác (trừ 5% nhà cái); nhiều người kinh cùng một số thì chia đều; tiền tờ của mình giữ nguyên. Nút 🗣 đọc to
+  số vừa hô (giọng của trình duyệt). Bàn chơi vui dùng xu ảo, có máy chơi; bàn cược vàng chỉ người thật. Xem lại ở 📜 Ván đã chơi.
 - **Khoe bài** cho vui: bấm vào một hoặc vài lá của mình rồi bấm **👀 Khoe … lá cho cả bàn**; cả bàn thấy các lá đó.
 
 ![Xì Dách](screenshots/e2e-xidach.png)
