@@ -1925,7 +1925,7 @@
   // hình NPC ở bảng NPC: hình LPC như trên bản đồ (DECISIONS "Hình nhân vật LPC"); NPC không có hình LPC (bảng tin, rương)
   // hoặc chưa tải bảng hình: hình cũ
   const npcSrc = (sprite) => { const nl = window.Doll && Doll.npc && Doll.npc(sprite); return nl ? Doll.src(nl) : `src="${asset('npcs/' + sprite + '.png')}"`; };
-  const fightTarget = () => { const e = (P && P.battle && P.battle.encounter) || {}; return e.world_boss || (P && P.battle && P.battle.monster && P.battle.monster.world) ? 'boss' : e.slay != null && e.foe != null ? 'p' + e.foe : e.training && e.training.npc ? 'n' + e.training.npc : e.mid != null ? String(e.mid) : e.tower != null ? 't' + e.tower : null; };
+  const fightTarget = () => { const e = (P && P.battle && P.battle.encounter) || {}; return e.world_boss || (P && P.battle && P.battle.monster && P.battle.monster.world) ? 'boss' : e.slay != null && e.foe != null ? 'p' + e.foe : e.training && e.training.npc ? 'n' + e.training.npc : e.pole && e.pole.npc ? 'n' + e.pole.npc : e.mid != null ? String(e.mid) : e.tower != null ? 't' + e.tower : null; };
   const BUFF_EFFECTS = ['war_cry', 'guard', 'shadow_step'];
   const isBuffSkill = (id) => { const k = skillById(id); return !!(k && (k.buff || BUFF_EFFECTS.includes(k.effect))); };
   // combo đã lưu, bỏ bước không còn dùng được (đổi bộ kỹ năng)
@@ -4728,8 +4728,6 @@
     for (const st of (poleState && poleState.seats) || []) {
       const g = ((WORLD.maps[st.map] || {}).npcs || []).find((q) => q.role === 'pole_guard');
       if (!g) continue;
-      // tên đài canh gốc ("Đài Canh Bắc Cực") giữ cho đầu hội thoại; trên bản đồ ghi tên chủ cực
-      if (!g.baseName) g.baseName = g.name;
       if (st.holder && st.holder.look) { g.look = st.holder.look; g.name = `✦ ${st.holder.name}`; }
       else { delete g.look; g.name = st.beast.name; }
     }
@@ -4990,6 +4988,29 @@
     const c = trainFoeCfg(n.cls);
     sendCommand({ act: 'train_start', foe: n.cls, k: c.k, mode: c.mode, back: c.back });
   }
+  // Tứ Cực (DECISIONS "Tứ Cực: Sứ Giả"): chạm / đụng hình nhân đài canh là khiêu chiến ngay như Võ Đường; chưa có Phân Thân Phù
+  // thì chỉ đường tới Sứ Giả (mọi thông tin / thao tác của cực ở Sứ Giả)
+  async function poleHit(n) {
+    if (!P || P.battle) return;
+    if (!((P.inv || {}).phan_than_phu > 0)) {
+      const k = ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'pole_keeper');
+      toast(`Cần Phân Thân Phù để khiêu chiến: gặp ${k ? k.name : 'Sứ Giả'} cạnh đài canh để mua.`, true);
+      return;
+    }
+    const reach = Math.max(myReach(), 1);
+    const far = () => !P || Math.max(Math.abs(n.at[0] - P.pos.x), Math.abs(n.at[1] - P.pos.y)) > reach;
+    if (far()) {
+      walkTo(n.at[0], n.at[1] + 1);
+      for (let i = 0; i < 150 && far() && walk && P && !P.battle; i++) await sleep(100);
+      walk = null;
+      for (let i = 0; i < 40 && busy; i++) await sleep(50);
+      if (!P || P.battle) return;
+      if (far()) { toast(`Chưa tới được gần ${n.name}.`, true); return; }
+    }
+    for (let i = 0; i < 40 && busy; i++) await sleep(50);
+    sendCommand({ act: 'pole_challenge' }).then(() => loadPoles(true));
+  }
+  const poleNpcAt = (x, y) => P && ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'pole_guard' && q.at[0] === x && q.at[1] === y);
   const trainNpcAt = (x, y) => P && P.pos.map === TR().room && ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'training_dummy' && q.at[0] === x && q.at[1] === y);
   function trainResult(b, r) {
     const rp = (b.encounter && b.encounter.report) || {};
@@ -5056,7 +5077,7 @@
       if (!t || t.active === 'sell') sections.push(sellCard());
     }
     if (n.role === 'training' || n.role === 'training_hall') sections.push(trainCard(n));
-    if (n.role === 'pole_guard') sections.push(poleCard());
+    if (n.role === 'pole_keeper') sections.push(poleCard());
     if (n.role === 'pole_stele') sections.push(steleCard());
     if (n.role === 'inn') {
       const full = P.hp >= d.maxHp && (P.mp || 0) >= d.maxMp, cost = P.view.restCost;
@@ -5160,7 +5181,7 @@
     // V5: nút quay về bản đồ ở trên cùng (như "‹ Menu"); vẫn giữ nút Rời đi ở cuối
     return `<div class="row menu-head"><button class="btn" data-act="npc-close">‹ Bản đồ</button><span class="grow"></span></div>
       <div class="card npc-head">
-        <div class="row"><img class="sprite npc-doll" ${n.role === 'pole_guard' && n.look && window.Doll ? window.Doll.src(n.look) : npcSrc(n.sprite)} alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.role === 'pole_guard' ? n.baseName || n.name : n.name)}</h2>
+        <div class="row"><img class="sprite npc-doll" ${npcSrc(n.sprite)} alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.name)}</h2>
         ${n.role !== 'talk' ? `<p class="small muted">“${esc(npc.line)}”</p>` : ''}</div></div>
       </div>
       ${sections.join('')}
@@ -5645,6 +5666,7 @@
         const n = WORLD.maps[P.pos.map].npcs.find((x) => x.id === r.npc);
         // hình nhân Võ Đường: đi đụng vào là đánh (không mở bảng NPC)
         if (n.role === 'training_dummy') { trainBump = true; setTimeout(() => trainHit(n), 0); }
+        else if (n.role === 'pole_guard') { trainBump = true; setTimeout(() => poleHit(n), 0); }
         else npc = { map: P.pos.map, id: r.npc, line: npcLine(n) };
       }
       // lên tầng tháp cũng như sang bản đồ mới: dừng đường đi đang chạy (B2)
@@ -5705,6 +5727,7 @@
     if (r.npc) {
       const n = WORLD.maps[P.pos.map].npcs.find((q) => q.id === r.npc);
       if (n.role === 'training_dummy') setTimeout(() => trainHit(n), 0);
+      else if (n.role === 'pole_guard') setTimeout(() => poleHit(n), 0);
       else npc = { map: P.pos.map, id: r.npc, line: npcLine(n) };
     }
     const newFloor = (P.tower ? P.tower.floor : null) !== floorBefore;
@@ -5847,6 +5870,8 @@
     // Võ Đường: chạm hình nhân / bao cát là đánh
     const tn = trainNpcAt(x, y);
     if (tn) { trainHit(tn); return; }
+    const pg = poleNpcAt(x, y);
+    if (pg) { poleHit(pg); return; }
     // Đồi Sáo Diều: chạm khoảng trời thả diều / giữ dây, chạm Mảnh Sao đi tới nhặt
     if (kiteTap(x, y)) return;
     // chạm vào mặt nước: thả câu (phao rơi đúng ô đó), đang câu thì giật cần
@@ -5940,7 +5965,7 @@
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }
     // Tứ Cực
-    if (act === 'pole-challenge') { sendCommand({ act: 'pole_challenge' }); return; }
+    if (act === 'pole-challenge') { const g = ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'pole_guard'); npc = null; if (g) poleHit(g); render(); return; }
     if (act === 'pole-again') { sendCommand({ act: 'leave' }).then(() => sendCommand({ act: 'pole_challenge' })).then(() => loadPoles(true)); return; }
     if (act === 'pole-charm') { sendCommand({ act: 'pole_charm' }); return; }
     if (act === 'pole-reinforce' || act === 'pole-refresh' || act === 'pole-leave') { sendCommand({ act: act.replace('-', '_') }).then(() => loadPoles(true)); return; }

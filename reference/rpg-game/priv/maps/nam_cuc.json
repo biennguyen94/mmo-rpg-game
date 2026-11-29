@@ -75,6 +75,20 @@
       ]
     },
     {
+      "id": "nam_cuc_keeper",
+      "name": "Sứ Giả Nam Cực",
+      "sprite": "tower_guard",
+      "at": [
+        11,
+        14
+      ],
+      "role": "pole_keeper",
+      "lines": [
+        "Muốn khiêu chiến đài canh thì mang theo Phân Thân Phù.",
+        "Chủ cực giữ được bao lâu, Tứ Tượng ghi nhớ bấy lâu."
+      ]
+    },
+    {
       "id": "nam_cuc_stele",
       "name": "Bia Ghi Danh",
       "sprite": "bia_da",

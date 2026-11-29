@@ -30,10 +30,14 @@ R.check('dịch chuyển tới Đông Cực', (await p.evaluate(() => window.__h
 await p.waitForTimeout(800);
 await shot(p, 'tu-cuc-map.png');
 
-R.check('gặp Đài Canh', await meetNpc(p, 'dong_cuc_guard'));
+// hình nhân đài canh: chạm là khiêu chiến; chưa có Phân Thân Phù thì báo đi gặp Sứ Giả (không mở bảng)
+await meetNpc(p, 'dong_cuc_guard');
+await p.waitForTimeout(600);
+R.check('chạm đài canh khi chưa có bùa: chỉ đường tới Sứ Giả, không vào trận', !(await p.evaluate(() => window.__hl.player().battle)) && /Sứ Giả Đông Cực/.test(await p.textContent('body')) && !(await p.evaluate(() => window.__hl.ui().npc)));
+R.check('gặp Sứ Giả', await meetNpc(p, 'dong_cuc_keeper'));
 await p.waitForSelector('.pole-card', { timeout: 8000 }).catch(() => null);
 const txt = await p.textContent('#view');
-R.check('Đài Canh: thần thú giữ ghế trống, luật khiêu chiến', /Thanh Long Hộ Cực/.test(txt) && /trận liên tiếp/.test(txt));
+R.check('Sứ Giả: thần thú giữ ghế trống, luật khiêu chiến', /Thanh Long Hộ Cực/.test(txt) && /trận liên tiếp/.test(txt));
 await shot(p, 'tu-cuc-guard.png');
 
 await act(p, 'pole-charm');
@@ -67,16 +71,17 @@ for (let i = 0; i < 3 && !(await p.evaluate(async () => (await window.Net.send({
   if (await p.evaluate(() => window.__hl.ui().npc)) await leaveNpc(p);
   await send(p, { act: 'pole_charm' });
   await meetNpc(p, 'dong_cuc_guard');
-  await send(p, { act: 'pole_challenge' });
+  await p.waitForFunction(() => !!window.__hl.player().battle, null, { timeout: 8000 }).catch(() => null);
+  if (!(await p.evaluate(() => window.__hl.player().battle))) await send(p, { act: 'pole_challenge' });
   for (let k = 0; k < 150; k++) { const bb = await p.evaluate(() => window.__hl.player().battle); if (!bb || bb.over) break; await send(p, { act: 'attack' }); }
   await send(p, { act: 'leave' });
 }
 const held = await p.evaluate(async () => (await window.Net.send({ act: 'pole_view' })).poles.held);
 R.check('đang giữ Đông Cực (danh hiệu chủ cực)', held === 'dong');
 if (await p.evaluate(() => window.__hl.ui().npc)) await leaveNpc(p);
-await meetNpc(p, 'dong_cuc_guard');
+await meetNpc(p, 'dong_cuc_keeper');
 await p.waitForTimeout(800);
-R.check('Đài Canh của chủ cực: gia cố, cập nhật hình nhân, lời thách, phó tướng', !!(await p.$('[data-act="pole-reinforce"]')) && !!(await p.$('#pole-motto')) && !!(await p.$('#pole-deputy')));
+R.check('Sứ Giả của chủ cực: gia cố, cập nhật hình nhân, lời thách, phó tướng', !!(await p.$('[data-act="pole-reinforce"]')) && !!(await p.$('#pole-motto')) && !!(await p.$('#pole-deputy')));
 await shot(p, 'tu-cuc-holder.png');
 await leaveNpc(p);
 

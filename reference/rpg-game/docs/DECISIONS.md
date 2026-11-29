@@ -3699,3 +3699,12 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
     ngọc lấp lánh.
   - Chung: đường đá lát, bệ đài tròn có bát quái, vòng 8 quẻ quay chậm quanh đài, cột sáng và hạt sáng bay lên theo màu cực, cột
     đá có phù văn sáng, tượng thần thú có quầng sáng, đèn đá. Lớp tĩnh dựng một lần vào canvas riêng (nhẹ khi vẽ mỗi khung).
+
+## Tứ Cực: Sứ Giả (2026-11-29)
+
+- Mỗi cực thêm NPC **Sứ Giả <Cực>** (role `pole_keeper`, hình `tower_guard`, ô (11,14) bên trái đài, `scripts/four_poles.py`).
+  Bảng Sứ Giả là bảng Đài Canh cũ (`poleCard`: chủ cực / thần thú, chuỗi, lượt, luật, mua bùa, thao tác chủ cực, Cực Ấn, Tranh
+  Bá, Tiên nhân).
+- Hình nhân Đài Canh (`pole_guard`) không mở bảng nữa: chạm / đi đụng là khiêu chiến như Võ Đường (`poleHit`: đi vào tầm đánh của
+  cánh, gửi `pole_challenge`). Chưa có Phân Thân Phù trong túi: toast chỉ tới Sứ Giả, không gửi lệnh. Nút ⚔ ở bảng Sứ Giả gọi
+  `poleHit` (tự đi tới đài). Server không đổi luật; trận mang `encounter.pole.npc` để ⚡ đánh trên bản đồ bám hiệu ứng vào hình nhân.

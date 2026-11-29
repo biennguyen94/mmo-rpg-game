@@ -547,7 +547,9 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 ## 15. Tứ Cực: canh cực, Tiên nhân, Tranh Bá
 
 Cuối mỗi hướng (Đông, Nam, Tây, Bắc, xem mục 4) là một **cực**. Ở giữa cực có **Đài Canh**, nơi chủ cực để lại **hình nhân**
-(phân thân) canh giữ; cạnh đó là **Bia Ghi Danh** khắc tên các đời chủ cực. Mỗi cực có **Thiên Môn** (mép phải) sang Trung Cực.
+(phân thân) canh giữ; cạnh đó là **Bia Ghi Danh** khắc tên các đời chủ cực và **Sứ Giả** (bên trái đài) giữ mọi thông tin của
+cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua Phân Thân Phù, thao tác của chủ cực, đổi Cực Ấn, Tranh Bá, Tiên nhân.
+Mỗi cực có **Thiên Môn** (mép phải) sang Trung Cực.
 
 | Cực | Thần thú | Hệ (buff chủ cực) | Thời tiết |
 |---|---|---|---|
@@ -556,10 +558,11 @@ Cuối mỗi hướng (Đông, Nam, Tây, Bắc, xem mục 4) là một **cực*
 | Tây Cực | Bạch Hổ | 🪨 Thổ | gió cát |
 | Bắc Cực | Huyền Vũ | ❄️ Băng | bão tuyết |
 
-**Khiêu chiến** (bấm vào Đài Canh):
+**Khiêu chiến**: chạm (hay đi đụng) vào hình nhân Đài Canh là đánh ngay, như hình nhân Võ Đường (bật ⚡ thì vào tầm đánh là
+đánh). Chưa có Phân Thân Phù thì game nhắc tới gặp Sứ Giả để mua. Nút **⚔ Khiêu chiến** ở bảng Sứ Giả cũng tự đi tới đài.
 - **Vào bản đồ cực** (đi cổng hay dịch chuyển) phải **đang mặc cánh cấp 3** trở lên; ở trong cực **không tháo cánh** (hay đổi
   sang cánh thấp hơn) được. Trung Cực không cần cánh.
-- Khiêu chiến cần **1 Phân Thân Phù** trong túi (mua ở Đài Canh, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực; đang giữ cực
+- Khiêu chiến cần **1 Phân Thân Phù** trong túi (mua ở Sứ Giả, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực; đang giữ cực
   thì không khiêu chiến cực khác.
 - Ghế trống: **thần thú Hộ Cực** giữ (mạnh theo chuyển sinh của bạn). Thắng 1 trận là lên làm chủ cực.
 - Có chủ: đánh **hình nhân** của chủ cực (máu đầy mỗi trận). Thắng **5 trận liên tiếp** là đoạt cực; thua một trận là chuỗi về 0.
@@ -579,7 +582,7 @@ Cuối mỗi hướng (Đông, Nam, Tây, Bắc, xem mục 4) là một **cực*
 - Mất cực hay **Rời cực**: nhận **lộc truyền thừa** 5 000 vàng + 2 Cực Ấn mỗi ngày đã giữ (tối đa 30 ngày).
 - Bot cũng khiêu chiến và giữ cực được (trận mô phỏng đúng luật) nhưng không nhận thưởng.
 
-**Cực Ấn** đổi ở Đài Canh: Ấn Thanh Long / Chu Tước / Bạch Hổ / Huyền Vũ (60 Cực Ấn, mở danh hiệu "… Hộ Pháp"), đủ bốn ấn đổi
+**Cực Ấn** đổi ở Sứ Giả: Ấn Thanh Long / Chu Tước / Bạch Hổ / Huyền Vũ (60 Cực Ấn, mở danh hiệu "… Hộ Pháp"), đủ bốn ấn đổi
 Ấn Tứ Tượng (100, danh hiệu "Tứ Tượng Chí Tôn"). Chọn danh hiệu ở tab Nhân vật.
 
 **🌫 Tiên nhân xâm chiếm** (thứ 3 và thứ 6, 20:30, 15 phút; báo trước 10 phút): mỗi cực đang có chủ bị 3 đợt Tiên nhân

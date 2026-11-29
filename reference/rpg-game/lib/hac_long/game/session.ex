@@ -1319,7 +1319,7 @@ defmodule HacLong.Game.Session do
 
     cond do
       HacLong.Poles.dir_of_map(p.pos.map) == nil ->
-        {%{ok: false, msg: "Phân Thân Phù bán ở Đài Canh các cực."}, p}
+        {%{ok: false, msg: "Phân Thân Phù bán ở Sứ Giả các cực."}, p}
 
       p.gold < r.charm_price ->
         {%{ok: false, msg: "Cần #{r.charm_price} vàng để mua Phân Thân Phù."}, p}
@@ -1348,7 +1348,10 @@ defmodule HacLong.Game.Session do
         {%{ok: false, msg: "Lại gần Đài Canh hơn để khiêu chiến."}, p}
 
       Map.get(p.inv, "phan_than_phu", 0) < 1 ->
-        {%{ok: false, msg: "Cần 1 Phân Thân Phù trong túi để khiêu chiến (mua ở Đài Canh)."}, p}
+        {%{
+           ok: false,
+           msg: "Cần 1 Phân Thân Phù trong túi để khiêu chiến: gặp Sứ Giả cạnh đài canh để mua."
+         }, p}
 
       true ->
         who = pole_who(s, p)
@@ -1386,7 +1389,14 @@ defmodule HacLong.Game.Session do
                   put_in(p2.battle[:mirror], Engine.mirror(dummy, Training.copy(pf, s.user_id))),
                 else: p2
 
-            cfg = %{dir: dir, ref: foe.ref, kind: to_string(foe.kind), streak: foe.streak}
+            cfg = %{
+              dir: dir,
+              ref: foe.ref,
+              kind: to_string(foe.kind),
+              streak: foe.streak,
+              npc: guard.id
+            }
+
             name = Poles.info(dir).name
 
             line = %{
@@ -1449,7 +1459,7 @@ defmodule HacLong.Game.Session do
         {%{ok: false, msg: "Không có món này."}, p}
 
       HacLong.Poles.dir_of_map(p.pos.map) == nil ->
-        {%{ok: false, msg: "Đổi Cực Ấn ở Đài Canh các cực."}, p}
+        {%{ok: false, msg: "Đổi Cực Ấn ở Sứ Giả các cực."}, p}
 
       Map.get(p.inv, id, 0) > 0 ->
         {%{ok: false, msg: "Bạn đã có #{HacLong.Game.Data.item(id).name}."}, p}

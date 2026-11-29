@@ -79,7 +79,9 @@ defmodule HacLong.RealmsTest do
       pole = Maps.get(List.last(ids))
       assert pole.pole == dir and pole.spawns == [] and pole.waystone
       assert Enum.any?(pole.portals, &(&1.to == "realm_10"))
-      assert Enum.map(pole.npcs, & &1.role) |> Enum.sort() == ~w(pole_guard pole_stele)
+
+      assert Enum.map(pole.npcs, & &1.role) |> Enum.sort() ==
+               ~w(pole_guard pole_keeper pole_stele)
 
       # cổng nào cũng đặt người lên ô đi được
       for id <- ids, pt <- Maps.get(id).portals do

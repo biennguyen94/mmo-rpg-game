@@ -91,6 +91,7 @@ CENTER_SPAWN = {'bac': [13, 1], 'dong': [24, 8], 'nam': [13, 14], 'tay': [1, 8]}
 W, H, SKY = 34, 24, 6
 ENTRY, HEAVEN = (0, 15), (33, 15)
 GUARD, STELE, WAY = (17, 12), (17, 8), (5, 9)
+KEEPER = (11, 14)
 ALTAR = (17, 13)
 
 
@@ -183,6 +184,10 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
         'npcs': [
             {'id': pid + '_guard', 'name': 'Đài Canh ' + name, 'sprite': 'pole_' + d, 'at': list(GUARD),
              'role': 'pole_guard', 'lines': ['Ai thắng hình nhân đủ chuỗi sẽ làm chủ cực.', 'Hình nhân không biết mỏi, cứ thử sức.']},
+            # Sứ Giả (DECISIONS "Tứ Cực: Sứ Giả"): mọi thông tin / thao tác của cực (bùa, chủ cực, Cực Ấn, Tranh Bá); hình nhân ở
+            # đài chỉ để chạm vào là đánh
+            {'id': pid + '_keeper', 'name': 'Sứ Giả ' + name, 'sprite': 'tower_guard', 'at': list(KEEPER),
+             'role': 'pole_keeper', 'lines': ['Muốn khiêu chiến đài canh thì mang theo Phân Thân Phù.', 'Chủ cực giữ được bao lâu, Tứ Tượng ghi nhớ bấy lâu.']},
             {'id': pid + '_stele', 'name': 'Bia Ghi Danh', 'sprite': 'bia_da', 'at': list(STELE),
              'role': 'pole_stele', 'lines': ['Đá khắc tên những người từng giữ ' + name + '.']},
         ],
@@ -190,9 +195,9 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
         'sourceType': 'DESIGN', 'version': 1, 'verified': False,
     }
     # kiểm tra đi được: từ cổng vào tới Thiên Môn, đài phúc lành, cạnh đài canh, cạnh bia
-    npcs = {GUARD, STELE}
+    npcs = {GUARD, STELE, KEEPER}
     seen = reach(tiles, (1, ENTRY[1]), npcs)
-    need = [(HEAVEN[0] - 1, HEAVEN[1]), (WAY[0], WAY[1] + 1), (GUARD[0], GUARD[1] + 1), (STELE[0], STELE[1] + 1)]
+    need = [(HEAVEN[0] - 1, HEAVEN[1]), (WAY[0], WAY[1] + 1), (GUARD[0], GUARD[1] + 1), (STELE[0], STELE[1] + 1), (KEEPER[0], KEEPER[1] + 1)]
     miss = [t for t in need if t not in seen]
     assert not miss, (pid, miss)
     save(pm)
