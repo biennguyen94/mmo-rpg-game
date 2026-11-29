@@ -3728,3 +3728,12 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   đã có sẵn 2 dòng Tranh Bá / Tiên nhân.
 - **Chọn bản đồ**: nút "Bản đồ thường" đổi thành "Bản đồ". 4 bản đồ cực (trước nằm lẫn trong nhóm "Không có quái") tách thành nhóm
   cuối "✦ Tứ Cực · cần đang mặc cánh cấp 3" (Đông, Nam, Tây, Bắc), nhãn "✦ đài canh". Thư viện thêm trường `pole`.
+
+## Tứ Cực: Tiên Tôn mạnh theo CS (2026-11-29, anh báo "Tiên Tôn quá yếu so với lính")
+
+- Nguyên nhân: lính Tiên nhân đi đường quái thường bản đồ phụ (`CsScale.adjust`, tăng theo chuyển sinh không giới hạn), còn Tiên
+  Tôn đi đường trùm (`Engine.scale_event`, chỉ tính tới chuyển sinh `max_rebirths` = 10). Đo ở CS 99: lính 127 765 máu / 3 148
+  công, Tiên Tôn 71 691 máu / 2 958 công (yếu hơn lính).
+- Sửa (`World.spec_of` / `encounter`): Tiên Tôn (quái có `tien`) đi cùng đường với lính (`low_atk` + `CsScale.adjust`), không
+  qua `scale_event`. Tỉ lệ giữ như thiết kế ở mọi mức CS: ≈ 5,3 lần máu, 2,5 lần công của lính (CS 99: 676 359 máu / 7 835 công),
+  cộng đòn Tiên Ấn mỗi 3 lượt. Không đổi số trong `poles.json`. Test trong `poles_test.exs` (người CS 99 đánh lính và Tiên Tôn).

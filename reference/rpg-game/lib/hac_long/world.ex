@@ -757,10 +757,10 @@ defmodule HacLong.World do
   # Chiến), không theo người đánh (DECISIONS "Sự kiện đánh chung theo phòng"); quái vàng mạnh theo vùng như quái thường
   @crown_k Data.rules().event_scale.crown_rebirths
   defp encounter(p, map, m) do
-    # đầu đàn đột kích ở bản đồ không thuộc vùng đã mạnh theo chuyển sinh người đánh (`spec_of`, CsScale)
+    # đầu đàn đột kích ở bản đồ không thuộc vùng, Tiên Tôn (Tứ Cực) đã mạnh theo chuyển sinh người đánh (`spec_of`, CsScale)
     boss? =
       (m.boss == true or m[:night_boss] == true) and !map.realm and
-        !(is_binary(m[:raid]) and map.zone == nil)
+        !(is_binary(m[:raid]) and map.zone == nil) and m[:tien] == nil
 
     p
     |> do_encounter(map, m)
@@ -949,8 +949,10 @@ defmodule HacLong.World do
 
         # DECISIONS "Quái co giãn theo chuyển sinh người đánh": quái thường bản đồ thường mạnh theo CS người đánh
         map.side ->
-          # trùm đêm (Thạch Long Ẩn), trùm bản đồ phụ đã mạnh theo chuyển sinh ở `scale_encounter`
-          if(m[:night_boss] || m.boss,
+          # trùm đêm (Thạch Long Ẩn), trùm bản đồ phụ đã mạnh theo chuyển sinh ở `scale_encounter`; Tiên Tôn mạnh theo
+          # chuyển sinh cùng đường với lính Tiên nhân (DECISIONS "Tứ Cực: Tiên Tôn mạnh theo CS") — `scale_event` dừng ở
+          # chuyển sinh 10 nên CS cao lính còn mạnh hơn trùm
+          if((m[:night_boss] || m.boss) and m[:tien] == nil,
             do: Data.side_monster(m.kind),
             else:
               Data.side_monster(m.kind)

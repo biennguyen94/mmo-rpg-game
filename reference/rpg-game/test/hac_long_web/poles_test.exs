@@ -268,6 +268,22 @@ defmodule HacLongWeb.PolesTest do
     end
 
     assert Enum.any?(tien.("dong_cuc"), &(&1.kind == "tien_ton_earth" and &1.boss))
+
+    # DECISIONS "Tứ Cực: Tiên Tôn mạnh theo CS": người CS 99 đánh thì Tiên Tôn vẫn mạnh hơn hẳn lính (trước đây trùm chỉ
+    # tăng theo chuyển sinh tới mốc 10, lính tăng mãi)
+    fight = fn kind ->
+      m = Enum.find(tien.("dong_cuc"), &(&1.kind == kind))
+      hero = %{p | rebirths: 99, battle: nil, pos: %{map: "dong_cuc", x: m.x - 1, y: m.y}}
+      {r, h} = HacLong.World.engage(hero, user.id, m.x, m.y, true)
+      assert r.ok, inspect(r)
+      mon = h.battle.monster
+      HacLong.World.MapServer.release("dong_cuc", user.id, h.battle.encounter.mid)
+      mon
+    end
+
+    minion = fight.("tien_earth")
+    boss = fight.("tien_ton_earth")
+    assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk
     Poles.tien_killed("dong", user.id, p.name, true, 0)
     Process.sleep(30)
     assert Poles.invasion().dirs["dong"].status == "won"
