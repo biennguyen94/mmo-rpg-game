@@ -4821,7 +4821,8 @@
     poleHistAt[dir] = Date.now();
     try { const r = await Net.send({ act: 'pole_history', dir }); if (r.ok) { poleHist[dir] = r.history; refresh(); } } catch (e) { /* thử lại lần mở sau */ }
   }
-  const poleRewardTxt = (c) => [c.gold ? `${fmt(c.gold)} vàng` : '', ...Object.entries(c.items || {}).map(([id, n]) => `${n} ${(ITEMS[id] || {}).name || id}`)].filter(Boolean).join(', ');
+  // khóa "cuc_an" trong bảng luật = Cực Ấn của cực đang đứng (mỗi cực một loại)
+  const poleRewardTxt = (c) => { const d = poleDirHere(); return [c.gold ? `${fmt(c.gold)} vàng` : '', ...Object.entries(c.items || {}).map(([id, n]) => { const k = id === 'cuc_an' && d ? 'cuc_an_' + d : id; return `${n} ${(ITEMS[k] || {}).name || k}`; })].filter(Boolean).join(', '); };
   const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} giờ ${Math.floor((s % 3600) / 60)} phút` : `${Math.max(1, Math.ceil(s / 60))} phút`);
   function poleCard() {
     const dir = poleDirHere();
@@ -4829,7 +4830,9 @@
     if (!poleState) return '<div class="card"><p class="small muted">Đang xem đài canh…</p></div>';
     const st = poleState.seats.find((x) => x.dir === dir), R = poleState.rules;
     if (!st) return '';
-    const h = st.holder, me = st.me, charms = P.inv.phan_than_phu || 0, cuc = P.inv.cuc_an || 0;
+    // Cực Ấn riêng từng cực (DECISIONS "Tứ Cực: Cực Ấn riêng từng cực"): Sứ Giả cực này chỉ nhận Cực Ấn của cực này
+    const cid = 'cuc_an_' + st.dir, cname = (ITEMS[cid] || {}).name || 'Cực Ấn', oldCuc = P.inv.cuc_an || 0;
+    const h = st.holder, me = st.me, charms = P.inv.phan_than_phu || 0, cuc = P.inv[cid] || 0;
     const head = `<div class="row"><h3 class="grow" style="color:${esc(st.color)}">✦ ${esc(st.name)}</h3><span class="tag">${POLE_EL[st.element] || ''}</span>${st.linh_khi ? `<span class="tag gold">Linh Khí bậc ${st.linh_khi}</span>` : ''}</div>
       ${poleInvHtml(st)}
       ${st.occupied_s ? `<p class="small" style="color:var(--bad)">⚠ Tiên nhân đang chiếm đóng cực (còn ${fmtDur(st.occupied_s)}): không phát lộc, khiêu chiến chỉ cần thắng ${R.occupied_streak} trận liên tiếp.</p>` : ''}`;
@@ -4855,10 +4858,18 @@
         <div class="btn-row"><button class="btn primary" data-act="pole-charm" ${P.gold >= R.charm_price ? '' : 'disabled'}>📜 Mua Phân Thân Phù · ${icon('two-coins')}${fmt(R.charm_price)}</button></div>`;
     }
     const rules = `<p class="small muted">Vào cực cần đang mặc cánh cấp ${R.min_wing_tier}+ (trong cực không tháo cánh được); khiêu chiến cần 1 Phân Thân Phù trong túi. Ghế trống: thắng thần thú 1 trận. Có chủ: thắng hình nhân chủ cực <b>${R.win_streak} trận liên tiếp</b> (thua là chuỗi về 0, máu hình nhân đầy mỗi trận). Mỗi cực ${R.tries_per_day} lượt mỗi ngày. Trận theo luật đồ sát, xong trận mọi thứ trở lại như trước. Thắng mỗi trận: ${poleRewardTxt(R.win)}; đoạt cực: ${poleRewardTxt(R.seize)}, bùa cháy thành hình nhân canh cực, ${R.shield_min} phút miễn khiêu chiến. Mỗi tài khoản giữ một cực.</p>`;
-    const shop = `<h4>Đổi Cực Ấn <span class="small muted">(đang có ${fmt(cuc)})</span></h4><div class="list">${R.shop.map((x) => {
-      const it = ITEMS[x.id] || {}, have = (P.inv[x.id] || 0) > 0, miss = x.needs.some((n) => !(P.inv[n] > 0));
-      return `<div class="item">${itemIcon(it)}<div class="grow"><div class="name">${esc(it.name || x.id)}</div><div class="small muted">${esc(it.desc || '')}</div></div>${have ? '<span class="tag good">Đã có</span>' : `<button class="btn ${cuc >= x.cost && !miss ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${cuc >= x.cost && !miss ? '' : 'disabled'}>${x.cost} Cực Ấn</button>`}</div>`;
-    }).join('')}</div>`;
+    const rows = R.shop.filter((x) => !x.pole || x.pole === st.dir);
+    const shopRow = (x) => {
+      const it = ITEMS[x.id] || {}, have = !x.stack && (P.inv[x.id] || 0) > 0, miss = x.needs.some((n) => !(P.inv[n] > 0)), ok = cuc >= x.cost && !miss;
+      const owned = x.stack && P.inv[x.id] ? ` <span class="small muted">(có ${fmt(P.inv[x.id])})</span>` : '';
+      const btns = x.stack
+        ? `<button class="btn ${ok ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${ok ? '' : 'disabled'}>${x.cost} ✦</button>${cuc >= x.cost * 10 ? `<button class="btn" data-act="pole-shop" data-id="${x.id}" data-n="10">×10</button>` : ''}`
+        : `<button class="btn ${ok ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${ok ? '' : 'disabled'}>${x.cost} ✦</button>`;
+      return `<div class="item">${itemIcon(it)}<div class="grow"><div class="name">${esc(it.name || x.id)}${owned}</div><div class="small muted">${esc(x.needs.length ? 'Cần đủ bốn ấn Thanh Long, Chu Tước, Bạch Hổ, Huyền Vũ (mỗi ấn đổi ở cực của nó). Mở danh hiệu “Tứ Tượng Chí Tôn”.' : x.stack ? (it.desc || '') : it.desc || '')}</div></div>${have ? '<span class="tag good">Đã có</span>' : `<div class="btn-row">${btns}</div>`}</div>`;
+    };
+    const shop = `<h4>Đổi ${esc(cname)} <span class="small muted">(✦ đang có ${fmt(cuc)}; chỉ dùng ở ${esc(st.name)})</span></h4>
+      ${oldCuc ? `<div class="item">${itemIcon(ITEMS.cuc_an || {})}<div class="grow"><div class="name">${esc((ITEMS.cuc_an || {}).name || 'Cực Ấn Cũ')} ×${fmt(oldCuc)}</div><div class="small muted">Cực Ấn chung trước đây: đổi 1:1 sang ${esc(cname)}.</div></div><button class="btn primary" data-act="pole-convert">Đổi hết</button></div>` : ''}
+      <div class="list">${rows.map(shopRow).join('')}</div>`;
     return `<div class="card pole-card">${head}${who}${acts}${rules}</div>${poleTbHtml()}<div class="card">${shop}</div>`;
   }
   // Tranh Bá (DECISIONS "Tứ Cực: Tranh Bá") và Bang Tứ Tượng: vô địch, bảng tuần trước, lần tới; bang giữ nhiều cực
@@ -6060,7 +6071,8 @@
     if (act === 'pole-again') { sendCommand({ act: 'leave' }).then(() => sendCommand({ act: 'pole_challenge' })).then(() => loadPoles(true)); return; }
     if (act === 'pole-charm') { sendCommand({ act: 'pole_charm' }); return; }
     if (act === 'pole-reinforce' || act === 'pole-refresh' || act === 'pole-leave') { sendCommand({ act: act.replace('-', '_') }).then(() => loadPoles(true)); return; }
-    if (act === 'pole-shop') { sendCommand({ act: 'pole_shop', id: t.dataset.id }); return; }
+    if (act === 'pole-shop') { sendCommand(t.dataset.n ? { act: 'pole_shop', id: t.dataset.id, n: +t.dataset.n } : { act: 'pole_shop', id: t.dataset.id }); return; }
+    if (act === 'pole-convert') { sendCommand({ act: 'pole_convert' }); return; }
     // Võ Đường
     if (act === 'train-enter') { sendCommand({ act: 'train_enter' }); return; }
     if (act === 'train-start' || act === 'train-again') {

@@ -1449,36 +1449,70 @@ defmodule HacLong.Game.Session do
   defp run(s, p, %{"act" => "pole_deputy", "name" => n}),
     do: pole_reply(HacLong.Poles.deputy(s.user_id, n), p)
 
-  defp run(_s, p, %{"act" => "pole_shop", "id" => id}) do
+  # Đổi Cực Ấn ở Sứ Giả (DECISIONS "Tứ Cực: Cực Ấn riêng từng cực"): dùng Cực Ấn của cực đang đứng; ấn thần thú chỉ ở cực
+  # của nó, Ấn Tứ Tượng (đủ 4 ấn) và ngọc ở cả 4 cực; ngọc (`stack`) đổi nhiều lần, `n` món mỗi lần
+  defp run(_s, p, %{"act" => "pole_shop", "id" => id} = c) do
     r = HacLong.Poles.rules()
+    dir = HacLong.Poles.dir_of_map(p.pos.map)
     row = Enum.find(r.shop, &(&1.id == id))
-    have = Map.get(p.inv, "cuc_an", 0)
+    n = if row && row[:stack] && is_integer(c["n"]), do: max(1, min(c["n"], 99)), else: 1
+    cid = dir && HacLong.Poles.cuc_id(dir)
+    have = if cid, do: Map.get(p.inv, cid, 0), else: 0
+    item = HacLong.Game.Data.item(id)
 
     cond do
-      row == nil ->
-        {%{ok: false, msg: "Không có món này."}, p}
-
-      HacLong.Poles.dir_of_map(p.pos.map) == nil ->
+      dir == nil ->
         {%{ok: false, msg: "Đổi Cực Ấn ở Sứ Giả các cực."}, p}
 
-      Map.get(p.inv, id, 0) > 0 ->
-        {%{ok: false, msg: "Bạn đã có #{HacLong.Game.Data.item(id).name}."}, p}
+      row == nil or (row[:pole] != nil and row[:pole] != dir) ->
+        {%{ok: false, msg: "Sứ Giả #{HacLong.Poles.info(dir).name} không đổi món này."}, p}
+
+      !row[:stack] and Map.get(p.inv, id, 0) > 0 ->
+        {%{ok: false, msg: "Bạn đã có #{item.name}."}, p}
 
       Enum.any?(row[:needs] || [], &(Map.get(p.inv, &1, 0) < 1)) ->
-        {%{ok: false, msg: "Cần đủ bốn Ấn Thanh Long, Chu Tước, Bạch Hổ, Huyền Vũ trong túi."}, p}
+        {%{
+           ok: false,
+           msg:
+             "Cần đủ bốn Ấn Thanh Long, Chu Tước, Bạch Hổ, Huyền Vũ trong túi (mỗi ấn đổi ở cực của nó)."
+         }, p}
 
-      have < row.cost ->
-        {%{ok: false, msg: "Cần #{row.cost} Cực Ấn (đang có #{have})."}, p}
+      have < row.cost * n ->
+        {%{
+           ok: false,
+           msg: "Cần #{row.cost * n} #{HacLong.Game.Data.item(cid).name} (đang có #{have})."
+         }, p}
 
       true ->
-        p = p |> Engine.take_item("cuc_an", row.cost) |> Engine.add_item(id)
+        p = p |> Engine.take_item(cid, row.cost * n) |> Engine.add_item(id, n)
         {p, note} = HacLong.Game.Achievements.check(p)
 
         msg =
-          "Đổi #{row.cost} Cực Ấn lấy #{HacLong.Game.Data.item(id).name}." <>
+          "Đổi #{row.cost * n} #{HacLong.Game.Data.item(cid).name} lấy #{if n > 1, do: "#{n} ", else: ""}#{item.name}." <>
             if(note, do: " " <> note, else: "")
 
         {%{ok: true, msg: msg}, p}
+    end
+  end
+
+  # Cực Ấn cũ (chung, trước khi tách) → Cực Ấn của cực đang đứng, 1:1, hết số đang có
+  defp run(_s, p, %{"act" => "pole_convert"}) do
+    dir = HacLong.Poles.dir_of_map(p.pos.map)
+    old = Map.get(p.inv, "cuc_an", 0)
+
+    cond do
+      dir == nil ->
+        {%{ok: false, msg: "Đổi Cực Ấn cũ ở Sứ Giả các cực."}, p}
+
+      old < 1 ->
+        {%{ok: false, msg: "Không có Cực Ấn cũ."}, p}
+
+      true ->
+        cid = HacLong.Poles.cuc_id(dir)
+        p = p |> Engine.take_item("cuc_an", old) |> Engine.add_item(cid, old)
+
+        {%{ok: true, msg: "Đổi #{old} Cực Ấn cũ lấy #{old} #{HacLong.Game.Data.item(cid).name}."},
+         p}
     end
   end
 

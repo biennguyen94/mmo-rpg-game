@@ -517,7 +517,7 @@ defmodule HacLong.Poles do
 
         if n >= need do
           {s, msg} = seize(s, dir, who, pre)
-          reward = Map.merge(%{gold: 0, items: %{}}, chest(r.seize_chest))
+          reward = Map.merge(%{gold: 0, items: %{}}, chest(r.seize_chest, dir))
           {%{msg: msg, reward: reward, seized: true}, s}
         else
           seat = put_streak(seat, who.uid, %{st | n: n})
@@ -528,7 +528,7 @@ defmodule HacLong.Poles do
           {%{
              msg:
                "✦ Thắng hình nhân #{seat.holder.name}: chuỗi #{n}/#{need}. Thắng thêm #{need - n} trận liên tiếp để đoạt #{info(dir).name}.",
-             reward: %{gold: w[:gold] || 0, items: cuc(w[:cuc_an])},
+             reward: %{gold: w[:gold] || 0, items: cuc(w[:cuc_an], dir)},
              seized: false
            }, s}
         end
@@ -545,7 +545,7 @@ defmodule HacLong.Poles do
 
         {%{
            msg: "✦ Thua #{who_name}. Chuỗi thắng về 0.",
-           reward: %{gold: l[:gold] || 0, items: cuc(l[:cuc_an])},
+           reward: %{gold: l[:gold] || 0, items: cuc(l[:cuc_an], dir)},
            seized: false
          }, s}
     end
@@ -775,7 +775,7 @@ defmodule HacLong.Poles do
                 subject: "🏆 #{r.title}",
                 body: "Hình nhân của bạn thắng Tứ Cực Tranh Bá tuần này (#{top.wins} trận thắng)."
               },
-              chest(r.reward)
+              chest(r.reward, top.dir)
             )
           )
         end)
@@ -1016,7 +1016,7 @@ defmodule HacLong.Poles do
           uid,
           Map.merge(
             %{subject: subject, body: "#{info(dir).name} đã đẩy lùi Tiên nhân ngoại lục."},
-            chest(c)
+            chest(c, dir)
           )
         )
       end)
@@ -1268,7 +1268,7 @@ defmodule HacLong.Poles do
           body:
             "#{info(dir).name} đã #{why} sau #{days} ngày bạn giữ. Lộc truyền thừa theo số ngày đã giữ (tối đa #{r.legacy_cap_days} ngày).",
           gold: gold,
-          items: if(cuc > 0, do: %{"cuc_an" => cuc}, else: %{})
+          items: if(cuc > 0, do: %{cuc_id(dir) => cuc}, else: %{})
         })
       end)
     end
@@ -1306,14 +1306,22 @@ defmodule HacLong.Poles do
 
   defp alert(_, _, _, _), do: :ok
 
-  defp chest(c) do
+  # Cực Ấn riêng từng cực (DECISIONS "Tứ Cực: Cực Ấn riêng từng cực"): thưởng ở cực nào là Cực Ấn của cực đó; `dir` nil
+  # (bảng luật cho client) thì giữ khóa chung "cuc_an"
+  defp chest(c, dir \\ nil) do
     items = Map.new(c[:items] || %{}, fn {k, v} -> {to_string(k), v} end)
-    items = if (c[:cuc_an] || 0) > 0, do: Map.put(items, "cuc_an", c.cuc_an), else: items
+    items = if (c[:cuc_an] || 0) > 0, do: Map.put(items, cuc_key(dir), c.cuc_an), else: items
     %{gold: c[:gold] || 0, items: items}
   end
 
-  defp cuc(n) when is_integer(n) and n > 0, do: %{"cuc_an" => n}
-  defp cuc(_), do: %{}
+  defp cuc_key(nil), do: "cuc_an"
+  defp cuc_key(dir), do: cuc_id(dir)
+
+  defp cuc(n, dir) when is_integer(n) and n > 0, do: %{cuc_id(dir) => n}
+  defp cuc(_, _), do: %{}
+
+  @doc "Mã vật phẩm Cực Ấn của cực `dir` (\"cuc_an_dong\" …): mỗi cực một loại, chỉ đổi được ở Sứ Giả cực đó."
+  def cuc_id(dir), do: "cuc_an_" <> dir
 
   # thưởng ngày: tới giờ `payout_hour` mỗi ngày, mỗi ghế có chủ người thật (không bị chiếm đóng) một thư
   defp do_payout(s, now, force) do
@@ -1363,7 +1371,7 @@ defmodule HacLong.Poles do
           ),
         else: items
 
-    items = if cuc > 0, do: Map.put(items, "cuc_an", cuc), else: items
+    items = if cuc > 0, do: Map.put(items, cuc_id(dir), cuc), else: items
 
     safe(fn ->
       HacLong.Mailbox.send(seat.holder.uid, %{
@@ -1460,7 +1468,17 @@ defmodule HacLong.Poles do
         daily: chest(r.daily),
         seize: chest(r.seize_chest),
         win: chest(r.win_reward),
-        shop: Enum.map(r.shop, &%{id: &1.id, cost: &1.cost, needs: &1[:needs] || []}),
+        shop:
+          Enum.map(
+            r.shop,
+            &%{
+              id: &1.id,
+              cost: &1.cost,
+              needs: &1[:needs] || [],
+              pole: &1[:pole],
+              stack: &1[:stack] == true
+            }
+          ),
         guild_xp: r.guild.xp,
         guild_min: r.guild.min_poles
       }

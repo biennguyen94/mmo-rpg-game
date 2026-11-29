@@ -587,8 +587,15 @@ cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua Phân Th
 - Mất cực hay **Rời cực**: nhận **lộc truyền thừa** 5 000 vàng + 2 Cực Ấn mỗi ngày đã giữ (tối đa 30 ngày).
 - Bot cũng khiêu chiến và giữ cực được (trận mô phỏng đúng luật) nhưng không nhận thưởng.
 
-**Cực Ấn** đổi ở Sứ Giả: Ấn Thanh Long / Chu Tước / Bạch Hổ / Huyền Vũ (60 Cực Ấn, mở danh hiệu "… Hộ Pháp"), đủ bốn ấn đổi
-Ấn Tứ Tượng (100, danh hiệu "Tứ Tượng Chí Tôn"). Chọn danh hiệu ở tab Nhân vật.
+**Cực Ấn riêng từng cực**: Cực Ấn Đông / Nam / Tây / Bắc. Thưởng ở cực nào (khiêu chiến, đoạt cực, lộc ngày, thủ thắng, lộc
+truyền thừa, Tiên nhân) là Cực Ấn của cực đó; Tranh Bá trả Cực Ấn của cực vô địch đang giữ. **Sứ Giả cực nào chỉ nhận Cực Ấn
+của cực đó**, đổi được:
+- Ấn thần thú **của cực đó** (60, mở danh hiệu "… Hộ Pháp"): Ấn Thanh Long chỉ ở Đông Cực, Chu Tước ở Nam, Bạch Hổ ở Tây,
+  Huyền Vũ ở Bắc.
+- **Ấn Tứ Tượng** (100, danh hiệu "Tứ Tượng Chí Tôn"): có ở cả 4 cực, cần đủ 4 ấn thần thú trong túi.
+- **Ngọc**: Ngọc Ước Nguyện 5, Ngọc Hỗn Nguyên 6, Ngọc Sinh Mệnh 6, Ngọc Tâm Linh 8 (đổi bao nhiêu lần cũng được, có nút ×10).
+- **Cực Ấn Cũ** (Cực Ấn chung trước đây): bấm "Đổi hết" ở Sứ Giả cực nào thì đổi 1:1 sang Cực Ấn của cực đó.
+Chọn danh hiệu ở tab Nhân vật.
 
 **🌫 Tiên nhân xâm chiếm** (thứ 3 và thứ 6, 20:30, 15 phút; báo trước 10 phút): mỗi cực đang có chủ bị 3 đợt Tiên nhân
 (4 / 5 / 6 con) rồi Tiên Tôn đánh tới. Ai cũng tới giúp được (tổ đội, bang); quân mạnh theo chuyển sinh người đánh.

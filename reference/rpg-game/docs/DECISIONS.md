@@ -3765,3 +3765,13 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - **Tứ Cực, ghế trống**: thần thú ở Đài Canh (NPC không `look`) trước không ghi vị trí vào `mpos` nên đòn của mình không bám vào
   thú, đòn của thú bay từ chỗ khác; nay `pole_guard` ghi vị trí như bao cát Võ Đường.
 - **Lời thách**: chủ cực đặt lời thách thì luôn hiện như bong bóng chat trên đầu hình nhân Đài Canh (`g.motto`, vẽ ở `map.js`).
+
+## Tứ Cực: Cực Ấn riêng từng cực, đổi ngọc; nút tấn công 🎮 (2026-11-29, anh yêu cầu)
+- 4 vật phẩm `cuc_an_dong` / `cuc_an_nam` / `cuc_an_tay` / `cuc_an_bac` (hình con dấu màu thần thú, `gen_tu_cuc_assets.py`).
+  Mọi thưởng Cực Ấn (`RULES.poles` vẫn ghi khóa `cuc_an`) quy về Cực Ấn của cực đó: `Poles.chest/2`, `cuc/2`, lộc ngày, lộc truyền
+  thừa, thủ thắng, Tiên nhân; Tranh Bá theo cực vô địch đang giữ (`top.dir`). `Poles.cuc_id/1`.
+- Cửa hàng (`RULES.poles.shop`): dòng có `pole` chỉ đổi ở cực đó (4 ấn thần thú), dòng không có `pole` đổi ở cả 4 cực (Ấn Tứ Tượng
+  cần đủ 4 ấn; ngọc `stack`: Ước Nguyện 5, Hỗn Nguyên 6, Sinh Mệnh 6, Tâm Linh 8 Cực Ấn, nhận `n` món mỗi lần, tối đa 99). Giá
+  ngọc tự đặt (DESIGN): thu nhập ≈ 10–20 Cực Ấn mỗi ngày (thắng khiêu chiến +1, lộc ngày 5 × Linh Khí, thủ thắng tối đa 10).
+- Cực Ấn chung cũ (`cuc_an`) đổi tên "Cực Ấn Cũ", lệnh `pole_convert` đổi hết 1:1 sang Cực Ấn của cực đang đứng (không mất).
+- Nút ⚔ tấn công ở cột 🎮: nền đỏ thẫm viền vàng, to hơn nút khác (nền vàng cũ làm chìm hình kiếm vàng).

@@ -1552,12 +1552,17 @@
       "_bot_doc": "Bot khiêu chiến: mỗi bot_every_min phút, xác suất bot_chance một bot (đã chuyển sinh) khiêu chiến một cực ngẫu nhiên theo đúng luật; trận mô phỏng luật đồ sát (SlayDuel). 0 phút là tắt.",
       "bot_every_min": 20,
       "bot_chance": 0.6,
+      "_shop_doc": "DECISIONS \"Tứ Cực: Cực Ấn riêng từng cực\": mỗi cực một loại Cực Ấn (cuc_an_<hướng>), chỉ đổi ở Sứ Giả của cực đó bằng Cực Ấn của cực đó. Dòng có pole chỉ hiện ở cực đó (ấn của thần thú cực đó); dòng không có pole hiện ở cả 4 cực (Ấn Tứ Tượng cần đủ 4 ấn; ngọc stack: đổi bao nhiêu lần cũng được). Cực Ấn cũ (cuc_an, trước khi tách) đổi 1:1 sang Cực Ấn của cực đang đứng (pole_convert).",
       "shop": [
-        {"id": "an_thanh_long", "cost": 60},
-        {"id": "an_chu_tuoc", "cost": 60},
-        {"id": "an_bach_ho", "cost": 60},
-        {"id": "an_huyen_vu", "cost": 60},
-        {"id": "an_tu_tuong", "cost": 100, "needs": ["an_thanh_long", "an_chu_tuoc", "an_bach_ho", "an_huyen_vu"]}
+        {"id": "an_thanh_long", "cost": 60, "pole": "dong"},
+        {"id": "an_chu_tuoc", "cost": 60, "pole": "nam"},
+        {"id": "an_bach_ho", "cost": 60, "pole": "tay"},
+        {"id": "an_huyen_vu", "cost": 60, "pole": "bac"},
+        {"id": "an_tu_tuong", "cost": 100, "needs": ["an_thanh_long", "an_chu_tuoc", "an_bach_ho", "an_huyen_vu"]},
+        {"id": "jewel_bless", "cost": 5, "stack": true},
+        {"id": "jewel_chaos", "cost": 6, "stack": true},
+        {"id": "jewel_life", "cost": 6, "stack": true},
+        {"id": "jewel_soul", "cost": 8, "stack": true}
       ],
       "sourceType": "DESIGN",
       "version": 1,

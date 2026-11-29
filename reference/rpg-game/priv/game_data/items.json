@@ -914,11 +914,51 @@
       "verified": false
     },
     "cuc_an": {
-      "name": "Cực Ấn",
+      "name": "Cực Ấn Cũ",
       "slot": "material",
       "sprite": "items/cuc_an",
       "price": 0,
-      "desc": "Ấn ngọc của Tứ Cực: chủ cực nhận mỗi ngày, hình nhân thủ thắng, thắng khiêu chiến, đoạt cực. Đổi Ấn Tứ Tượng (danh hiệu) ở Đài Canh các cực.",
+      "desc": "Cực Ấn chung từ trước khi mỗi cực có Cực Ấn riêng. Mang tới Sứ Giả của cực nào thì đổi 1:1 sang Cực Ấn của cực đó.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "cuc_an_dong": {
+      "name": "Cực Ấn Đông",
+      "slot": "material",
+      "sprite": "items/cuc_an_dong",
+      "price": 0,
+      "desc": "Ấn ngọc của Đông Cực: nhận khi khiêu chiến, giữ cực, thủ cực, đẩy lùi Tiên nhân ở Đông Cực. Chỉ đổi ở Sứ Giả Đông Cực: ấn thần thú của cực, Ấn Tứ Tượng, các loại ngọc.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "cuc_an_nam": {
+      "name": "Cực Ấn Nam",
+      "slot": "material",
+      "sprite": "items/cuc_an_nam",
+      "price": 0,
+      "desc": "Ấn ngọc của Nam Cực: nhận khi khiêu chiến, giữ cực, thủ cực, đẩy lùi Tiên nhân ở Nam Cực. Chỉ đổi ở Sứ Giả Nam Cực: ấn thần thú của cực, Ấn Tứ Tượng, các loại ngọc.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "cuc_an_tay": {
+      "name": "Cực Ấn Tây",
+      "slot": "material",
+      "sprite": "items/cuc_an_tay",
+      "price": 0,
+      "desc": "Ấn ngọc của Tây Cực: nhận khi khiêu chiến, giữ cực, thủ cực, đẩy lùi Tiên nhân ở Tây Cực. Chỉ đổi ở Sứ Giả Tây Cực: ấn thần thú của cực, Ấn Tứ Tượng, các loại ngọc.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "cuc_an_bac": {
+      "name": "Cực Ấn Bắc",
+      "slot": "material",
+      "sprite": "items/cuc_an_bac",
+      "price": 0,
+      "desc": "Ấn ngọc của Bắc Cực: nhận khi khiêu chiến, giữ cực, thủ cực, đẩy lùi Tiên nhân ở Bắc Cực. Chỉ đổi ở Sứ Giả Bắc Cực: ấn thần thú của cực, Ấn Tứ Tượng, các loại ngọc.",
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false
@@ -938,7 +978,7 @@
       "slot": "material",
       "sprite": "items/an_thanh_long",
       "price": 0,
-      "desc": "Ấn của Thanh Long (Đông Cực). Có trong túi là mở danh hiệu \"Thanh Long Hộ Pháp\" (chọn ở tab Nhân vật). Đổi bằng Cực Ấn ở Đài Canh.",
+      "desc": "Ấn của Thanh Long (Đông Cực). Có trong túi là mở danh hiệu \"Thanh Long Hộ Pháp\" (chọn ở tab Nhân vật). Đổi bằng Cực Ấn của cực đó ở Sứ Giả cực đó.",
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false
@@ -948,7 +988,7 @@
       "slot": "material",
       "sprite": "items/an_chu_tuoc",
       "price": 0,
-      "desc": "Ấn của Chu Tước (Nam Cực). Có trong túi là mở danh hiệu \"Chu Tước Hộ Pháp\". Đổi bằng Cực Ấn ở Đài Canh.",
+      "desc": "Ấn của Chu Tước (Nam Cực). Có trong túi là mở danh hiệu \"Chu Tước Hộ Pháp\". Đổi bằng Cực Ấn của cực đó ở Sứ Giả cực đó.",
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false
@@ -958,7 +998,7 @@
       "slot": "material",
       "sprite": "items/an_bach_ho",
       "price": 0,
-      "desc": "Ấn của Bạch Hổ (Tây Cực). Có trong túi là mở danh hiệu \"Bạch Hổ Hộ Pháp\". Đổi bằng Cực Ấn ở Đài Canh.",
+      "desc": "Ấn của Bạch Hổ (Tây Cực). Có trong túi là mở danh hiệu \"Bạch Hổ Hộ Pháp\". Đổi bằng Cực Ấn của cực đó ở Sứ Giả cực đó.",
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false
@@ -968,7 +1008,7 @@
       "slot": "material",
       "sprite": "items/an_huyen_vu",
       "price": 0,
-      "desc": "Ấn của Huyền Vũ (Bắc Cực). Có trong túi là mở danh hiệu \"Huyền Vũ Hộ Pháp\". Đổi bằng Cực Ấn ở Đài Canh.",
+      "desc": "Ấn của Huyền Vũ (Bắc Cực). Có trong túi là mở danh hiệu \"Huyền Vũ Hộ Pháp\". Đổi bằng Cực Ấn của cực đó ở Sứ Giả cực đó.",
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false

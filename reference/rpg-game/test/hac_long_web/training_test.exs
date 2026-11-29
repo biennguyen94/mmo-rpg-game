@@ -115,7 +115,14 @@ defmodule HacLongWeb.TrainingTest do
     socket = join(ub)
     r = cmd(socket, %{"act" => "train_start", "foe" => "bag", "k" => 2})
     hp0 = r.player.hp
-    r = cmd(socket, %{"act" => "attack"})
+
+    # đòn thường có thể trượt (ngẫu nhiên): đánh tới khi trúng; bao cát không đánh lại nên máu mình không đổi
+    r =
+      Enum.reduce_while(1..8, nil, fn _, _ ->
+        r = cmd(socket, %{"act" => "attack"})
+        if r.player.battle.monster.hp < 99_999_999, do: {:halt, r}, else: {:cont, r}
+      end)
+
     assert r.player.hp == hp0 and r.player.battle.monster.hp < 99_999_999
     r = cmd(socket, %{"act" => "flee"})
     r = fight(socket, r, 5)

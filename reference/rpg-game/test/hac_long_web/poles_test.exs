@@ -68,7 +68,7 @@ defmodule HacLongWeb.PolesTest do
     assert {:ok, %{kind: :beast, ref: "beast"} = foe} = Poles.start(a, "dong")
     assert foe.name == "Thanh Long Hộ Cực"
     r = Poles.finish(a, "dong", "beast", "win", pre("Chủ A"))
-    assert r.seized and r.reward.items["cuc_an"] == Poles.rules().seize_chest.cuc_an
+    assert r.seized and r.reward.items["cuc_an_dong"] == Poles.rules().seize_chest.cuc_an
     assert Poles.held_by(900_001) == "dong"
     assert %{element: "lightning", dmg: dmg} = Poles.buff(900_001)
     assert dmg > 0
@@ -150,7 +150,7 @@ defmodule HacLongWeb.PolesTest do
     [mail | _] = HacLong.Mailbox.list(user.id)
     assert mail.subject =~ "Lộc Nam Cực"
     r = Poles.rules()
-    assert mail.items["cuc_an"] == r.daily.cuc_an + 2 * r.defense_cuc_an
+    assert mail.items["cuc_an_nam"] == r.daily.cuc_an + 2 * r.defense_cuc_an
     assert mail.gold == r.daily.gold
 
     # bot giữ cực: không thư
@@ -224,21 +224,49 @@ defmodule HacLongWeb.PolesTest do
     end
   end
 
-  test "đổi Cực Ấn lấy Ấn Tứ Tượng mở danh hiệu; Ấn Tứ Tượng cần đủ bốn ấn" do
+  # DECISIONS "Tứ Cực: Cực Ấn riêng từng cực"
+  test "Cực Ấn riêng từng cực: Sứ Giả chỉ đổi ấn của cực mình, Ấn Tứ Tượng cần đủ 4 ấn, đổi ngọc, đổi Cực Ấn cũ" do
     user = create_user()
-    player(user, %{inv: %{"cuc_an" => 400}, pos: %{map: "bac_cuc", x: 17, y: 13}})
-    socket = join(user)
-    r = cmd(socket, %{"act" => "pole_shop", "id" => "an_tu_tuong"})
-    refute r.ok
 
-    for id <- ~w(an_thanh_long an_chu_tuoc an_bach_ho an_huyen_vu) do
-      r = cmd(socket, %{"act" => "pole_shop", "id" => id})
-      assert r.ok and r.player.inv[id] == 1
-    end
+    player(user, %{
+      inv: %{
+        "cuc_an_bac" => 300,
+        "cuc_an_dong" => 999,
+        "cuc_an" => 50,
+        "an_thanh_long" => 1,
+        "an_chu_tuoc" => 1,
+        "an_bach_ho" => 1
+      },
+      pos: %{map: "bac_cuc", x: 17, y: 13}
+    })
+
+    socket = join(user)
+
+    # ấn của cực khác không đổi ở đây; Cực Ấn Đông không dùng được ở Bắc Cực
+    refute cmd(socket, %{"act" => "pole_shop", "id" => "an_thanh_long"}).ok
+    refute cmd(socket, %{"act" => "pole_shop", "id" => "an_tu_tuong"}).ok
+
+    r = cmd(socket, %{"act" => "pole_shop", "id" => "an_huyen_vu"})
+    assert r.ok and r.player.inv["an_huyen_vu"] == 1 and r.player.inv["cuc_an_bac"] == 240
+    assert r.player.inv["cuc_an_dong"] == 999
 
     r = cmd(socket, %{"act" => "pole_shop", "id" => "an_tu_tuong"})
     assert r.ok and "an_tu_tuong" in r.player.achievements
-    assert r.player.inv["cuc_an"] == 400 - 4 * 60 - 100
+    assert r.player.inv["cuc_an_bac"] == 140
+
+    # ngọc: đổi nhiều lần, n món mỗi lần
+    bless = Enum.find(Poles.rules().shop, &(&1.id == "jewel_bless")).cost
+    r = cmd(socket, %{"act" => "pole_shop", "id" => "jewel_bless", "n" => 10})
+
+    assert r.ok and r.player.inv["jewel_bless"] >= 10 and
+             r.player.inv["cuc_an_bac"] == 140 - 10 * bless
+
+    # Cực Ấn cũ đổi 1:1 sang Cực Ấn cực đang đứng
+    r = cmd(socket, %{"act" => "pole_convert"})
+
+    assert r.ok and r.player.inv["cuc_an_bac"] == 140 - 10 * bless + 50 and
+             (r.player.inv["cuc_an"] || 0) == 0
+
     r = cmd(socket, %{"act" => "title_set", "id" => "an_tu_tuong"})
     assert r.player.title == "an_tu_tuong"
   end

@@ -1286,7 +1286,8 @@ for d, (dn, gate) in _DIRN.items():
 _tien = "".join(f"<tr><td class=\"num\">CS {r['k']}</td><td class=\"num\">{n(r['m']['hp'])} / {n(r['m']['atk'])} / {n(r['m']['def'])}</td>"
                 f"<td class=\"num\">{n(r['b']['hp'])} / {n(r['b']['atk'])} / {n(r['b']['def'])}</td><td class=\"num\">×{r['b']['hp'] / r['m']['hp']:.1f} máu, ×{r['b']['atk'] / r['m']['atk']:.1f} công</td></tr>"
                 for r in D.get('tien_rows', []))
-_shop = "".join(f"<tr><td>{nm(IT[x['id']]) if x['id'] in IT else x['id']}</td><td class=\"num\">{x['cost']}</td><td>{'cần đủ ' + ', '.join(E(IT[y]['name']) for y in x['needs']) if x.get('needs') else '—'}</td></tr>" for x in PR['shop'])
+_PN = {d: v['name'] for d, v in _POLES.items() if isinstance(v, dict)}
+_shop = "".join(f"<tr><td>{nm(IT[x['id']]) if x['id'] in IT else x['id']}</td><td class=\"num\">{x['cost']}</td><td>{'chỉ ở ' + E(_PN[x['pole']]) if x.get('pole') else 'cả 4 cực'}</td><td>{'cần đủ ' + ', '.join(E(IT[y]['name']) for y in x['needs']) if x.get('needs') else ('đổi bao nhiêu lần cũng được' if x.get('stack') else 'một lần')}</td></tr>" for x in PR['shop'])
 _daily = _rw(PR['daily']) + (f"; Linh Khí bậc ≥ 3 thêm {_rw({'items': PR['daily']['items_lk3']})}" if PR['daily'].get('items_lk3') else "")
 POLES_HTML = (
     "<p>Từ Làng đi bốn cổng, cấp tăng theo chiều kim đồng hồ: bản đồ thường → vùng tự do → <b>cực</b> ở cuối mỗi hướng. "
@@ -1321,8 +1322,10 @@ POLES_HTML = (
     "hình nhân theo đồ hiện tại; 🔄 Cập nhật hình nhân; đặt lời thách và phó tướng.</li>"
     f"<li>Mất cực hay rời cực: <b>lộc truyền thừa</b> {_rw(PR['legacy_per_day'])} mỗi ngày đã giữ (tối đa {PR['legacy_cap_days']} ngày).</li>"
     f"<li>Bot cũng khiêu chiến (mỗi {PR['bot_every_min']} phút) và giữ cực được nhưng không nhận thưởng.</li></ul>"
-    "<h3>Đổi Cực Ấn (ở Sứ Giả)</h3><div class=\"scroll\"><table><thead><tr><th>Món</th><th>Cực Ấn</th><th>Điều kiện</th></tr></thead>"
-    f"<tbody>{_shop}</tbody></table></div><p class=\"note\">Bốn ấn mở danh hiệu “… Hộ Pháp”; Ấn Tứ Tượng mở danh hiệu “Tứ Tượng Chí Tôn”. Chọn ở tab Nhân vật.</p>"
+    "<h3>Cực Ấn riêng từng cực, đổi ở Sứ Giả</h3><p>Mỗi cực một loại: <b>Cực Ấn Đông / Nam / Tây / Bắc</b>. Thưởng ở cực nào (khiêu chiến, đoạt cực, lộc ngày, thủ thắng, lộc truyền thừa, Tiên nhân) là Cực Ấn của cực đó; Tranh Bá trả Cực Ấn của cực vô địch đang giữ. "
+    "Sứ Giả cực nào chỉ nhận Cực Ấn của cực đó. Cực Ấn chung trước đây (Cực Ấn Cũ) đổi 1:1 sang Cực Ấn của cực đang đứng.</p>"
+    "<div class=\"scroll\"><table><thead><tr><th>Món</th><th>Cực Ấn của cực</th><th>Ở đâu</th><th>Điều kiện</th></tr></thead>"
+    f"<tbody>{_shop}</tbody></table></div><p class=\"note\">Mỗi ấn thần thú chỉ đổi ở cực của nó (mở danh hiệu “… Hộ Pháp”); gom đủ 4 ấn thì đổi Ấn Tứ Tượng ở cực nào cũng được (danh hiệu “Tứ Tượng Chí Tôn”). Chọn danh hiệu ở tab Nhân vật.</p>"
     f"<h3>🌫 Tiên nhân xâm chiếm</h3><p>{', '.join(WD[x] for x in PIV['days'])} lúc {PIV['hour']}h{PIV['minute']:02d} giờ VN, {PIV['minutes']} phút; "
     f"báo trước {PIV['warn_min']} phút (thư cho chủ cực, phó tướng). Chỉ các cực đang có chủ bị đánh: {len(PIV['waves'])} đợt "
     f"({' / '.join(str(w) for w in PIV['waves'])} con), hạ hết đợt này mới ra đợt sau, cuối cùng <b>Tiên Tôn</b> giáng xuống. Ai cũng tới giúp được.</p><ul>"

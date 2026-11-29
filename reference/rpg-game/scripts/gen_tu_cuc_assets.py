@@ -1,6 +1,6 @@
 # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): hình pixel 32×32 vẽ tay bằng mã (không lấy hình ngoài).
 # - npcs/bia_da.png: Bia Ghi Danh (bia đá có mái, chữ khắc)
-# - items/cuc_an.png: Cực Ấn (con dấu ngọc bích, núm rồng tròn)
+# - items/cuc_an.png: Cực Ấn cũ (con dấu ngọc bích, núm rồng tròn); items/cuc_an_<hướng>.png: Cực Ấn từng cực
 # - items/phan_than_phu.png: Phân Thân Phù (lá bùa giấy vàng, chữ đỏ)
 # - items/an_*.png: Ấn Tứ Tượng (con dấu bốn màu: xanh lục, đỏ, trắng, đen huyền) và Ấn Tứ Tượng (bốn màu)
 # Dùng: python3 scripts/gen_tu_cuc_assets.py
@@ -50,6 +50,11 @@ def seal(rel, body, edge, knob):
 
 
 seal('items/cuc_an', (80, 170, 120, 255), (30, 80, 50, 255), (120, 210, 150, 255))
+# Cực Ấn riêng từng cực (DECISIONS "Tứ Cực: Cực Ấn riêng từng cực"): màu thần thú của cực, núm vàng nhạt
+seal('items/cuc_an_dong', (70, 180, 120, 255), (20, 80, 50, 255), (230, 220, 140, 255))
+seal('items/cuc_an_nam', (210, 80, 50, 255), (110, 30, 15, 255), (240, 215, 120, 255))
+seal('items/cuc_an_tay', (225, 225, 230, 255), (110, 110, 125, 255), (240, 205, 110, 255))
+seal('items/cuc_an_bac', (55, 70, 110, 255), (15, 20, 40, 255), (220, 200, 120, 255))
 seal('items/an_thanh_long', (60, 160, 110, 255), (20, 70, 50, 255), (90, 200, 160, 255))
 seal('items/an_chu_tuoc', (200, 60, 40, 255), (100, 20, 10, 255), (250, 140, 60, 255))
 seal('items/an_bach_ho', (220, 220, 225, 255), (110, 110, 120, 255), (250, 250, 250, 255))

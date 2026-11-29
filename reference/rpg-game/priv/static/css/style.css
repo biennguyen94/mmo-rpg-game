@@ -1916,7 +1916,9 @@ button.lt-cell { cursor: pointer; }
 .hand-bar::-webkit-scrollbar { display: none; }
 .hand-btn { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(10, 8, 14, 0.72); color: var(--text, #f1e6cf); display: grid; place-items: center; padding: 0; cursor: pointer; touch-action: manipulation; }
 .hand-btn .ic { width: 22px; height: 22px; }
-.hand-btn.main { border-color: #b58f35; background: linear-gradient(#f0cf7a, #d9ae4a); color: #2a1d06; }
+/* nút tấn công: nền đỏ thẫm viền vàng (icon kiếm màu vàng, nền vàng trước đây làm chìm icon) */
+.hand-btn.main { width: 40px; height: 40px; border: 2px solid #e0b64e; background: radial-gradient(circle at 50% 35%, #8a2a1f, #3a0f0c); box-shadow: 0 0 8px rgba(240, 190, 80, 0.45); }
+.hand-btn.main .ic { width: 24px; height: 24px; }
 .hand-btn.el-strong { box-shadow: 0 0 0 2px rgba(120, 220, 140, 0.8); }
 .hand-btn.el-weak { opacity: 0.85; }
 .hand-btn:disabled { opacity: 0.4; cursor: default; }
