@@ -23,6 +23,7 @@ python3 scripts/kho_do/build.py /tmp/kho/data.json priv/static/assets/pixel_icon
 - `export.exs`: xuất dữ liệu game ra JSON.
 - `event_monsters.exs`: bảng "Sức mạnh quái sự kiện theo chuyển sinh" (máu / công / thủ quái mạnh nhất mỗi sự kiện ở CS 0 / 3 / 6 / 9 / 10, đúng như game dựng, và số đòn thường để hạ / % máu mất của nhân vật cùng mốc theo `scripts/pvp/tier_profile.json`). Xem nhanh: `MIX_ENV=test mix run --no-start scripts/kho_do/event_monsters.exs print`.
 - Mục Chuyển sinh, vùng tự do: bảng hệ số quái theo chuyển sinh người đánh (`cs_rows`, tính bằng `HacLong.Game.CsScale`), 10 vùng tự do kèm chúa tể (`free_zones`), và phần "Quái thích ứng theo sức người đánh" (`RULES.adaptive`, bảng hệ số tính như `HacLong.Adaptive.factors/2`, bản Python trong `build.py`); độ dốc đường cong sau mức 10 chỉnh bằng `scripts/realm_ladder/tune.exs`.
+- Mục **Tứ Cực** (`POLES_HTML` trong `build.py`): đọc `RULES.poles`, `poles.json`, đường đi Làng → cực (tìm theo cổng trong Thư viện), hình thần thú `monsters/pole_*.png`, bảng lính Tiên nhân / Tiên Tôn theo CS (`tien_rows` trong `export.exs`, dựng như `World.spec_of`). Mục **Lô tô** (`LOTO_HTML`): `RULES.loto`, số câu hô trong `loto.json`.
 - `build.py` + `tpl.html`: dựng trang; ghi `kho_do.html` và `kho_do.html.files.json` (danh sách hình, đường dẫn tương đối
   với `priv/static/assets/`).
 

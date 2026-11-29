@@ -30,6 +30,14 @@ out = %{
       s = HacLong.Game.CsScale.adjust(%{id: "x", name: "x", level: 30}, k)
       %{k: k, e: s[:cs_level] || 0, hp: (s[:mult] || 1) * (s[:hp_mult] || 1), def: s[:mult] || 1, atk: s[:atk_mult] || 1, xp: s[:xp_mult] || 1, rich: s[:rich] || 0, jewel: s[:jewel_chance] || 0}
     end,
+  # Tứ Cực (DECISIONS "Tứ Cực: Tiên Tôn mạnh theo CS"): lính Tiên nhân và Tiên Tôn theo chuyển sinh người đánh
+  tien_rows:
+    for k <- [0, 10, 30, 60, 100] do
+      mk = fn id, boss -> Data.side_monster(id) |> HacLong.Game.CsScale.low_atk() |> HacLong.Game.CsScale.adjust(k) |> Engine.make_monster(boss) end
+      m = mk.("tien_earth", false)
+      b = mk.("tien_ton_earth", true)
+      %{k: k, m: %{hp: m.maxHp, atk: m.atk, def: m.def}, b: %{hp: b.maxHp, atk: b.atk, def: b.def}}
+    end,
   # 10 vùng tự do (DECISIONS "Vùng tự do", "Chúa tể ở vùng tự do"): quái theo cấp người đánh, chúa tể vùng k
   free_zones:
     for k <- 1..10, id = HacLong.Game.CsScale.lord_room(k), m = HacLong.World.Maps.get(id) do

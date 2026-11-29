@@ -500,6 +500,16 @@ ev_rows = "".join([
            f"chia vàng, kinh nghiệm theo phần sát thương; gây ≥ {pct(_wbr['join_min_share'])} máu: + " + ", ".join(f"{v} {E(IT[k]['name'])}" for k, v in _wbr['join_items'].items()) +
            "; 3 người gây nhiều nhất thêm Vảy Cổ Long + 1 ngọc; đòn cuối thêm vàng; hết giờ chưa hạ thì không ai được",
            pk="có (luật thường); bị đồ sát giữa trận với trùm thì trận với trùm bị cắt, sát thương đã gây vẫn tính", cs="không tăng theo chuyển sinh; máu tăng theo số người đánh để người chuyển sinh cao không hạ quá nhanh"),
+    ev_row("🌫 Tiên nhân xâm chiếm Tứ Cực", ", ".join(WD[x] for x in R['poles']['invasion']['days']) + f" {R['poles']['invasion']['hour']}h{R['poles']['invasion']['minute']:02d}, {R['poles']['invasion']['minutes']} phút; báo trước {R['poles']['invasion']['warn_min']} phút",
+           "mọi người (tới bản đồ cực: đang mặc cánh cấp " + str(R['poles']['min_wing_tier']) + "+)", "không cần",
+           f"chỉ các cực đang có chủ: {len(R['poles']['invasion']['waves'])} đợt Tiên nhân ({' / '.join(str(w) for w in R['poles']['invasion']['waves'])} con) rồi Tiên Tôn; hạ hết trong giờ thì Linh Khí +1, cả hướng +{pct(R['poles']['invasion']['exp_pct'])} kinh nghiệm {R['poles']['invasion']['exp_hours']} giờ; không kịp thì cực bị chiếm đóng {R['poles']['invasion']['occupy_hours']} giờ",
+           "thư cho chủ cực, phó tướng, mọi người góp sức; top 3 thêm ngọc (chi tiết ở mục Tứ Cực)",
+           cs="lính và Tiên Tôn mạnh theo chuyển sinh người đánh, Tiên Tôn luôn ≈ 5 lần máu, 2,5 lần công của lính (bảng ở mục Tứ Cực)"),
+    ev_row("🏆 Tứ Cực Tranh Bá", f"{WD[R['poles']['tranh_ba']['day']]} {R['poles']['tranh_ba']['hour']}h{R['poles']['tranh_ba']['minute']:02d}, tự chạy",
+           "hình nhân các chủ cực (cần ít nhất 2 cực có chủ)", "không cần (giữ cực là dự)",
+           f"đánh vòng tròn, mỗi cặp {R['poles']['tranh_ba']['rounds']} trận mỗi bên ra đòn trước (mô phỏng luật đồ sát); thắng nhiều nhất là “{E(R['poles']['tranh_ba']['title'])}” {R['poles']['tranh_ba']['days']} ngày",
+           "vô địch nhận thư: " + ", ".join([f"{n(R['poles']['tranh_ba']['reward']['gold'])} vàng", f"{R['poles']['tranh_ba']['reward']['cuc_an']} {E(IT['cuc_an']['name'])}"] + [f"{v} {E(IT[k]['name'])}" for k, v in R['poles']['tranh_ba']['reward']['items'].items() if k in IT]),
+           cs="hình nhân là bản nhân vật chủ cực lúc đoạt / gia cố / cập nhật"),
     ev_row("🗼 Tháp Vô Tận", "lúc nào cũng vào (Người Gác Tháp)", "mọi người", "không cần",
            f"leo từng tầng; từ tầng {R['tower']['harder_from']} mỗi tầng mạnh thêm {pct(R['tower']['harder_per_floor'])}; trùm mỗi {R['tower']['boss_every']} tầng; tầng 61–160 dùng quái 10 vùng tự do (trùm tầng là chúa tể), sau đó quay vòng",
            "vàng, kinh nghiệm, đồ theo tầng (bảng ở mục Tháp Vô Tận); kỷ lục tầng 10, 20 … 100 mở kỹ năng Tháp",
@@ -1212,10 +1222,124 @@ TET_HTML = (
     f"Mỗi ngày gửi tối đa {n(TR_['lixi']['daily_send_max'])}, nhận tối đa {n(TR_['lixi']['daily_receive_max'])}; "
     f"{TR_['lixi']['cooldown_ms'] // 1000} giây một lần. Chỉ lúc Tết.</p>"
 )
+# Lô tô (DECISIONS "Lô tô" và các mục sau; RULES.loto, loto.json)
+LTR = R['loto']
+_calls = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "priv", "game_data", "loto.json"), encoding="utf-8"))["LOTO_CALLS"]
+_ncalls = sum(1 for k in _calls if str(k).isdigit())
+LOTO_HTML = (
+    "<p>Menu → Sòng bài → tab 🎱 Lô tô (trò thứ tư). Quản trị mở như Bầu Cua: <b>Tự động theo lịch Tết</b> / Mở / Đóng. "
+    f"Tối đa {LTR['max_seats']} người mỗi bàn, {LTR['max_rooms']} bàn. Bàn <b>cược vàng</b> (giá tờ {' / '.join(n(x) for x in LTR['prices'])}) "
+    f"hoặc <b>chơi vui</b> (xu ảo {n(LTR['fun_start'])}, giá tờ {' / '.join(n(x) for x in LTR['fun_prices'])}; có máy chơi).</p><ul>"
+    "<li><b>Tờ dò</b>: 9 hàng × 9 cột, mỗi hàng 5 số; cột 1: 1–9, cột 2: 10–19 … cột 9: 80–90; mỗi cột tăng dần từ trên xuống.</li>"
+    "<li><b>Kinh</b> = đủ 5 số một hàng ngang; <b>Chờ</b> = hàng thiếu đúng 1 số (hiện ở dải ⏳ Chờ và nhãn trên ghế). "
+    "Chỉ người kinh đầu tiên thắng (cùng một số hô thì chia đều).</li>"
+    f"<li><b>Một ván</b>: chủ bàn Mở bán ({LTR['sell_ms'] // 1000} giây) → mỗi người mua 0–{LTR['max_tickets']} tờ, Sẵn sàng → "
+    f"hô mỗi {LTR['call_ms'] // 1000} giây một số (1–90) kèm câu hô → có người kinh thì chờ {LTR['claim_ms'] // 1000} giây cho người dò tay cùng kinh → kết quả.</li>"
+    "<li><b>Tự dò</b> (mặc định): máy kinh hộ ngay. <b>Dò tay</b>: tự bấm ô, bấm KINH!; server kiểm theo số đã hô, kinh sai chỉ báo “chưa đủ”, không phạt.</li>"
+    f"<li><b>Tiền</b>: người thua mất tiền tờ; {pct(LTR['house_cut'])} vào hệ thống, còn lại chia đều cho người kinh; tiền tờ của người kinh giữ nguyên.</li>"
+    f"<li><b>Mất kết nối</b>: vào lại trong {LTR['disconnect_ms'] // 1000} giây vẫn ngồi bàn. Rời lúc bán thì bỏ tờ; rời lúc hô thì tờ vẫn tự dò tới hết ván. "
+    "Chủ bàn rời: người thật kế tiếp làm chủ.</li></ul>"
+    f"<h3>Câu hô, lồng cầu, giọng đọc</h3><p>{_ncalls} câu hô kiểu lô tô sân khấu Sài Gòn (ván dùng 1–90), giữ tiếng Việt cả khi chơi tiếng Anh. "
+    "Lồng cầu quay vẽ bằng HTML/CSS: bi màu xoay trong lồng xanh đêm, mỗi số mới lồng rung và bi số màu ngà (số đỏ) lăn ra máng. "
+    "Bảng 90 số thu gọn sau nút 🔢 (nhớ theo máy). 🗣 Đọc to số vừa hô: chỉ dùng giọng tiếng Việt của máy; máy không có giọng Việt "
+    "thì im và hiện cách cài (giọng tiếng Anh đọc chữ Việt sai).</p>"
+    f"<p>Quản trị (thẻ 🎱 Lô tô: cài đặt) chỉnh được: giây mỗi số hô, thời gian bán, số tờ tối đa, phần nhà cái, giá tờ. "
+    f"📜 Ván đã chơi: {LTR['history']} ván gần nhất.</p>"
+    "<h3>Âm thanh sòng bài</h3><p>19 tiếng tổng hợp (không dùng file, bật / tắt chung ở Cài đặt): xào bài, phẩy lá khi chia, đánh lá / "
+    "đập bộ lớn, gõ bàn bỏ lượt / dằn, gạt bài hết vòng, <b>chặt heo</b> (đập bàn + chiêng, heo kêu ụt ịt), <b>tới trắng</b> (pháo + kèn), "
+    "<b>xì bàng</b> (mưa vàng), <b>xì dách</b>, <b>ngũ linh</b> (năm nốt đi lên), quắc (kèn xìu), phỉnh chạm nhau, tới lượt, mưa xu khi ăn, "
+    "bi lăn trong lồng lô tô, chiêng khi có người kinh, mở bát Bầu Cua. Dùng ở cả 4 trò.</p>"
+)
+
+# Tứ Cực (DECISIONS "Tứ Cực: …"; RULES.poles, poles.json)
+PR = R['poles']; PIV = PR['invasion']; PTB = PR['tranh_ba']; PGU = PR['guild']
+_POLES = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "priv", "game_data", "poles.json"), encoding="utf-8"))["POLES"]
+_LM = {m['id']: m for m in D['library']['maps']}
+def _chain(dst):
+    # đường ngắn nhất Làng → bản đồ cực theo cổng (Thư viện `to`)
+    prev, q = {'village': None}, ['village']
+    for x in q:
+        for t in _LM.get(x, {}).get('to', []):
+            if t in _LM and t not in prev:
+                prev[t] = x; q.append(t)
+    path, x = [], dst
+    while x:
+        path.append(x); x = prev.get(x)
+    return path[::-1]
+def _rw(d):
+    parts = []
+    if d.get('gold'): parts.append(f"{n(d['gold'])} vàng")
+    if d.get('cuc_an'): parts.append(f"{d['cuc_an']} {E(IT['cuc_an']['name'])}")
+    parts += [f"{v} {E(IT[k]['name'])}" for k, v in (d.get('items') or {}).items() if k in IT]
+    return ", ".join(parts)
+_DIRN = {'dong': ('Đông', 'cổng mép phải Làng'), 'nam': ('Nam', 'cổng mép dưới Làng'), 'tay': ('Tây', 'cổng mép trái Làng'), 'bac': ('Bắc', 'cổng mép trên Làng')}
+def _beast_img(sp):
+    p = f"monsters/{sp}.png"; USED.add(p)
+    return f'<img class="px" src="{p}" alt="" width="48" height="48" loading="lazy" style="width:48px;height:48px;image-rendering:pixelated">'
+_prow = ""
+for d, (dn, gate) in _DIRN.items():
+    P_ = _POLES[d]; ch = _chain(P_['map'])
+    names = " → ".join(("<b>" + E(_LM[x]['name']) + "</b>") if x == P_['map'] else E(_LM[x]['name']) for x in ch[1:])
+    _prow += (f"<tr><td>{_beast_img(P_['beast']['sprite'])}</td><td><b>{dn}</b> ({gate})<br><span class=\"note\">{names}</span></td>"
+              f"<td>{el(P_['element'])}</td><td>{E(P_['beast']['name'])}</td><td>{E(P_['title'])}</td><td>{E(IT[P_['seal']]['name']) if P_['seal'] in IT else P_['seal']}</td></tr>")
+_tien = "".join(f"<tr><td class=\"num\">CS {r['k']}</td><td class=\"num\">{n(r['m']['hp'])} / {n(r['m']['atk'])} / {n(r['m']['def'])}</td>"
+                f"<td class=\"num\">{n(r['b']['hp'])} / {n(r['b']['atk'])} / {n(r['b']['def'])}</td><td class=\"num\">×{r['b']['hp'] / r['m']['hp']:.1f} máu, ×{r['b']['atk'] / r['m']['atk']:.1f} công</td></tr>"
+                for r in D.get('tien_rows', []))
+_shop = "".join(f"<tr><td>{nm(IT[x['id']]) if x['id'] in IT else x['id']}</td><td class=\"num\">{x['cost']}</td><td>{'cần đủ ' + ', '.join(E(IT[y]['name']) for y in x['needs']) if x.get('needs') else '—'}</td></tr>" for x in PR['shop'])
+_daily = _rw(PR['daily']) + (f"; Linh Khí bậc ≥ 3 thêm {_rw({'items': PR['daily']['items_lk3']})}" if PR['daily'].get('items_lk3') else "")
+POLES_HTML = (
+    "<p>Từ Làng đi bốn cổng, cấp tăng theo chiều kim đồng hồ: bản đồ thường → vùng tự do → <b>cực</b> ở cuối mỗi hướng. "
+    f"Vào bản đồ cực (đi bộ hay dịch chuyển) phải <b>đang mặc cánh cấp {PR['min_wing_tier']}+</b>; ở trong cực không tháo / đổi xuống cánh thấp hơn. "
+    "Vùng tự do trước cực không cần cánh. Chọn bản đồ có nhóm riêng “✦ Tứ Cực” ở cuối tab Bản đồ. Thiên Giới Hỗn Mang (cõi 10, chúa tể Hỗn Mang Chi Chủ) "
+    "là vùng tự do cuối nhánh Bắc, trước Bắc Cực (không còn Trung Cực).</p>"
+    "<div class=\"scroll\"><table><thead><tr><th></th><th>Hướng, đường đi</th><th>Hệ</th><th>Thần thú Hộ Cực</th><th>Danh hiệu chủ</th><th>Ấn</th></tr></thead>"
+    f"<tbody>{_prow}</tbody></table></div>"
+    "<p class=\"note\">Hình thần thú: Thanh Long (Redshrike, CC-BY 3.0), Chu Tước (ChasersGaming, CC0), Bạch Hổ (sư tử tuyết của Tracy, CC-BY 3.0, sơn vằn), "
+    "Huyền Vũ (Snappa Kappa của crisisworks, CC-BY 4.0, tô mai đen huyền); dựng bằng <code>scripts/pole_beasts.py</code>.</p>"
+    "<h3>Bản đồ cực</h3><p>Bầu trời, đất, vật cảnh vẽ riêng mỗi cực (Bắc cực quang + bão tuyết, Nam núi lửa + tàn lửa, Tây đồi cát hoàng hôn + gió cát, "
+    "Đông giông sét + núi đá). Giữa là <b>Đài Canh</b> (vòng phù văn, hình nhân chủ cực hoặc thần thú), cạnh đó <b>Sứ Giả</b> và <b>Bia Ghi Danh</b> "
+    "(các đời chủ cực), Đài Phúc Lành. Không có quái thường.</p>"
+    "<h3>Khiêu chiến</h3><ul>"
+    "<li><b>Chạm (hay đi đụng) hình nhân Đài Canh là đánh ngay</b>, như hình nhân Võ Đường (bật ⚡ thì vào tầm cánh là đánh). "
+    f"Cần 1 <b>{E(IT['phan_than_phu']['name'])}</b> trong túi ({n(PR['charm_price'])} vàng, mua ở <b>Sứ Giả</b>); chưa có thì game nhắc đi gặp Sứ Giả.</li>"
+    "<li><b>Sứ Giả</b> giữ mọi thông tin của cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua bùa, thao tác chủ cực, đổi Cực Ấn, Tranh Bá, Tiên nhân "
+    "(không có nút khiêu chiến).</li>"
+    f"<li>Ghế trống: thần thú Hộ Cực giữ (như hình nhân Võ Đường mức “{PR['beast_mode']}” theo chuyển sinh người khiêu chiến); thắng 1 trận là lên làm chủ cực.</li>"
+    f"<li>Có chủ: đánh hình nhân của chủ cực (máu đầy mỗi trận); thắng <b>{PR['win_streak']} trận liên tiếp</b> là đoạt cực, thua một trận là chuỗi về 0 "
+    f"(cực đang bị chiếm đóng chỉ cần {PR['occupied_streak']}).</li>"
+    f"<li>Mỗi cực {PR['tries_per_day']} lượt mỗi ngày (giờ VN); mỗi tài khoản giữ tối đa 1 cực; người vừa lên được miễn khiêu chiến {PR['shield_min']} phút.</li>"
+    "<li>Trận theo luật đồ sát; xong trận máu, bình, vàng trở lại như trước rồi mới cộng thưởng: "
+    f"thắng {_rw(PR['win_reward'])}, thua {_rw(PR['lose_reward'])}; <b>đoạt cực</b>: {_rw(PR['seize_chest'])} (bùa cháy thành hình nhân).</li></ul>"
+    "<h3>Làm chủ cực</h3><ul>"
+    f"<li>Lộc {PR['payout_hour']} giờ mỗi ngày qua thư: {_daily}; × (1 + {n(PR['linh_khi_step'])} × bậc Linh Khí) cho vàng, Cực Ấn "
+    f"(Linh Khí tối đa {PR['linh_khi_max']}). Hình nhân thủ thắng: +{PR['defense_cuc_an']} Cực Ấn mỗi trận (tối đa {PR['defense_cap_day']} mỗi ngày).</li>"
+    f"<li>Buff khi đánh quái: kỹ năng cùng hệ cực +{pct(PR['buff']['dmg'])} sát thương, kháng đòn kỹ năng quái cùng hệ +{pct(PR['buff']['res'])}. Tên có danh hiệu chủ cực.</li>"
+    f"<li>Ai thắng hình nhân {PR['alert_streak']} trận liên tiếp thì chủ cực nhận thư “⚠ đang bị công”. 🛡 <b>Gia cố</b> ({PR['reinforce_per_day']} lần mỗi ngày): xóa chuỗi mọi người, "
+    "hình nhân theo đồ hiện tại; 🔄 Cập nhật hình nhân; đặt lời thách và phó tướng.</li>"
+    f"<li>Mất cực hay rời cực: <b>lộc truyền thừa</b> {_rw(PR['legacy_per_day'])} mỗi ngày đã giữ (tối đa {PR['legacy_cap_days']} ngày).</li>"
+    f"<li>Bot cũng khiêu chiến (mỗi {PR['bot_every_min']} phút) và giữ cực được nhưng không nhận thưởng.</li></ul>"
+    "<h3>Đổi Cực Ấn (ở Sứ Giả)</h3><div class=\"scroll\"><table><thead><tr><th>Món</th><th>Cực Ấn</th><th>Điều kiện</th></tr></thead>"
+    f"<tbody>{_shop}</tbody></table></div><p class=\"note\">Bốn ấn mở danh hiệu “… Hộ Pháp”; Ấn Tứ Tượng mở danh hiệu “Tứ Tượng Chí Tôn”. Chọn ở tab Nhân vật.</p>"
+    f"<h3>🌫 Tiên nhân xâm chiếm</h3><p>{', '.join(WD[x] for x in PIV['days'])} lúc {PIV['hour']}h{PIV['minute']:02d} giờ VN, {PIV['minutes']} phút; "
+    f"báo trước {PIV['warn_min']} phút (thư cho chủ cực, phó tướng). Chỉ các cực đang có chủ bị đánh: {len(PIV['waves'])} đợt "
+    f"({' / '.join(str(w) for w in PIV['waves'])} con), hạ hết đợt này mới ra đợt sau, cuối cùng <b>Tiên Tôn</b> giáng xuống. Ai cũng tới giúp được.</p><ul>"
+    f"<li>Hạ hết: Linh Khí +1, <b>cả hướng +{pct(PIV['exp_pct'])} kinh nghiệm {PIV['exp_hours']} giờ</b>; chủ cực {_rw(PIV['holder_reward'])}, phó tướng {_rw(PIV['deputy_reward'])}, "
+    f"mỗi người góp sức {_rw(PIV['helper_reward'])}; top {PIV['top_n']} người hạ nhiều nhất thêm {_rw(PIV['top_reward'])} (Tiên Tôn tính {PIV['boss_points']} điểm).</li>"
+    f"<li>Hết giờ chưa xong: cực bị <b>chiếm đóng {PIV['occupy_hours']} giờ</b> (không lộc ngày, khiêu chiến chỉ cần {PR['occupied_streak']} trận liên tiếp).</li>"
+    "<li>Quân mạnh theo chuyển sinh người đánh. Tiên Tôn tăng cùng công thức với lính nên ở mọi mức luôn mạnh hơn hẳn (đòn Tiên Ấn mỗi 3 lượt):</li></ul>"
+    "<div class=\"scroll\"><table><thead><tr><th>Người đánh</th><th>Lính Tiên nhân (máu / công / thủ)</th><th>Tiên Tôn (máu / công / thủ)</th><th>Tiên Tôn so với lính</th></tr></thead>"
+    f"<tbody>{_tien}</tbody></table></div>"
+    f"<h3>🏆 Tranh Bá</h3><p>{WD[PTB['day']]} {PTB['hour']}h{PTB['minute']:02d} giờ VN, cần ít nhất 2 cực có chủ: hình nhân các chủ cực đánh vòng tròn, mỗi cặp "
+    f"{PTB['rounds']} trận mỗi bên ra đòn trước (mô phỏng luật đồ sát thật). Thắng nhiều nhất là <b>“{E(PTB['title'])}”</b> {PTB['days']} ngày (hiện trên tên), "
+    f"người thật nhận {_rw(PTB['reward'])}. Hòa: ai thắng đối đầu, rồi ai giữ cực lâu hơn.</p>"
+    f"<h3>Bang Tứ Tượng</h3><p>Bang có thành viên giữ từ {PGU['min_poles']} cực trở lên: cả bang “Tứ Tượng hội tụ”, +{pct(PGU['xp'])} kinh nghiệm khi đánh quái.</p>"
+    "<h3>Quản trị</h3><p>Thẻ ✦ Tứ Cực (cạnh thẻ Sự kiện): 🌫 Tiên nhân xâm chiếm / 🛑 Kết thúc, 🏆 Chạy Tranh Bá (cần 2 cực có chủ), từng cực “Về thần thú” "
+    "(chủ cũ vẫn nhận lộc truyền thừa). Lịch sự kiện có sẵn 2 dòng Tranh Bá, Tiên nhân.</p>"
+)
 page = open(os.path.join(os.path.dirname(__file__), "tpl.html"), encoding="utf-8").read()
 for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jrows, WINGS=wrows, WINGUP=wuprows, UPG=erows, EXC_W=exl("weapon"),
                  EXC_A=exl("armor"), ANC=anc_li, OPT=opt_li, LOOT=lrows, SLOTS=", ".join(slot_txt), STABS=stabs, SPANES=spanes,
-                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, PVPGEAR=PVPGEAR, PVPMATRIX=PVPMATRIX, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, BAUCUA=BAUCUA_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
+                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, PVPGEAR=PVPGEAR, PVPMATRIX=PVPMATRIX, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, LOTO=LOTO_HTML, POLES=POLES_HTML, BAUCUA=BAUCUA_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
                  SB=f"+{pct(sb['def_pct'])} thủ, +{pct(sb['atk_pct'])} công, +{sb['hp_per_tier']} máu × bậc bộ",
                  UPPCT=pct(R['upgrade']['bonus_pct']), ANNOUNCE=str(up['announce_from']), DOUBLE=str(up['double_from']),
                  LUCKUP=luck_up, LUCKMAX=pct(ls['luck_max_rate']), LUCKCRIT=pct(ls['luck_crit']), SKILLDMG=pct(ls['skill_dmg']),
