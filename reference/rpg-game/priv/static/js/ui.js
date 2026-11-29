@@ -2171,7 +2171,9 @@
   // bộ kỹ năng (tối đa 5), máu, mana, chạy; bấm như ở màn trận (cùng lệnh), hiệu ứng vẽ trên bản đồ như ⚡
   function viewHandBar() {
     const b = P && P.battle;
-    if (!b || b.over || !handFight()) return '<div id="hand-bar" hidden></div>';
+    if (!b || !handFight()) return '<div id="hand-bar" hidden></div>';
+    // trận đã xong (thường tự rời sau chưa tới 1 giây): nút Rời dự phòng, vd lệnh rời gửi lúc mất mạng bị lạc
+    if (b.over) return `<div id="hand-bar" class="hand-bar" role="toolbar" aria-label="Đánh tay"><button class="hand-btn main" data-act="leave" title="Rời trận" aria-label="Rời trận">${icon('walk')}</button></div>`;
     const d = P.view.derived, m = b.monster || {};
     const slay = b.live && b.encounter ? b.encounter : null;
     const wait = slay && !slay.mine;
@@ -2193,13 +2195,18 @@
   }
   // 🎮: vào trận là tự dùng kỹ năng số 1 (đủ MP, hết hồi chiêu; không thì đòn thường), đồ sát thì chờ tới lượt mình; trận xong
   // thì tự rời (kết quả hiện ở thông báo như ⚡)
-  let handFired = false, handLeaving = false;
+  // `handLeaving`: lúc đã gửi rời (0 = chưa); trận vẫn còn sau 5 giây (lệnh lạc khi mất mạng, kết nối lại) thì gửi lại
+  let handFired = false, handLeaving = 0;
   function handTick() {
     const b = P && P.battle;
-    if (!b) { handFired = false; handLeaving = false; return; }
+    if (!b) { handFired = false; handLeaving = 0; return; }
     if (!handFight()) return;
     if (b.over) {
-      if (!handLeaving) { handLeaving = true; setTimeout(() => { if (P && P.battle && P.battle.over && handFight()) sendCommand({ act: 'leave' }); }, 900); }
+      if (!handLeaving || Date.now() - handLeaving > 5000) {
+        handLeaving = Date.now();
+        setTimeout(() => { if (P && P.battle && P.battle.over && handFight() && !busy) sendCommand({ act: 'leave' }); }, 900);
+        setTimeout(handTick, 5200);
+      }
       return;
     }
     if (busy) { setTimeout(handTick, 150); return; }
@@ -6695,7 +6702,9 @@
     });
     // vào lại sau khi mất mạng: lấy trạng thái mới nhất từ server
     Net.onRejoin((r) => {
-      P = r.player; walk = null; render();
+      P = r.player; walk = null; queuedCmd = null; handLeaving = 0; render();
+      // 🎮 đang đánh tay ở bản đồ: trận đã xong lúc mất mạng thì rời, còn thì đánh tiếp bằng cột nút
+      setTimeout(handTick, 300);
       // mất kết nối / ra app khác rồi vào lại: tự ngồi lại bàn Tiến Lên / Xì Dách (còn trong 30 giây thì vẫn trong ván)
       if (window.TL && window.TL.rejoin) window.TL.rejoin();
       if (window.XD && window.XD.rejoin) window.XD.rejoin();

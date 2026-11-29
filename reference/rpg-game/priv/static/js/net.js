@@ -42,6 +42,11 @@
   let tries = 0, retryTimer = null;
 
   let reconnectNow = null;
+  // lần cuối nhận gì từ server (tin, trả lời, nhịp tim Phoenix ~30 giây): mất mạng lâu (tắt wifi, điện thoại tạm dừng
+  // trang) socket có thể vẫn ở trạng thái "mở" mà đã chết; quay lại / có mạng / lệnh hết giờ thì thấy cũ quá là nối lại ngay
+  let lastRx = Date.now(), forceLost = null;
+  const STALE_MS = 40000;
+  const stale = () => Date.now() - lastRx > STALE_MS;
   document.addEventListener('visibilitychange', () => { if (!document.hidden && reconnectNow) reconnectNow(); });
   window.addEventListener('online', () => { if (reconnectNow) reconnectNow(); });
 
@@ -91,7 +96,12 @@
       };
 
       // quay lại app: nối lại ngay, không đợi hết lượt chờ thử lại (vào lại bàn bài trong 30 giây)
-      reconnectNow = () => { if (!closing && !socket) { clearTimeout(retryTimer); tries = 0; open(); } };
+      reconnectNow = () => {
+        if (closing) return;
+        if (socket && stale()) { tries = 0; lost(); clearTimeout(retryTimer); open(); return; }
+        if (!socket) { clearTimeout(retryTimer); tries = 0; open(); }
+      };
+      forceLost = () => { if (!closing && socket) { tries = 0; lost(); clearTimeout(retryTimer); open(); } };
 
       const retry = () => {
         clearTimeout(retryTimer);
@@ -119,7 +129,8 @@
           rejoinAfterMs: () => 24 * 3600 * 1000,
         });
         socket = s;
-        s.onOpen(() => { if (socket === s && cb.status) cb.status('online'); });
+        s.onOpen(() => { lastRx = Date.now(); if (socket === s && cb.status) cb.status('online'); });
+        s.onMessage(() => { if (socket === s) lastRx = Date.now(); });
         s.onError(() => { if (socket === s) lost(); });
         s.onClose(() => { if (socket === s) lost(); });
         s.connect();
@@ -229,13 +240,17 @@
   // nếu lần trước đã chạy).
   function push(event, payload, retry) {
     return new Promise((resolve, reject) => {
-      if (!channel) return reject({ msg: 'Chưa kết nối.' });
+      if (!channel) return reject({ msg: 'Chưa kết nối.', offline: true });
+      // lâu không nghe server (quá cả nhịp tim): kết nối gần như chắc đã chết, nối lại luôn thay vì chờ 10 giây hết giờ
+      if (stale() && forceLost) { forceLost(); return reject({ msg: 'Mất kết nối, đang kết nối lại…', offline: true }); }
       channel.push(event, payload, 10000)
         .receive('ok', resolve)
         .receive('error', (e) => reject({ msg: (e && e.msg) || 'Lỗi máy chủ.' }))
         .receive('timeout', () => {
+          // kết nối đã chết mà socket chưa biết: bỏ, nối lại ngay (vào lại kênh thì nhận nhân vật mới nhất)
+          if (stale() && forceLost) { forceLost(); return reject({ msg: 'Mất kết nối, đang kết nối lại…', offline: true }); }
           if (retry) push(event, payload, false).then(resolve, reject);
-          else reject({ msg: 'Mất kết nối, thử lại.' });
+          else reject({ msg: 'Mất kết nối, thử lại.', offline: true });
         });
     });
   }
