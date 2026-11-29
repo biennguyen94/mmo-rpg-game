@@ -4728,6 +4728,8 @@
     for (const st of (poleState && poleState.seats) || []) {
       const g = ((WORLD.maps[st.map] || {}).npcs || []).find((q) => q.role === 'pole_guard');
       if (!g) continue;
+      // tên đài canh gốc ("Đài Canh Bắc Cực") giữ cho đầu hội thoại; trên bản đồ ghi tên chủ cực
+      if (!g.baseName) g.baseName = g.name;
       if (st.holder && st.holder.look) { g.look = st.holder.look; g.name = `✦ ${st.holder.name}`; }
       else { delete g.look; g.name = st.beast.name; }
     }
@@ -5158,7 +5160,7 @@
     // V5: nút quay về bản đồ ở trên cùng (như "‹ Menu"); vẫn giữ nút Rời đi ở cuối
     return `<div class="row menu-head"><button class="btn" data-act="npc-close">‹ Bản đồ</button><span class="grow"></span></div>
       <div class="card npc-head">
-        <div class="row"><img class="sprite npc-doll" ${npcSrc(n.sprite)} alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.name)}</h2>
+        <div class="row"><img class="sprite npc-doll" ${n.role === 'pole_guard' && n.look && window.Doll ? window.Doll.src(n.look) : npcSrc(n.sprite)} alt="${esc(n.name)}"><div class="grow"><h2 class="display">${esc(n.role === 'pole_guard' ? n.baseName || n.name : n.name)}</h2>
         ${n.role !== 'talk' ? `<p class="small muted">“${esc(npc.line)}”</p>` : ''}</div></div>
       </div>
       ${sections.join('')}
