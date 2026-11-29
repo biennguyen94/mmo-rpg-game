@@ -585,7 +585,10 @@ cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua Phân Th
   thắng của mọi người, hình nhân theo bạn hiện tại. **🔄 Cập nhật hình nhân** khi vừa mặc đồ mới. Đặt **lời thách** (hiện cho
   người khiêu chiến) và **phó tướng** (tên nhân vật bạn tin).
 - Mất cực hay **Rời cực**: nhận **lộc truyền thừa** 5 000 vàng + 2 Cực Ấn mỗi ngày đã giữ (tối đa 30 ngày).
-- Bot cũng khiêu chiến và giữ cực được (trận mô phỏng đúng luật) nhưng không nhận thưởng.
+- Bot cũng khiêu chiến và giữ cực được (trận mô phỏng đúng luật) nhưng không nhận thưởng. **Giờ tranh cực** mỗi ngày 12:10,
+  18:40, 22:10: mỗi cực tối đa 2 bot (đang mặc cánh cấp 3, đã chuyển sinh) lên đài đánh liền một chuỗi tới khi thua / đoạt
+  cực, tranh cả thần thú, chủ cực người thật lẫn bot khác (chủ cực vẫn được báo "⚠ đang bị công" như thường). Lúc Tiên nhân
+  xâm chiếm, bot đủ điều kiện cũng tự tới cực bị đánh giúp hạ quân.
 
 **Cực Ấn riêng từng cực**: Cực Ấn Đông / Nam / Tây / Bắc. Thưởng ở cực nào (khiêu chiến, đoạt cực, lộc ngày, thủ thắng, lộc
 truyền thừa, Tiên nhân) là Cực Ấn của cực đó; Tranh Bá trả Cực Ấn của cực vô địch đang giữ. **Sứ Giả cực nào chỉ nhận Cực Ấn

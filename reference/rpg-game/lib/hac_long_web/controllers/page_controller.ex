@@ -67,7 +67,10 @@ defmodule HacLongWeb.PageController do
       RULES: %{
         maxLevel: Engine.max_level(),
         # Tứ Cực: bản đồ cực cần cánh cấp này (khóa ở Chọn bản đồ / bản đồ thế giới)
-        poles: %{min_wing_tier: Data.rules().poles.min_wing_tier},
+        poles: %{
+          min_wing_tier: Data.rules().poles.min_wing_tier,
+          bot_waves: Data.rules().poles[:bot_waves]
+        },
         gearBag: HacLong.Game.Gear.max_bag(),
         # Phase 15e: dòng phụ cánh theo bậc (số để ghi trong ô chọn ở tab Quản trị)
         wingOptions: Data.rules().wing_options.by_tier,

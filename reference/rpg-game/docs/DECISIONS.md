@@ -3775,3 +3775,18 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   ngọc tự đặt (DESIGN): thu nhập ≈ 10–20 Cực Ấn mỗi ngày (thắng khiêu chiến +1, lộc ngày 5 × Linh Khí, thủ thắng tối đa 10).
 - Cực Ấn chung cũ (`cuc_an`) đổi tên "Cực Ấn Cũ", lệnh `pole_convert` đổi hết 1:1 sang Cực Ấn của cực đang đứng (không mất).
 - Nút ⚔ tấn công ở cột 🎮: nền đỏ thẫm viền vàng, to hơn nút khác (nền vàng cũ làm chìm hình kiếm vàng).
+
+## Tứ Cực: bot tranh cực theo giờ, bot đi Tiên nhân (2026-11-29, anh duyệt "tùy e đề xuất")
+- Trước: mỗi 20 phút, 60 % một bot ngẫu nhiên đánh **1 trận**; muốn đoạt cực có chủ phải thắng 5 trận liên tiếp của **cùng**
+  một người nên bot gần như không đoạt được (và bot không đủ cánh thì không đánh). Giữ cơ chế này.
+- **Giờ tranh cực** (`RULES.poles.bot_waves`): 12:10, 18:40, 22:10 giờ VN (né Tiên nhân 20:30 thứ 3/6 và Tranh Bá 20:00 chủ
+  nhật); mỗi cực tối đa `per_pole` = 2 bot đủ điều kiện (cánh cấp `min_wing_tier`, đã chuyển sinh; ngẫu nhiên, mỗi bot một cực
+  mỗi lượt) lên đài đánh **liền một chuỗi** (`bot_streak`): thắng thì đánh tiếp tới khi thua, hết lượt trong ngày, đoạt cực hoặc
+  không vào được (khiên miễn, đang giữ cực khác). Theo đúng luật người chơi (`do_start` / `do_finish`, trận `SlayDuel`), tranh
+  cả thần thú, chủ cực người thật lẫn bot khác. Báo kênh hệ thống lúc bắt đầu; đoạt cực báo như thường.
+  Quản trị: nút "⚔ Giờ tranh cực (bot)" (`pole_bot_wave`, `Poles.run_bot_wave/1`), báo số bot đủ điều kiện / số trận.
+- **Bot đi Tiên nhân** (`Brain.tien_job/4`, đặt ngay sau Cổ Long): lúc xâm chiếm, bot vào được bản đồ cực (cánh cấp 3), đã
+  chuyển sinh, máu ≥ 50 % → tới một cực đang bị đánh (chia theo tên bot), săn quái có `tien` (Tiên nhân, Tiên Tôn). Danh sách
+  cực đang bị đánh đọc nhanh qua `Poles.tien_maps/0` (`persistent_term`, cập nhật mỗi lần trạng thái xâm chiếm đổi). Bot hạ
+  quân được tính góp sức nhưng không nhận thư thưởng (như trước).
+- Tranh Bá: bot đang giữ cực vẫn dự như trước (hình nhân tự đánh).

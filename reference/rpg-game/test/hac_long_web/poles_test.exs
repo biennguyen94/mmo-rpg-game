@@ -409,4 +409,36 @@ defmodule HacLongWeb.PolesTest do
 
     assert r.ok and HacLong.Game.Gear.wing_tier(q4) == 0
   end
+
+  # DECISIONS "Tứ Cực: bot tranh cực theo giờ"
+  test "giờ tranh cực: bot đủ điều kiện (cánh, chuyển sinh) lên đài đánh liền một chuỗi; bot không cánh bỏ qua" do
+    import Ecto.Query
+
+    mk = fn attrs ->
+      u = create_user()
+
+      HacLong.Repo.update_all(from(x in HacLong.Accounts.User, where: x.id == ^u.id),
+        set: [role: "bot"]
+      )
+
+      player(u, attrs)
+      u
+    end
+
+    strong = mk.(%{wing: 3, rebirths: 3, level: 100})
+    _weak = mk.(%{rebirths: 3, level: 100})
+    %{fights: n, bots: 1} = Poles.run_bot_wave(1)
+    assert n >= 1
+    st = Poles.state()
+
+    # bot mạnh đã khiêu chiến đúng một cực (lượt trong ngày tính ở chuỗi của bot đó)
+    tried =
+      for d <- Poles.dirs(),
+          ((st.seats[d].streaks[strong.id] || %{})[:tries] || 0) > 0,
+          do: d
+
+    # đánh một cực: còn chuỗi ở cực đó, hoặc đã đoạt cực (đoạt thì chuỗi mọi người xóa)
+    assert length(tried) == 1 or Poles.held_by(strong.id) != nil
+    assert n <= Poles.rules().tries_per_day
+  end
 end

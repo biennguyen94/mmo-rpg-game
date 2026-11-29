@@ -28,6 +28,7 @@ defmodule HacLong.Poles do
   @dirs ~w(dong nam tay bac)
   @utc_offset 7 * 3600
   @held_key {__MODULE__, :held}
+  @tien_key {__MODULE__, :tien_maps}
 
   def dirs, do: @dirs
   def rules, do: Data.rules().poles
@@ -386,6 +387,11 @@ defmodule HacLong.Poles do
     end
   end
 
+  def handle_call({:bot_wave, per_pole}, _from, s) do
+    s = bot_wave(s, per_pole || (rules()[:bot_waves] || %{})[:per_pole] || 1)
+    {:reply, %{fights: s[:wave_fights] || 0, bots: s[:wave_pool] || 0}, s}
+  end
+
   def handle_call({:admin_reset, dir}, _from, s) do
     if dir in @dirs,
       do: {:reply, :ok, vacate(s, dir, "admin")},
@@ -566,6 +572,7 @@ defmodule HacLong.Poles do
     s = do_payout(s, now_s(), false)
     s = expire_occupation(s)
     s = maybe_bot(s)
+    s = maybe_bot_wave(s)
     s = inv_tick(s)
     s = tb_tick(s)
     {:noreply, s}
@@ -597,43 +604,9 @@ defmodule HacLong.Poles do
          [_ | _] = ids <- HacLong.Bots.user_ids(),
          uid = Enum.random(ids),
          %{} = p <- HacLong.Game.Characters.load(uid),
-         true <- HacLong.Game.Gear.wing_tier(p) >= rules().min_wing_tier do
-      dir = Enum.random(@dirs)
-
-      who = %{
-        uid: uid,
-        account: uid,
-        bot: true,
-        name: p.name,
-        rebirths: p.rebirths,
-        wing: HacLong.Game.Gear.wing_tier(p)
-      }
-
-      case do_start(s, who, dir) do
-        {{:ok, foe}, s} ->
-          enemy =
-            case foe.kind do
-              :beast ->
-                k = min(who.rebirths, HacLong.Game.Training.max_k_limit())
-
-                HacLong.Game.Training.dummy(foe.cls, k, rules().beast_mode)
-                |> Map.put(:name, foe.name)
-
-              :holder ->
-                %{foe.snapshot | name: "Hình nhân " <> foe.name}
-            end
-
-          res =
-            if HacLong.Game.SlayDuel.fight(%{p | battle: nil}, enemy) == 1,
-              do: "win",
-              else: "lose"
-
-          {_, s} = do_finish(s, who, dir, foe.ref, res, p)
-          s
-
-        {_, s} ->
-          s
-      end
+         true <- bot_ok?(p) do
+      {_, s} = bot_fight(s, uid, p, Enum.random(@dirs))
+      s
     else
       _ -> s
     end
@@ -641,6 +614,123 @@ defmodule HacLong.Poles do
     e ->
       Logger.error("Tứ Cực: bot khiêu chiến lỗi: " <> Exception.message(e))
       s
+  end
+
+  # bot đủ điều kiện lên đài: đang mặc cánh cấp yêu cầu, đã chuyển sinh
+  defp bot_ok?(p),
+    do: HacLong.Game.Gear.wing_tier(p) >= rules().min_wing_tier and (p.rebirths || 0) >= 1
+
+  # một trận khiêu chiến của bot `uid` ở cực `dir` theo đúng luật (khiên, lượt, mỗi tài khoản một cực, chuỗi), trận mô phỏng
+  # luật đồ sát thật (`SlayDuel.fight/2`) với thần thú hoặc hình nhân chủ cực; trả {"win" | "lose" | nil (không vào được),
+  # trạng thái}. Bot không cần bùa, không nhận thưởng khiêu chiến.
+  defp bot_fight(s, uid, p, dir) do
+    who = %{
+      uid: uid,
+      account: uid,
+      bot: true,
+      name: p.name,
+      rebirths: p.rebirths,
+      wing: HacLong.Game.Gear.wing_tier(p)
+    }
+
+    case do_start(s, who, dir) do
+      {{:ok, foe}, s} ->
+        enemy =
+          case foe.kind do
+            :beast ->
+              k = min(who.rebirths, HacLong.Game.Training.max_k_limit())
+
+              HacLong.Game.Training.dummy(foe.cls, k, rules().beast_mode)
+              |> Map.put(:name, foe.name)
+
+            :holder ->
+              %{foe.snapshot | name: "Hình nhân " <> foe.name}
+          end
+
+        res =
+          if HacLong.Game.SlayDuel.fight(%{p | battle: nil}, enemy) == 1, do: "win", else: "lose"
+
+        {r, s} = do_finish(s, who, dir, foe.ref, res, p)
+        {if(r[:seized], do: "seized", else: res), s}
+
+      {_, s} ->
+        {nil, s}
+    end
+  end
+
+  # Giờ tranh cực của bot (DECISIONS "Tứ Cực: bot tranh cực theo giờ", `RULES.poles.bot_waves`): mỗi ngày các khung giờ VN
+  # `times`, mỗi cực tối đa `per_pole` bot đủ điều kiện (ngẫu nhiên trong số bot có cánh, đã chuyển sinh) lên đài đánh liền một
+  # chuỗi: thắng thì đánh tiếp tới khi thua, hết lượt trong ngày, đoạt cực hoặc không vào được (khiên, đang giữ cực khác…).
+  # Thần thú, chủ cực người thật hay bot khác đều bị tranh như nhau.
+  defp maybe_bot_wave(s) do
+    w = rules()[:bot_waves] || %{}
+    now = now_s()
+    t = now + @utc_offset
+    hm = rem(div(t, 60), 1440)
+    slot = Enum.find(w[:times] || [], fn x -> abs(hm - hm_of(x)) <= 2 end)
+    key = slot && day(now) <> " " <> slot
+
+    if key != nil and auto?() and s[:wave_done] != key and HacLong.Bots.on?() do
+      s = Map.put(s, :wave_done, key)
+      bot_wave(s, w[:per_pole] || 1)
+    else
+      s
+    end
+  rescue
+    e ->
+      Logger.error("Tứ Cực: giờ tranh cực lỗi: " <> Exception.message(e))
+      s
+  end
+
+  defp hm_of(str) do
+    [h, m] = String.split(str, ":") |> Enum.map(&String.to_integer/1)
+    h * 60 + m
+  end
+
+  @doc "Chạy ngay một lượt giờ tranh cực của bot (quản trị, test): trả `%{fights: số trận, bots: số bot đủ điều kiện}`."
+  def run_bot_wave(per_pole \\ nil), do: call({:bot_wave, per_pole})
+
+  defp bot_wave(s, per_pole) do
+    pool =
+      HacLong.Bots.user_ids()
+      |> Enum.shuffle()
+      |> Enum.flat_map(fn uid ->
+        case HacLong.Game.Characters.load(uid) do
+          %{} = p -> if bot_ok?(p), do: [{uid, p}], else: []
+          _ -> []
+        end
+      end)
+
+    if pool != [] do
+      safe(fn ->
+        HacLong.Chat.system("⚔ Giờ tranh cực: các cao thủ lên Đài Canh bốn cực khiêu chiến!")
+      end)
+    end
+
+    {s, _pool, n} =
+      Enum.reduce(@dirs, {s, pool, 0}, fn dir, {s, pool, n} ->
+        {mine, rest} = Enum.split(pool, per_pole)
+
+        {s, n} =
+          Enum.reduce(mine, {s, n}, fn {uid, p}, {s, n} -> bot_streak(s, uid, p, dir, n, 0) end)
+
+        {s, rest, n}
+      end)
+
+    s |> Map.put(:wave_fights, n) |> Map.put(:wave_pool, length(pool))
+  end
+
+  # đánh liền tới khi thua / đoạt cực / không vào được (tối đa lượt mỗi ngày)
+  defp bot_streak(s, uid, p, dir, n, k) do
+    if k >= rules().tries_per_day do
+      {s, n}
+    else
+      case bot_fight(s, uid, p, dir) do
+        {"win", s} -> bot_streak(s, uid, p, dir, n + 1, k + 1)
+        {nil, s} -> {s, n}
+        {_, s} -> {s, n + 1}
+      end
+    end
   end
 
   # ---------- Tranh Bá: thân ----------
@@ -1097,8 +1187,19 @@ defmodule HacLong.Poles do
 
   defp publish(s) do
     safe(fn -> Phoenix.PubSub.broadcast(HacLong.PubSub, "poles", {:poles_inv, inv_view(s)}) end)
+
+    # bản đồ cực còn đang bị Tiên nhân đánh, cho bot đọc nhanh (`tien_maps/0`)
+    tm =
+      if s[:inv] && s.inv[:active],
+        do: for({d, %{status: "run"}} <- s.inv.dirs || %{}, do: info(d).map),
+        else: []
+
+    if :persistent_term.get(@tien_key, nil) != tm, do: :persistent_term.put(@tien_key, tm)
     s
   end
+
+  @doc "Bản đồ cực đang bị Tiên nhân xâm chiếm (chưa đẩy lùi), đọc nhanh không qua tiến trình (bot dùng)."
+  def tien_maps, do: :persistent_term.get(@tien_key, [])
 
   # ---------- luật ----------
   defp ref(%{holder: nil}), do: "beast"

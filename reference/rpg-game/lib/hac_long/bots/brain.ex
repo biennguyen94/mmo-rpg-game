@@ -30,7 +30,8 @@ defmodule HacLong.Bots.Brain do
 
   16. Sự kiện (DECISIONS "Bot đi sự kiện", `RULES.bots.events`): Cổ Long còn sống (`opts.world_boss`) → về Tế Đàn đánh;
       Mảnh Sao trên Đồi Sáo Diều (`opts.stars`) → nhặt; Golden Invasion (`opts.invasion`, bản đồ còn quái vàng) → sang
-      bản đồ hợp cấp, đánh quái vàng trước.
+      bản đồ hợp cấp, đánh quái vàng trước. Tiên nhân xâm chiếm Tứ Cực (`opts.tien`: bản đồ cực đang bị đánh; DECISIONS
+      "Tứ Cực: bot đi Tiên nhân") → bot vào được cực (cánh cấp yêu cầu), đủ máu thì tới cực gần nhất hạ Tiên nhân / Tiên Tôn.
 
   15. Câu cá (DECISIONS "Bot câu cá, bot try hard"): Long Vương nổi thì bot săn rồng (`chaser?/1`, chưa có Ngài) bỏ việc
       rảnh, kể cả đang leo Tháp Vô Tận, ra Biển Long Vương thả trúng ô Ngài; tới lượt ra hồ (`opts.fishing`) thì câu ở ô
@@ -163,6 +164,9 @@ defmodule HacLong.Bots.Brain do
       cmd = world_boss_job(p, d, opts) ->
         cmd
 
+      cmd = tien_job(p, d, snap, opts) ->
+        cmd
+
       cmd = star_job(p, snap, opts) ->
         cmd
 
@@ -293,6 +297,29 @@ defmodule HacLong.Bots.Brain do
       p.level < wb.min_level or p.hp < d.maxHp * wb.hp_pct -> nil
       p.pos.map != altar.id -> go_to(p, altar.id)
       true -> walk(p, altar, [altar.world_boss], nil)
+    end
+  end
+
+  @doc """
+  Tiên nhân xâm chiếm Tứ Cực (`opts.tien`: id bản đồ cực còn quân Tiên nhân; DECISIONS "Tứ Cực: bot đi Tiên nhân"): bot vào
+  được bản đồ cực (`Poles.enter_ok?/2`: đang mặc cánh cấp yêu cầu), đã chuyển sinh, đủ máu → tới cực (đang đứng ở cực bị đánh
+  thì ở lại, không thì cực đầu danh sách), đánh Tiên nhân / Tiên Tôn (quái có `tien`).
+  """
+  def tien_job(p, d, snap, opts) do
+    maps = opts[:tien] || []
+
+    cond do
+      maps == [] or (p.rebirths || 0) < 1 or p.hp < d.maxHp * 0.5 ->
+        nil
+
+      not HacLong.Poles.enter_ok?(p, Maps.get(hd(maps))) ->
+        nil
+
+      p.pos.map in maps ->
+        hunt(p, snap, fn m, _map -> m[:tien] != nil end, true)
+
+      true ->
+        go_to(p, Enum.at(maps, rem(:erlang.phash2(p.name), length(maps))))
     end
   end
 

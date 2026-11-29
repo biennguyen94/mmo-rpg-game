@@ -243,4 +243,28 @@ defmodule HacLong.Bots.BrainTest do
     assert Brain.invasion_map(lv1, %{"forest_1" => "done"}) == nil
     assert Brain.invasion_map(lv1, %{}) == nil
   end
+
+  # DECISIONS "Tứ Cực: bot đi Tiên nhân"
+  test "Tiên nhân xâm chiếm: bot có cánh cấp 3, đã chuyển sinh tới cực bị đánh; không cánh thì không đi" do
+    p =
+      Map.merge(player(), %{
+        level: 60,
+        rebirths: 2,
+        gold: 1_000_000,
+        pos: %{map: "village", x: 10, y: 10}
+      })
+
+    p = Engine.add_item(p, "wing_dk_3")
+    {_, p} = Engine.equip(p, "wing_dk_3")
+    d = Engine.derived(p)
+    p = %{p | hp: d.maxHp}
+    assert HacLong.Game.Gear.wing_tier(p) == 3
+    assert Brain.tien_job(p, d, nil, %{}) == nil
+    assert %{"act" => act} = Brain.tien_job(p, d, nil, %{tien: ["dong_cuc"]})
+    assert act in ["travel", "move"]
+    # chưa chuyển sinh / không cánh: không đi
+    assert Brain.tien_job(%{p | rebirths: 0}, d, nil, %{tien: ["dong_cuc"]}) == nil
+    {_, bare} = Engine.unequip(p, "wing")
+    assert Brain.tien_job(bare, Engine.derived(bare), nil, %{tien: ["dong_cuc"]}) == nil
+  end
 end

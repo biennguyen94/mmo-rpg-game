@@ -1282,6 +1282,20 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # DECISIONS "Tứ Cực: bot tranh cực theo giờ": chạy ngay một lượt giờ tranh cực của bot
+  defp admin("pole_bot_wave", _p, s) do
+    %{fights: n, bots: b} = HacLong.Poles.run_bot_wave()
+    HacLong.Admin.log!(admin_of(s), "pole_bot_wave", nil, %{"fights" => n, "bots" => b}, nil)
+
+    msg =
+      if b == 0,
+        do:
+          "Giờ tranh cực: chưa có bot nào đủ điều kiện (đang mặc cánh cấp #{HacLong.Poles.rules().min_wing_tier}, đã chuyển sinh).",
+        else: "Giờ tranh cực: #{b} bot đủ điều kiện, đã đánh #{n} trận."
+
+    {:ok, %{msg: msg}}
+  end
+
   # DECISIONS "Tứ Cực: quản trị": bỏ miễn khiêu chiến sau khi đoạt cực (khiêu chiến ngay, không chờ shield_min phút)
   defp admin("pole_unshield", %{"dir" => dir}, s) when dir in ~w(dong nam tay bac) do
     case HacLong.Poles.admin_unshield(dir) do
