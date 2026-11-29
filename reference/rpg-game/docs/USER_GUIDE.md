@@ -460,7 +460,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   cược vàng chỉ người thật.
 - **🎱 Lô tô** (dịp Tết hoặc khi quản trị mở; tab ở sảnh sòng): mỗi tờ dò 9 hàng, mỗi hàng 5 số (1–90). Chủ bàn bấm **Mở bán**,
   mỗi người mua 1–3 tờ (giá tờ chọn lúc mở bàn) rồi bấm **✅ Sẵn sàng** (hết 30 giây tự sẵn sàng). Người hô rút từng số kèm một
-  câu hô; bảng 90 số sáng dần, tờ của mình tự đánh dấu. **Kinh** = đủ 5 số một hàng ngang: tự dò (mặc định) thì máy kinh hộ; bật
+  câu hát lô tô kiểu sân khấu Sài Gòn (hát dẫn trước, chốt số cuối câu); bảng 90 số sáng dần, tờ của mình tự đánh dấu. **Kinh** = đủ 5 số một hàng ngang: tự dò (mặc định) thì máy kinh hộ; bật
   **Dò tay** thì tự bấm ô và bấm **🎉 KINH!** (kinh sai chỉ báo "chưa đủ"). Hàng thiếu đúng 1 số hiện **⏳ Chờ**. Người kinh ăn
   tiền tờ của người khác (trừ 5% nhà cái); nhiều người kinh cùng một số thì chia đều; tiền tờ của mình giữ nguyên. Nút 🗣 đọc to
   số vừa hô bằng giọng tiếng Việt của máy; máy chưa có giọng tiếng Việt thì không đọc và báo cách cài (Android: Google Text-to-Speech → Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt; Windows: Cài đặt › Thời gian & ngôn ngữ › Giọng nói). Bàn chơi vui dùng xu ảo, có máy chơi; bàn cược vàng chỉ người thật. Xem lại ở 📜 Ván đã chơi. Lồng cầu quay khi đang bán và hô, mỗi số mới rơi ra từ máng lồng. Bảng 90 số ẩn sẵn, bấm **🔢 Xem bảng 90 số** để mở (máy nhớ lựa chọn).

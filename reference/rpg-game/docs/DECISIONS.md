@@ -3540,7 +3540,7 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   trùng, mỗi cột tăng dần từ trên xuống. Hô lần lượt 1..90 ngẫu nhiên. **Kinh** = đủ 5 số một hàng ngang; **Chờ** = hàng thiếu
   đúng 1 số. Chỉ người kinh đầu tiên (cùng một số hô thì chia đều) thắng ván.
 - Bàn (`HacLong.Loto.Room`, `RULES.loto`): chủ bàn Mở bán (`sell_ms` 30 giây) → mỗi người mua 0–3 tờ, Sẵn sàng (hết giờ tự chốt)
-  → hô mỗi `call_ms` (5 giây) một số kèm câu hô (`loto.json → LOTO_CALLS`, em tự viết 90 câu) → có người kinh thì chờ `claim_ms`
+  → hô mỗi `call_ms` (5 giây) một số kèm câu hô (`loto.json → LOTO_CALLS`, bộ câu hát lô tô sân khấu Sài Gòn anh cung cấp 2026-11-29, đủ 1–99, ván dùng 1–90) → có người kinh thì chờ `claim_ms`
   (3 giây) cho người dò tay cùng kinh → kết quả → chủ bàn mở bán ván mới. Tự dò (mặc định): máy kinh hộ ngay; Dò tay: tự bấm ô
   (lưu trên máy), bấm KINH!, server kiểm theo số đã hô, kinh sai chỉ báo "chưa đủ", không phạt. Rời lúc bán thì bỏ tờ; rời
   lúc hô thì tờ vẫn tự dò tới hết ván. Chủ bàn rời: người thật kế tiếp làm chủ, ván vẫn chạy.
