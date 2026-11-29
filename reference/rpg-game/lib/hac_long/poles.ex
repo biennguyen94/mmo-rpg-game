@@ -616,6 +616,16 @@ defmodule HacLong.Poles do
       s
   end
 
+  @doc "Số bot đủ điều kiện vào cực (cánh cấp yêu cầu, đã chuyển sinh): lên đài giờ tranh cực, tới giúp lúc Tiên nhân."
+  def bots_ready do
+    Enum.count(HacLong.Bots.user_ids(), fn uid ->
+      case HacLong.Game.Characters.load(uid) do
+        %{} = p -> bot_ok?(p)
+        _ -> false
+      end
+    end)
+  end
+
   # bot đủ điều kiện lên đài: đang mặc cánh cấp yêu cầu, đã chuyển sinh
   defp bot_ok?(p),
     do: HacLong.Game.Gear.wing_tier(p) >= rules().min_wing_tier and (p.rebirths || 0) >= 1
@@ -1190,9 +1200,10 @@ defmodule HacLong.Poles do
 
     # bản đồ cực còn đang bị Tiên nhân đánh, cho bot đọc nhanh (`tien_maps/0`)
     tm =
-      if s[:inv] && s.inv[:active],
-        do: for({d, %{status: "run"}} <- s.inv.dirs || %{}, do: info(d).map),
-        else: []
+      case s[:inv] do
+        %{dirs: dirs} -> for({d, %{status: "run"}} <- dirs, do: info(d).map)
+        _ -> []
+      end
 
     if :persistent_term.get(@tien_key, nil) != tm, do: :persistent_term.put(@tien_key, tm)
     s

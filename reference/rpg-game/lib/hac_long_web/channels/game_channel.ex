@@ -1262,7 +1262,16 @@ defmodule HacLongWeb.GameChannel do
   defp admin("tien_start", _p, s) do
     HacLong.Poles.start_invasion()
     HacLong.Admin.log!(admin_of(s), "tien_start", nil, %{}, nil)
-    {:ok, %{msg: "Tiên nhân xâm chiếm các cực đang có chủ."}}
+    n = length(HacLong.Poles.tien_maps())
+    b = HacLong.Poles.bots_ready()
+
+    msg =
+      if n == 0,
+        do: "Chưa cực nào có chủ: Tiên nhân chỉ đánh cực đang có chủ.",
+        else:
+          "Tiên nhân xâm chiếm #{n} cực đang có chủ. #{b} bot đủ điều kiện (cánh cấp #{HacLong.Poles.rules().min_wing_tier}, đã chuyển sinh) sẽ tới giúp."
+
+    {:ok, %{msg: msg}}
   end
 
   defp admin("tien_end", _p, s) do

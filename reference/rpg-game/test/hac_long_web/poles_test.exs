@@ -283,6 +283,9 @@ defmodule HacLongWeb.PolesTest do
     Poles.start_invasion()
     iv = Poles.invasion()
     assert iv.active and Map.keys(iv.dirs) |> Enum.sort() == ~w(dong nam)
+
+    # bot đọc nhanh danh sách cực đang bị đánh (DECISIONS "Tứ Cực: bot đi Tiên nhân")
+    assert Enum.sort(Poles.tien_maps()) == ~w(dong_cuc nam_cuc)
     tien = fn m -> MapServer.snapshot(m).monsters |> Enum.filter(&(&1.tien != nil)) end
     assert length(tien.("dong_cuc")) == hd(r.waves)
 
@@ -328,6 +331,7 @@ defmodule HacLongWeb.PolesTest do
     # Nam chưa xong: hết giờ → chiếm đóng, Tiên nhân còn lại biến mất
     Poles.end_invasion()
     refute Poles.invasion().active
+    assert Poles.tien_maps() == []
     assert Poles.occupied?(Poles.state().seats["nam"])
     assert tien.("nam_cuc") == []
     v = Poles.view(user.id).seats |> Enum.find(&(&1.dir == "nam"))
