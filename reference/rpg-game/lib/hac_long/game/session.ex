@@ -2169,7 +2169,8 @@ defmodule HacLong.Game.Session do
       account: HacLong.Accounts.account_id(s.user_id),
       bot: HacLong.Bots.bot?(s.user_id),
       name: p.name,
-      rebirths: Map.get(p, :rebirths) || 0
+      rebirths: Map.get(p, :rebirths) || 0,
+      wing: HacLong.Game.Gear.wing_tier(p)
     }
   end
 

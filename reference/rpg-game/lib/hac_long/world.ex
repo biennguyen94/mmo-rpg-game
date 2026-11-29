@@ -489,6 +489,10 @@ defmodule HacLong.World do
       target.realm && not realm_open?(p, target) ->
         {%{ok: false, msg: realm_msg(target)}, p}
 
+      # Tứ Cực: bản đồ cực cần cánh cấp 3 (DECISIONS "Tứ Cực: điều kiện cánh cấp 3")
+      not HacLong.Poles.enter_ok?(p, target) ->
+        {%{ok: false, msg: HacLong.Poles.wing_msg()}, p}
+
       (wait = blood_lock(uid, target)) > 0 ->
         {%{ok: false, msg: blood_msg(wait)}, p}
 
@@ -584,6 +588,7 @@ defmodule HacLong.World do
       map.id in @travel.free -> true
       map.private or map.id == "tower" or map.secret != nil -> false
       map.realm -> realm_open?(p, map)
+      not HacLong.Poles.enter_ok?(p, map) -> false
       true -> p.level >= (min_level(map) || 0)
     end
   end
@@ -608,9 +613,11 @@ defmodule HacLong.World do
 
       not can_travel?(p, target) ->
         msg =
-          if target.realm,
-            do: realm_msg(target),
-            else: "Cần đạt cấp #{min_level(target)} mới tới được bản đồ này."
+          cond do
+            target.realm -> realm_msg(target)
+            not HacLong.Poles.enter_ok?(p, target) -> HacLong.Poles.wing_msg()
+            true -> "Cần đạt cấp #{min_level(target)} mới tới được bản đồ này."
+          end
 
         {%{ok: false, msg: msg}, p}
 

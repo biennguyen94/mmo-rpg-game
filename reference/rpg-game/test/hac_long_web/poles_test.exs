@@ -15,8 +15,19 @@ defmodule HacLongWeb.PolesTest do
   defp player(user, attrs) do
     name = "Tc #{System.unique_integer([:positive]) |> rem(100_000)}"
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => name, "cls" => "dk"})
+    {wing, attrs} = Map.pop(attrs, :wing)
     p = p |> Map.put(:tutorial, nil) |> Map.merge(attrs)
+    p = if wing, do: with_wing(p, wing), else: p
     Characters.save!(user.id, p, "TEST")
+    p
+  end
+
+  # mặc cánh Kiếm Sĩ bậc `tier` (Tứ Cực: bản đồ cực cần cánh cấp 3)
+  defp with_wing(p, tier) do
+    id = "wing_dk_#{tier}"
+    p = HacLong.Game.Engine.add_item(%{p | level: max(p.level, 50)}, id)
+    {_, p} = HacLong.Game.Engine.equip(p, id)
+    assert HacLong.Game.Gear.wing_tier(p) == tier
     p
   end
 
@@ -47,7 +58,7 @@ defmodule HacLongWeb.PolesTest do
   end
 
   defp who(uid, name, extra \\ %{}),
-    do: Map.merge(%{uid: uid, account: uid, bot: false, name: name, rebirths: 2}, extra)
+    do: Map.merge(%{uid: uid, account: uid, bot: false, name: name, rebirths: 2, wing: 3}, extra)
 
   defp pre(name),
     do: Commands.run(nil, %{"act" => "create", "name" => name, "cls" => "elf"}) |> elem(1)
@@ -72,9 +83,9 @@ defmodule HacLongWeb.PolesTest do
     assert {:error, m2} = Poles.start(a, "nam")
     assert m2 =~ "mỗi tài khoản chỉ giữ một cực"
 
-    # chưa chuyển sinh thì không được
-    assert {:error, m3} = Poles.start(who(900_003, "Non", %{rebirths: 0}), "dong")
-    assert m3 =~ "chuyển sinh"
+    # chưa mặc cánh cấp 3 thì không được
+    assert {:error, m3} = Poles.start(who(900_003, "Non", %{wing: 2}), "dong")
+    assert m3 =~ "cánh cấp 3"
 
     # có chủ: đánh hình nhân; thắng 2, thua 1 → về 0
     {:ok, %{kind: :holder, ref: ref, snapshot: snap}} = Poles.start(b, "dong")
@@ -161,6 +172,7 @@ defmodule HacLongWeb.PolesTest do
       hp: 77,
       stats: stats,
       inv: %{"potion_s" => 2},
+      wing: 3,
       pos: %{map: "dong_cuc", x: 13, y: 9}
     })
 
@@ -309,5 +321,44 @@ defmodule HacLongWeb.PolesTest do
     assert Poles.guild_bonus(1) == 0
     assert Enum.any?(HacLong.AdminTools.events(), &(&1.id == "tranh_ba"))
     assert %{lines: [_ | _]} = HacLong.EventGuide.guide("tranh_ba")
+  end
+
+  test "bản đồ cực cần cánh cấp 3 (đi cổng, dịch chuyển); trong cực không tháo / đổi xuống cánh thấp hơn" do
+    alias HacLong.World
+    user = create_user()
+    p = player(user, %{level: 60, gold: 100_000, wing: 2, pos: %{map: "realm_05", x: 24, y: 8}})
+    uid = user.id
+
+    assert {%{ok: false, msg: msg}, _} = World.travel(p, uid, "dong_cuc")
+    assert msg =~ "cánh cấp 3"
+    refute World.can_travel?(p, HacLong.World.Maps.get("dong_cuc"))
+    assert World.can_travel?(p, HacLong.World.Maps.get("realm_10"))
+    World.enter(p, uid)
+    assert {%{ok: false, msg: m2}, _} = World.move(p, uid, "right")
+    assert m2 =~ "cánh cấp 3"
+
+    p3 = with_wing(p, 3)
+    assert {%{ok: true}, q} = World.move(p3, uid, "right")
+    assert q.pos.map == "dong_cuc"
+    HacLong.World.MapServer.leave("realm_05", uid)
+    HacLong.World.MapServer.leave("dong_cuc", uid)
+
+    # trong cực: không tháo cánh, không đổi xuống cánh bậc 2; ra khỏi cực thì tháo được
+    {r, q2} = Commands.run(q, %{"act" => "unequip", "slot" => "wing"})
+
+    assert r.ok == false and r.msg =~ "không được tháo cánh" and
+             HacLong.Game.Gear.wing_tier(q2) == 3
+
+    q = HacLong.Game.Engine.add_item(q, "wing_dk_2")
+    {r, q3} = Commands.run(q, %{"act" => "equip", "id" => "wing_dk_2"})
+    assert r.ok == false and HacLong.Game.Gear.wing_tier(q3) == 3
+
+    {r, q4} =
+      Commands.run(%{q | pos: %{map: "village", x: 12, y: 8}}, %{
+        "act" => "unequip",
+        "slot" => "wing"
+      })
+
+    assert r.ok and HacLong.Game.Gear.wing_tier(q4) == 0
   end
 end

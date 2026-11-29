@@ -481,6 +481,8 @@ defmodule HacLong.Game.Engine do
       skillSet: Enum.map(skills(p), & &1.id),
       # tầm đánh (ô) theo cánh đang mặc: đánh quái / đồ sát trong tầm không cần chạy sát bên
       reach: Gear.reach(p),
+      # bậc cánh đang mặc (Tứ Cực: bản đồ cực cần cánh cấp 3)
+      wingTier: Gear.wing_tier(p),
       # thông thạo kỹ năng: cấp, điểm, mốc, cần đột phá; MP và hồi chiêu ở cấp hiện tại
       mastery:
         Map.new(Mastery.view(p), fn {id, v} ->

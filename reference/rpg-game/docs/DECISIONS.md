@@ -3661,3 +3661,12 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Đài Canh hiện bang nào đang giữ bao nhiêu cực.
 - Chưa làm từ đề xuất: không có. Khác đề xuất: Trung Cực không khóa (chúa tể cõi 10 cần cho chuyển sinh); Cực Ấn đổi danh hiệu
   thay cho khung tên / hiệu ứng cánh (game chưa có hệ đồ trang trí đó); Tây Cực hệ Thổ (game không có hệ Kim).
+
+## Tứ Cực: điều kiện cánh cấp 3 (anh yêu cầu, 2026-11-29)
+- Thay điều kiện "chuyển sinh ≥ 1": **vào bản đồ cực** (Đông / Nam / Tây / Bắc Cực) phải đang mặc cánh bậc ≥
+  `RULES.poles.min_wing_tier` (3) — chặn ở cổng (`World.use_portal`), dịch chuyển (`World.can_travel?/2`, `travel/3`), đường đi
+  của bot (`Brain.open?/2`); khiêu chiến cũng kiểm cánh (bot mô phỏng cũng vậy). Trung Cực không cần (chúa tể cõi 10 cần cho
+  chuyển sinh).
+- **Trong cực không tháo cánh**: lệnh tháo cánh / mặc cánh khác làm bậc cánh xuống dưới 3 bị từ chối (`Poles.keep_wing/2` bọc
+  `equip` / `unequip` trong `Commands`); ra khỏi cực thì tháo bình thường. Đổi sang cánh bậc 3 khác vẫn được.
+- Giao diện: Chọn bản đồ / bản đồ thế giới khóa cực "🔒 Cánh cấp 3" khi chưa mặc (`view.wingTier`), Đài Canh ghi điều kiện mới.

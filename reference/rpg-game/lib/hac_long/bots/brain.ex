@@ -1822,6 +1822,8 @@ defmodule HacLong.Bots.Brain do
   end
 
   defp open?(p, %{zone: zi}) when is_integer(zi), do: Engine.zone_unlocked?(p, zi)
+  # Tứ Cực: bản đồ cực cần cánh cấp 3
+  defp open?(p, %{pole: d} = m) when is_binary(d), do: HacLong.Poles.enter_ok?(p, m)
   defp open?(_p, _m), do: true
 
   @doc """

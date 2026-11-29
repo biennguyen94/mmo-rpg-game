@@ -3556,9 +3556,13 @@
   const TRAVEL = RULES.travel || { base: 20, perLevel: 4, free: ['village'] };
   const travelCost = (m) => (TRAVEL.free.includes(m.id) ? 0 : TRAVEL.base + TRAVEL.perLevel * (m.min || 0));
   // đủ cấp (≥ cấp quái thấp nhất của bản đồ) là tới được; vàng kiểm riêng (như server: World.can_travel?/2)
+  const POLE_WING = ((RULES.poles || {}).min_wing_tier) || 3;
+  const poleLocked = (id) => { const w = WORLD.maps[id]; return !!(w && w.pole && w.pole !== 'center' && ((P.view || {}).wingTier || 0) < POLE_WING); };
   function travelOpen(m) {
     if (!WORLD.maps[m.id] || m.id === 'tower') return false;
     if (TRAVEL.free.includes(m.id)) return true;
+    // Tứ Cực: bản đồ cực cần đang mặc cánh cấp 3 (DECISIONS "Tứ Cực: điều kiện cánh cấp 3")
+    if (poleLocked(m.id)) return false;
     if (m.cs) return (P.rebirths || 0) >= m.cs && P.level >= m.need;
     return P.level >= (m.min || 0);
   }
@@ -3658,7 +3662,7 @@
       const act = open && !here && P.gold >= cost ? ` role="button" tabindex="0" data-act="travel" data-to="${id}"` : '';
       const tip = `${m.name}${lv ? ' · ' + lv : ''}${m.cs ? ` · cần chuyển sinh ${m.cs}` : ''}${!here && open ? ` · ${cost ? fmt(cost) + ' vàng' : 'miễn phí'}` : ''}`;
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
-        <text x="59" y="13" text-anchor="middle" class="wm-name" data-notr>${esc(wmName(m.name))}</text><text x="59" y="25" text-anchor="middle" class="wm-lv">${here ? '📍 Đang ở' : !open ? (m.cs ? `🔒 CS ${m.cs}` : `🔒 Cấp ${m.min}`) : lv || 'An toàn'}</text></g>`;
+        <text x="59" y="13" text-anchor="middle" class="wm-name" data-notr>${esc(wmName(m.name))}</text><text x="59" y="25" text-anchor="middle" class="wm-lv">${here ? '📍 Đang ở' : !open ? (poleLocked(id) ? `🔒 Cánh cấp ${POLE_WING}` : m.cs ? `🔒 CS ${m.cs}` : `🔒 Cấp ${m.min}`) : lv || 'An toàn'}</text></g>`;
     }).join('');
     // nối hai ô: cùng cột thì đường dọc, khác cột thì đường cong từ cạnh gần nhau (nhánh bên trái đi ngược)
     const link = ([a, b]) => {
@@ -3707,6 +3711,7 @@
       const here = P.pos.map === m.id, open = travelOpen(m), cost = travelCost(m);
       const lv = m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
       const btn = here ? '<span class="tag">Đang ở</span>'
+        : !open && poleLocked(m.id) ? `<span class="tag" title="Cần đang mặc cánh cấp ${POLE_WING} trở lên">🔒 Cánh cấp ${POLE_WING}</span>`
         : !open && m.cs ? `<span class="tag" title="Cần chuyển sinh ${m.cs} lần, cấp ${m.need}">🔒 CS ${m.cs}</span>`
         : !open ? `<span class="tag" title="Cần đạt cấp ${m.min}">🔒 Cấp ${m.min}</span>`
         : `<button class="btn small-btn ${P.gold >= cost ? 'primary' : ''}" data-act="travel" data-to="${m.id}" ${P.gold >= cost ? '' : 'disabled'}>${cost ? `${icon('two-coins')}${fmt(cost)}` : 'Miễn phí'}</button>`;
@@ -4758,15 +4763,15 @@
         <form id="pole-deputy" class="chat-form"><input type="text" maxlength="24" placeholder="Phó tướng (tên nhân vật; để trống để bỏ)" value="${esc(h.deputy || '')}"><button class="btn" type="submit">Phó tướng</button></form>
         <p class="small muted">Phó tướng nhận thư báo trước khi Tiên nhân xâm chiếm và phần thưởng khi giữ được cực.</p>`;
     } else {
-      const low = (P.rebirths || 0) < R.min_rebirths;
+      const low = ((P.view || {}).wingTier || 0) < R.min_wing_tier;
       const can = !low && charms > 0 && me.tries_left > 0 && !(h && h.shield_s) && !poleState.held;
       acts = `<p class="small">Chuỗi thắng của bạn: <b class="num">${me.streak}/${st.need}</b> · lượt hôm nay còn <b class="num">${me.tries_left}/${R.tries_per_day}</b> · Phân Thân Phù: <b class="num">${charms}</b></p>
-        ${low ? `<p class="small" style="color:var(--bad)">Cần chuyển sinh từ ${R.min_rebirths} lần trở lên.</p>` : ''}
+        ${low ? `<p class="small" style="color:var(--bad)">Cần đang mặc cánh cấp ${R.min_wing_tier} trở lên.</p>` : ''}
         ${poleState.held && poleState.held !== st.dir ? `<p class="small muted">Bạn đang giữ ${esc((poleState.seats.find((x) => x.dir === poleState.held) || {}).name || '')}: mỗi tài khoản chỉ giữ một cực.</p>` : ''}
         <div class="btn-row"><button class="btn primary" data-act="pole-challenge" ${can ? '' : 'disabled'}>⚔ Khiêu chiến ${h ? 'hình nhân' : esc(st.beast.name)}</button>
         <button class="btn" data-act="pole-charm" ${P.gold >= R.charm_price ? '' : 'disabled'}>📜 Mua Phân Thân Phù · ${icon('two-coins')}${fmt(R.charm_price)}</button></div>`;
     }
-    const rules = `<p class="small muted">Cần chuyển sinh ${R.min_rebirths}+ và 1 Phân Thân Phù trong túi. Ghế trống: thắng thần thú 1 trận. Có chủ: thắng hình nhân chủ cực <b>${R.win_streak} trận liên tiếp</b> (thua là chuỗi về 0, máu hình nhân đầy mỗi trận). Mỗi cực ${R.tries_per_day} lượt mỗi ngày. Trận theo luật đồ sát, xong trận mọi thứ trở lại như trước. Thắng mỗi trận: ${poleRewardTxt(R.win)}; đoạt cực: ${poleRewardTxt(R.seize)}, bùa cháy thành hình nhân canh cực, ${R.shield_min} phút miễn khiêu chiến. Mỗi tài khoản giữ một cực.</p>`;
+    const rules = `<p class="small muted">Vào cực cần đang mặc cánh cấp ${R.min_wing_tier}+ (trong cực không tháo cánh được); khiêu chiến cần 1 Phân Thân Phù trong túi. Ghế trống: thắng thần thú 1 trận. Có chủ: thắng hình nhân chủ cực <b>${R.win_streak} trận liên tiếp</b> (thua là chuỗi về 0, máu hình nhân đầy mỗi trận). Mỗi cực ${R.tries_per_day} lượt mỗi ngày. Trận theo luật đồ sát, xong trận mọi thứ trở lại như trước. Thắng mỗi trận: ${poleRewardTxt(R.win)}; đoạt cực: ${poleRewardTxt(R.seize)}, bùa cháy thành hình nhân canh cực, ${R.shield_min} phút miễn khiêu chiến. Mỗi tài khoản giữ một cực.</p>`;
     const shop = `<h4>Đổi Cực Ấn <span class="small muted">(đang có ${fmt(cuc)})</span></h4><div class="list">${R.shop.map((x) => {
       const it = ITEMS[x.id] || {}, have = (P.inv[x.id] || 0) > 0, miss = x.needs.some((n) => !(P.inv[n] > 0));
       return `<div class="item">${itemIcon(it)}<div class="grow"><div class="name">${esc(it.name || x.id)}</div><div class="small muted">${esc(it.desc || '')}</div></div>${have ? '<span class="tag good">Đã có</span>' : `<button class="btn ${cuc >= x.cost && !miss ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${cuc >= x.cost && !miss ? '' : 'disabled'}>${x.cost} Cực Ấn</button>`}</div>`;

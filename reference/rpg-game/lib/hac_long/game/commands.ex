@@ -96,11 +96,12 @@ defmodule HacLong.Game.Commands do
       "respec" ->
         Engine.respec(p)
 
+      # Tứ Cực: trong bản đồ cực không tháo / đổi xuống cánh dưới cấp yêu cầu (DECISIONS "Tứ Cực: điều kiện cánh cấp 3")
       "equip" ->
-        Engine.equip(p, c["id"], c["hand"])
+        HacLong.Poles.keep_wing(p, Engine.equip(p, c["id"], c["hand"]))
 
       "unequip" ->
-        Engine.unequip(p, c["slot"])
+        HacLong.Poles.keep_wing(p, Engine.unequip(p, c["slot"]))
 
       "lock" ->
         Engine.lock(p, c["id"], c["on"] != false)

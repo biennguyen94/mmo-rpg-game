@@ -61,6 +61,37 @@ defmodule HacLong.Poles do
   @doc "Danh hiệu chủ cực của `uid` (\"Đông Cực Chủ\"…), nil nếu không giữ."
   def title(uid), do: (dir = held_by(uid)) && info(dir).title
 
+  @doc """
+  Bản đồ `map` là bản đồ cực (cần cánh cấp `min_wing_tier`): `p` vào được không (DECISIONS "Tứ Cực: điều kiện cánh cấp 3").
+  Bản đồ khác: luôn true.
+  """
+  def enter_ok?(p, %{pole: d}) when d in @dirs,
+    do: HacLong.Game.Gear.wing_tier(p) >= rules().min_wing_tier
+
+  def enter_ok?(_p, _map), do: true
+
+  def wing_msg,
+    do: "Cần đang mặc cánh cấp #{rules().min_wing_tier} trở lên mới vào được bản đồ cực."
+
+  @doc """
+  Đang ở bản đồ cực mà lệnh vừa rồi làm cánh xuống dưới cấp `min_wing_tier` (tháo cánh, mặc cánh thấp hơn): giữ nhân vật
+  cũ, báo lỗi. Không thì trả kết quả của lệnh.
+  """
+  def keep_wing(old, {r, new}) do
+    min = rules().min_wing_tier
+    pos = is_map(old) && old[:pos]
+    on_pole? = is_map(pos) and dir_of_map(pos[:map]) != nil
+
+    if on_pole? and is_map(new) and HacLong.Game.Gear.wing_tier(old) >= min and
+         HacLong.Game.Gear.wing_tier(new) < min,
+       do:
+         {%{
+            ok: false,
+            msg: "Trong bản đồ cực không được tháo cánh (cần cánh cấp #{min} trở lên)."
+          }, old},
+       else: {r, new}
+  end
+
   @doc "Cực của bản đồ `map_id` (\"dong\"…), nil nếu không phải bản đồ cực."
   def dir_of_map(map_id), do: Enum.find(@dirs, &(info(&1).map == map_id))
 
@@ -548,9 +579,17 @@ defmodule HacLong.Poles do
          [_ | _] = ids <- HacLong.Bots.user_ids(),
          uid = Enum.random(ids),
          %{} = p <- HacLong.Game.Characters.load(uid),
-         true <- (Map.get(p, :rebirths) || 0) >= rules().min_rebirths do
+         true <- HacLong.Game.Gear.wing_tier(p) >= rules().min_wing_tier do
       dir = Enum.random(@dirs)
-      who = %{uid: uid, account: uid, bot: true, name: p.name, rebirths: p.rebirths}
+
+      who = %{
+        uid: uid,
+        account: uid,
+        bot: true,
+        name: p.name,
+        rebirths: p.rebirths,
+        wing: HacLong.Game.Gear.wing_tier(p)
+      }
 
       case do_start(s, who, dir) do
         {{:ok, foe}, s} ->
@@ -1071,8 +1110,8 @@ defmodule HacLong.Poles do
       seat == nil ->
         {:error, "Cực không có."}
 
-      (who[:rebirths] || 0) < r.min_rebirths ->
-        {:error, "Cần chuyển sinh từ #{r.min_rebirths} lần trở lên mới khiêu chiến cực."}
+      (who[:wing] || 0) < r.min_wing_tier ->
+        {:error, "Cần đang mặc cánh cấp #{r.min_wing_tier} trở lên mới khiêu chiến cực."}
 
       mine_account(s, who) != nil ->
         {d, _} = mine_account(s, who)
@@ -1389,7 +1428,7 @@ defmodule HacLong.Poles do
       held:
         Enum.find_value(s.seats, fn {d, seat} -> seat.holder && seat.holder.uid == uid && d end),
       rules: %{
-        min_rebirths: r.min_rebirths,
+        min_wing_tier: r.min_wing_tier,
         win_streak: r.win_streak,
         occupied_streak: r.occupied_streak,
         tries_per_day: r.tries_per_day,

@@ -557,8 +557,10 @@ Cuối mỗi hướng (Đông, Nam, Tây, Bắc, xem mục 4) là một **cực*
 | Bắc Cực | Huyền Vũ | ❄️ Băng | bão tuyết |
 
 **Khiêu chiến** (bấm vào Đài Canh):
-- Cần **chuyển sinh từ 1 lần** và **1 Phân Thân Phù** trong túi (mua ở Đài Canh, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực;
-  đang giữ cực thì không khiêu chiến cực khác.
+- **Vào bản đồ cực** (đi cổng hay dịch chuyển) phải **đang mặc cánh cấp 3** trở lên; ở trong cực **không tháo cánh** (hay đổi
+  sang cánh thấp hơn) được. Trung Cực không cần cánh.
+- Khiêu chiến cần **1 Phân Thân Phù** trong túi (mua ở Đài Canh, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực; đang giữ cực
+  thì không khiêu chiến cực khác.
 - Ghế trống: **thần thú Hộ Cực** giữ (mạnh theo chuyển sinh của bạn). Thắng 1 trận là lên làm chủ cực.
 - Có chủ: đánh **hình nhân** của chủ cực (máu đầy mỗi trận). Thắng **5 trận liên tiếp** là đoạt cực; thua một trận là chuỗi về 0.
 - Mỗi cực **10 lượt mỗi ngày**. Trận theo luật đồ sát; xong trận máu, bình, vàng trở lại như trước, rồi cộng thưởng: thắng
