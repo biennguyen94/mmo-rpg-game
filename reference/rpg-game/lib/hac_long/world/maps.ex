@@ -100,7 +100,7 @@ defmodule HacLong.World.Maps do
              # ("night": chỉ vào được ban đêm, không dịch chuyển tới, không có trong Thư viện / Chọn map)
              style: m["style"],
              secret: m["secret"],
-             # Tứ Cực (DECISIONS "Tứ Cực"): bản đồ cực ("dong" | "nam" | "tay" | "bac"), Trung Cực ("center");
+             # Tứ Cực (DECISIONS "Tứ Cực"): bản đồ cực ("dong" | "nam" | "tay" | "bac");
              # cõi vùng tự do thuộc hướng nào (`pole_dir`)
              pole: m["pole"],
              pole_dir: m["pole_dir"],

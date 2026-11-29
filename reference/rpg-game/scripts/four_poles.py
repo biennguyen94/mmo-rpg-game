@@ -3,7 +3,8 @@
 # - Vòng trong (bản đồ thường, cấp tăng theo chiều kim đồng hồ): Đông = Rừng Mê + Trại Goblin, Nam = Nghĩa Địa Cổ,
 #   Tây = Núi Khổng Lồ + Đầm Lầy Rồng, Bắc = Hang Hắc Long. Cổng Làng đổi đích theo hướng (mép phải = Đông, …).
 # - Vòng ngoài (vùng tự do): 9 cõi chia về 4 hướng theo hệ; cổng mới ở mép trên bản đồ 2 của vùng cao nhất mỗi hướng.
-# - Cuối mỗi chuỗi là bản đồ cực (dong_cuc, nam_cuc, tay_cuc, bac_cuc); cõi 10 (realm_10) thành Trung Cực, nối 4 cực.
+# - Cuối mỗi chuỗi là bản đồ cực (dong_cuc, nam_cuc, tay_cuc, bac_cuc). Cõi 10 (realm_10, Thiên Giới Hỗn Mang) là vùng tự do
+#   cuối nhánh Bắc (trước Bắc Cực); không còn Trung Cực / Thiên Môn (DECISIONS "Tứ Cực: bỏ Trung Cực").
 #
 # Chạy lại được nhiều lần (đặt cổng theo vị trí). Chạy SAU gen_realms.py / realms_to_normal.py / gen_side_maps.py.
 # Dùng: python3 scripts/four_poles.py
@@ -77,19 +78,15 @@ POLES = {
     'dong': ('camp_2', ['realm_03', 'realm_05'], 'dong_cuc', 'Đông Cực', 'realm_03', 'T', 'Y'),
     'nam': ('graveyard_2', ['realm_01', 'realm_08'], 'nam_cuc', 'Nam Cực', 'realm_08', 'R', 'K'),
     'tay': ('swamp_2', ['realm_04', 'realm_06', 'realm_09'], 'tay_cuc', 'Tây Cực', 'realm_06', '#', 'I'),
-    'bac': ('lair_2', ['realm_02', 'realm_07'], 'bac_cuc', 'Bắc Cực', 'realm_02', 'R', '~'),
+    'bac': ('lair_2', ['realm_02', 'realm_07', 'realm_10'], 'bac_cuc', 'Bắc Cực', 'realm_02', 'R', '~'),
 }
 GATE_X = 16  # cổng mép trên bản đồ 2 (ô 13 là chỗ trùm vùng đứng)
-CENTER = 'realm_10'
-# Trung Cực: cổng 4 mép tới 4 cực
-CENTER_GATES = {'bac': (13, 0), 'dong': (25, 8), 'nam': (13, 15), 'tay': (0, 8)}
-CENTER_SPAWN = {'bac': [13, 1], 'dong': [24, 8], 'nam': [13, 14], 'tay': [1, 8]}
 
 # Bản đồ cực (DECISIONS "Tứ Cực: bản đồ đẹp"): 34×24, 6 hàng trời phía trên (`^`, client vẽ bầu trời riêng từng cực), đất
 # phía dưới; đài canh tròn ở giữa (cột đá `S` quanh, client vẽ bệ đá + vòng phù văn), 4 tượng thần thú (`G`), đèn (`J`); `R` /
 # `T` là vật cảnh theo cực (client vẽ: băng / dung nham / đá cát / đá ngọc; thông tuyết / cây cháy / dừa / tre).
 W, H, SKY = 34, 24, 6
-ENTRY, HEAVEN = (0, 15), (33, 15)
+ENTRY = (0, 15)
 GUARD, STELE, WAY = (17, 12), (17, 8), (5, 9)
 KEEPER = (11, 14)
 ALTAR = (17, 13)
@@ -130,7 +127,6 @@ def pole_tiles(wall, deco):
                    (21, 21), (15, 22), (19, 22), (6, 21), (28, 21), (10, 11), (24, 11)]:
         g[y][x] = 'T'
     g[ENTRY[1]][ENTRY[0]] = 'O'
-    g[HEAVEN[1]][HEAVEN[0]] = 'O'
     return [''.join(r) for r in g]
 
 
@@ -147,9 +143,6 @@ def reach(tiles, start, blocked):
     return seen
 
 
-C = load(CENTER)
-C['name'] = 'Trung Cực Hỗn Mang'
-C['pole'] = 'center'
 for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
     z = load(zone2)
     first = chain[0]
@@ -174,11 +167,10 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
         # client vẽ cảnh riêng (trời, đất, đài canh, vật cảnh) theo `pole` (DECISIONS "Tứ Cực: bản đồ đẹp")
         'style': 'pole',
         '_doc': 'DECISIONS "Tứ Cực": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh,'
-                ' Thiên Môn sang Trung Cực. Sinh bằng scripts/four_poles.py.',
+                ' Sinh bằng scripts/four_poles.py.',
         'tiles': tiles,
         'portals': [
             {'at': list(ENTRY), 'to': chain[-1], 'spawn': [24, 8]},
-            {'at': list(HEAVEN), 'to': CENTER, 'spawn': CENTER_SPAWN[d]},
         ],
         'spawns': [],
         'npcs': [
@@ -194,24 +186,22 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
         'waystone': {'at': list(WAY), 'spawn': [WAY[0], WAY[1] + 1]},
         'sourceType': 'DESIGN', 'version': 1, 'verified': False,
     }
-    # kiểm tra đi được: từ cổng vào tới Thiên Môn, đài phúc lành, cạnh đài canh, cạnh bia
+    # kiểm tra đi được: từ cổng vào tới đài phúc lành, cạnh đài canh, cạnh bia, cạnh Sứ Giả, mép phải
     npcs = {GUARD, STELE, KEEPER}
     seen = reach(tiles, (1, ENTRY[1]), npcs)
-    need = [(HEAVEN[0] - 1, HEAVEN[1]), (WAY[0], WAY[1] + 1), (GUARD[0], GUARD[1] + 1), (STELE[0], STELE[1] + 1), (KEEPER[0], KEEPER[1] + 1)]
+    need = [(W - 2, ENTRY[1]), (WAY[0], WAY[1] + 1), (GUARD[0], GUARD[1] + 1), (STELE[0], STELE[1] + 1), (KEEPER[0], KEEPER[1] + 1)]
     miss = [t for t in need if t not in seen]
     assert not miss, (pid, miss)
     save(pm)
-    gx, gy = CENTER_GATES[d]
-    put_portal(C, (gx, gy), pid, [W - 2, HEAVEN[1]], 'O')
-save(C)
 
 # kiểm tra: cổng mới ở bản đồ 2 đi tới được từ cổng về bản đồ 1
 for d, (zone2, *_r) in POLES.items():
     z = load(zone2)
     seen = reach(z['tiles'], (13, 16), {tuple(z['boss']['at'])} if z.get('boss') else set())
     assert (GATE_X, 1) in seen, (zone2, 'không tới được cổng trên')
-c = load(CENTER)
-seen = reach(c['tiles'], (CENTER_SPAWN['tay'][0], CENTER_SPAWN['tay'][1]), set())
-for d, sp in CENTER_SPAWN.items():
-    assert tuple(sp) in seen, ('Trung Cực', d)
+    # mỗi cõi trong chuỗi: đi được từ cổng trái sang cổng phải
+    for rid in _r[0]:
+        r = load(rid)
+        boss = {tuple(r['boss']['at'])} if r.get('boss') else set()
+        assert (24, 8) in reach(r['tiles'], (1, 8), boss), (rid, 'không đi qua được')
 print('ok')

@@ -1,6 +1,6 @@
 // Bản đồ thế giới la bàn (DECISIONS "Tứ Cực: bản đồ 4 hướng"): Làng ở giữa; Đông (Rừng Mê, Trại Goblin) bên phải, Tây
 // (Núi Khổng Lồ, Đầm Lầy Rồng) bên trái, Bắc (Hang Hắc Long) phía trên, Nam (Nghĩa Địa Cổ) phía dưới; mỗi hướng kết thúc
-// ở bản đồ cực; Trung Cực ở góc (Thiên Môn ở 4 cực dẫn tới); các ô không chồng nhau. Chụp ảnh tmp/e2e/world-map-sides.png.
+// ở bản đồ cực; Thiên Giới Hỗn Mang (cõi 10) nằm ở nhánh Bắc, trước Bắc Cực; các ô không chồng nhau. Chụp ảnh tmp/e2e/world-map-sides.png.
 // Chạy: node e2e/world_map_sides.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, shot } from './lib.mjs';
 
@@ -29,7 +29,8 @@ R.check('Bắc phía trên: Hang Hắc Long 1, Bắc Cực', P(/Hang Hắc Long 
 R.check('Nam phía dưới: Nghĩa Địa Cổ 1, Nam Cực', P(/Nghĩa Địa Cổ 1/)[1] > vy && P(/Nam Cực/)[1] > P(/Nghĩa Địa Cổ 1/)[1]);
 R.check('vùng tự do mỗi hướng: Rừng Lôi Phong (Đông), Hoang Mạc Xích Viêm (Nam), Đầm Lầy Thực Thi (Tây), Băng Nguyên (Bắc)',
   P(/Rừng Lôi Phong/)[0] > vx && P(/Hoang Mạc/)[1] > vy && P(/Đầm Lầy Thực Thi/)[0] < vx && P(/Băng Nguyên/)[1] < vy);
-R.check('4 cực + Trung Cực tô vàng', info.poles === 5, `${info.poles}`);
+R.check('4 cực tô vàng (không còn Trung Cực)', info.poles === 4, `${info.poles}`);
+R.check('Thiên Giới Hỗn Mang ở nhánh Bắc, giữa Vực Hư Không và Bắc Cực', P(/Thiên Giới Hỗn/)[1] < P(/Vực Hư Không/)[1] && P(/Bắc Cực/)[1] < P(/Thiên Giới Hỗn/)[1]);
 const boxes = Object.entries(info.at);
 let overlap = [];
 for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {

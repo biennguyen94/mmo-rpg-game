@@ -7,7 +7,7 @@
   "pole": "dong",
   "side": true,
   "style": "pole",
-  "_doc": "DECISIONS \"Tứ Cực\": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh, Thiên Môn sang Trung Cực. Sinh bằng scripts/four_poles.py.",
+  "_doc": "DECISIONS \"Tứ Cực\": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh, Sinh bằng scripts/four_poles.py.",
   "tiles": [
     "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
     "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
@@ -24,7 +24,7 @@
     "TT...............:...........R..TT",
     "T...........S....:....S..........T",
     "T.....J..........:..........J....T",
-    "O::::::::::::::::::::::::::::::::O",
+    "O::::::::::::::::::::::::::::::::T",
     "T................:...............T",
     "T.....J.......S..:..S.......J....T",
     "TT..R............:..............TT",
@@ -41,17 +41,6 @@
         15
       ],
       "to": "realm_05",
-      "spawn": [
-        24,
-        8
-      ]
-    },
-    {
-      "at": [
-        33,
-        15
-      ],
-      "to": "realm_10",
       "spawn": [
         24,
         8

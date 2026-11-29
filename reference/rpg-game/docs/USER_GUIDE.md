@@ -139,11 +139,10 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
     Trường ở cổng mép dưới bên phải.
   - **Tây** (cổng mép trái): Núi Khổng Lồ, Đầm Lầy Rồng → Đầm Lầy Thực Thi, Thánh Địa Hoàng Kim, Mộ Địa Thần Ma → **Tây Cực**
     (gió cát, hệ Thổ). Tế Đàn vẫn ở cổng góc dưới bên trái.
-  - **Bắc** (cổng mép trên): Hang Hắc Long → Băng Nguyên Vĩnh Cửu, Vực Hư Không → **Bắc Cực** (bão tuyết, hệ Băng).
+  - **Bắc** (cổng mép trên): Hang Hắc Long → Băng Nguyên Vĩnh Cửu, Vực Hư Không, Thiên Giới Hỗn Mang (cõi 10,
+    chúa tể Hỗn Mang Chi Chủ) → **Bắc Cực** (bão tuyết, hệ Băng).
   - Cổng vào vùng tự do ở mép trên bản đồ 2 của vùng cuối mỗi hướng (Trại Goblin 2, Nghĩa Địa Cổ 2, Đầm Lầy Rồng 2, Hang
     Hắc Long 2). Vùng tự do vẫn không cần cấp và dịch chuyển tới thẳng được.
-  - Mỗi cực có **Thiên Môn** (cổng mép phải) sang **Trung Cực Hỗn Mang** (cõi 10, nơi chúa tể Hỗn Mang Chi Chủ ở). Trung Cực
-    có cổng về cả bốn cực.
 - **Thời tiết** đổi mỗi giờ, cả server thấy như nhau (biểu tượng cạnh tên bản đồ): nắng, mưa, giông có chớp, sương mù, tuyết,
   bão tuyết… Khi đánh quái, kỹ năng cùng hệ với thời tiết mạnh hơn: quang → Ánh Sáng +5%, mưa / giông → Sét +5% / +10%,
   tuyết / bão tuyết → Băng +5% / +10%, sương → Bóng Tối +5%, lá bay → Gió +5%, gió cát → Đất +5%, tàn lửa → Lửa +5%
@@ -549,7 +548,6 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 Cuối mỗi hướng (Đông, Nam, Tây, Bắc, xem mục 4) là một **cực**. Ở giữa cực có **Đài Canh**, nơi chủ cực để lại **hình nhân**
 (phân thân) canh giữ; cạnh đó là **Bia Ghi Danh** khắc tên các đời chủ cực và **Sứ Giả** (bên trái đài) giữ mọi thông tin của
 cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua Phân Thân Phù, thao tác của chủ cực, đổi Cực Ấn, Tranh Bá, Tiên nhân.
-Mỗi cực có **Thiên Môn** (mép phải) sang Trung Cực.
 
 | Cực | Thần thú | Hệ (buff chủ cực) | Thời tiết |
 |---|---|---|---|
@@ -561,7 +559,7 @@ Mỗi cực có **Thiên Môn** (mép phải) sang Trung Cực.
 **Khiêu chiến**: chạm (hay đi đụng) vào hình nhân Đài Canh là đánh ngay, như hình nhân Võ Đường (bật ⚡ thì vào tầm đánh là
 đánh). Chưa có Phân Thân Phù thì game nhắc tới gặp Sứ Giả để mua. Nút **⚔ Khiêu chiến** ở bảng Sứ Giả cũng tự đi tới đài.
 - **Vào bản đồ cực** (đi cổng hay dịch chuyển) phải **đang mặc cánh cấp 3** trở lên; ở trong cực **không tháo cánh** (hay đổi
-  sang cánh thấp hơn) được. Trung Cực không cần cánh.
+  sang cánh thấp hơn) được. Vùng tự do trước cực không cần cánh.
 - Khiêu chiến cần **1 Phân Thân Phù** trong túi (mua ở Sứ Giả, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực; đang giữ cực
   thì không khiêu chiến cực khác.
 - Ghế trống: **thần thú Hộ Cực** giữ (mạnh theo chuyển sinh của bạn). Thắng 1 trận là lên làm chủ cực.

@@ -41,17 +41,12 @@ defmodule HacLong.RealmsTest do
                s[:stat_level] == nil and s[:mult] == nil and s[:lord] != true
              end)
 
-      # Tứ Cực: cõi 1–9 nối thành 4 chuỗi theo hướng (bản đồ 2 vùng cao nhất → cõi → … → bản đồ cực), cõi 10 là
-      # Trung Cực nối 4 cực
+      # Tứ Cực: 10 cõi nối thành 4 chuỗi theo hướng (bản đồ 2 vùng cao nhất → cõi → … → bản đồ cực); cõi 10 là vùng
+      # tự do cuối nhánh Bắc (DECISIONS "Tứ Cực: bỏ Trung Cực")
       assert Enum.all?(m.portals, &Maps.get(&1.to))
-
-      if k == 10 do
-        assert m.pole == "center"
-        assert Enum.sort(Enum.map(m.portals, & &1.to)) == ~w(bac_cuc dong_cuc nam_cuc tay_cuc)
-      else
-        assert m.pole_dir in ~w(dong nam tay bac)
-        assert length(m.portals) == 2
-      end
+      assert m.pole == nil
+      assert m.pole_dir in ~w(dong nam tay bac)
+      assert length(m.portals) == 2
 
       for n <- 2..5 do
         assert Data.map_moved("#{Enum.at(ids, k - 1)}_#{n}") == Enum.at(ids, k - 1)
@@ -67,7 +62,7 @@ defmodule HacLong.RealmsTest do
       "dong" => ~w(village camp_1 camp_2 realm_03 realm_05 dong_cuc),
       "nam" => ~w(village graveyard_1 graveyard_2 realm_01 realm_08 nam_cuc),
       "tay" => ~w(village swamp_1 swamp_2 realm_04 realm_06 realm_09 tay_cuc),
-      "bac" => ~w(village lair_1 lair_2 realm_02 realm_07 bac_cuc)
+      "bac" => ~w(village lair_1 lair_2 realm_02 realm_07 realm_10 bac_cuc)
     }
 
     for {dir, ids} <- chains do
@@ -78,7 +73,9 @@ defmodule HacLong.RealmsTest do
 
       pole = Maps.get(List.last(ids))
       assert pole.pole == dir and pole.spawns == [] and pole.waystone
-      assert Enum.any?(pole.portals, &(&1.to == "realm_10"))
+
+      # chỉ một cổng (về vùng tự do cuối hướng), không còn Thiên Môn / Trung Cực
+      assert Enum.map(pole.portals, & &1.to) == [Enum.at(ids, -2)]
 
       assert Enum.map(pole.npcs, & &1.role) |> Enum.sort() ==
                ~w(pole_guard pole_keeper pole_stele)

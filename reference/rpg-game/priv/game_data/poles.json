@@ -67,46 +67,6 @@
   },
   "POLE_TINTS": [
     [
-      "monsters/storm_dragon",
-      "monsters/pole_dong",
-      "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"
-    ],
-    [
-      "monsters/storm_dragon",
-      "npcs/pole_dong",
-      "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"
-    ],
-    [
-      "monsters/griffon",
-      "monsters/pole_nam",
-      "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"
-    ],
-    [
-      "monsters/griffon",
-      "npcs/pole_nam",
-      "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"
-    ],
-    [
-      "monsters/vn_ho_xam",
-      "monsters/pole_tay",
-      "grayscale(1) brightness(1.55) contrast(1.15)"
-    ],
-    [
-      "monsters/vn_ho_xam",
-      "npcs/pole_tay",
-      "grayscale(1) brightness(1.55) contrast(1.15)"
-    ],
-    [
-      "monsters/vn_rua_da",
-      "monsters/pole_bac",
-      "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"
-    ],
-    [
-      "monsters/vn_rua_da",
-      "npcs/pole_bac",
-      "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"
-    ],
-    [
       "monsters/r10_white_wizard",
       "monsters/tien_earth",
       "sepia(1) saturate(2.2) hue-rotate(-15deg) brightness(0.95)"

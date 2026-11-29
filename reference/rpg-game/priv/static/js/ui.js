@@ -3557,7 +3557,7 @@
   const travelCost = (m) => (TRAVEL.free.includes(m.id) ? 0 : TRAVEL.base + TRAVEL.perLevel * (m.min || 0));
   // đủ cấp (≥ cấp quái thấp nhất của bản đồ) là tới được; vàng kiểm riêng (như server: World.can_travel?/2)
   const POLE_WING = ((RULES.poles || {}).min_wing_tier) || 3;
-  const poleLocked = (id) => { const w = WORLD.maps[id]; return !!(w && w.pole && w.pole !== 'center' && ((P.view || {}).wingTier || 0) < POLE_WING); };
+  const poleLocked = (id) => { const w = WORLD.maps[id]; return !!(w && w.pole && ((P.view || {}).wingTier || 0) < POLE_WING); };
   function travelOpen(m) {
     if (!WORLD.maps[m.id] || m.id === 'tower') return false;
     if (TRAVEL.free.includes(m.id)) return true;
@@ -3583,18 +3583,16 @@
   let worldLayout = null;
   // Bản đồ thế giới la bàn (DECISIONS "Tứ Cực: bản đồ 4 hướng"): Làng ở giữa, mỗi nhánh vẽ về hướng cổng của nó ở Làng
   // (mép phải → Đông, mép dưới → Nam, mép trái → Tây, mép trên → Bắc). Đông / Tây: cột là số bước đi từ Làng, nhánh xếp
-  // chồng theo hàng; Bắc / Nam: hàng là số bước, nhánh xếp ngang. Con nối thẳng hàng với cha khi còn chỗ. Trung Cực
-  // (Thiên Môn ở 4 cực dẫn tới) vẽ riêng ở góc trên trái, không kẻ đường (đường dài cắt ngang cả bản đồ).
+  // chồng theo hàng; Bắc / Nam: hàng là số bước, nhánh xếp ngang. Con nối thẳng hàng với cha khi còn chỗ.
   const WM = { w: 118, h: 30, dx: 132, dy: 40, dyv: 46, pad: 16, gap: 0.35 };
   function worldGraph() {
     if (worldLayout) return worldLayout;
     const pub = (id) => WORLD.maps[id] && !WORLD.maps[id].private && !WORLD.maps[id].event && !WORLD.maps[id].secret && id !== 'tower';
-    const center = Object.keys(WORLD.maps).find((id) => WORLD.maps[id].pole === 'center');
     const V = WORLD.maps.village, vw = (V.tiles[0] || '').length, vh = V.tiles.length;
     const depth = { village: 0 }, order = ['village'], parent = {}, root = {};
     for (let i = 0; i < order.length; i++) {
       for (const p of WORLD.maps[order[i]].portals || []) {
-        if (pub(p.to) && p.to !== center && !(p.to in depth)) {
+        if (pub(p.to) && !(p.to in depth)) {
           depth[p.to] = depth[order[i]] + 1; parent[p.to] = order[i]; order.push(p.to);
           root[p.to] = order[i] === 'village' ? p.to : root[order[i]];
         }
@@ -3630,7 +3628,7 @@
     const nW = maxD('W'), nE = maxD('E'), nN = maxD('N'), nS = maxD('S');
     const rowsMid = Math.max(used.W, used.E, 1);
     const halfV = (Math.max(used.N, used.S, 1) - 1) / 2;
-    const vx = WM.pad + Math.max(nW * WM.dx, halfV * WM.dx, center ? WM.dx : 0);
+    const vx = WM.pad + Math.max(nW * WM.dx, halfV * WM.dx);
     const midTop = WM.pad + (nN ? nN * WM.dyv + 10 : 0);
     const pos = { village: [vx, midTop + ((rowsMid - 1) / 2) * WM.dy] };
     for (const [id, [d, l]] of Object.entries(grid)) {
@@ -3643,9 +3641,8 @@
         pos[id] = [x, side === 'N' ? midTop - 10 - d * WM.dyv + (WM.dyv - WM.h) : midTop + rowsMid * WM.dy + 10 + (d - 1) * WM.dyv];
       }
     }
-    if (center) pos[center] = [WM.pad, WM.pad];
     const edges = [], dashed = [];
-    for (const id of order) for (const p of WORLD.maps[id].portals || []) if (pos[p.to] && p.to !== center && id < p.to) edges.push([id, p.to]);
+    for (const id of order) for (const p of WORLD.maps[id].portals || []) if (pos[p.to] && id < p.to) edges.push([id, p.to]);
     const xs = Object.values(pos).map((q) => q[0]), ys = Object.values(pos).map((q) => q[1]);
     worldLayout = { pos, edges, dashed, frames: [], w: Math.max(...xs) + WM.w + WM.pad, h: Math.max(...ys) + WM.h + WM.pad };
     return worldLayout;
@@ -3658,7 +3655,7 @@
       const diff = m.free ? 'fit' : !m.min ? 'free' : m.min > P.level + 2 ? 'hard' : m.max < P.level - 4 ? 'easy' : 'fit';
       const wmap = WORLD.maps[id] || {};
       const cls = `wm-node ${here ? 'here' : ''} ${open ? diff : 'locked'}${m.free ? ' wm-free' : ''}${wmap.pole ? ' wm-pole' : ''}`;
-      const lv = wmap.pole === 'center' ? '✦ Thiên Môn ở 4 cực' : wmap.pole ? '✦ Tứ Cực' : m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
+      const lv = wmap.pole ? '✦ Tứ Cực' : m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
       const act = open && !here && P.gold >= cost ? ` role="button" tabindex="0" data-act="travel" data-to="${id}"` : '';
       const tip = `${m.name}${lv ? ' · ' + lv : ''}${m.cs ? ` · cần chuyển sinh ${m.cs}` : ''}${!here && open ? ` · ${cost ? fmt(cost) + ' vàng' : 'miễn phí'}` : ''}`;
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
@@ -3685,7 +3682,7 @@
       const box = document.getElementById('wm-box'), me = pos[P.pos.map];
       if (box && me) { box.scrollLeft = me[0] - box.clientWidth / 2 + 59; box.scrollTop = me[1] - box.clientHeight / 2 + 15; }
     }, 0);
-    return `<p class="small muted">Làng ở giữa, bốn hướng tỏa ra: bản đồ thường → vùng tự do → cực ở cuối mỗi hướng (Đông, Nam, Tây, Bắc). Trung Cực nối bốn cực. Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span> <span class="wm-key wm-free">vùng tự do</span> <span class="wm-key wm-pole">cực</span></p>
+    return `<p class="small muted">Làng ở giữa, bốn hướng tỏa ra: bản đồ thường → vùng tự do → cực ở cuối mỗi hướng (Đông, Nam, Tây, Bắc). Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span> <span class="wm-key wm-free">vùng tự do</span> <span class="wm-key wm-pole">cực</span></p>
       <div class="wm-box" id="wm-box"><svg class="wm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${boxes}<g class="wm-edges">${lines}</g><g class="wm-edges wm-dash">${dash}</g>${nodes}</svg></div>`;
   }
   // Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp"): tiêu đề dải, nhãn loại bản đồ, dải hợp cấp

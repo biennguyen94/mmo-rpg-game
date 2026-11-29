@@ -3708,3 +3708,15 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Hình nhân Đài Canh (`pole_guard`) không mở bảng nữa: chạm / đi đụng là khiêu chiến như Võ Đường (`poleHit`: đi vào tầm đánh của
   cánh, gửi `pole_challenge`). Chưa có Phân Thân Phù trong túi: toast chỉ tới Sứ Giả, không gửi lệnh. Nút ⚔ ở bảng Sứ Giả gọi
   `poleHit` (tự đi tới đài). Server không đổi luật; trận mang `encounter.pole.npc` để ⚡ đánh trên bản đồ bám hiệu ứng vào hình nhân.
+
+## Tứ Cực: bỏ Trung Cực, hình thần thú mới (2026-11-29, anh duyệt)
+
+- **Bỏ Trung Cực**: cõi 10 trở lại vùng tự do **Thiên Giới Hỗn Mang** (tên, ô, cổng như trước Tứ Cực; khôi phục từ commit trước
+  `2dd5832`), gắn vào **cuối nhánh Bắc**: Băng Nguyên Vĩnh Cửu → Vực Hư Không → Thiên Giới Hỗn Mang → Bắc Cực (Bắc vốn chỉ 2 cõi;
+  Hư Không rồi Hỗn Mang hợp với phương Bắc tối). Bỏ Thiên Môn ở 4 cực (ô mép phải thành cây), bỏ `pole: center`, bỏ ô Trung Cực
+  ở góc bản đồ thế giới. Chúa tể cõi 10 vẫn ở đó nên chuyển sinh từ lần 11 không đổi; vào cõi 10 không cần cánh (chỉ bản đồ cực).
+- **Hình thần thú Hộ Cực** (`scripts/pole_beasts.py`, ảnh gốc ở `assets_src/pole_beasts/`, nguồn ở CREDITS): thay 4 hình DCSS tô
+  màu bằng ảnh có giấy phép: Thanh Long = rồng xanh thân rắn (Redshrike, CC-BY 3.0), Chu Tước = phượng hoàng (ChasersGaming, CC0),
+  Bạch Hổ = sư tử tuyết trắng sơn thêm vằn (Tracy, CC-BY 3.0; không tìm được hổ trắng pixel có giấy phép dùng được), Huyền Vũ =
+  rùa gai "Snappa Kappa" tô mai đen huyền (crisisworks, CC-BY 4.0). Hình 96×96 (khung trận 96 px), phóng to số nguyên, nền trong.
+  Bỏ 8 dòng `pole_*` khỏi `POLE_TINTS` để `e2e/tint_sprites.mjs` không ghi đè.

@@ -146,3 +146,17 @@ Dựng bằng `scripts/sky_assets.py` và `scripts/sky_svg_icons.cjs` từ:
   Võ Sư (`npcs/vo_su.png`) dùng lại hình `npcs/elder.png` (cùng bộ CC0); hình LPC của Võ Sư ghép từ các mảnh LPC đã ghi ở
   mục LPC (`scripts/lpc/mapping.py`).
   Bao cát Võ Đường (`npcs/bao_cat.png`, `monsters/training_bag.png`): tự vẽ bằng mã (`scripts/gen_bao_cat.py`, pixel art 32×32), không lấy từ nguồn ngoài.
+
+## Thần thú Tứ Cực (`monsters/pole_*.png`, `npcs/pole_*.png`)
+
+Dựng bằng `scripts/pole_beasts.py` từ ảnh gốc ở `assets_src/pole_beasts/` (cắt khung, phóng to, bỏ nền, tô lại màu):
+
+- Thanh Long (`pole_dong`): một rồng trong **RPG Enemies: 11 Dragons** của **Stephen "Redshrike" Challener**
+  (https://opengameart.org/content/rpg-enemies-11-dragons), giấy phép **CC-BY 3.0** (https://creativecommons.org/licenses/by/3.0/).
+- Chu Tước (`pole_nam`): **Phoenix Reborn** của **ChasersGaming** (https://opengameart.org/content/phoenix-reborn), giấy phép **CC0**.
+- Bạch Hổ (`pole_tay`): **Snow Lion** của **Tracy** (https://opengameart.org/content/snow-lion), giấy phép **CC-BY 3.0**; đã bỏ
+  nền đen, sơn thêm vằn.
+- Huyền Vũ (`pole_bac`): **Snappa Kappa** của **crisisworks** (https://opengameart.org/content/snappa-kappa), giấy phép
+  **CC-BY 4.0** (https://creativecommons.org/licenses/by/4.0/); đã tô lại màu mai và da.
+
+Cảm ơn các tác giả.
