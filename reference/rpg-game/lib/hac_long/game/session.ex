@@ -354,8 +354,37 @@ defmodule HacLong.Game.Session do
   def handle_call(msg, from, s) do
     {reason, ref} = save_reason(msg)
     Characters.put_reason(reason, ref)
-    handle(msg, from, fresh(s))
+
+    try do
+      handle(msg, from, fresh(s))
+    rescue
+      e -> crash_unstick(e, __STACKTRACE__, msg, s)
+    end
   end
+
+  # Gỡ kẹt (anh báo "kẹt trận, bấm là mất kết nối, F5 không hết"): lệnh làm lỗi máy chủ lúc đang có trận thì trước đây tiến
+  # trình chết, nạp lại đúng trận đã lưu, bấm lại lỗi tiếp — kẹt mãi. Nay ghi lỗi đầy đủ, kết thúc trận đó (trận có `pre`:
+  # Võ Đường, Tứ Cực trả lại nhân vật như trước trận; trận khác về Làng như bỏ chạy, không mất gì) rồi trả lời bình thường.
+  # Không có trận thì lỗi như cũ (để tiến trình khởi động lại).
+  defp crash_unstick(e, st, {:command, cmd, _origin}, %{player: %{battle: %{} = b} = p} = s) do
+    Logger.error(
+      "Session #{s.user_id}: lệnh #{inspect(cmd["act"])} lỗi trong trận, kết thúc trận để gỡ kẹt: " <>
+        Exception.format(:error, e, st)
+    )
+
+    p2 =
+      case b[:encounter] do
+        %{pre: %{} = pre} -> %{pre | battle: nil}
+        _ -> %{p | battle: nil, hp: max(p.hp, 1)}
+      end
+
+    s = save(s, p2)
+    broadcast(s, p2, nil)
+    msg = "Trận đấu gặp lỗi máy chủ nên đã kết thúc (không mất gì). Lỗi đã được ghi lại để sửa."
+    reply({%{ok: false, msg: msg}, p2}, s)
+  end
+
+  defp crash_unstick(e, st, _msg, _s), do: reraise(e, st)
 
   # Chạy lại các lệnh đã xếp hàng trong lúc bị giữ, theo đúng thứ tự đến.
   defp replay(%{queue: []} = s), do: s
@@ -1905,7 +1934,15 @@ defmodule HacLong.Game.Session do
       # ⚡ Đánh nhanh (DECISIONS "Đánh nhanh theo combo"): trận với quái người chơi tự chọn, server đánh theo combo
       not AutoHunt.on?(s.player) and s.held == nil and map_size(s.tabs) > 0 and
           QuickFight.active?(s.player) ->
-        {:noreply, quick_step(s), timeout(s)}
+        try do
+          {:noreply, quick_step(s), timeout(s)}
+        rescue
+          e ->
+            {:reply, _, s, t} =
+              crash_unstick(e, __STACKTRACE__, {:command, %{"act" => "quick"}, nil}, s)
+
+            {:noreply, s, t}
+        end
 
       not AutoHunt.on?(s.player) ->
         {:noreply, s, timeout(s)}
