@@ -3737,3 +3737,10 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Sửa (`World.spec_of` / `encounter`): Tiên Tôn (quái có `tien`) đi cùng đường với lính (`low_atk` + `CsScale.adjust`), không
   qua `scale_event`. Tỉ lệ giữ như thiết kế ở mọi mức CS: ≈ 5,3 lần máu, 2,5 lần công của lính (CS 99: 676 359 máu / 7 835 công),
   cộng đòn Tiên Ấn mỗi 3 lượt. Không đổi số trong `poles.json`. Test trong `poles_test.exs` (người CS 99 đánh lính và Tiên Tôn).
+
+## Tứ Cực: đánh trên bản đồ (2026-11-29, anh yêu cầu "không mở bảng kỹ năng, đánh có hiệu ứng ở bản đồ")
+- Trận khiêu chiến cực luôn đánh ngay trên bản đồ như Võ Đường bật ⚡, **kể cả khi chưa bật ⚡**: `QuickFight.active?/1` có
+  mệnh đề riêng cho `encounter.pole` (trừ khi bấm ✋ Đánh tay hay đang 🤖 Tự đánh), nhịp như đánh người (`pvp_tick_ms`); client
+  `trainFight` gồm trận cực (`encounter.pole.npc`), hiệu ứng kỹ năng / số sát thương bám vào hình nhân, không màn VS.
+- Xong trận server tự rời (như ⚡); kết quả (thắng / thua / đoạt cực, thưởng) hiện ở thông báo, tải lại ghế. Bảng kết quả
+  `poleResult` chỉ còn dùng khi đánh tay ở màn trận. e2e `tu_cuc`: vào trận mà vẫn ở bản đồ, tự rời, có thông báo ✦.

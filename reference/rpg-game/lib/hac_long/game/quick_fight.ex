@@ -26,6 +26,9 @@ defmodule HacLong.Game.QuickFight do
   def tick_ms(%{battle: %{encounter: %{training: _}}}),
     do: Application.get_env(:hac_long, :quick_pvp_tick_ms, @r.pvp_tick_ms)
 
+  def tick_ms(%{battle: %{encounter: %{pole: _}}}),
+    do: Application.get_env(:hac_long, :quick_pvp_tick_ms, @r.pvp_tick_ms)
+
   def tick_ms(_p), do: @r.tick_ms
   def max_steps, do: @r.max_steps
 
@@ -48,6 +51,12 @@ defmodule HacLong.Game.QuickFight do
   def active?(%{battle: %{encounter: %{slay: _} = e} = b} = p) do
     on?(p) and not match?(%{auto: %{}}, p) and b[:manual] != true and
       (b.over == true or e[:mine] == true)
+  end
+
+  # Tứ Cực (DECISIONS "Tứ Cực: đánh trên bản đồ"): chạm hình nhân Đài Canh là đánh ngay trên bản đồ theo combo, kể cả khi
+  # chưa bật ⚡ (không mở màn trận); ✋ Đánh tay hay 🤖 Tự đánh thì như thường
+  def active?(%{battle: %{encounter: %{pole: _}} = b} = p) do
+    not match?(%{auto: %{}}, p) and b[:manual] != true
   end
 
   def active?(%{battle: %{} = b} = p) do

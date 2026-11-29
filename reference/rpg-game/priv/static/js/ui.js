@@ -267,7 +267,7 @@
     // E1: vào trận đấu trường (đánh đối thủ máy) → màn VS; xong trận thắng / thua → K.O. Đồ sát và đấu trực tiếp không có
     // (anh yêu cầu: đánh ngay trên bản đồ, không màn chen ngang)
     // Võ Đường (luật đồ sát) cũng không có màn VS / K.O.
-    const pk = (b) => b && b.encounter && (b.encounter.slay != null || b.encounter.duel || b.encounter.training);
+    const pk = (b) => b && b.encounter && (b.encounter.slay != null || b.encounter.duel || b.encounter.training || b.encounter.pole);
     if (bm && bm.pvp && !pk(p.battle)) {
       const enc = p.battle.encounter || {};
       // màn VS chiếu xong (2 giây) trận mới bắt đầu: lệnh đánh trong lúc đó chờ tới hết màn (sendCommand)
@@ -1935,7 +1935,8 @@
     return k && k.element ? { type: 'skill', element: k.element, crit: !!l.crit, rev: true, dragon: k.fx === 'dragons', delay } : null;
   };
   // Võ Đường (bật ⚡): đồ sát hình nhân ngay trên bản đồ, hiệu ứng bám vào hình nhân (`encounter.training.npc`)
-  const trainFight = () => !!(P && P.battle && ((P.battle.encounter || {}).training || {}).npc && quickOn() && !P.battle.manual);
+  // Tứ Cực: chạm hình nhân Đài Canh cũng đánh ngay trên bản đồ, kể cả chưa bật ⚡ (server đánh theo combo, `QuickFight`)
+  const trainFight = () => !!(P && P.battle && !P.battle.manual && ((((P.battle.encounter || {}).training || {}).npc && quickOn()) || ((P.battle.encounter || {}).pole || {}).npc));
   const mapFight = () => !!((monsterBattle() && quickOn() && !P.battle.manual && (quickFight() || P.auto)) || slayFight() || trainFight());
   // quái đang đánh trên bản đồ: quái chung (`mid`) hoặc quái tầng tháp / sự kiện (`t` + mã, như `MapView` vẽ)
   // trùm thế giới (Tế Đàn): 'boss' (C2: ⚡ đánh ngay trên bản đồ, như quái thường)
@@ -2000,7 +2001,7 @@
         quickFx(b, { log: prevLog, over: seen ? seen.over : false, slay: pvpFx(b) });
       }
       quickSeen = { mid, tail: (b.log || []).slice(-3), over: b.over, t: performance.now() };
-      quickPrev = { mid, mHp: b.monster.hp, pHp: P.hp, over: b.over, result: b.result, reward: b.reward, name: b.monster.name, log: (b.log || []).slice(), slay: pvpFx(b), train: (b.encounter || {}).training ? (b.encounter.report || {}) : null };
+      quickPrev = { mid, mHp: b.monster.hp, pHp: P.hp, over: b.over, result: b.result, reward: b.reward, name: b.monster.name, log: (b.log || []).slice(), slay: pvpFx(b), train: (b.encounter || {}).training ? (b.encounter.report || {}) : null, pole: (b.encounter || {}).pole || null };
       return;
     }
     if (!quickPrev) return;
@@ -2009,6 +2010,13 @@
     if (b) return; // ✋ Đánh tay: trận tiếp tục ở màn trận như thường
     quickLast = q;
     const rw = q.reward;
+    // Tứ Cực: kết quả khiêu chiến (thắng / thua / đoạt cực, thưởng), tải lại ghế
+    if (q.pole) {
+      const pc = q.pole;
+      toast(`✦ ${pc.seized ? 'Đoạt cực!' : q.result === 'win' ? 'Thắng' : q.result === 'lose' ? 'Thua' : 'Dừng'} ${q.name}${pc.msg ? ` · ${pc.msg}` : ''}${pc.got ? ` (${pc.got})` : ''}`, q.result === 'lose');
+      loadPoles(true);
+      return;
+    }
     if (q.train) {
       const r = q.train;
       toast(`🥋 ${q.result === 'win' ? 'Thắng' : q.result === 'lose' ? 'Thua' : 'Dừng'} ${q.name} sau ${r.turns || 0} lượt · ${fmt(r.per_turn || 0)} sát thương / lượt · nhận ${fmt(r.taken || 0)}. Bấm 📜 xem lại trận.`, q.result === 'lose');
@@ -2027,7 +2035,7 @@
     else toast(`⚡ Trận với ${q.name} kết thúc.`);
   }
   // đánh người (đồ sát, Võ Đường): nhịp hiệu ứng chậm, đối thủ vung đòn / dùng kỹ năng về phía mình
-  const pvpFx = (b) => { const e = b.encounter || {}; return e.slay != null || !!e.training; };
+  const pvpFx = (b) => { const e = b.encounter || {}; return e.slay != null || !!e.training || !!e.pole; };
   // hiệu ứng trận (js/fx.js) như màn trận, bám vào quái / mình trên bản đồ: dựng từ các dòng nhật ký mới của lượt
   function quickFx(b, prev) {
     const log = b.log || [];

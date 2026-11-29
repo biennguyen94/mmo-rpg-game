@@ -43,23 +43,22 @@ await shot(p, 'tu-cuc-guard.png');
 await act(p, 'pole-charm');
 R.check('mua Phân Thân Phù', (await p.evaluate(() => window.__hl.player().inv.phan_than_phu || 0)) === 1);
 R.check('bảng Sứ Giả không còn nút khiêu chiến', !(await p.$('[data-act="pole-challenge"]')));
-// khiêu chiến: rời bảng, chạm hình nhân trên đài
+// khiêu chiến: rời bảng, chạm hình nhân trên đài (ghi lại mọi thông báo để kiểm kết quả)
 await leaveNpc(p);
+await p.evaluate(() => { window.__toasts = []; new MutationObserver(() => window.__toasts.push(document.querySelector('#toast').textContent)).observe(document.querySelector('#toast'), { childList: true, characterData: true, subtree: true }); });
+const seenB = p.waitForFunction(() => { const b = window.__hl.player().battle; return b && { monster: { beast: b.monster.beast }, encounter: { pole: { dir: (b.encounter.pole || {}).dir } }, map: !!document.querySelector('#map-canvas') && !document.querySelector('.stage') }; }, null, { timeout: 15000, polling: 50 }).then((h) => h.jsonValue()).catch(() => null);
 await meetNpc(p, 'dong_cuc_guard');
-await p.waitForFunction(() => !!window.__hl.player().battle, null, { timeout: 8000 }).catch(() => null);
-const b = await p.evaluate(() => window.__hl.player().battle);
+const b = await seenB;
 R.check('vào trận với thần thú (hình quái, luật đồ sát)', b && b.monster.beast === 'pole_dong' && b.encounter.pole.dir === 'dong');
+R.check('đánh ngay trên bản đồ (không mở màn trận, không bảng kỹ năng)', b && b.map);
+await p.waitForTimeout(1500);
 await shot(p, 'tu-cuc-battle.png');
-for (let i = 0; i < 150; i++) {
-  const bb = await p.evaluate(() => window.__hl.player().battle);
-  if (!bb || bb.over) break;
-  await send(p, { act: 'attack' });
-}
-await idle(p);
-const end = await p.evaluate(() => window.__hl.player().battle);
-R.check('xong trận: bảng kết quả Tứ Cực', end && end.over && !!(await p.$('.result')) && /✦/.test(await p.textContent('.result')));
+// server tự đánh theo combo và tự rời khi xong; kết quả hiện ở thông báo
+await p.waitForFunction(() => !window.__hl.player().battle, null, { timeout: 120000 }).catch(() => null);
+await p.waitForTimeout(400);
+const toastTxt = await p.evaluate(() => window.__toasts.filter((t) => /✦/.test(t)).join(' | '));
+R.check('xong trận: tự rời, thông báo kết quả Tứ Cực', !(await p.evaluate(() => window.__hl.player().battle)) && /✦/.test(toastTxt), toastTxt.slice(0, 120));
 await shot(p, 'tu-cuc-result.png');
-await act(p, 'leave');
 await p.evaluate(() => window.__hl.tab('map'));
 if ((await p.evaluate(() => window.__hl.ui().npc))) await leaveNpc(p);
 await p.waitForTimeout(300);
@@ -76,8 +75,7 @@ for (let i = 0; i < 3 && !(await p.evaluate(async () => (await window.Net.send({
   await meetNpc(p, 'dong_cuc_guard');
   await p.waitForFunction(() => !!window.__hl.player().battle, null, { timeout: 8000 }).catch(() => null);
   if (!(await p.evaluate(() => window.__hl.player().battle))) await send(p, { act: 'pole_challenge' });
-  for (let k = 0; k < 150; k++) { const bb = await p.evaluate(() => window.__hl.player().battle); if (!bb || bb.over) break; await send(p, { act: 'attack' }); }
-  await send(p, { act: 'leave' });
+  await p.waitForFunction(() => !window.__hl.player().battle, null, { timeout: 120000 }).catch(() => null);
 }
 const held = await p.evaluate(async () => (await window.Net.send({ act: 'pole_view' })).poles.held);
 R.check('đang giữ Đông Cực (danh hiệu chủ cực)', held === 'dong');
