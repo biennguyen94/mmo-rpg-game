@@ -557,7 +557,7 @@ cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua Phân Th
 | Bắc Cực | Huyền Vũ | ❄️ Băng | bão tuyết |
 
 **Khiêu chiến**: chạm (hay đi đụng) vào hình nhân Đài Canh là đánh ngay, như hình nhân Võ Đường (bật ⚡ thì vào tầm đánh là
-đánh). Chưa có Phân Thân Phù thì game nhắc tới gặp Sứ Giả để mua. Nút **⚔ Khiêu chiến** ở bảng Sứ Giả cũng tự đi tới đài.
+đánh). Chưa có Phân Thân Phù thì game nhắc tới gặp Sứ Giả để mua. Bảng Sứ Giả không có nút khiêu chiến (chỉ để mua bùa, xem thông tin).
 - **Vào bản đồ cực** (đi cổng hay dịch chuyển) phải **đang mặc cánh cấp 3** trở lên; ở trong cực **không tháo cánh** (hay đổi
   sang cánh thấp hơn) được. Vùng tự do trước cực không cần cánh.
 - Khiêu chiến cần **1 Phân Thân Phù** trong túi (mua ở Sứ Giả, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực; đang giữ cực

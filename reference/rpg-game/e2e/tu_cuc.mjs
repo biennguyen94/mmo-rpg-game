@@ -42,7 +42,10 @@ await shot(p, 'tu-cuc-guard.png');
 
 await act(p, 'pole-charm');
 R.check('mua Phân Thân Phù', (await p.evaluate(() => window.__hl.player().inv.phan_than_phu || 0)) === 1);
-await act(p, 'pole-challenge');
+R.check('bảng Sứ Giả không còn nút khiêu chiến', !(await p.$('[data-act="pole-challenge"]')));
+// khiêu chiến: rời bảng, chạm hình nhân trên đài
+await leaveNpc(p);
+await meetNpc(p, 'dong_cuc_guard');
 await p.waitForFunction(() => !!window.__hl.player().battle, null, { timeout: 8000 }).catch(() => null);
 const b = await p.evaluate(() => window.__hl.player().battle);
 R.check('vào trận với thần thú (hình quái, luật đồ sát)', b && b.monster.beast === 'pole_dong' && b.encounter.pole.dir === 'dong');

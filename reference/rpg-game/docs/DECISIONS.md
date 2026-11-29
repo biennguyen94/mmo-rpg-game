@@ -3707,7 +3707,7 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Bá, Tiên nhân).
 - Hình nhân Đài Canh (`pole_guard`) không mở bảng nữa: chạm / đi đụng là khiêu chiến như Võ Đường (`poleHit`: đi vào tầm đánh của
   cánh, gửi `pole_challenge`). Chưa có Phân Thân Phù trong túi: toast chỉ tới Sứ Giả, không gửi lệnh. Nút ⚔ ở bảng Sứ Giả gọi
-  `poleHit` (tự đi tới đài). Server không đổi luật; trận mang `encounter.pole.npc` để ⚡ đánh trên bản đồ bám hiệu ứng vào hình nhân.
+  `poleHit` (tự đi tới đài); sau đó anh bỏ nút này (2026-11-29): bảng chỉ ghi "chạm vào hình nhân trên Đài Canh". Server không đổi luật; trận mang `encounter.pole.npc` để ⚡ đánh trên bản đồ bám hiệu ứng vào hình nhân.
 
 ## Tứ Cực: bỏ Trung Cực, hình thần thú mới (2026-11-29, anh duyệt)
 

@@ -4780,12 +4780,11 @@
         <p class="small muted">Phó tướng nhận thư báo trước khi Tiên nhân xâm chiếm và phần thưởng khi giữ được cực.</p>`;
     } else {
       const low = ((P.view || {}).wingTier || 0) < R.min_wing_tier;
-      const can = !low && charms > 0 && me.tries_left > 0 && !(h && h.shield_s) && !poleState.held;
       acts = `<p class="small">Chuỗi thắng của bạn: <b class="num">${me.streak}/${st.need}</b> · lượt hôm nay còn <b class="num">${me.tries_left}/${R.tries_per_day}</b> · Phân Thân Phù: <b class="num">${charms}</b></p>
         ${low ? `<p class="small" style="color:var(--bad)">Cần đang mặc cánh cấp ${R.min_wing_tier} trở lên.</p>` : ''}
         ${poleState.held && poleState.held !== st.dir ? `<p class="small muted">Bạn đang giữ ${esc((poleState.seats.find((x) => x.dir === poleState.held) || {}).name || '')}: mỗi tài khoản chỉ giữ một cực.</p>` : ''}
-        <div class="btn-row"><button class="btn primary" data-act="pole-challenge" ${can ? '' : 'disabled'}>⚔ Khiêu chiến ${h ? 'hình nhân' : esc(st.beast.name)}</button>
-        <button class="btn" data-act="pole-charm" ${P.gold >= R.charm_price ? '' : 'disabled'}>📜 Mua Phân Thân Phù · ${icon('two-coins')}${fmt(R.charm_price)}</button></div>`;
+        <p class="small muted">⚔ Khiêu chiến: chạm vào ${h ? 'hình nhân' : esc(st.beast.name)} trên Đài Canh (cần Phân Thân Phù trong túi).</p>
+        <div class="btn-row"><button class="btn primary" data-act="pole-charm" ${P.gold >= R.charm_price ? '' : 'disabled'}>📜 Mua Phân Thân Phù · ${icon('two-coins')}${fmt(R.charm_price)}</button></div>`;
     }
     const rules = `<p class="small muted">Vào cực cần đang mặc cánh cấp ${R.min_wing_tier}+ (trong cực không tháo cánh được); khiêu chiến cần 1 Phân Thân Phù trong túi. Ghế trống: thắng thần thú 1 trận. Có chủ: thắng hình nhân chủ cực <b>${R.win_streak} trận liên tiếp</b> (thua là chuỗi về 0, máu hình nhân đầy mỗi trận). Mỗi cực ${R.tries_per_day} lượt mỗi ngày. Trận theo luật đồ sát, xong trận mọi thứ trở lại như trước. Thắng mỗi trận: ${poleRewardTxt(R.win)}; đoạt cực: ${poleRewardTxt(R.seize)}, bùa cháy thành hình nhân canh cực, ${R.shield_min} phút miễn khiêu chiến. Mỗi tài khoản giữ một cực.</p>`;
     const shop = `<h4>Đổi Cực Ấn <span class="small muted">(đang có ${fmt(cuc)})</span></h4><div class="list">${R.shop.map((x) => {
@@ -5981,7 +5980,6 @@
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }
     // Tứ Cực
-    if (act === 'pole-challenge') { const g = ((WORLD.maps[P.pos.map] || {}).npcs || []).find((q) => q.role === 'pole_guard'); npc = null; if (g) poleHit(g); render(); return; }
     if (act === 'pole-again') { sendCommand({ act: 'leave' }).then(() => sendCommand({ act: 'pole_challenge' })).then(() => loadPoles(true)); return; }
     if (act === 'pole-charm') { sendCommand({ act: 'pole_charm' }); return; }
     if (act === 'pole-reinforce' || act === 'pole-refresh' || act === 'pole-leave') { sendCommand({ act: act.replace('-', '_') }).then(() => loadPoles(true)); return; }
