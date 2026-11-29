@@ -238,6 +238,17 @@ defmodule HacLong.Poles do
   @doc "Quản trị / test: kết thúc ngay (cực chưa đẩy lùi thì bị chiếm đóng)."
   def end_invasion, do: call(:end_invasion)
 
+  @doc """
+  Tiên Tôn đánh chung bị hạ (DECISIONS "Kiểu đánh chung"): mỗi người đã gây sát thương được điểm góp sức theo phần sát thương
+  (cứ 10 % máu tối đa 1 điểm, ít nhất 1, tối đa `boss_points`). `dmg`: uid → sát thương; `names`: uid → tên.
+  """
+  def tien_assist(dir, dmg, names, max_hp) do
+    if Process.whereis(__MODULE__) != nil and map_size(dmg) > 0,
+      do: GenServer.cast(__MODULE__, {:tien_assist, dir, dmg, names, max_hp})
+
+    :ok
+  end
+
   @doc "MapServer báo: một Tiên nhân của cực `dir` vừa bị `uid` (tên `name`) hạ, còn `left` con trên bản đồ."
   def tien_killed(dir, uid, name, boss?, left) do
     if Process.whereis(__MODULE__),
@@ -558,6 +569,29 @@ defmodule HacLong.Poles do
   end
 
   @impl true
+  def handle_cast({:tien_assist, dir, dmg, names, max_hp}, %{inv: %{} = inv} = s) do
+    top = inv_rules().boss_points
+
+    contrib =
+      Enum.reduce(dmg, inv.contrib, fn {uid, d}, acc ->
+        pts = d |> Kernel.*(10) |> div(max(max_hp, 1)) |> max(1) |> min(top)
+        name = names[uid]
+
+        Map.update(acc, dir, %{uid => %{name: name, pts: pts}}, fn m ->
+          Map.update(
+            m,
+            uid,
+            %{name: name, pts: pts},
+            &%{&1 | pts: &1.pts + pts, name: name || &1.name}
+          )
+        end)
+      end)
+
+    {:noreply, put_in(s.inv.contrib, contrib)}
+  end
+
+  def handle_cast({:tien_assist, _, _, _, _}, s), do: {:noreply, s}
+
   def handle_cast({:tien_killed, dir, uid, name, boss?, left}, s) do
     {:noreply, on_tien_killed(s, dir, uid, name, boss?, left)}
   rescue

@@ -49,7 +49,6 @@ defmodule HacLong.Game.Session do
   @step_burst 4
   @act_ms 80
   @act_burst 10
-  @share_bonus HacLong.Game.Data.rules().party.share_bonus
 
   def topic(user_id), do: "player:#{user_id}"
 
@@ -1888,7 +1887,8 @@ defmodule HacLong.Game.Session do
 
   # thưởng mỗi người = thưởng gốc × `RULES.party.share_bonus` / số người (một người thì giữ nguyên)
   defp shared_reward(p, %{n: n, xp: xp, gold: gold}) when n > 1 do
-    k = @share_bonus / n
+    # hệ số quản trị chỉnh được (DECISIONS "Kiểu đánh chung", kiểu tổ đội)
+    k = HacLong.FightStyles.get("party.share_bonus") / n
 
     p
     |> put_in([:battle, :monster, :xp], round(xp * k))

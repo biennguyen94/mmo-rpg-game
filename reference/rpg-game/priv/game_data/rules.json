@@ -1054,6 +1054,31 @@
         "drops": {"jewel_chaos": 0.5, "jewel_soul": 0.3}
       }
     },
+    "fight_styles": {
+      "_doc": "DECISIONS \"Kiểu đánh chung\" (anh duyệt 2026-11-29): các kiểu đánh chung một con quái và kiểu gán cho từng sự kiện; quản trị đổi được cả kiểu lẫn thông số (HacLong.FightStyles, lưu admin_log op fight_styles_state). Kiểu: world = Cổ Long (chung máu cả server, mỗi người mới vào trong grow_minutes phút đầu + hp_per_fighter máu, trần hp_cap; gây ≥ join_min_share máu nhận quà tham gia); room = phòng sự kiện (ai cũng vào cùng đánh, chung máu, người vào sau trong grow_s giây đầu + per_player × máu gốc, máu tối đa không quá cap_mult × máu gốc (0 = không giới hạn); công / thủ quái theo mốc chuyển sinh CAO NHẤT của người đã vào); party = tổ đội (chỉ người cùng tổ đội vào chung; máu chung nâng lên tới bản quái của người vào sau nếu cao hơn; công / thủ theo chuyển sinh từng người; thưởng mỗi người × share_bonus / số người); solo = một mình (con quái khóa cho người chạm trước). events: kiểu đang dùng của từng sự kiện; allowed: kiểu chọn được.",
+      "params": {
+        "world.hp_per_fighter": 15000,
+        "world.hp_cap": 400000,
+        "world.grow_minutes": 2,
+        "world.join_min_share": 0.01,
+        "room.per_player": 0.35,
+        "room.cap_mult": 6,
+        "room.grow_s": 120,
+        "party.share_bonus": 1.2
+      },
+      "events": {"world_boss": "world", "event_room": "room", "tien_ton": "room", "tien_nhan": "solo", "invasion": "party", "map": "party"},
+      "allowed": {
+        "world_boss": ["world"],
+        "event_room": ["room"],
+        "tien_ton": ["room", "party", "solo"],
+        "tien_nhan": ["solo", "party", "room"],
+        "invasion": ["party", "room", "solo"],
+        "map": ["party", "room", "solo"]
+      },
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
     "world_boss": {
       "_doc": "DECISIONS \"Review sự kiện theo chuyển sinh\": Cổ Long máu gốc (config :world_boss hp, 20000) cố định nên vài người chuyển sinh cao hạ trong chưa tới một phút. Trong grow_minutes phút đầu, mỗi người MỚI vào đánh thì máu (và máu tối đa) + hp_per_fighter, tối đa hp_cap. Ai gây ≥ join_min_share máu tối đa nhận thêm join_items (thưởng tham gia, ngoài vàng / kinh nghiệm theo phần sát thương; top 3 vẫn Vảy Cổ Long + ngọc).",
       "hp_per_fighter": 15000,

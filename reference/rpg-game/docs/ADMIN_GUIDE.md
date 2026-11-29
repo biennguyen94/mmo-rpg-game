@@ -718,3 +718,17 @@ Chi tiết luật: DECISIONS "Tứ Cực: …". Số ở `priv/game_data/rules.j
   Mọi lệnh đổi trạng thái ghi vào nhật ký quản trị.
 - Deploy: chạy `mix ecto.migrate` (bảng `pole_seats`, `pole_history`). Tiên nhân / Tranh Bá tự chạy theo lịch giờ Việt Nam; tắt
   ở môi trường thử bằng `config :hac_long, :poles, auto: false`. Bot khiêu chiến theo `poles.bot_every_min` (0 là tắt).
+
+## Kiểu đánh chung (2026-11-29)
+Chi tiết: DECISIONS "Kiểu đánh chung". Mặc định ở `priv/game_data/rules.json → fight_styles`.
+- **Thẻ ⚔ Kiểu đánh chung** (Quản trị, chỉ quyền admin, ngay dưới thẻ Tứ Cực):
+  - **Kiểu theo sự kiện**: mỗi sự kiện một ô chọn (chỉ hiện kiểu hợp lệ, kiểu mặc định ghi "(mặc định)"; sự kiện chỉ một kiểu
+    ghi "(cố định)"). Cổ Long cố định kiểu Cổ Long; phòng sự kiện cố định kiểu phòng; Tiên Tôn, lính Tiên nhân, quái vàng,
+    quái thường chọn được phòng / tổ đội / một mình.
+  - **Thông số từng kiểu**: 8 ô số, mỗi ô ghi giá trị mặc định và giới hạn; ngoài giới hạn thì báo lỗi, không lưu.
+  - **💾 Lưu** (lệnh `fight_styles_set {events, params}`) / **↺ Về mặc định** (`fight_styles_set {reset: true}`, hỏi lại).
+    Có hiệu lực với trận mở sau khi lưu; trận đang đánh giữ số cũ. Trạng thái lưu trong nhật ký quản trị (op
+    `fight_styles_state`), giữ qua khởi động lại. Xem nhanh: lệnh `fight_styles`.
+- Lưu ý: thông số "Phòng sự kiện" áp cho cả phòng Quảng Trường Quỷ / Lâu Đài Máu / Kalima lẫn quái đặt kiểu phòng trên bản
+  đồ (Tiên Tôn).
+

@@ -1931,3 +1931,7 @@ button.lt-cell { cursor: pointer; }
 .mode-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; width: min(280px, 80vw); display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card, #1b1422); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 .mode-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: inherit; cursor: pointer; }
 .mode-opt.on { border-color: #b58f35; background: rgba(240, 207, 122, 0.12); }
+
+/* Quản trị → Kiểu đánh chung: thông số xếp dọc, ô số cạnh nhãn */
+.fight-params { display: flex; flex-direction: column; gap: 6px; }
+.fight-params label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

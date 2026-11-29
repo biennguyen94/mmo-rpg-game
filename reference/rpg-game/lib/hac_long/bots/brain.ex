@@ -315,11 +315,25 @@ defmodule HacLong.Bots.Brain do
       not HacLong.Poles.enter_ok?(p, Maps.get(hd(maps))) ->
         nil
 
+      # Tiên Tôn đã xuống: vào đánh chung luôn (kể cả đang có người đánh) khi kiểu đánh chung cho phép (DECISIONS "Kiểu
+      # đánh chung"); không thì săn lính
       p.pos.map in maps ->
-        hunt(p, snap, fn m, _map -> m[:tien] != nil end, true)
+        tien_boss(p, snap) || hunt(p, snap, fn m, _map -> m[:tien] != nil end, true)
 
       true ->
         go_to(p, Enum.at(maps, rem(:erlang.phash2(p.name), length(maps))))
+    end
+  end
+
+  defp tien_boss(_p, nil), do: nil
+
+  defp tien_boss(p, snap) do
+    boss = Enum.find(snap.monsters, &(&1[:tien] != nil and &1[:boss] == true))
+
+    if boss && (not boss.busy or HacLong.FightStyles.style("tien_ton") == "room") do
+      if max(abs(boss.x - p.pos.x), abs(boss.y - p.pos.y)) <= max(HacLong.Game.Gear.reach(p), 1),
+        do: engage_cmd({boss.x, boss.y}),
+        else: walk(p, Maps.get(p.pos.map), [{boss.x, boss.y}], snap)
     end
   end
 

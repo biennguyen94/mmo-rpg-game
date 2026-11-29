@@ -280,11 +280,27 @@ defmodule HacLong.EventRoom do
         f =
           case s.fights[mid] do
             nil ->
-              Map.merge(Awaken.join(nil, uid, me), %{hitters: %{}, in: MapSet.new([uid])})
+              Map.merge(Awaken.join(nil, uid, me), %{
+                hitters: %{},
+                in: MapSet.new([uid]),
+                base: max,
+                started: System.monotonic_time(:millisecond)
+              })
 
             f ->
+              before = Map.take(f, [:max, :hp, :joined])
+
+              # kiểu phòng sự kiện: trần máu, số giây đầu còn cộng (quản trị chỉnh, DECISIONS "Kiểu đánh chung")
+              pool =
+                HacLong.FightStyles.room_cap(
+                  before,
+                  Awaken.join(before, uid, me),
+                  f[:base],
+                  f[:started]
+                )
+
               f
-              |> Map.merge(Awaken.join(Map.take(f, [:max, :hp, :joined]), uid, me))
+              |> Map.merge(pool)
               |> Map.update!(:in, &MapSet.put(&1, uid))
           end
 

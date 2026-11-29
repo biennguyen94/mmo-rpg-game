@@ -319,6 +319,52 @@ defmodule HacLongWeb.PolesTest do
     minion = fight.("tien_earth")
     boss = fight.("tien_ton_earth")
     assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk
+
+    # DECISIONS "Kiểu đánh chung": Tiên Tôn kiểu phòng sự kiện — người không cùng tổ đội vào đánh chung, chung máu, người vào
+    # sau cộng máu (có trần), quái theo mốc chuyển sinh cao nhất; gục thì ai gây sát thương cũng được điểm góp sức
+    alias HacLong.{FightStyles, Party, World}
+    tb = Enum.find(tien.("dong_cuc"), &(&1.kind == "tien_ton_earth"))
+    a = %{p | rebirths: 2, battle: nil, pos: %{map: "dong_cuc", x: tb.x - 1, y: tb.y}}
+    {r1, a2} = World.engage(a, user.id, tb.x, tb.y, true)
+    assert r1.ok, inspect(r1)
+    key = a2.battle.encounter.shared
+    f1 = Party.fight(key)
+    assert f1.style == "room" and f1.n == 1 and f1.k == 2
+
+    u2 = create_user()
+    p2 = player(u2, %{rebirths: 5})
+    b = %{p2 | battle: nil, pos: %{map: "dong_cuc", x: tb.x + 1, y: tb.y}}
+    {r2, b2} = World.engage(b, u2.id, tb.x, tb.y, true)
+    assert r2.ok and r2.msg =~ "đánh chung", inspect(r2)
+    f2 = Party.fight(key)
+    assert f2.n == 2 and f2.k == 5 and f2.max > f1.max
+    assert f2.max <= round(f1.max * FightStyles.get("room.cap_mult"))
+    assert b2.battle.monster.maxHp == f2.max
+
+    # một mình: người thứ ba không vào được
+    {:ok, _} = FightStyles.set(%{"events" => %{"tien_ton" => "solo"}})
+    u3 = create_user()
+    p3 = player(u3, %{rebirths: 1})
+
+    {r3, _} =
+      World.engage(
+        %{p3 | battle: nil, pos: %{map: "dong_cuc", x: tb.x, y: tb.y - 1}},
+        u3.id,
+        tb.x,
+        tb.y,
+        true
+      )
+
+    refute r3.ok
+    FightStyles.reset()
+
+    # gục: cả hai người gây sát thương được điểm góp sức theo phần sát thương
+    Party.hit(key, user.id, div(f2.hp, 3))
+    {:killed, 2} = Party.hit(key, u2.id, f2.hp)
+    Process.sleep(50)
+    names = Poles.invasion().top["dong"] |> Enum.map(& &1.name)
+    assert p.name in names and p2.name in names
+    HacLong.World.MapServer.release("dong_cuc", user.id, a2.battle.encounter.mid)
     Poles.tien_killed("dong", user.id, p.name, true, 0)
     Process.sleep(30)
     assert Poles.invasion().dirs["dong"].status == "won"

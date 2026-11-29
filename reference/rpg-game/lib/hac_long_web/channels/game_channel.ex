@@ -1291,6 +1291,34 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # DECISIONS "Kiểu đánh chung": xem / đổi kiểu đánh chung của từng sự kiện và thông số từng kiểu
+  defp admin("fight_styles", _p, _s), do: {:ok, %{fight_styles: HacLong.FightStyles.view()}}
+
+  defp admin("fight_styles_set", p, s) do
+    attrs = %{"params" => p["params"] || %{}, "events" => p["events"] || %{}}
+
+    case if(p["reset"] == true,
+           do: HacLong.FightStyles.reset(),
+           else: HacLong.FightStyles.set(attrs)
+         ) do
+      {:ok, o} ->
+        HacLong.Admin.log!(admin_of(s), "fight_styles_state", nil, %{"state" => o}, nil)
+
+        {:ok,
+         %{
+           msg:
+             if(p["reset"] == true,
+               do: "Kiểu đánh chung về mặc định.",
+               else: "Đã lưu kiểu đánh chung."
+             ),
+           fight_styles: HacLong.FightStyles.view()
+         }}
+
+      {:error, m} ->
+        {:error, m}
+    end
+  end
+
   # DECISIONS "Tứ Cực: bot tranh cực theo giờ": chạy ngay một lượt giờ tranh cực của bot
   defp admin("pole_bot_wave", _p, s) do
     %{fights: n, bots: b} = HacLong.Poles.run_bot_wave()

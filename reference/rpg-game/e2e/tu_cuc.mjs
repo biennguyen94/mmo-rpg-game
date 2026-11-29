@@ -129,6 +129,18 @@ if (shield0 > 0) {
 }
 const shield1 = await p.evaluate(async () => ((await window.Net.send({ act: 'pole_view' })).poles.seats.find((x) => x.dir === 'dong').holder || {}).shield_s || 0);
 R.check('Quản trị: 🛡 Bỏ miễn → chủ cực hết miễn khiêu chiến', shield1 === 0, `${shield0}s → ${shield1}s`);
+// thẻ Kiểu đánh chung: đổi Tiên Tôn sang tổ đội, lưu, xem lại; rồi về mặc định
+await adm.waitForSelector('#adm-fight [data-fight-ev="tien_ton"]', { timeout: 10000 }).catch(() => null);
+await adm.selectOption('#adm-fight [data-fight-ev="tien_ton"]', 'party').catch(() => null);
+await adm.click('#adm-fight [data-adm="fight_styles_set"]:not([data-reset])').catch(() => null);
+await adm.waitForTimeout(600);
+const fs1 = await adm.evaluate(async () => (await window.Net.admin('fight_styles', {})).fight_styles.events.find((e) => e.id === 'tien_ton').style);
+await adm.evaluate(() => document.querySelector('#adm-fight').scrollIntoView({ block: 'start' }));
+await shot(adm, 'fight-styles-admin.png');
+await adm.click('#adm-fight [data-adm="fight_styles_set"][data-reset]').catch(() => null);
+await adm.waitForTimeout(600);
+const fs2 = await adm.evaluate(async () => (await window.Net.admin('fight_styles', {})).fight_styles.events.find((e) => e.id === 'tien_ton').style);
+R.check('Quản trị: thẻ Kiểu đánh chung đổi được kiểu Tiên Tôn, về mặc định', fs1 === 'party' && fs2 === 'room', `${fs1} → ${fs2}`);
 await adm.evaluate(() => document.querySelector('#adm-poles').scrollIntoView({ block: 'center' }));
 await shot(adm, 'tu-cuc-admin.png');
 await adm.click('#adm-poles [data-adm="tien_start"]');

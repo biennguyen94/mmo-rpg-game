@@ -559,6 +559,7 @@
         <div class="btn-row"><button class="btn" data-adm="world_boss">🐉 Gọi Cổ Long</button><button class="btn" data-adm="world_boss_off">🕊 Cổ Long bay đi</button><button class="btn" data-adm="invasion">✨ Golden Invasion</button><button class="btn" data-adm="lake_summon">🐉 Gọi Long Vương nổi</button><button class="btn" data-adm="lake_school">✨ Gọi Đàn Cá Vàng</button><button class="btn" data-adm="sky_bird">🐦 Gọi Chim Lạc</button><button class="btn" data-adm="sky_flock">🕊 Gọi Đàn Hạc</button><button class="btn" data-adm="sky_meteor">🌠 Mưa sao băng</button>
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
       ${viewAdmPoles()}
+      ${viewAdmFight()}
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
       ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Tết</h3>
@@ -974,6 +975,31 @@
 
   // Huyết Nguyệt (DECISIONS "Pháp Trường Huyết Nguyệt"): mở / đóng, lịch hằng ngày, gọi / rút bot, theo dõi trực tiếp
   // Tứ Cực (DECISIONS "Tứ Cực: quản trị"): mở / kết thúc Tiên nhân, chạy Tranh Bá ngay, đưa từng cực về thần thú
+  // Kiểu đánh chung (DECISIONS "Kiểu đánh chung"): mỗi sự kiện chọn kiểu (Cổ Long / phòng sự kiện / tổ đội / một mình), chỉnh
+  // thông số từng kiểu; tải một lần khi mở Quản trị
+  let fightSt = null, fightLoading = false;
+  const FIGHT_HELP = {
+    world: 'chung máu cả server; mỗi người mới vào (trong số phút đầu) cộng máu, có trần; thưởng theo phần sát thương',
+    room: 'ai cũng vào cùng đánh, chung máu; người vào sau cộng × máu gốc (trong số giây đầu, có trần); công / thủ quái theo mốc chuyển sinh cao nhất của người đã vào',
+    party: 'chỉ người cùng tổ đội vào chung, chung máu; công / thủ theo chuyển sinh từng người; thưởng mỗi người × hệ số / số người',
+    solo: 'con quái khóa cho người chạm trước, không ai vào chung',
+  };
+  function viewAdmFight() {
+    if (!isAdminRole()) return '';
+    if (!fightSt) {
+      if (!fightLoading) { fightLoading = true; Net.admin('fight_styles').then((r) => { fightSt = r.fight_styles; render(); }, (e) => toast(e.msg, true)).finally(() => { fightLoading = false; }); }
+      return '<div class="card" id="adm-fight"><h3>⚔ Kiểu đánh chung</h3><p class="small muted">Đang tải…</p></div>';
+    }
+    const F = fightSt;
+    const evRows = F.events.map((e) => `<div class="kv"><span>${esc(e.name)}</span><span>${e.allowed.length > 1 ? `<select data-fight-ev="${e.id}" aria-label="${esc(e.name)}">${e.allowed.map((a) => `<option value="${a.id}" ${a.id === e.style ? 'selected' : ''}>${esc(a.name)}${a.id === e.default ? ' (mặc định)' : ''}</option>`).join('')}</select>` : `<b>${esc(e.allowed[0] ? e.allowed[0].name : e.style)}</b> <span class="small muted">(cố định)</span>`}</span></div>`).join('');
+    const pRows = F.params.map((x) => `<label class="small">${esc(x.label)} <input type="number" step="any" min="${x.min}" max="${x.max}" data-fight-param="${x.key}" value="${x.value}" style="width:7em"> <span class="muted">${x.value !== x.default ? `● mặc định ${x.default}` : 'mặc định'}</span></label>`).join('');
+    return `<div class="card" id="adm-fight"><h3>⚔ Kiểu đánh chung</h3>
+      <p class="small muted">Cách nhiều người đánh chung một con quái. ${Object.entries(FIGHT_HELP).map(([k, v]) => `<span><b>${esc(F.styles[k])}</b>: <span>${v}</span>.</span>`).join(' ')}</p>
+      <h4 class="set-sec">Kiểu theo sự kiện</h4>${evRows}
+      <h4 class="set-sec">Thông số từng kiểu</h4><div class="fight-params">${pRows}</div>
+      <div class="btn-row"><button class="btn primary" data-adm="fight_styles_set">💾 Lưu</button><button class="btn" data-adm="fight_styles_set" data-reset="1">↺ Về mặc định</button></div>
+      <p class="small muted">Có hiệu lực ngay với trận mở sau khi lưu; giữ qua khởi động lại (nhật ký quản trị).</p></div>`;
+  }
   function viewAdmPoles() {
     if (!isAdminRole()) return '';
     loadPoles();
@@ -1337,6 +1363,13 @@
     if (d.on) payload.on = d.on === '1';
     if (d.pack) payload.pack = d.pack;
     if (d.dir) payload.dir = d.dir;
+    if (op === 'fight_styles_set') {
+      if (d.reset) { if (!confirm('Đưa mọi kiểu đánh chung và thông số về mặc định?')) return; payload.reset = true; }
+      else {
+        payload.events = Object.fromEntries([...document.querySelectorAll('[data-fight-ev]')].map((s) => [s.dataset.fightEv, s.value]));
+        payload.params = Object.fromEntries([...document.querySelectorAll('[data-fight-param]')].map((i) => [i.dataset.fightParam, i.value]));
+      }
+    }
     if (d.mode) payload.mode = d.mode;
     // Huyết Nguyệt: số phút / giờ hằng ngày lấy từ ô nhập của thẻ
     if (op === 'blood_moon_open') payload.minutes = +(($('#adm-bm-min') || {}).value || RULES.bloodMoon.minutes);
@@ -1383,6 +1416,7 @@
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
+      if (r.fight_styles) { fightSt = r.fight_styles; freshInputs = true; toast(r.msg || 'Đã lưu.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
       if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset' || op === 'pole_unshield' || op === 'pole_bot_wave') loadPoles(true);
       toast(r.msg || 'Đã xong.');

@@ -722,8 +722,13 @@ defmodule HacLong.World do
              }, p}
         end
 
+      # quái đang có người đánh: theo kiểu đánh chung của sự kiện (DECISIONS "Kiểu đánh chung")
       {:busy, m} ->
-        join_shared(p, uid, map, m)
+        case HacLong.FightStyles.style_of(m) do
+          "solo" -> {%{ok: false, msg: "Con quái này đang giao chiến với người khác."}, p}
+          "room" -> join_room(p, uid, map, m)
+          _ -> join_shared(p, uid, map, m)
+        end
 
       {:engage, m} ->
         case encounter(p, map, m) do
@@ -735,9 +740,25 @@ defmodule HacLong.World do
                   update_in(p.battle.monster, &%{&1 | hp: max(1, round(&1.maxHp * m.hp / 100))}),
                 else: p
 
-            # trong tổ đội: ghi trận để đồng đội vào đánh cùng
+            # trong tổ đội: ghi trận để đồng đội vào đánh cùng; kiểu phòng sự kiện: ai cũng vào được; một mình: không ghi
             key = fight_key(map.id, m.id)
-            Party.open_fight(key, uid, p.battle.monster)
+
+            case HacLong.FightStyles.style_of(m) do
+              "solo" ->
+                :ok
+
+              "room" ->
+                Party.open_fight(key, uid, p.battle.monster, %{
+                  style: "room",
+                  k: Map.get(p, :rebirths) || 0,
+                  name: p.name,
+                  tien: if(m[:boss] == true, do: m[:tien])
+                })
+
+              _ ->
+                Party.open_fight(key, uid, p.battle.monster)
+            end
+
             {r, put_in(p.battle[:encounter], %{map: map.id, mid: m.id, shared: key})}
 
           {r, p} ->
@@ -1060,6 +1081,37 @@ defmodule HacLong.World do
     else
       {:error, msg} -> {%{ok: false, msg: msg}, p}
       {r, _p2} -> {r, p}
+    end
+  end
+
+  # Kiểu phòng sự kiện (DECISIONS "Kiểu đánh chung"): ai cũng vào đánh chung; quái dựng theo mốc chuyển sinh CAO NHẤT trong
+  # số người đã vào (kể cả mình), chung máu (Party), người vào sau cộng máu theo thông số kiểu phòng sự kiện
+  defp join_room(p, uid, map, m) do
+    key = fight_key(map.id, m.id)
+    cs = Map.get(p, :rebirths) || 0
+
+    case Party.fight(key) do
+      nil ->
+        {%{ok: false, msg: "Con quái này đang giao chiến với người khác."}, p}
+
+      f ->
+        k = max(cs, f[:k] || 0)
+
+        with {%{ok: true} = r, p2} <- encounter(%{p | rebirths: k}, map, m),
+             p2 = %{p2 | rebirths: p.rebirths},
+             mon = Map.merge(p2.battle.monster, %{fighter_k: cs, fighter_name: p.name}),
+             {:ok, f2} <- Party.join_fight(key, uid, mon) do
+          p2 =
+            p2
+            |> put_in([:battle, :monster, :hp], f2.hp)
+            |> put_in([:battle, :monster, :maxHp], f2.max)
+
+          p2 = put_in(p2.battle[:encounter], %{map: map.id, mid: m.id, shared: key, joined: true})
+          {Map.put(r, :msg, "Vào đánh chung (#{f2.n} người)."), p2}
+        else
+          {:error, msg} -> {%{ok: false, msg: msg}, p}
+          {r, _p2} -> {r, p}
+        end
     end
   end
 

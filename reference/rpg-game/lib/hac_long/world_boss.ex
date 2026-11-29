@@ -38,7 +38,7 @@ defmodule HacLong.WorldBoss do
       reward: @reward,
       every_minutes: conf(:every_minutes),
       duration_minutes: conf(:duration_minutes),
-      join_min_share: HacLong.Game.Data.rules().world_boss.join_min_share,
+      join_min_share: HacLong.FightStyles.world().join_min_share,
       join_items: HacLong.Game.Data.rules().world_boss.join_items
     }
   end
@@ -168,7 +168,16 @@ defmodule HacLong.WorldBoss do
   defp grow(%{boss: %{grow: false}} = s, _uid), do: s
 
   defp grow(%{boss: b} = s, uid) do
-    {hp, max_hp} = grown(b.hp, b.max_hp, not MapSet.member?(b.fighters, uid), now() - b.born)
+    # thông số kiểu Cổ Long quản trị chỉnh được (DECISIONS "Kiểu đánh chung")
+    {hp, max_hp} =
+      grown(
+        b.hp,
+        b.max_hp,
+        not MapSet.member?(b.fighters, uid),
+        now() - b.born,
+        HacLong.FightStyles.world()
+      )
+
     if max_hp != b.max_hp, do: changed(%{s | boss: %{b | hp: hp, max_hp: max_hp}}), else: s
   end
 
@@ -246,7 +255,7 @@ defmodule HacLong.WorldBoss do
     share = dmg / max_hp
     # thưởng tham gia: gây đủ `join_min_share` máu tối đa
     join =
-      if share >= @r.join_min_share,
+      if share >= HacLong.FightStyles.world().join_min_share,
         do: Map.new(@r.join_items, fn {k, v} -> {to_string(k), v} end),
         else: %{}
 

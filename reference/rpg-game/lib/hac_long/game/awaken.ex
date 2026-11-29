@@ -95,7 +95,9 @@ defmodule HacLong.Game.Awaken do
 
       shared = %{
         base_max: base,
-        group_extra: round(base * (cfg[:per_player] || rules().per_player))
+        # trùm có `per_player` riêng (Động Bí Ẩn) giữ số của trùm; còn lại theo kiểu phòng sự kiện, quản trị chỉnh được
+        group_extra:
+          round(base * (cfg[:per_player] || HacLong.FightStyles.get("room.per_player")))
       }
 
       if hm <= 1.0 do

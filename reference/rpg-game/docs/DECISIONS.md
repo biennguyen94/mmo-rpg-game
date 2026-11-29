@@ -3790,3 +3790,24 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   cực đang bị đánh đọc nhanh qua `Poles.tien_maps/0` (`persistent_term`, cập nhật mỗi lần trạng thái xâm chiếm đổi). Bot hạ
   quân được tính góp sức nhưng không nhận thư thưởng (như trước).
 - Tranh Bá: bot đang giữ cực vẫn dự như trước (hình nhân tự đánh).
+
+## Kiểu đánh chung: Tiên Tôn đánh chung, quản trị chỉnh theo sự kiện (2026-11-29, anh duyệt, "phần 3 như phòng sự kiện")
+- Ba kiểu đánh chung một con quái (+ một mình), số ở `RULES.fight_styles.params`, kiểu từng sự kiện ở `events`, kiểu chọn được ở
+  `allowed` (`HacLong.FightStyles`):
+  | Kiểu | Ai vào | Máu | Công / thủ quái | Thưởng |
+  |---|---|---|---|---|
+  | Cổ Long (`world`) | cả server | +15 000 / người mới trong 2 phút đầu, trần 400 000 | cố định | theo phần sát thương (≥ 1 % máu mới nhận quà tham gia) |
+  | Phòng sự kiện (`room`) | ai cũng vào | người vào sau +0,35 × máu gốc, chỉ 120 giây đầu, trần × 6 máu gốc | theo **chuyển sinh cao nhất** người đã vào | theo sự kiện |
+  | Tổ đội (`party`) | cùng tổ đội | cộng theo người (như trước) | theo chuyển sinh từng người | mỗi người × 1,2 / số người |
+  | Một mình (`solo`) | người chạm trước | — | theo người đánh | một người |
+- Mặc định: Cổ Long = world, phòng sự kiện = room (cố định), **Tiên Tôn = room** (đổi từ tổ đội), lính Tiên nhân = solo,
+  quái vàng / quái thường = party.
+- Tiên Tôn kiểu room: bấm vào Tiên Tôn đang giao chiến → `World.join_room` dựng trận với số chuyển sinh = max(CS mình, `k` của
+  trận), `Party.join_fight` nhánh room cộng máu (`Awaken.join` + `FightStyles.room_cap`) và nâng `k`. Mỗi người bị quái đánh
+  riêng (sát thương lên người tính riêng). Điểm góp sức Tiên nhân theo phần sát thương (`Poles.tien_assist`: 10 % máu tối đa
+  = 1 điểm, tối thiểu 1, tối đa bằng điểm trùm). Bot đang săn Tiên nhân thấy Tiên Tôn đang đánh thì vào đánh chung.
+- **Thay đổi kèm theo**: trần × 6 và 120 giây đầu nay cũng áp cho phòng sự kiện thật (trước đây cộng máu không giới hạn).
+- Quản trị: thẻ "⚔ Kiểu đánh chung" (ADMIN_GUIDE), lệnh `fight_styles` / `fight_styles_set`; lưu `persistent_term` + nhật ký
+  quản trị op `fight_styles_state` (dòng mới nhất là trạng thái, kiểm lại khi nạp; ô không hợp lệ bị bỏ). Giới hạn từng thông
+  số ghi ở `@limits` trong `FightStyles`.
+

@@ -602,6 +602,10 @@ Chọn danh hiệu ở tab Nhân vật.
 
 **🌫 Tiên nhân xâm chiếm** (thứ 3 và thứ 6, 20:30, 15 phút; báo trước 10 phút): mỗi cực đang có chủ bị 3 đợt Tiên nhân
 (4 / 5 / 6 con) rồi Tiên Tôn đánh tới. Ai cũng tới giúp được (tổ đội, bang); quân mạnh theo chuyển sinh người đánh.
+- **👑 Tiên Tôn đánh chung**: ai tới cũng bấm vào Tiên Tôn đang giao chiến để **vào đánh chung** (không cần tổ đội), chung một
+  thanh máu. Mỗi người vào sau làm Tiên Tôn thêm máu (trong 2 phút đầu, tối đa × 6 máu gốc). Công / thủ của Tiên Tôn theo
+  **chuyển sinh cao nhất** trong số người đã vào (như phòng sự kiện); mỗi người bị đánh riêng. Ai gây từ 10 % máu được tính
+  điểm góp sức theo phần sát thương. Lính Tiên nhân vẫn đánh một mình (quái khóa cho người chạm trước).
 - Hạ hết: Linh Khí +1, **cả hướng +20 % kinh nghiệm 24 giờ**, thư thưởng cho chủ cực, phó tướng, người góp sức (top 3 thêm
   ngọc).
 - Hết giờ chưa xong: cực bị **chiếm đóng 24 giờ** (không lộc ngày, khiêu chiến chỉ cần 3 trận liên tiếp).

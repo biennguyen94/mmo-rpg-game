@@ -57,7 +57,8 @@ defmodule HacLong.Party do
   Ghi trận của `uid` (đang ở trong tổ đội) để đồng đội vào đánh cùng. `m`: quái trong trận
   (`hp`, `maxHp`, `xp`, `gold`). Không có tổ đội thì không làm gì.
   """
-  def open_fight(key, uid, m), do: GenServer.call(__MODULE__, {:open_fight, key, uid, m})
+  def open_fight(key, uid, m, opts \\ %{}),
+    do: GenServer.call(__MODULE__, {:open_fight, key, uid, m, opts})
 
   @doc """
   Vào trận `key` của đồng đội: `{:ok, %{hp, max, n}}` hoặc `{:error, lý_do}`. `m`: con quái trong trận của người vào —
@@ -153,7 +154,32 @@ defmodule HacLong.Party do
     end
   end
 
-  def handle_call({:open_fight, key, uid, m}, _from, s) do
+  # `opts.style` "room" (kiểu phòng sự kiện, DECISIONS "Kiểu đánh chung"): ai cũng vào được, không cần tổ đội; ghi mốc
+  # chuyển sinh cao nhất (`k`), máu gốc, lúc mở (trần máu / số giây còn cộng), tên và sát thương từng người (`tien`: Tiên Tôn
+  # thì chia điểm góp sức theo sát thương). Kiểu khác: chỉ ghi khi người mở có tổ đội (như trước).
+  def handle_call({:open_fight, key, uid, m, %{style: "room"} = o}, _from, s) do
+    f = %{
+      hp: m.hp,
+      max: m.maxHp,
+      xp: m.xp,
+      gold: m.gold,
+      members: [uid],
+      joined: MapSet.new([uid]),
+      owner: uid,
+      party: nil,
+      style: "room",
+      k: o[:k] || 0,
+      base: m.maxHp,
+      started: System.monotonic_time(:millisecond),
+      tien: o[:tien],
+      names: %{uid => o[:name]},
+      dmg: %{}
+    }
+
+    {:reply, :ok, put_in(s.fights[key], f)}
+  end
+
+  def handle_call({:open_fight, key, uid, m, _opts}, _from, s) do
     case s.of[uid] do
       nil ->
         {:reply, :ok, s}
@@ -182,10 +208,44 @@ defmodule HacLong.Party do
       f == nil ->
         {:reply, {:error, "Con quái này đang giao chiến với người khác."}, s}
 
-      s.of[uid] != f.party ->
+      f[:style] != "room" and s.of[uid] != f.party ->
         {:reply, {:error, "Con quái này đang giao chiến với người khác."}, s}
 
       uid in f.members ->
+        {:reply, {:ok, %{hp: f.hp, max: f.max, n: length(f.members)}}, s}
+
+      # kiểu phòng sự kiện: người vào sau cộng per_player × máu gốc (trong số giây đầu, không quá trần), nâng lên tới máu bản
+      # quái của mình nếu cao hơn; mốc chuyển sinh của trận lên theo người mạnh nhất
+      f[:style] == "room" ->
+        before = %{max: f.max, hp: f.hp, joined: f.joined}
+
+        m2 =
+          Map.put(
+            m,
+            :group_extra,
+            round(f.base * (HacLong.FightStyles.get("room.per_player") || 0))
+          )
+
+        pool =
+          HacLong.FightStyles.room_cap(
+            before,
+            HacLong.Game.Awaken.join(before, uid, m2),
+            f.base,
+            f.started
+          )
+
+        f =
+          Map.merge(f, %{
+            members: f.members ++ [uid],
+            max: pool.max,
+            hp: pool.hp,
+            joined: pool.joined,
+            k: max(f.k, m[:fighter_k] || 0),
+            names: Map.put(f.names, uid, m[:fighter_name])
+          })
+
+        s = put_in(s.fights[key], f)
+        broadcast_hp(key, f)
         {:reply, {:ok, %{hp: f.hp, max: f.max, n: length(f.members)}}, s}
 
       true ->
@@ -212,8 +272,20 @@ defmodule HacLong.Party do
 
   def handle_call({:fight, key}, _from, s) do
     case s.fights[key] do
-      nil -> {:reply, nil, s}
-      f -> {:reply, %{hp: f.hp, max: f.max, n: length(f.members), xp: f.xp, gold: f.gold}, s}
+      nil ->
+        {:reply, nil, s}
+
+      f ->
+        {:reply,
+         %{
+           hp: f.hp,
+           max: f.max,
+           n: length(f.members),
+           xp: f.xp,
+           gold: f.gold,
+           style: f[:style] || "party",
+           k: f[:k] || 0
+         }, s}
     end
   end
 
@@ -224,8 +296,12 @@ defmodule HacLong.Party do
 
       f ->
         f = %{f | hp: max(0, f.hp - dmg)}
+        f = if f[:dmg], do: %{f | dmg: Map.update(f.dmg, uid, dmg, &(&1 + dmg))}, else: f
 
         if f.hp == 0 do
+          # Tiên Tôn đánh chung: điểm góp sức theo phần sát thương (DECISIONS "Kiểu đánh chung")
+          if f[:tien], do: HacLong.Poles.tien_assist(f.tien, f.dmg, f.names, f.max)
+
           # báo các đồng đội còn trong trận (không đồng bộ, như thưởng trùm thế giới)
           n = length(f.members)
           info = %{key: key, n: n, xp: f.xp, gold: f.gold, killer: uid}
