@@ -93,6 +93,17 @@ await p.waitForTimeout(800);
 R.check('Sứ Giả của chủ cực: gia cố, cập nhật hình nhân, lời thách, phó tướng', !!(await p.$('[data-act="pole-reinforce"]')) && !!(await p.$('#pole-motto')) && !!(await p.$('#pole-deputy')));
 await shot(p, 'tu-cuc-holder.png');
 await leaveNpc(p);
+// lời thách hiện như chat trên đầu hình nhân (luôn hiện)
+await p.fill('#pole-motto input', 'Ai dám lên đài?').catch(() => null);
+await meetNpc(p, 'dong_cuc_keeper');
+await p.fill('#pole-motto input', 'Ai dám lên đài?');
+await p.click('#pole-motto button[type="submit"]');
+await p.waitForTimeout(800);
+await leaveNpc(p);
+const motto = await p.waitForFunction(() => { const g = window.__hl.npcs().find((n) => n.role === 'pole_guard'); return g && g.motto; }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => null);
+R.check('lời thách gắn lên hình nhân (bong bóng chat trên đầu)', motto === 'Ai dám lên đài?', String(motto));
+await p.waitForTimeout(400);
+await shot(p, 'tu-cuc-motto.png');
 
 // Tiên nhân xâm chiếm (quản trị mở ngay): quân hiện trên bản đồ cực, chạm vào là đánh
 // Chọn bản đồ: nút "Bản đồ", nhóm "✦ Tứ Cực" cuối danh sách đủ 4 cực

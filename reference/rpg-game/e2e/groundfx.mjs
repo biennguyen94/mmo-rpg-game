@@ -4,7 +4,7 @@
 // - bản đồ (⚡ đánh nhanh): MapView có dấu mặt đất trong lúc đánh;
 // - bảng mẫu mọi hệ (GroundFx vẽ thẳng lên một canvas) để xem bằng mắt.
 // Chạy: node e2e/groundfx.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, player, act, travel, engage, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, player, act, travel, engage, shot, fightMode } from './lib.mjs';
 
 const R = reporter('groundfx');
 const browser = await launch();
@@ -58,7 +58,7 @@ for (const cls of Object.keys(SK)) {
   await travel(p, 'forest_1');
   await p.click('#tabs [data-tab="map"]');
   await p.waitForSelector('[data-act="quick-toggle"]');
-  await p.click('[data-act="quick-toggle"]');
+  await fightMode(p, 'quick');
   await p.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
   let seen = 0;
   for (let i = 0; i < 6 && !seen; i++) {

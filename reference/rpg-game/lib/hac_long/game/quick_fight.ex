@@ -55,8 +55,9 @@ defmodule HacLong.Game.QuickFight do
 
   # Tứ Cực (DECISIONS "Tứ Cực: đánh trên bản đồ"): chạm hình nhân Đài Canh là đánh ngay trên bản đồ theo combo, kể cả khi
   # chưa bật ⚡ (không mở màn trận); ✋ Đánh tay hay 🤖 Tự đánh thì như thường
+  # 🎮 Đánh tay trên bản đồ thì người chơi tự bấm (DECISIONS "Ba chế độ đánh")
   def active?(%{battle: %{encounter: %{pole: _}} = b} = p) do
-    not match?(%{auto: %{}}, p) and b[:manual] != true
+    not hand?(p) and not match?(%{auto: %{}}, p) and b[:manual] != true
   end
 
   def active?(%{battle: %{} = b} = p) do
@@ -68,9 +69,40 @@ defmodule HacLong.Game.QuickFight do
 
   def active?(_p), do: false
 
+  @doc """
+  🎮 Đánh tay trên bản đồ (DECISIONS "Ba chế độ đánh"): trận với quái / đồ sát / Võ Đường / Tứ Cực ở lại bản đồ, hiệu ứng như
+  ⚡, nhưng server không tự đánh: người chơi bấm cột nút cạnh bản đồ (đòn thường, kỹ năng, máu, mana, chạy).
+  """
+  def hand?(p), do: cfg(p)["hand"] == true
+
+  @doc """
+  Lệnh `fight_mode`: chọn một trong ba chế độ đánh: "quick" (⚡ Đánh nhanh theo combo), "hand" (🎮 Đánh tay trên bản đồ),
+  "panel" (📋 mở màn trận, bấm kỹ năng ở bảng).
+  """
+  def set_mode(p, mode) when mode in ["quick", "hand", "panel"] do
+    p = p |> put_cfg("quick", mode == "quick") |> put_cfg("hand", mode == "hand")
+
+    msg =
+      case mode do
+        "quick" ->
+          "⚡ Đánh nhanh: bấm quái là tự đánh theo combo, ở lại bản đồ."
+
+        "hand" ->
+          "🎮 Đánh tay trên bản đồ: bấm quái là vào trận ngay ở bản đồ, tự bấm kỹ năng ở cột nút bên phải."
+
+        _ ->
+          "📋 Mở bảng kỹ năng: bấm quái là mở màn trận như cũ."
+      end
+
+    {%{ok: true, msg: msg}, p}
+  end
+
+  def set_mode(p, _), do: {%{ok: false, msg: "Chế độ đánh không hợp lệ."}, p}
+
   @doc "Lệnh `quick`: bật / tắt."
   def toggle(p, on) do
     p = put_cfg(p, "quick", on == true)
+    p = if on == true, do: put_cfg(p, "hand", false), else: p
 
     {%{
        ok: true,

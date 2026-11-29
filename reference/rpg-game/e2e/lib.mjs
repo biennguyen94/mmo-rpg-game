@@ -235,6 +235,15 @@ export async function fight(page, maxTurns = 80) {
   return p.battle && p.battle.result;
 }
 
+// Chọn chế độ đánh bằng nút ⚡ ở thanh dưới bản đồ (DECISIONS "Ba chế độ đánh"): 'quick' (⚡ Đánh nhanh), 'hand' (🎮 Đánh
+// tay trên bản đồ), 'panel' (📋 Mở bảng kỹ năng). Chờ server lưu xong.
+export async function fightMode(page, mode) {
+  await page.waitForSelector('[data-act="quick-toggle"]');
+  if (!(await page.$('[data-act="fight-mode"]'))) await page.click('[data-act="quick-toggle"]');
+  await page.click(`[data-act="fight-mode"][data-mode="${mode}"]`);
+  await page.waitForFunction((m) => { const c = window.__hl.player().view.autoCfg || {}; return (c.quick ? 'quick' : c.hand ? 'hand' : 'panel') === m; }, mode, { timeout: 5000 }).catch(() => null);
+}
+
 export async function shot(page, file) {
   await page.screenshot({ path: path.join(SHOTS, file), fullPage: false });
 }

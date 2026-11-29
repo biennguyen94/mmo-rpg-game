@@ -2,7 +2,7 @@
 // bật ⚡ thì server tự đánh lượt theo combo (thanh "⚡ Đang đánh theo combo"), xong → K.O.; đấu trực tiếp: A mời B ở
 // bản đồ khác, B nhận ở hộp thoại, hai bên vào trận đầy máu, ⚡ tự đánh tới hết, không mất vàng, máu trả lại như cũ.
 // Chạy: node e2e/duel.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, send, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, send, shot, fightMode } from './lib.mjs';
 
 const R = reporter('duel');
 const browser = await launch();
@@ -17,7 +17,7 @@ for (const X of [A, B]) {
 for (const X of [A, B]) await X.page.waitForFunction(() => window.__hl.player().level === 30, null, { timeout: 8000 }).catch(() => null);
 
 // ---------- E1: đấu trường bản sao, ⚡ tự đánh lượt, VS / K.O. ----------
-await A.page.click('[data-act="quick-toggle"]');
+await fightMode(A.page, 'quick');
 await A.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
 const uidB = await B.page.evaluate(() => window.Net.userId);
 await send(A.page, { act: 'pvp_challenge', uid: uidB }).catch((e) => console.log('challenge', e.msg));
@@ -38,7 +38,7 @@ await admin('heal', A.name, {}).catch(() => null);
 
 // ---------- E2: đấu trực tiếp, khác bản đồ ----------
 await send(B.page, { act: 'travel', to: 'forest_2' }).catch(() => null);
-await B.page.click('[data-act="quick-toggle"]');
+await fightMode(B.page, 'quick');
 await B.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
 const goldA = await A.page.evaluate(() => window.__hl.player().gold), goldB = await B.page.evaluate(() => window.__hl.player().gold);
 const hpB0 = await B.page.evaluate(() => window.__hl.player().hp);

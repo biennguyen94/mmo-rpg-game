@@ -3752,3 +3752,16 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Thẻ ✦ Tứ Cực: mỗi cực thêm nút **🛡 Bỏ miễn (N phút)** (sáng khi chủ cực đang miễn): lệnh `pole_unshield {dir}` →
   `Poles.admin_unshield/1` đặt `shield_until` của chủ cực về nil, khiêu chiến được ngay; ghi nhật ký quản trị. Không đổi
   `RULES.poles.shield_min` (người đoạt cực sau vẫn được miễn như thường). Test `poles_test.exs`, e2e `tu_cuc`.
+
+## Ba chế độ đánh; Tứ Cực: hiệu ứng thần thú, lời thách trên đầu (2026-11-29, anh yêu cầu)
+- **Ba chế độ** thay nút bật / tắt ⚡: bấm nút (cạnh 🤖) mở menu chọn ⚡ Đánh nhanh / 🎮 Đánh tay trên bản đồ / 📋 Mở bảng kỹ năng
+  (lệnh `fight_mode` → `QuickFight.set_mode/2`, lưu `auto_cfg.quick` / `auto_cfg.hand`; lệnh `quick` cũ vẫn chạy, bật ⚡ thì tắt 🎮).
+- **🎮 Đánh tay trên bản đồ**: trận với quái, đồ sát, Võ Đường, Tứ Cực ở lại bản đồ (`mapFight` gồm `handOn`), server **không**
+  tự đánh (`QuickFight.active?` chỉ theo ⚡; Tứ Cực thì bỏ qua khi `hand`). Cột nút tròn 36 px sát mép phải bản đồ (`viewHandBar`,
+  `#hand-bar`): tấn công, tối đa 5 kỹ năng đang mang (kiểm MP / hồi chiêu / khắc hệ như màn trận), máu, mana, chạy; gửi đúng lệnh
+  như màn trận (`attack` / `skill` / `potion` / `mana` / `flee`), hiệu ứng vẽ trên bản đồ qua `quickTrack` (bỏ hiệu ứng màn trận).
+  Vào trận tự dùng kỹ năng 1 (`handTick`; không đủ MP / hồi chiêu thì đòn thường; đồ sát chờ tới lượt mình). Trận xong tự `leave`
+  sau 0,9 giây, thông báo như ⚡. Đánh từ tầm cánh như ⚡. e2e `fight_modes.mjs`; các e2e cũ bấm ⚡ dùng `fightMode()` trong `lib.mjs`.
+- **Tứ Cực, ghế trống**: thần thú ở Đài Canh (NPC không `look`) trước không ghi vị trí vào `mpos` nên đòn của mình không bám vào
+  thú, đòn của thú bay từ chỗ khác; nay `pole_guard` ghi vị trí như bao cát Võ Đường.
+- **Lời thách**: chủ cực đặt lời thách thì luôn hiện như bong bóng chat trên đầu hình nhân Đài Canh (`g.motto`, vẽ ở `map.js`).

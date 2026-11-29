@@ -2,7 +2,7 @@
 // bấm vào B mở menu (Hồ sơ, Giao dịch, Đồ sát), công tắc Tắt / Tất cả, 📍 ở Quanh đây; A và B cùng bật ⚡, A đồ sát
 // nhanh B: cả hai ở lại bản đồ, server tự đánh tới khi có người gục; C cùng bản đồ thấy ⚔ trên A, B.
 // Chạy: node e2e/mapplayers.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, send, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, send, shot, fightMode } from './lib.mjs';
 
 const R = reporter('mapplayers');
 const browser = await launch();
@@ -64,7 +64,7 @@ await A.page.waitForSelector('#map-canvas', { timeout: 3000 }).catch(() => null)
 R.check('📍 Quanh đây: về bản đồ', !!(await A.page.$('#map-canvas')));
 
 // ⚡ Đồ sát nhanh: A và B bật ⚡; A bấm B → 🗡⚡ Đồ sát nhanh
-for (const X of [A, B]) { await X.page.click('[data-act="quick-toggle"]'); await X.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null); }
+for (const X of [A, B]) { await fightMode(X.page, 'quick'); await X.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null); }
 // hình LPC ra đòn (DECISIONS "Hình nhân vật LPC"): ghi lại đòn từng người đang vung (khóa 'me' / 'p<id>': kiểu đòn, hướng)
 const swingLog = (X) => X.page.evaluate(() => {
   window.__sw = new Set();

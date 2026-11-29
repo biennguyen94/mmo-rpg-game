@@ -76,6 +76,9 @@ defmodule HacLong.Game.Commands do
       "quick" ->
         HacLong.Game.QuickFight.toggle(p, c["on"])
 
+      "fight_mode" ->
+        HacLong.Game.QuickFight.set_mode(p, c["mode"])
+
       "combo_set" ->
         HacLong.Game.QuickFight.set_combo(p, c["steps"])
 

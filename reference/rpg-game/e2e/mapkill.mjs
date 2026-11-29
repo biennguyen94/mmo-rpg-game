@@ -4,7 +4,7 @@
 // - hiệu ứng luôn bám được vào chỗ đối phương (bản đồ xóa quái / người trước khi đòn bay tới thì vẫn giữ chỗ);
 // - đối phương giữ hình đứng tới lúc đòn cuối trúng rồi mới mờ (người bị hạ cũng vậy, không biến mất ngay).
 // Chạy: node e2e/mapkill.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, player, travel, send, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, player, travel, send, shot, fightMode } from './lib.mjs';
 
 const R = reporter('mapkill');
 const browser = await launch();
@@ -47,7 +47,7 @@ async function strong(cls, name) {
   await p.evaluate(() => localStorage.setItem('hl-fx', '1'));
   await travel(p, 'forest_1');
   await p.click('#tabs [data-tab="map"]');
-  await p.click('[data-act="quick-toggle"]');
+  await fightMode(p, 'quick');
   await p.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
   await instrument(p);
   const kills = [];
@@ -89,7 +89,7 @@ async function strong(cls, name) {
     await X.page.waitForFunction(() => window.__hl.player().pos.map === 'forest_2', null, { timeout: 8000 }).catch(() => null);
     await X.page.click('#tabs [data-tab="map"]').catch(() => null);
   }
-  await A.page.click('[data-act="quick-toggle"]');
+  await fightMode(A.page, 'quick');
   await A.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
   await instrument(A.page);
   await A.page.waitForFunction((n) => window.__hl.world().players.some((o) => o.name === n), B.name, { timeout: 8000 }).catch(() => null);

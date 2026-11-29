@@ -2,7 +2,7 @@
 // trùm thế giới to trên Tế Đàn + thanh sự kiện (máu %, top sát thương), ⚡ đánh trùm ngay trên bản đồ; chiến bang:
 // thanh tỉ số, vòng đỏ người bang địch; Công Thành Chiến: thanh Vương Miện, màu bang; điểm trên bản đồ nhỏ.
 // Chạy: node e2e/eventviz.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, send, shot, meetNpc, leaveNpc } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, send, shot, meetNpc, leaveNpc, fightMode } from './lib.mjs';
 
 const R = reporter('eventviz');
 const browser = await launch();
@@ -37,7 +37,7 @@ let h = await hud(A);
 R.check('Tế Đàn: thanh sự kiện có trùm thế giới + % máu', h.some((l) => /🐉 .*\d+%/.test(l)), JSON.stringify(h));
 await shot(A.page, 'eventviz-boss.png');
 // ⚡ bật rồi bấm vào trùm: đánh ngay trên bản đồ
-await A.page.click('[data-act="quick-toggle"]');
+await fightMode(A.page, 'quick');
 await A.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
 const wb = await A.page.evaluate(() => window.GAME_DATA.WORLD.maps.altar.worldBoss);
 const s = await A.page.evaluate(([x, y]) => window.MapView.screenOf(x, y), wb);
@@ -50,7 +50,7 @@ await A.page.waitForFunction(() => window.MapView.hudLines().some((l) => l.inclu
 h = await hud(A);
 R.check('top sát thương có tên mình (★)', h.some((l) => l.includes('★')), JSON.stringify(h));
 await shot(A.page, 'eventviz-boss-fight.png');
-await A.page.click('[data-act="quick-toggle"]').catch(() => null);
+await fightMode(A.page, 'panel');
 await A.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick !== true, null, { timeout: 5000 }).catch(() => null);
 for (let i = 0; i < 20; i++) {
   const b = await A.page.evaluate(() => window.__hl.player().battle);

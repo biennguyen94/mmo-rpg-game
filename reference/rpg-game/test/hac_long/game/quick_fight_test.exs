@@ -116,4 +116,30 @@ defmodule HacLong.Game.QuickFightTest do
     assert QuickFight.decide(Engine.add_item(low, "mana_l")) == %{"act" => "mana"}
     assert QuickFight.decide(%{low | inv: Map.delete(low.inv, "mana_l")}) == %{"act" => "attack"}
   end
+
+  # DECISIONS "Ba chế độ đánh"
+  test "ba chế độ đánh: fight_mode lưu quick / hand; 🎮 thì server không tự đánh (cả trận Tứ Cực)" do
+    p = player()
+    {%{ok: true}, ph} = Commands.run(p, %{"act" => "fight_mode", "mode" => "hand"})
+    assert QuickFight.hand?(ph) and not QuickFight.on?(ph)
+    refute QuickFight.active?(fight(ph))
+    pole = Map.put(fight(ph).battle, :encounter, %{pole: %{dir: "dong"}})
+    refute QuickFight.active?(%{ph | battle: pole})
+
+    {%{ok: true}, pq} = Commands.run(ph, %{"act" => "fight_mode", "mode" => "quick"})
+    assert QuickFight.on?(pq) and not QuickFight.hand?(pq)
+    assert QuickFight.active?(fight(pq))
+
+    {%{ok: true}, pp} = Commands.run(pq, %{"act" => "fight_mode", "mode" => "panel"})
+    refute QuickFight.on?(pp) or QuickFight.hand?(pp)
+    refute QuickFight.active?(fight(pp))
+
+    # Tứ Cực ở 📋 vẫn đánh trên bản đồ theo combo (chạm hình nhân là đánh luôn)
+    assert QuickFight.active?(%{
+             pp
+             | battle: Map.put(fight(pp).battle, :encounter, %{pole: %{dir: "dong"}})
+           })
+
+    assert {%{ok: false}, _} = Commands.run(pp, %{"act" => "fight_mode", "mode" => "x"})
+  end
 end

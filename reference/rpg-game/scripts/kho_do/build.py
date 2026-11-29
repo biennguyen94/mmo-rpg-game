@@ -686,6 +686,7 @@ AUSK = {"all": "dùng bộ kỹ năng (buff trước)", "basic": "chỉ đòn th
 AUKEEP = {"exc": "Excellent", "anc": "Đồ Thần", "luck": "May mắn / Kỹ năng", "opt": f"từ {AU['keep_opt_min']} dòng cộng thêm", "better": "tốt hơn đồ đang mặc", "cls": "mặc được (đúng lớp)"}
 AMB = R["admin_max_build"]
 TOOLS_HTML = f"""<h3>Thanh dưới bản đồ (một hàng)</h3>
+  <p><b>Ba chế độ đánh</b> (nút cạnh 🤖, bấm để chọn; nút hiện biểu tượng chế độ đang dùng): <b>⚡ Đánh nhanh</b> (tự đánh theo combo, ở bản đồ) · <b>🎮 Đánh tay trên bản đồ</b> (vào trận ngay ở bản đồ, tự dùng kỹ năng 1; cột nút tròn sát mép phải: ⚔ tấn công, 5 kỹ năng đang mang, ❤ máu, 💧 mana, 🚶 chạy; bấm như màn trận, hiệu ứng vẽ trên bản đồ; áp cho quái, đồ sát, Võ Đường, Tứ Cực; xong trận tự rời) · <b>📋 Mở bảng kỹ năng</b> (màn trận như cũ).</p>
   <p><b>🤖</b> Tự đánh và <b>⚡</b> Đánh nhanh là hai công tắc (sáng khi bật, tối khi tắt), dòng trạng thái, <b>🗑</b> Tự hủy đồ rơi (sáng khi bật, bấm mở cài đặt), <b>📜</b> nhật ký trận đánh nhanh vừa xong (cửa sổ nổi, cuộn được), <b>⚙</b> cài đặt của cả hai. Đang đánh nhanh: "⚡ Đang đánh … ❤ %" và ✋ Đánh tay.</p>
   <h3>⚙ Cài đặt (mỗi phần một nút 💾 Lưu; lưu không tự bật)</h3>
   <div class="grid2"><div class="card"><h3>🤖 Tự đánh</h3><ul>
@@ -1301,7 +1302,8 @@ POLES_HTML = (
     "(các đời chủ cực), Đài Phúc Lành. Không có quái thường.</p>"
     "<h3>Khiêu chiến</h3><ul>"
     "<li><b>Chạm (hay đi đụng) hình nhân Đài Canh là đánh ngay trên bản đồ</b> (không mở màn trận, kể cả khi chưa bật ⚡): đi vào tầm cánh, "
-    "tự đánh theo combo, hiệu ứng kỹ năng bám vào hình nhân, xong trận hiện thông báo kết quả (✋ Đánh tay thì về màn trận). "
+    "tự đánh theo combo, hiệu ứng kỹ năng bám vào hình nhân, xong trận hiện thông báo kết quả (chế độ 🎮 Đánh tay trên bản đồ thì tự bấm cột nút; ✋ Đánh tay thì về màn trận). "
+    "Lời thách của chủ cực luôn hiện như chat trên đầu hình nhân. "
     f"Cần 1 <b>{E(IT['phan_than_phu']['name'])}</b> trong túi ({n(PR['charm_price'])} vàng, mua ở <b>Sứ Giả</b>); chưa có thì game nhắc đi gặp Sứ Giả.</li>"
     "<li><b>Sứ Giả</b> giữ mọi thông tin của cực: ai đang giữ, chuỗi thắng, lượt còn lại, luật, mua bùa, thao tác chủ cực, đổi Cực Ấn, Tranh Bá, Tiên nhân "
     "(không có nút khiêu chiến).</li>"

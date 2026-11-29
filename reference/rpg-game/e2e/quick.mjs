@@ -2,7 +2,7 @@
 // (đi tới) quái → server tự đánh hết trận theo combo, vẫn ở màn bản đồ (không mở màn trận), xong trận báo kết quả và có
 // nút 📜 xem nhật ký; ✋ Đánh tay giữa trận thì mở màn trận như thường.
 // Chạy: node e2e/quick.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, send, act, shot, meetNpc } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, send, act, shot, meetNpc, fightMode } from './lib.mjs';
 
 const R = reporter('quick');
 const browser = await launch();
@@ -33,12 +33,12 @@ R.check('lưu combo 2 bước (kỹ năng → đòn thường)', combo && combo.
 const tr = await send(p, { act: 'travel', to: 'graveyard_1' }).catch((e) => ({ msg: e.msg }));
 await p.click('#tabs [data-tab="map"]');
 await p.waitForSelector('[data-act="quick-toggle"]');
-await p.click('[data-act="quick-toggle"]');
+await fightMode(p, 'quick');
 await p.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
 R.check('dịch chuyển tới Nghĩa Địa', (await p.evaluate(() => window.__hl.player().pos.map)) === 'graveyard_1', tr.msg || '');
 await p.evaluate(() => document.querySelector('#auto-bar').scrollIntoView({ block: 'end' }));
 await shot(p, 'quick-bar.png');
-R.check('nút ⚡ bật Đánh nhanh (chung hàng với 🤖 Tự đánh)', (await p.getAttribute('#auto-bar [data-act="quick-toggle"]', 'aria-pressed')) === 'true' && !(await p.$('#quick-bar')));
+R.check('nút ⚡ bật Đánh nhanh (chung hàng với 🤖 Tự đánh)', /⚡/.test(await p.textContent('#auto-bar [data-act="quick-toggle"]')) && (await p.evaluate(() => window.__hl.player().view.autoCfg.quick === true)) && !(await p.$('#quick-bar')));
 
 async function startFight() {
   for (let i = 0; i < 8; i++) {

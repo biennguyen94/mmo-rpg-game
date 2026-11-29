@@ -1212,6 +1212,8 @@
           ctx.fillStyle = '#d9483b'; ctx.fillRect(px + 4, py + TILE + 2, Math.max(0, (bw - 2) * k), 3);
         }
         labels.push([(mine ? '⚔ ' : '') + n.name, px + TILE / 2, py - 16, mine ? '#ef6a5a' : '#f0b98a']);
+        // Tứ Cực: lời thách của chủ cực luôn hiện như chat trên đầu hình nhân (DECISIONS "Tứ Cực: lời thách trên đầu")
+        if (n.motto) talk.push([n.motto, px + TILE / 2, py]);
         continue;
       }
       // NPC người: hình LPC đứng nhìn xuống (Doll.npc); bảng, rương: hình riêng
@@ -1224,7 +1226,8 @@
       }
       if (!tall) { const im = image('npcs/' + n.sprite); if (im.complete) ctx.drawImage(im, px, py, TILE, TILE); }
       // bao cát Võ Đường: hiệu ứng trận bám vào, máu trên đầu khi đang đánh
-      if (n.role === 'training_dummy') {
+      // Tứ Cực: thần thú giữ ghế trống (Đài Canh chưa có chủ) cũng vậy (DECISIONS "Tứ Cực: đánh trên bản đồ")
+      if (n.role === 'training_dummy' || n.role === 'pole_guard') {
         mpos['n' + n.id] = [px + TILE / 2, py];
         if (fight && fight.id === 'n' + n.id) {
           const bw = TILE - 6, k = Math.max(0, Math.min(100, fight.hp)) / 100;

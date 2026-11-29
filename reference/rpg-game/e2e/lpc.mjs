@@ -2,7 +2,7 @@
 // hướng đi, ra đòn đúng kiểu vũ khí; NPC người cũng là hình LPC; hai công tắc Cài đặt (mặc theo đồ, chuyển động);
 // một lớp ảnh tải hỏng (mạng chập chờn) được tải lại, hỏng hẳn thì bỏ lớp đó, vẫn vẽ các lớp còn lại.
 // Chạy: node e2e/lpc.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, player, travel, shot, meetNpc, leaveNpc } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, player, travel, shot, meetNpc, leaveNpc, fightMode } from './lib.mjs';
 
 const R = reporter('lpc');
 const browser = await launch();
@@ -83,7 +83,7 @@ await admin('give_item', X.name, { id: 'potion_m', count: 20 });
 await p.waitForFunction(() => window.__hl.player().level === 40, null, { timeout: 8000 }).catch(() => null);
 await travel(p, 'forest_1');
 await p.click('#tabs [data-tab="map"]');
-await p.click('[data-act="quick-toggle"]');
+await fightMode(p, 'quick');
 await p.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
 await p.evaluate(() => {
   window.__atk = [];
@@ -101,7 +101,7 @@ for (let i = 0; i < 6 && !attacked; i++) {
 }
 if (attacked) await shot(p, 'lpc-attack.png');
 R.check('đánh quái trên bản đồ: nhân vật ra đòn chém (rìu khởi đầu)', attacked && (await p.evaluate(() => window.__atk.every((a) => a.startsWith('slash')))), JSON.stringify(await p.evaluate(() => window.__atk.slice(0, 5))));
-await p.click('[data-act="quick-toggle"]').catch(() => null);
+await fightMode(p, 'panel');
 
 R.check('không lỗi JS', X.errors.length === 0, X.errors.join(' | '));
 await R.done(browser);

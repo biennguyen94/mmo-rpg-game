@@ -1,7 +1,7 @@
 // Đồ sát nhanh (⚡) trận dài giữa hai nhân vật ngang nhau: nhật ký trận đầy 60 dòng rồi vẫn có hiệu ứng đòn trên bản đồ
 // (trước đây dòng mới tính theo số dòng nên nhật ký đầy là mất hết hiệu ứng; DECISIONS "Hiệu ứng đòn cuối trên bản đồ").
 // Chạy: node e2e/slaylong.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, send, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, send, shot, fightMode } from './lib.mjs';
 
 const R = reporter('slaylong');
 const browser = await launch();
@@ -18,7 +18,7 @@ for (const X of [A, B]) {
   await send(X.page, { act: 'travel', to: 'forest_2' }).catch(() => null);
   await X.page.waitForFunction(() => window.__hl.player().pos.map === 'forest_2', null, { timeout: 8000 }).catch(() => null);
   await X.page.click('#tabs [data-tab="map"]').catch(() => null);
-  await X.page.click('[data-act="quick-toggle"]');
+  await fightMode(X.page, 'quick');
   await X.page.waitForFunction(() => (window.__hl.player().view.autoCfg || {}).quick === true, null, { timeout: 5000 }).catch(() => null);
 }
 await A.page.evaluate(() => {

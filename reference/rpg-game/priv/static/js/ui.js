@@ -455,7 +455,8 @@
     const keepScroll = ['.skill-dialog', '.quick-log .log', '.pick-pop', '.map-dialog', '.combo-edit'].map((sel) => [sel, (view.querySelector(sel) || {}).scrollTop || 0]);
     const byName = onMenu('admin');
     const kept = keepInputs(view, byName);
-    view.innerHTML = trading ? viewTrade() : profileUi.open ? viewProfile() : friendsUi.open ? viewFriends() : notes.open ? viewNotes() : mail.open ? viewMail() : guildUi.open ? viewGuild() : ({ map: () => (npc ? viewNpc() : viewTutorial() + Map_.html(P, viewDialog() + viewFishing() + viewKite() + viewChat()) + viewAuto() + (quickLogOpen && quickLast ? viewQuickLog() : '') + viewPick() + viewParty()), hero: viewHero, bag: viewBag, travel: viewTravel, people: viewPeople, menu: viewMenu }[tab] || viewMenu)();
+    view.innerHTML = trading ? viewTrade() : profileUi.open ? viewProfile() : friendsUi.open ? viewFriends() : notes.open ? viewNotes() : mail.open ? viewMail() : guildUi.open ? viewGuild() : ({ map: () => (npc ? viewNpc() : viewTutorial() + Map_.html(P, viewDialog() + viewFishing() + viewKite() + viewChat() + viewHandBar()) + viewAuto() + (quickLogOpen && quickLast ? viewQuickLog() : '') + viewPick() + viewParty()), hero: viewHero, bag: viewBag, travel: viewTravel, people: viewPeople, menu: viewMenu }[tab] || viewMenu)();
+    if (tab === 'map') setTimeout(handTick, 0);
     for (const [sel, top] of keepScroll) { const el = top && view.querySelector(sel); if (el) el.scrollTop = top; }
     restoreInputs(view, kept, byName);
     if (trading) {
@@ -1919,6 +1920,12 @@
   // ---------- ⚡ Đánh nhanh theo combo (DECISIONS "Đánh nhanh theo combo") ----------
   const QUICK = RULES.quick || { max_steps: 6 };
   const quickOn = () => !!(P && P.view && P.view.autoCfg && P.view.autoCfg.quick);
+  // Ba chế độ đánh (DECISIONS "Ba chế độ đánh"): ⚡ quick (tự đánh theo combo, ở bản đồ) · 🎮 hand (ở bản đồ, tự bấm cột nút
+  // cạnh bản đồ) · 📋 panel (mở màn trận, bấm kỹ năng ở bảng)
+  const handOn = () => !!(P && P.view && P.view.autoCfg && P.view.autoCfg.hand && !quickOn());
+  const fightMode = () => (quickOn() ? 'quick' : handOn() ? 'hand' : 'panel');
+  const FIGHT_MODES = { quick: ['⚡', 'Đánh nhanh', 'Bấm quái là tự đánh hết trận theo combo, ở lại bản đồ.'], hand: ['🎮', 'Đánh tay trên bản đồ', 'Vào trận ngay ở bản đồ (tự dùng kỹ năng 1), tự bấm kỹ năng ở cột nút bên phải; hiệu ứng như Đánh nhanh.'], panel: ['📋', 'Mở bảng kỹ năng', 'Bấm quái là mở màn trận, bấm kỹ năng ở bảng như cũ.'] };
+  let modeMenu = false;
   // như server `QuickFight.active?/1`: đang trận với quái, không Tự đánh, chưa bấm ✋ Đánh tay, không đánh người
   // E1: đấu trường (bản sao, `monster.arena`) cũng tự đánh lượt theo combo (ở màn trận)
   const quickFight = () => !!(P && P.battle && quickOn() && !P.auto && !P.battle.manual && (!(P.battle.monster || {}).pvp || (P.battle.monster || {}).arena || (P.battle.monster || {}).training) &&
@@ -1928,7 +1935,7 @@
   // ⚡ Đồ sát nhanh: trận đồ sát cũng ở lại bản đồ (server đánh lượt của mình theo combo)
   // đấu trường trực tiếp (E2, `encounter.duel`) ở màn trận (đối thủ có thể ở bản đồ khác), server vẫn đánh theo ⚡
   // đồ sát và đấu trực tiếp (bật ⚡): đánh ngay trên bản đồ, hiệu ứng như nhau
-  const slayFight = () => !!(P && P.battle && P.battle.live && ((P.battle.encounter || {}).slay != null) && quickOn() && !P.battle.manual);
+  const slayFight = () => !!(P && P.battle && P.battle.live && ((P.battle.encounter || {}).slay != null) && (quickOn() || handOn()) && !P.battle.manual);
   // đối thủ là người (đồ sát / đấu trực tiếp) dùng kỹ năng: hiệu ứng theo hệ bay từ đối thủ về phía mình (`rev`)
   const foeSkillFx = (l, delay) => {
     const k = l.act && Object.values(CLASSES).flatMap((c) => (c.skills || []).concat(c.tower_skills || [])).concat(RULES.petSkill ? [RULES.petSkill] : []).find((x) => x.name === l.act);
@@ -1936,8 +1943,10 @@
   };
   // Võ Đường (bật ⚡): đồ sát hình nhân ngay trên bản đồ, hiệu ứng bám vào hình nhân (`encounter.training.npc`)
   // Tứ Cực: chạm hình nhân Đài Canh cũng đánh ngay trên bản đồ, kể cả chưa bật ⚡ (server đánh theo combo, `QuickFight`)
-  const trainFight = () => !!(P && P.battle && !P.battle.manual && ((((P.battle.encounter || {}).training || {}).npc && quickOn()) || ((P.battle.encounter || {}).pole || {}).npc));
-  const mapFight = () => !!((monsterBattle() && quickOn() && !P.battle.manual && (quickFight() || P.auto)) || slayFight() || trainFight());
+  const trainFight = () => !!(P && P.battle && !P.battle.manual && ((((P.battle.encounter || {}).training || {}).npc && (quickOn() || handOn())) || ((P.battle.encounter || {}).pole || {}).npc));
+  const mapFight = () => !!((monsterBattle() && !P.battle.manual && ((quickOn() && (quickFight() || P.auto)) || handOn())) || slayFight() || trainFight());
+  // 🎮 đang tự bấm trận ở bản đồ (server không đánh hộ): Tứ Cực ở chế độ khác thì server đánh theo combo
+  const handFight = () => !!(handOn() && mapFight() && !P.auto);
   // quái đang đánh trên bản đồ: quái chung (`mid`) hoặc quái tầng tháp / sự kiện (`t` + mã, như `MapView` vẽ)
   // trùm thế giới (Tế Đàn): 'boss' (C2: ⚡ đánh ngay trên bản đồ, như quái thường)
   // hình NPC ở bảng NPC: hình LPC như trên bản đồ (DECISIONS "Hình nhân vật LPC"); NPC không có hình LPC (bảng tin, rương)
@@ -2158,18 +2167,64 @@
     return `<div class="card quick-log" role="dialog" aria-label="Nhật ký trận vừa xong"><div class="row"><h3 class="grow">📜 ${esc(quickLast.name)}</h3><button class="btn small-btn" data-act="quick-log">Đóng</button></div>
       <div class="log">${l.map((x, i) => logLine(x, l[i - 1])).join('')}</div></div>`;
   }
+  // 🎮 Đánh tay trên bản đồ (DECISIONS "Ba chế độ đánh"): cột nút tròn sát mép phải bản đồ (cỡ như nút chat / ⤢): đòn thường,
+  // bộ kỹ năng (tối đa 5), máu, mana, chạy; bấm như ở màn trận (cùng lệnh), hiệu ứng vẽ trên bản đồ như ⚡
+  function viewHandBar() {
+    const b = P && P.battle;
+    if (!b || b.over || !handFight()) return '<div id="hand-bar" hidden></div>';
+    const d = P.view.derived, m = b.monster || {};
+    const slay = b.live && b.encounter ? b.encounter : null;
+    const wait = slay && !slay.mine;
+    const cd = (id) => { const c = (b.cds || []).find((x) => x.id === id); return c ? c.turns : 0; };
+    const fxs = b.effects || { player: [] };
+    const dotted = (fxs.player || []).some((e) => ['poison', 'burn', 'bleed'].includes(e.id));
+    const pots = ['potion_s', 'potion_m', 'potion_l'].reduce((s, id) => s + (P.inv[id] || 0), 0);
+    const manas = ['mana_s', 'mana_m', 'mana_l'].reduce((s, id) => s + (P.inv[id] || 0), 0);
+    const btn = (act, inner, title, off, extra = '') => `<button class="hand-btn${extra}" data-act="${act}" ${off ? 'disabled' : ''} title="${esc(title)}" aria-label="${esc(title)}">${inner}</button>`;
+    const sk = mySkills().slice(0, 5).map((k) => {
+      const kmp = skillMp(k), c = cd(k.id), vs = elVs(k.element, m.element);
+      return `<button class="hand-btn${vs > 0 ? ' el-strong' : vs < 0 ? ' el-weak' : ''}" data-act="skill" data-skill="${k.id}" ${c || (P.mp || 0) < kmp || wait ? 'disabled' : ''} title="${esc(k.name)} · ${kmp} MP${c ? ` · chờ ${c} lượt` : ''}" aria-label="${esc(k.name)}">${icon(k.icon)}${c ? `<span class="hand-cd">${c}</span>` : ''}</button>`;
+    }).join('');
+    return `<div id="hand-bar" class="hand-bar" role="toolbar" aria-label="Đánh tay">${slay ? `<span class="hand-turn ${slay.mine ? 'mine' : ''}">${slay.mine ? 'Lượt bạn' : 'Lượt họ'}</span>` : ''}
+      ${btn('attack', icon('broadsword'), 'Tấn công', wait, ' main')}${sk}
+      ${btn('potion', `${icon('health-potion')}<span class="hand-n">${pots}</span>`, 'Uống máu', !pots || wait || (P.hp >= d.maxHp && !dotted))}
+      ${btn('mana', `${icon('magic-potion')}<span class="hand-n">${manas}</span>`, 'Uống mana', !manas || wait || (P.mp || 0) >= d.maxMp)}
+      ${btn('flee', icon('walk'), slay ? (slay.duel ? 'Bỏ chạy: tính thua' : 'Bỏ chạy: tính như gục ngã') : 'Bỏ chạy', wait)}</div>`;
+  }
+  // 🎮: vào trận là tự dùng kỹ năng số 1 (đủ MP, hết hồi chiêu; không thì đòn thường), đồ sát thì chờ tới lượt mình; trận xong
+  // thì tự rời (kết quả hiện ở thông báo như ⚡)
+  let handFired = false, handLeaving = false;
+  function handTick() {
+    const b = P && P.battle;
+    if (!b) { handFired = false; handLeaving = false; return; }
+    if (!handFight()) return;
+    if (b.over) {
+      if (!handLeaving) { handLeaving = true; setTimeout(() => { if (P && P.battle && P.battle.over && handFight()) sendCommand({ act: 'leave' }); }, 900); }
+      return;
+    }
+    if (busy) { setTimeout(handTick, 150); return; }
+    if (handFired) return;
+    const slay = b.live && b.encounter ? b.encounter : null;
+    if (slay && !slay.mine) return;
+    handFired = true;
+    const k = mySkills()[0];
+    const ok = k && !((b.cds || []).find((x) => x.id === k.id)) && (P.mp || 0) >= skillMp(k);
+    sendCommand(ok ? { act: 'skill', skill: k.id } : { act: 'attack' });
+  }
   // nút ⚡ / 🗑 / 📜 nằm chung hàng với 🤖 Tự đánh (không thêm hàng, bản đồ không bị thấp đi)
   function quickBtns() {
     const on = quickOn(), steps = comboSteps();
     const combo = steps.length ? steps.map((x) => stepName(x)).join(' → ') : 'theo bộ kỹ năng';
-    return `<button class="btn small-btn ${on ? 'primary' : ''}" data-act="quick-toggle" aria-pressed="${on}" title="⚡ Đánh nhanh ${on ? 'đang bật' : 'đang tắt'}: bấm quái là tự đánh hết trận theo combo (${esc(combo)})">⚡</button>`;
+    const md = fightMode(), [ic, nm] = FIGHT_MODES[md];
+    const menu = modeMenu ? `<div class="mode-menu" role="menu" aria-label="Chế độ đánh">${Object.entries(FIGHT_MODES).map(([k, [i, n, d]]) => `<button class="mode-opt ${k === md ? 'on' : ''}" role="menuitemradio" aria-checked="${k === md}" data-act="fight-mode" data-mode="${k}"><b>${i} ${n}</b><span class="small muted">${d}${k === 'quick' ? ` Combo: ${esc(combo)}.` : ''}</span></button>`).join('')}</div>` : '';
+    return `<span class="mode-wrap"><button class="btn small-btn ${on || md === 'hand' ? 'primary' : ''}" data-act="quick-toggle" aria-expanded="${modeMenu}" aria-label="Chế độ đánh: ${nm}" title="Chế độ đánh: ${ic} ${nm} (bấm để chọn ⚡ Đánh nhanh / 🎮 Đánh tay trên bản đồ / 📋 Mở bảng kỹ năng)">${ic}</button>${menu}</span>`;
   }
   function quickTail() {
     const f = lootFilterOn();
     return `<button class="btn small-btn ${f ? 'primary' : ''}" data-act="quick-filter" aria-pressed="${f}" title="Tự hủy đồ rơi: ${f ? 'đang bật' : 'đang tắt'} (bấm để chỉnh)">🗑</button>${quickLast ? `<button class="btn small-btn" data-act="quick-log" aria-expanded="${quickLogOpen}" title="Xem nhật ký trận đánh nhanh vừa xong">📜</button>` : ''}`;
   }
   // khóa trạng thái thanh: đổi thì vẽ lại cả thanh (đang rảnh mà không đổi thì giữ nguyên, không đóng ô đang chọn)
-  const autoBarKey = () => JSON.stringify([!!P.auto, mapFight(), quickOn(), lootFilterOn(), !!quickLast, quickLogOpen, comboSteps().map((x) => x.id), autoUi.open, !!comboEdit]);
+  const autoBarKey = () => JSON.stringify([!!P.auto, mapFight(), quickOn(), handOn(), modeMenu, lootFilterOn(), !!quickLast, quickLogOpen, comboSteps().map((x) => x.id), autoUi.open, !!comboEdit]);
   // Menu → Kỹ năng: sắp combo (danh sách ưu tiên, tối đa QUICK.max_steps bước)
   function comboRows() {
     const set = mySkills(), steps = comboEdit || comboSteps();
@@ -2208,7 +2263,7 @@
       text = `🗡 Đồ sát <b>${esc(m.name)}</b> · ❤ ${Math.max(0, Math.round((m.hp * 100) / Math.max(1, m.maxHp)))}% · ${P.battle.over ? 'xong' : e.mine ? 'lượt bạn' : 'lượt họ'}`;
     } else if (fight) {
       const m = P.battle.monster;
-      text = `${a ? `🤖 đã hạ <b class="num">${fmt(autoKills())}</b> · ` : ''}⚡ Đang đánh <b>${esc(m.name)}</b> · ❤ ${Math.max(0, Math.round((m.hp * 100) / Math.max(1, m.maxHp)))}%`;
+      text = `${a ? `🤖 đã hạ <b class="num">${fmt(autoKills())}</b> · ` : ''}${handFight() ? '🎮' : '⚡'} Đang đánh <b>${esc(m.name)}</b> · ❤ ${Math.max(0, Math.round((m.hp * 100) / Math.max(1, m.maxHp)))}%`;
     } else if (a) text = `🤖 ${esc(autoTargetName(a))} · đã hạ <b class="num">${fmt(autoKills())}</b> · ${esc(autoRangeLabel(a.range))}`;
     else if (!am.ok) text = '🤖 Bản đồ này không có quái để tự đánh.';
     else text = `${esc(autoTargetName(autoUi).replace(/^./, (c) => c.toUpperCase()))} · ${esc(autoRangeLabel(autoUi.range))} · máu dưới ${autoUi.hp}%`;
@@ -2649,6 +2704,9 @@
       setHtml($('#hud'), viewHud());
       tweenGold(); trackBag();
       quickTrack();
+      const hb = $('#hand-bar');
+      if (hb) { const h = viewHandBar(); if (hb.__h !== h) { hb.outerHTML = h; const h2 = $('#hand-bar'); if (h2) h2.__h = h; } }
+      setTimeout(handTick, 0);
       // chỉ thay khi đổi (mỗi bước đi đều tới đây; dựng lại DOM giống hệt làm khung hình bản đồ bị trễ)
       const head = $('.map-top'), top = Map_.top(P);
       if (head && head.__h !== top) { head.outerHTML = top; const h2 = $('.map-top'); if (h2) h2.__h = top; }
@@ -4754,6 +4812,8 @@
       if (!g) continue;
       if (st.holder && st.holder.look) { g.look = st.holder.look; g.name = `✦ ${st.holder.name}`; }
       else { delete g.look; g.name = st.beast.name; }
+      // lời thách của chủ cực: bong bóng chat luôn hiện trên đầu hình nhân (map.js)
+      if (st.holder && st.holder.motto) g.motto = st.holder.motto; else delete g.motto;
     }
   }
   async function loadPoleHist(dir) {
@@ -5006,7 +5066,7 @@
     if (!P || P.battle || P.pos.map !== TR().room) return;
     const lv = TR().minLevel || 20;
     if (P.level < lv) { toast(`Võ Đường mở từ cấp ${lv}.`, true); return; }
-    const reach = quickOn() ? myReach() : 1;
+    const reach = quickOn() || handOn() ? myReach() : 1;
     const far = () => !P || Math.max(Math.abs(n.at[0] - P.pos.x), Math.abs(n.at[1] - P.pos.y)) > reach;
     if (far()) {
       walkTo(n.at[0], n.at[1] + 1);
@@ -5641,7 +5701,7 @@
       } else {
         result(r);
         skyResultFx(r);
-        if (r.ok && before) battleFx(before, cmd.act, cmd.skill);
+        if (r.ok && before && !mapFight()) battleFx(before, cmd.act, cmd.skill);
         commandSound(cmd, r, old);
         resultFx(cmd, r, old);
       }
@@ -6025,7 +6085,8 @@
       (async () => { await sendCommand({ act: 'combo_set', steps }); await sendCommand({ act: 'auto_save', hp: +autoUi.hp, mp: +autoUi.mp }); toast('Đã lưu cài đặt đánh nhanh.'); })();
       return;
     }
-    if (act === 'quick-toggle') { sendCommand({ act: 'quick', on: !quickOn() }); return; }
+    if (act === 'quick-toggle') { modeMenu = !modeMenu; render(); return; }
+    if (act === 'fight-mode') { modeMenu = false; sendCommand({ act: 'fight_mode', mode: t.dataset.mode }); return; }
     if (act === 'quick-manual') { sendCommand({ act: 'quick_manual' }); return; }
     if (act === 'duel-op') {
       const op = t.dataset.op;

@@ -211,7 +211,14 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   - Bật **cả 🤖 và ⚡**: tự đánh theo combo của ⚡ và ở lại bản đồ (không mở bảng đánh quái).
   - Tự tắt khi: hết bình máu, có người tên đỏ trên bản đồ, bị đồ sát, gục ngã / bỏ chạy, rời bản đồ, đóng hết tab game.
     Bấm **Tắt** (dưới bản đồ hoặc trong trận) để dừng bất cứ lúc nào.
-- **⚡ Đánh nhanh** (nút ⚡ cạnh 🤖 Tự đánh, cùng một hàng dưới bản đồ): bật lên rồi **tự bấm quái nào** thì nhân vật đi tới và tự đánh hết trận theo
+- **Ba chế độ đánh** (nút cạnh 🤖 Tự đánh, cùng một hàng dưới bản đồ; bấm để chọn, nút hiện biểu tượng chế độ đang dùng):
+  - **⚡ Đánh nhanh**: tự đánh hết trận theo combo, ở lại bản đồ (chi tiết bên dưới).
+  - **🎮 Đánh tay trên bản đồ**: bấm quái (hay 🗡 Đồ sát, chạm hình nhân Võ Đường / Đài Canh) là vào trận **ngay ở bản đồ** và
+    **tự dùng kỹ năng số 1** (thiếu MP / đang hồi chiêu thì đòn thường; đồ sát thì chờ tới lượt mình). Sát mép phải bản đồ hiện
+    **cột nút tròn**: ⚔ tấn công, 5 kỹ năng đang mang (số lượt hồi chiêu ở góc), ❤ máu, 💧 mana, 🚶 chạy. Bấm như ở màn trận,
+    hiệu ứng / số sát thương vẽ trên bản đồ như Đánh nhanh. Xong trận tự rời, kết quả hiện ở thông báo.
+  - **📋 Mở bảng kỹ năng**: như cũ, bấm quái mở màn trận.
+- **⚡ Đánh nhanh**: chọn rồi **tự bấm quái nào** thì nhân vật đi tới và tự đánh hết trận theo
   **combo** đã sắp, vẫn ở màn bản đồ (thanh máu dưới chân quái, số sát thương bay lên, hiệu ứng kỹ năng / đòn đánh / quái gục / đồ rơi như màn trận, theo công tắc Hiệu ứng động). Xong trận hiện thông báo
   (EXP, vàng, đồ rơi); bấm **📜** xem lại nhật ký trận vừa xong (cửa sổ nổi, cuộn được). Đang đánh thì bấm **✋ Đánh tay** để cầm lại trận như thường.
   - Sắp combo ở **Menu → Kỹ năng → ⚡ Combo đánh nhanh** (hoặc ⚙ → Sửa combo): tối đa 6 bước gồm đòn thường và kỹ năng
