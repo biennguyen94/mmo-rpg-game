@@ -1248,6 +1248,17 @@ defmodule HacLongWeb.GameChannel do
   # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): xem 4 ghế; đưa một ghế về thần thú
   defp admin("poles", _p, _s), do: {:ok, %{poles: HacLong.Poles.view(0)}}
 
+  defp admin("tranh_ba_run", _p, s) do
+    case HacLong.Poles.run_tranh_ba() do
+      {:error, m} ->
+        {:error, "Chưa Tranh Bá được: #{m}."}
+
+      res ->
+        HacLong.Admin.log!(admin_of(s), "tranh_ba_run", nil, %{}, nil)
+        {:ok, %{msg: "Tranh Bá xong: #{res.champion.name} vô địch.", tranh: res}}
+    end
+  end
+
   defp admin("tien_start", _p, s) do
     HacLong.Poles.start_invasion()
     HacLong.Admin.log!(admin_of(s), "tien_start", nil, %{}, nil)

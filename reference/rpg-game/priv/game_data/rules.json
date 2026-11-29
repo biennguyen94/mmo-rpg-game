@@ -1534,6 +1534,21 @@
         "top_reward": {"items": {"jewel_bless": 1}},
         "zone_dirs": {"0": "dong", "1": "dong", "2": "nam", "3": "tay", "4": "tay", "5": "bac"}
       },
+      "tranh_ba": {
+        "_doc": "DECISIONS \"Tứ Cực: Tranh Bá\": mỗi tuần (day: 1 = thứ 2 … 7 = chủ nhật) lúc hour:minute giờ VN, hình nhân của các chủ cực (cần ít nhất 2 cực có chủ) đánh vòng tròn: mỗi cặp rounds trận mỗi bên ra đòn trước (trận mô phỏng luật đồ sát thật, SlayDuel). Thắng nhiều trận nhất là \"Thiên Hạ Đệ Nhất\" days ngày (hằng số title, hiện trên tên ở bản đồ), người thật nhận reward qua thư. Hòa số trận: ai thắng đối đầu, rồi ai giữ cực lâu hơn.",
+        "day": 7,
+        "hour": 20,
+        "minute": 0,
+        "rounds": 3,
+        "days": 7,
+        "title": "Thiên Hạ Đệ Nhất",
+        "reward": {"gold": 100000, "cuc_an": 20, "items": {"jewel_chaos": 2, "jewel_life": 1}}
+      },
+      "guild": {
+        "_doc": "DECISIONS \"Tứ Cực: Bang Tứ Tượng\": một bang có thành viên giữ từ min_poles cực trở lên thì cả bang được \"Tứ Tượng hội tụ\": +xp kinh nghiệm khi đánh quái.",
+        "min_poles": 3,
+        "xp": 0.1
+      },
       "_bot_doc": "Bot khiêu chiến: mỗi bot_every_min phút, xác suất bot_chance một bot (đã chuyển sinh) khiêu chiến một cực ngẫu nhiên theo đúng luật; trận mô phỏng luật đồ sát (SlayDuel). 0 phút là tắt.",
       "bot_every_min": 20,
       "bot_chance": 0.6,

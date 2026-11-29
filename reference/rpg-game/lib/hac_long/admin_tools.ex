@@ -400,6 +400,9 @@ defmodule HacLong.AdminTools do
         {"world_boss", "🐲 Trùm thế giới", ms.(st[:nextAt]),
          if(alive, do: "đang xuất hiện", else: ""), if(alive, do: ms.(st[:endsAt]))}
       end,
+      fn ->
+        {"tranh_ba", "🏆 Tứ Cực Tranh Bá", HacLong.Poles.next_tranh_ba(), "", nil}
+      end,
       # Tứ Cực (DECISIONS "Tứ Cực: Tiên nhân")
       fn ->
         iv = safe(fn -> HacLong.Poles.invasion() end) || %{}

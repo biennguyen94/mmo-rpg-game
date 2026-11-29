@@ -166,7 +166,7 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
         'spawns': [],
         'npcs': [
             {'id': pid + '_guard', 'name': 'Đài Canh ' + name, 'sprite': 'pole_' + d, 'at': list(GUARD),
-             'role': 'pole_guard', 'lines': []},
+             'role': 'pole_guard', 'lines': ['Ai thắng hình nhân đủ chuỗi sẽ làm chủ cực.', 'Hình nhân không biết mỏi, cứ thử sức.']},
             {'id': pid + '_stele', 'name': 'Bia Ghi Danh', 'sprite': 'bia_da', 'at': list(STELE),
              'role': 'pole_stele', 'lines': ['Đá khắc tên những người từng giữ ' + name + '.']},
         ],

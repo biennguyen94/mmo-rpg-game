@@ -700,3 +700,16 @@ kê các thẻ, bấm để cuộn tới. Mỗi thẻ công cụ bấm **Xem** �
   ngay cho cả server, giữ qua khởi động lại. Mỗi dòng ghi món rơi và số mặc định; ô đã đổi có ●. **↺ Về mặc định** trả mọi số
   như trong dữ liệu game. Ví dụ sự kiện nhân đôi ngọc: tăng "Quái thường cấp ≥ 12 rơi 1 viên ngọc" từ 1,5 % lên 3 %, xong thì về
   mặc định.
+
+## Tứ Cực (2026-11-29)
+Chi tiết luật: DECISIONS "Tứ Cực: …". Số ở `priv/game_data/rules.json → poles` (khiêu chiến, thưởng, `invasion` Tiên nhân,
+`tranh_ba`, `guild`), cực ở `priv/game_data/poles.json`. Bản đồ cực sinh bằng `python3 scripts/four_poles.py` (chạy lại được).
+- Lệnh quản trị (gọi `Net.admin` ở console trình duyệt khi đang đăng nhập tài khoản quản trị):
+  - `poles` — xem 4 ghế (chủ cực, chuỗi, Linh Khí, chiếm đóng, Tiên nhân, Tranh Bá).
+  - `pole_reset {dir: "dong" | "nam" | "tay" | "bac"}` — đưa ghế về thần thú (ghi Bia lý do "quản trị đưa về"; chủ cũ vẫn nhận lộc
+    truyền thừa).
+  - `tien_start` / `tien_end` — Tiên nhân xâm chiếm ngay / kết thúc ngay (cực chưa đẩy lùi bị chiếm đóng).
+  - `tranh_ba_run` — chạy Tứ Cực Tranh Bá ngay (cần ≥ 2 cực có chủ).
+  Mọi lệnh đổi trạng thái ghi vào nhật ký quản trị.
+- Deploy: chạy `mix ecto.migrate` (bảng `pole_seats`, `pole_history`). Tiên nhân / Tranh Bá tự chạy theo lịch giờ Việt Nam; tắt
+  ở môi trường thử bằng `config :hac_long, :poles, auto: false`. Bot khiêu chiến theo `poles.bot_every_min` (0 là tắt).

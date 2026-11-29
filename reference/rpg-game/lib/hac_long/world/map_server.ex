@@ -645,6 +645,8 @@ defmodule HacLong.World.MapServer do
             duel: p[:duel],
             # Tứ Cực: đang giữ cực nào (client ghi "✦ Đông Cực Chủ" trên tên)
             pole: HacLong.Poles.held_by(uid),
+            # vô địch Tứ Cực Tranh Bá tuần này: "👑 Thiên Hạ Đệ Nhất" trên tên
+            champ: HacLong.Poles.champion?(uid),
             x: x,
             y: y
           }

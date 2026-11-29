@@ -62,7 +62,10 @@
         8
       ],
       "role": "pole_guard",
-      "lines": []
+      "lines": [
+        "Ai thắng hình nhân đủ chuỗi sẽ làm chủ cực.",
+        "Hình nhân không biết mỏi, cứ thử sức."
+      ]
     },
     {
       "id": "nam_cuc_stele",

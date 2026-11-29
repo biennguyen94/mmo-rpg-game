@@ -1095,7 +1095,14 @@ defmodule HacLong.Game.Session do
     pb = if pvp, do: nil, else: HacLong.Poles.buff(uid)
 
     # hướng vừa đẩy lùi Tiên nhân: + kinh nghiệm khi đánh quái (DECISIONS "Tứ Cực: Tiên nhân")
-    px = if pvp, do: 0, else: HacLong.Poles.dir_xp(Maps.get(map))
+    # bang giữ từ 3 cực: Tứ Tượng hội tụ (DECISIONS "Tứ Cực: Bang Tứ Tượng")
+    px =
+      if pvp,
+        do: 0,
+        else:
+          HacLong.Poles.dir_xp(Maps.get(map)) +
+            HacLong.Poles.guild_bonus(p[:guild] && p.guild[:id])
+
     %{p | battle: b |> Map.put(:wx, wx) |> Map.put(:pb, pb) |> Map.put(:px, px)}
   end
 

@@ -163,6 +163,23 @@ defmodule HacLong.EventGuide do
     }
   end
 
+  def guide("tranh_ba") do
+    t = r().poles.tranh_ba
+    g = r().poles.guild
+    day = if t.day == 7, do: "chủ nhật", else: "thứ #{t.day + 1}"
+
+    %{
+      title: "🏆 Tứ Cực Tranh Bá",
+      lines: [
+        "Khi nào: #{day} hằng tuần lúc #{t.hour}:#{String.pad_leading("#{t.minute}", 2, "0")} (giờ Việt Nam), cần ít nhất 2 cực có chủ.",
+        "Cách chơi: hình nhân của các chủ cực tự đánh vòng tròn (luật đồ sát thật), mỗi cặp #{t.rounds * 2} trận (mỗi bên ra đòn trước #{t.rounds} trận). Kết quả từng cặp báo cả server.",
+        "Thắng nhiều trận nhất (hòa thì xét đối đầu): danh hiệu \"#{t.title}\" #{t.days} ngày (hiện trên tên ở bản đồ) và thư #{num(t.reward.gold)} vàng, #{t.reward.cuc_an} Cực Ấn, #{items(t.reward.items)} (bot không nhận).",
+        "Muốn hình nhân mạnh: chủ cực tới cực bấm 🔄 Cập nhật hình nhân hoặc 🛡 Gia cố trước giờ Tranh Bá.",
+        "Bang Tứ Tượng: một bang có thành viên giữ từ #{g.min_poles} cực trở lên thì cả bang +#{pct(g.xp)} kinh nghiệm khi đánh quái."
+      ]
+    }
+  end
+
   def guide("tien_nhan") do
     p = r().poles
     d = p.invasion

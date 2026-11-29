@@ -132,6 +132,36 @@ defmodule HacLong.Poles do
   # Đợt 3/4 dùng chung: đặt trạng thái chiếm đóng, Linh Khí, phó tướng
   def update_seat(dir, fun), do: call({:update_seat, dir, fun})
 
+  # ---------- Bang Tứ Tượng, Tranh Bá (DECISIONS "Tứ Cực: Bang Tứ Tượng", "Tứ Cực: Tranh Bá") ----------
+  @guild_key {__MODULE__, :guilds}
+  @champ_key {__MODULE__, :champ}
+
+  @doc "Kinh nghiệm cộng thêm cho thành viên bang `gid` khi bang giữ từ `RULES.poles.guild.min_poles` cực (0 nếu không)."
+  def guild_bonus(gid) when is_integer(gid) do
+    g = rules().guild
+    if Map.get(:persistent_term.get(@guild_key, %{}), gid, 0) >= g.min_poles, do: g.xp, else: 0
+  end
+
+  def guild_bonus(_), do: 0
+
+  @doc "Nhân vật `uid` đang là Thiên Hạ Đệ Nhất (vô địch Tranh Bá tuần này) không."
+  def champion?(uid) do
+    case :persistent_term.get(@champ_key, nil) do
+      %{uid: ^uid, until: t} -> t > now_s()
+      _ -> false
+    end
+  end
+
+  @doc "Lần Tranh Bá tiếp theo (unix) sau `now` (hàm thuần)."
+  def next_tranh_ba(now \\ now_s(), r \\ rules().tranh_ba),
+    do: next_invasion(now, %{days: [r.day], hour: r.hour, minute: r.minute})
+
+  @doc "Quản trị / test: Tranh Bá ngay. Trả kết quả (`%{table, matches, champion}`) hoặc `{:error, msg}`."
+  def run_tranh_ba, do: call(:tranh_ba)
+
+  @doc "Kết quả Tranh Bá gần nhất (nil nếu chưa có)."
+  def tranh_ba, do: call(:tranh_ba_view)
+
   # ---------- Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân") ----------
   @dirxp_key {__MODULE__, :dirxp}
 
@@ -202,7 +232,7 @@ defmodule HacLong.Poles do
   # ---------- GenServer ----------
   @impl true
   def init(_) do
-    s = %{seats: load()}
+    s = %{seats: load(), tranh: load_tranh()}
     cache(s)
     Process.send_after(self(), :tick, 30_000)
     {:ok, s}
@@ -319,6 +349,15 @@ defmodule HacLong.Poles do
     {s, _} = seize(s, dir, who, p, false)
     {:reply, :ok, s}
   end
+
+  def handle_call(:tranh_ba, _from, s) do
+    case do_tranh_ba(s) do
+      {:error, _} = e -> {:reply, e, s}
+      {res, s} -> {:reply, res, s}
+    end
+  end
+
+  def handle_call(:tranh_ba_view, _from, s), do: {:reply, s[:tranh], s}
 
   def handle_call(:invasion, _from, s), do: {:reply, inv_view(s), s}
   def handle_call(:start_invasion, _from, s), do: {:reply, :ok, begin_invasion(s)}
@@ -479,6 +518,7 @@ defmodule HacLong.Poles do
     s = expire_occupation(s)
     s = maybe_bot(s)
     s = inv_tick(s)
+    s = tb_tick(s)
     {:noreply, s}
   rescue
     e ->
@@ -545,6 +585,181 @@ defmodule HacLong.Poles do
       Logger.error("Tứ Cực: bot khiêu chiến lỗi: " <> Exception.message(e))
       s
   end
+
+  # ---------- Tranh Bá: thân ----------
+  defp tb_tick(s) do
+    now = now_s()
+    s = if s[:tb_next] == nil, do: Map.put(s, :tb_next, next_tranh_ba(now)), else: s
+
+    if auto?() and now >= s.tb_next do
+      s = Map.put(s, :tb_next, next_tranh_ba(now + 60))
+
+      case do_tranh_ba(s) do
+        {:error, msg} ->
+          safe(fn -> HacLong.Chat.system("🏆 Tứ Cực Tranh Bá tuần này hoãn: #{msg}") end)
+          s
+
+        {_, s} ->
+          s
+      end
+    else
+      s
+    end
+  end
+
+  # hình nhân các chủ cực đánh vòng tròn (trận mô phỏng luật đồ sát), mỗi cặp `rounds` trận mỗi bên ra đòn trước
+  defp do_tranh_ba(s) do
+    r = rules().tranh_ba
+    fighters = for d <- @dirs, seat = s.seats[d], seat.holder && seat.snapshot, do: {d, seat}
+
+    if length(fighters) < 2 do
+      {:error, "cần ít nhất 2 cực có chủ"}
+    else
+      pairs =
+        for {a, i} <- Enum.with_index(fighters),
+            {b, j} <- Enum.with_index(fighters),
+            i < j,
+            do: {a, b}
+
+      matches =
+        Enum.map(pairs, fn {{da, sa}, {db, sb}} ->
+          pa = %{sa.snapshot | name: sa.holder.name, battle: nil}
+          pb = %{sb.snapshot | name: sb.holder.name <> " ", battle: nil}
+
+          res =
+            for _ <- 1..r.rounds do
+              x = safe(fn -> HacLong.Game.SlayDuel.fight(pa, pb) end)
+              y = safe(fn -> HacLong.Game.SlayDuel.fight(pb, pa) end)
+
+              [
+                if(x == 1, do: :a, else: if(x == 2, do: :b)),
+                if(y == 1, do: :b, else: if(y == 2, do: :a))
+              ]
+            end
+            |> List.flatten()
+
+          %{a: da, b: db, wa: Enum.count(res, &(&1 == :a)), wb: Enum.count(res, &(&1 == :b))}
+        end)
+
+      table =
+        fighters
+        |> Enum.map(fn {d, seat} ->
+          w =
+            Enum.sum(
+              for m <- matches, do: if(m.a == d, do: m.wa, else: if(m.b == d, do: m.wb, else: 0))
+            )
+
+          l =
+            Enum.sum(
+              for m <- matches, do: if(m.a == d, do: m.wb, else: if(m.b == d, do: m.wa, else: 0))
+            )
+
+          %{
+            dir: d,
+            name: seat.holder.name,
+            uid: seat.holder.uid,
+            bot: seat.holder.bot,
+            since: seat.holder.since,
+            wins: w,
+            losses: l
+          }
+        end)
+        |> Enum.sort_by(&{-&1.wins, &1.since})
+
+      [top, second | _] = table
+
+      # hòa số trận: ai thắng đối đầu
+      top =
+        if top.wins == second.wins do
+          m = Enum.find(matches, &(MapSet.new([&1.a, &1.b]) == MapSet.new([top.dir, second.dir])))
+          tw = if m.a == top.dir, do: m.wa, else: m.wb
+          sw = if m.a == top.dir, do: m.wb, else: m.wa
+          if sw > tw, do: second, else: top
+        else
+          top
+        end
+
+      champion = %{
+        uid: top.uid,
+        name: top.name,
+        dir: top.dir,
+        bot: top.bot,
+        until: now_s() + r.days * 86_400
+      }
+
+      res = %{
+        at: now_s(),
+        table: Enum.map(table, &Map.delete(&1, :since)),
+        matches: matches,
+        champion: champion
+      }
+
+      s = Map.put(s, :tranh, res)
+      cache(s)
+      save_tranh(res)
+
+      lines =
+        Enum.map_join(matches, "; ", fn m ->
+          "#{info(m.a).name} #{m.wa}–#{m.wb} #{info(m.b).name}"
+        end)
+
+      safe(fn ->
+        HacLong.Chat.system(
+          "🏆 Tứ Cực Tranh Bá: #{lines}. #{top.name} (#{info(top.dir).name}) là #{r.title} #{r.days} ngày!"
+        )
+      end)
+
+      unless top.bot do
+        safe(fn ->
+          HacLong.Mailbox.send(
+            top.uid,
+            Map.merge(
+              %{
+                subject: "🏆 #{r.title}",
+                body: "Hình nhân của bạn thắng Tứ Cực Tranh Bá tuần này (#{top.wins} trận thắng)."
+              },
+              chest(r.reward)
+            )
+          )
+        end)
+      end
+
+      {res, s}
+    end
+  end
+
+  defp save_tranh(res) do
+    now = DateTime.truncate(DateTime.utc_now(), :second)
+
+    safe(fn ->
+      Repo.insert_all(
+        "pole_seats",
+        [%{pole: "tranh_ba", data: res, snapshot: nil, inserted_at: now, updated_at: now}],
+        on_conflict: {:replace, [:data, :updated_at]},
+        conflict_target: :pole
+      )
+    end)
+  end
+
+  defp load_tranh do
+    case safe(fn ->
+           Repo.one(from(r in "pole_seats", where: r.pole == "tranh_ba", select: r.data))
+         end) do
+      %{"champion" => c} = d when is_map(c) ->
+        %{
+          at: d["at"],
+          table: Enum.map(d["table"] || [], &atomize_any/1),
+          matches: Enum.map(d["matches"] || [], &atomize_any/1),
+          champion: atomize_any(c)
+        }
+
+      _ ->
+        nil
+    end
+  end
+
+  defp atomize_any(m) when is_map(m),
+    do: Map.new(m, fn {k, v} -> {if(is_binary(k), do: String.to_atom(k), else: k), v} end)
 
   # ---------- Tiên nhân: thân ----------
   defp auto?, do: Application.get_env(:hac_long, :poles, [])[:auto] != false
@@ -930,7 +1145,7 @@ defmodule HacLong.Poles do
     s = save_seat(s, dir, seat)
 
     msg =
-      "✦ #{pre.name} đoạt #{info(dir).name}! Hình nhân của #{pre.name} giờ canh giữ cực (#{r.shield_min} phút miễn khiêu chiến)."
+      "✦ #{pre.name} đoạt được #{info(dir).name}! Hình nhân của #{pre.name} giờ canh giữ cực (#{r.shield_min} phút miễn khiêu chiến)."
 
     if announce, do: safe(fn -> HacLong.Chat.system(msg) end)
     {s, msg}
@@ -1160,6 +1375,17 @@ defmodule HacLong.Poles do
     %{
       seats: seats,
       inv: inv_view(s),
+      tranh: s[:tranh] && Map.take(s.tranh, [:at, :table, :matches, :champion]),
+      tb_next: s[:tb_next] || next_tranh_ba(),
+      guilds:
+        for(
+          {gid, n} <- :persistent_term.get(@guild_key, %{}),
+          tag =
+            Enum.find_value(s.seats, fn {_, seat} ->
+              seat.holder && seat.holder[:guild_id] == gid && seat.holder[:guild_tag]
+            end),
+          do: %{tag: tag, n: n, on: n >= r.guild.min_poles}
+        ),
       held:
         Enum.find_value(s.seats, fn {d, seat} -> seat.holder && seat.holder.uid == uid && d end),
       rules: %{
@@ -1175,14 +1401,20 @@ defmodule HacLong.Poles do
         daily: chest(r.daily),
         seize: chest(r.seize_chest),
         win: chest(r.win_reward),
-        shop: Enum.map(r.shop, &%{id: &1.id, cost: &1.cost, needs: &1[:needs] || []})
+        shop: Enum.map(r.shop, &%{id: &1.id, cost: &1.cost, needs: &1[:needs] || []}),
+        guild_xp: r.guild.xp,
+        guild_min: r.guild.min_poles
       }
     }
   end
 
   # ---------- lưu ----------
   defp holder_look(p) do
+    g = Map.get(p, :guild)
+
     %{
+      guild_id: g && g[:id],
+      guild_tag: g && g[:tag],
       cls: p.cls,
       level: p.level,
       rebirths: Map.get(p, :rebirths) || 0,
@@ -1241,7 +1473,7 @@ defmodule HacLong.Poles do
     %{seat | holder: holder, snapshot: snapshot}
   end
 
-  @keys ~w(holder snapshot streaks linh_khi occupied_until exp_until paid_on bank bank_day bank_n uid account bot name cls level rebirths since shield_until motto deputy reinforced_on reinforced_n defenses look n day tries)
+  @keys ~w(holder snapshot streaks linh_khi occupied_until exp_until paid_on bank bank_day bank_n uid account bot name cls level rebirths since shield_until motto deputy reinforced_on reinforced_n defenses look n day tries guild_id guild_tag)
 
   defp atomize(m) when is_map(m) do
     Map.new(m, fn
@@ -1292,6 +1524,19 @@ defmodule HacLong.Poles do
       for {d, seat} <- s.seats, is_integer(seat[:exp_until]), into: %{}, do: {d, seat.exp_until}
 
     if :persistent_term.get(@dirxp_key, nil) != xp, do: :persistent_term.put(@dirxp_key, xp)
+
+    gs =
+      s.seats
+      |> Enum.map(fn {_, seat} -> seat.holder && seat.holder[:guild_id] end)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.frequencies()
+
+    if :persistent_term.get(@guild_key, nil) != gs, do: :persistent_term.put(@guild_key, gs)
+
+    champ = get_in(s, [:tranh, :champion])
+
+    if :persistent_term.get(@champ_key, :unset) != champ,
+      do: :persistent_term.put(@champ_key, champ)
   end
 
   defp safe(f) do

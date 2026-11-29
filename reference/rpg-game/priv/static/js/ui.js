@@ -3582,7 +3582,6 @@
   // chồng theo hàng; Bắc / Nam: hàng là số bước, nhánh xếp ngang. Con nối thẳng hàng với cha khi còn chỗ. Trung Cực
   // (Thiên Môn ở 4 cực dẫn tới) vẽ riêng ở góc trên trái, không kẻ đường (đường dài cắt ngang cả bản đồ).
   const WM = { w: 118, h: 30, dx: 132, dy: 40, dyv: 46, pad: 16, gap: 0.35 };
-  const POLE_NAME = { dong: 'Đông', nam: 'Nam', tay: 'Tây', bac: 'Bắc' };
   function worldGraph() {
     if (worldLayout) return worldLayout;
     const pub = (id) => WORLD.maps[id] && !WORLD.maps[id].private && !WORLD.maps[id].event && !WORLD.maps[id].secret && id !== 'tower';
@@ -3655,7 +3654,7 @@
       const diff = m.free ? 'fit' : !m.min ? 'free' : m.min > P.level + 2 ? 'hard' : m.max < P.level - 4 ? 'easy' : 'fit';
       const wmap = WORLD.maps[id] || {};
       const cls = `wm-node ${here ? 'here' : ''} ${open ? diff : 'locked'}${m.free ? ' wm-free' : ''}${wmap.pole ? ' wm-pole' : ''}`;
-      const lv = wmap.pole === 'center' ? '✦ Thiên Môn ở 4 cực' : wmap.pole ? `✦ Cực ${POLE_NAME[wmap.pole]}` : m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
+      const lv = wmap.pole === 'center' ? '✦ Thiên Môn ở 4 cực' : wmap.pole ? '✦ Tứ Cực' : m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : '';
       const act = open && !here && P.gold >= cost ? ` role="button" tabindex="0" data-act="travel" data-to="${id}"` : '';
       const tip = `${m.name}${lv ? ' · ' + lv : ''}${m.cs ? ` · cần chuyển sinh ${m.cs}` : ''}${!here && open ? ` · ${cost ? fmt(cost) + ' vàng' : 'miễn phí'}` : ''}`;
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
@@ -4709,6 +4708,9 @@
   let poleState = null, poleAt = 0, poleLoading = false;
   const poleHist = {}, poleHistAt = {};
   const POLE_EL = { lightning: '⚡ Lôi', fire: '🔥 Hỏa', earth: '🪨 Thổ', ice: '❄️ Băng' };
+  const poleLoc = () => (document.documentElement.lang === 'en' ? 'en-GB' : 'vi-VN');
+  const poleWhen = (t) => `<span data-notr>${esc(new Date(t * 1000).toLocaleString(poleLoc(), { weekday: 'long', hour: '2-digit', minute: '2-digit' }))}</span>`;
+  const poleDay = (t) => `<span data-notr>${esc(new Date(t).toLocaleDateString(poleLoc()))}</span>`;
   const poleDirHere = () => P && (WORLD.maps[P.pos.map] || {}).pole;
   async function loadPoles(force) {
     if (poleLoading || (!force && Date.now() - poleAt < 15000 && poleState)) return;
@@ -4769,13 +4771,22 @@
       const it = ITEMS[x.id] || {}, have = (P.inv[x.id] || 0) > 0, miss = x.needs.some((n) => !(P.inv[n] > 0));
       return `<div class="item">${itemIcon(it)}<div class="grow"><div class="name">${esc(it.name || x.id)}</div><div class="small muted">${esc(it.desc || '')}</div></div>${have ? '<span class="tag good">Đã có</span>' : `<button class="btn ${cuc >= x.cost && !miss ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${cuc >= x.cost && !miss ? '' : 'disabled'}>${x.cost} Cực Ấn</button>`}</div>`;
     }).join('')}</div>`;
-    return `<div class="card pole-card">${head}${who}${acts}${rules}</div><div class="card">${shop}</div>`;
+    return `<div class="card pole-card">${head}${who}${acts}${rules}</div>${poleTbHtml()}<div class="card">${shop}</div>`;
+  }
+  // Tranh Bá (DECISIONS "Tứ Cực: Tranh Bá") và Bang Tứ Tượng: vô địch, bảng tuần trước, lần tới; bang giữ nhiều cực
+  function poleTbHtml() {
+    const t = poleState && poleState.tranh, R = poleState.rules;
+    const name = (d) => esc((poleState.seats.find((x) => x.dir === d) || {}).name || d);
+    const champ = t && t.champion && t.champion.until * 1000 > Date.now() ? `<p>👑 <b>${esc(t.champion.name)}</b> <span>(${name(t.champion.dir)}) là Thiên Hạ Đệ Nhất tới</span> ${poleDay(t.champion.until * 1000)}</p>` : '';
+    const table = t ? `<div class="list">${t.table.map((r, i) => `<div class="item"><span>${i === 0 ? '🏆' : i + 1}</span><div class="grow">${esc(r.name)} <span class="small muted">${name(r.dir)}</span></div><span class="num">${r.wins} thắng · ${r.losses} thua</span></div>`).join('')}</div>` : '';
+    const gs = (poleState.guilds || []).map((g) => `<p class="small">${g.on ? '🐉' : '·'} Bang <b>[${esc(g.tag)}]</b> giữ ${g.n} cực${g.on ? `: Tứ Tượng hội tụ, cả bang +${Math.round(R.guild_xp * 100)}% kinh nghiệm` : ''}</p>`).join('');
+    return `<div class="card"><h3>🏆 Tứ Cực Tranh Bá</h3><p class="small muted">Hình nhân các chủ cực tự đánh vòng tròn mỗi tuần; thắng nhiều nhất là Thiên Hạ Đệ Nhất.</p>${poleState.tb_next ? `<p class="small muted"><span>Lần tới:</span> ${poleWhen(poleState.tb_next)}</p>` : ''}${champ}${table}${gs}</div>`;
   }
   // Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân"): đợt, số con còn, giờ còn, người góp sức nhiều nhất
   function poleInvHtml(st) {
     const iv = poleState && poleState.inv;
     const d = iv && iv.active && iv.dirs[st.dir];
-    if (!d) return iv && iv.next_at ? `<p class="small muted">🌫 Tiên nhân xâm chiếm lần tới: ${new Date(iv.next_at * 1000).toLocaleString('vi-VN', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.</p>` : '';
+    if (!d) return iv && iv.next_at ? `<p class="small muted"><span>🌫 Tiên nhân xâm chiếm lần tới:</span> ${poleWhen(iv.next_at)}</p>` : '';
     const left = Math.max(0, iv.ends_at - Math.floor(Date.now() / 1000));
     const top = ((iv.top || {})[st.dir] || []).map((c) => `${esc(c.name || '?')} (${c.pts})`).join(', ');
     const what = d.status === 'won' ? '🎉 Đã đẩy lùi Tiên nhân!' : d.wave > d.waves ? `👑 Tiên Tôn đã giáng xuống, hạ nó để giữ cực` : `⚔ Đợt ${d.wave}/${d.waves}: còn ${d.left} Tiên nhân`;
@@ -4790,7 +4801,7 @@
     const cur = st && st.holder ? `<div class="item"><span>✦</span><div class="grow"><b>${esc(st.holder.name)}</b><div class="small muted">đang giữ · ${st.holder.days} ngày · thủ thắng ${st.holder.defenses}</div></div></div>` : '';
     const why = { lost: 'bị đoạt', left: 'tự rời', admin: 'quản trị đưa về', fell: 'Tiên nhân phá' };
     return `<div class="card"><h3>📜 Bia Ghi Danh ${st ? esc(st.name) : ''}</h3>${rows === undefined ? '<p class="small muted">Đang đọc bia…</p>'
-      : cur || rows.length ? `<div class="list">${cur}${rows.map((r) => `<div class="item"><span>${r.bot ? '🤖' : '🏯'}</span><div class="grow">${esc(r.name)}<div class="small muted">${new Date(r.since).toLocaleDateString('vi-VN')} → ${new Date(r.until).toLocaleDateString('vi-VN')} · thủ thắng ${r.defenses} · ${why[r.reason] || r.reason}</div></div></div>`).join('')}</div>`
+      : cur || rows.length ? `<div class="list">${cur}${rows.map((r) => `<div class="item"><span>${r.bot ? '🤖' : '🏯'}</span><div class="grow">${esc(r.name)}<div class="small muted">${poleDay(r.since)} → ${poleDay(r.until)} <span>· thủ thắng ${r.defenses} · ${why[r.reason] || r.reason}</span></div></div></div>`).join('')}</div>`
         : '<p class="small muted">Bia còn trống. Chưa ai giữ cực này.</p>'}</div>`;
   }
   function poleResult(b, r) {

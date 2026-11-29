@@ -108,6 +108,25 @@ async function sweep(page, label, re = VI) {
   }
   await page.keyboard.press('Escape').catch(() => null);
   await page.evaluate(() => { for (const g of ['TL', 'XD', 'BC', 'LT']) try { window[g].close && window[g].close(); } catch (e) { /* */ } });
+  // Tứ Cực (DECISIONS "Tứ Cực"): bản đồ thế giới la bàn, Menu Sự kiện (mở ⓘ Tiên nhân, Tranh Bá), Đài Canh và Bia ở Đông Cực
+  await page.evaluate(() => window.__hl.tab('travel'));
+  await page.click('[data-act="travel-seg"][data-seg="world"]').catch(() => null);
+  await add('travel:world');
+  await page.evaluate(() => window.__hl.menu('events'));
+  await page.waitForTimeout(800);
+  for (const id of ['tien_nhan', 'tranh_ba']) { await page.click(`[data-act="ev-help"][data-id="${id}"]`).catch(() => null); await page.waitForTimeout(200); }
+  await add('menu:events');
+  await page.evaluate(() => window.__hl.tab('map'));
+  await send(page, { act: 'travel', to: 'dong_cuc' }).catch(() => null);
+  await page.waitForTimeout(600);
+  if ((await page.evaluate(() => window.__hl.player().pos.map)) === 'dong_cuc') {
+    await add('map:dong_cuc');
+    for (const id of ['dong_cuc_guard', 'dong_cuc_stele']) {
+      const ok = await meetNpc(page, id).catch(() => false);
+      if (ok) { await page.waitForTimeout(900); await add(`npc:${id}`); await page.evaluate(() => window.__hl.closeNpc()); }
+    }
+    await send(page, { act: 'travel', to: 'village' }).catch(() => null);
+  }
   return screens.length;
 }
 

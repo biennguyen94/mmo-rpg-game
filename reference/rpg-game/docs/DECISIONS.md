@@ -3648,3 +3648,16 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Menu → Sự kiện: dòng "🌫 Tiên nhân xâm chiếm Tứ Cực" (giờ lần tới / đang xâm chiếm tới mấy giờ) và ⓘ hướng dẫn
   (`EventGuide.guide("tien_nhan")`, số lấy từ rules). Đài Canh hiện dải trạng thái (đợt, số con còn, giờ còn, người góp sức nhiều
   nhất). Quản trị: `tien_start`, `tien_end`. Test chế độ `config :hac_long, :poles, auto: false`.
+
+## Tứ Cực: Tranh Bá, Bang Tứ Tượng (Đợt 4, 2026-11-29)
+- **Tranh Bá** (`RULES.poles.tranh_ba`): chủ nhật 20:00 giờ VN (cần ≥ 2 cực có chủ, thiếu thì báo hoãn). Hình nhân các chủ cực
+  đánh vòng tròn bằng trận mô phỏng luật đồ sát thật (`SlayDuel.fight/2`), mỗi cặp 3 trận mỗi bên ra đòn trước. Bảng xếp theo
+  số trận thắng; hòa thì xét đối đầu, rồi ai lên cực trước. Vô địch: "👑 Thiên Hạ Đệ Nhất" 7 ngày (hiện trên tên ở bản đồ,
+  `champ` trong ảnh chụp bản đồ; `Poles.champion?/1`), người thật nhận thư 100 000 vàng, 20 Cực Ấn, 2 Ngọc Hỗn Nguyên, 1 Ngọc
+  Sinh Mệnh. Kết quả từng cặp báo cả server; bảng gần nhất lưu ở dòng `pole_seats` "tranh_ba", hiện ở Đài Canh. Menu → Sự kiện có
+  dòng "🏆 Tứ Cực Tranh Bá" và ⓘ. Quản trị `tranh_ba_run`.
+- **Bang Tứ Tượng** (`RULES.poles.guild`): bang có thành viên giữ ≥ 3 cực thì mọi thành viên +10 % kinh nghiệm khi đánh quái
+  (`battle.px`, cộng chung với kinh nghiệm hướng Tiên nhân). Bang của chủ cực ghi lúc lên ghế / gia cố / cập nhật hình nhân.
+  Đài Canh hiện bang nào đang giữ bao nhiêu cực.
+- Chưa làm từ đề xuất: không có. Khác đề xuất: Trung Cực không khóa (chúa tể cõi 10 cần cho chuyển sinh); Cực Ấn đổi danh hiệu
+  thay cho khung tên / hiệu ứng cánh (game chưa có hệ đồ trang trí đó); Tây Cực hệ Thổ (game không có hệ Kim).

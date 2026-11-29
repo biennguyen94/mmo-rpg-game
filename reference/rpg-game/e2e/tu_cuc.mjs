@@ -2,7 +2,7 @@
 // giữ ghế trống), mua Phân Thân Phù, khiêu chiến (trận luật đồ sát, hình thần thú), xong trận ra bảng kết quả; Bia Ghi
 // Danh mở được. Chụp ảnh tmp/e2e/tu-cuc-*.png. Quản trị đưa ghế về thần thú trước và sau.
 // Chạy: node e2e/tu_cuc.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, shot, send, meetNpc, leaveNpc, idle, act } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, shot, send, meetNpc, leaveNpc, idle, act, engage } from './lib.mjs';
 
 const R = reporter('tu_cuc');
 const browser = await launch();
@@ -62,6 +62,37 @@ R.check('gặp Bia Ghi Danh', met);
 await p.waitForTimeout(600);
 R.check('Bia Ghi Danh hiện', /Bia Ghi Danh/.test(await p.textContent('#view')));
 await shot(p, 'tu-cuc-stele.png');
+// đảm bảo đang giữ Đông Cực (trận đầu có thể thua): khiêu chiến lại tối đa 3 lần
+for (let i = 0; i < 3 && !(await p.evaluate(async () => (await window.Net.send({ act: 'pole_view' })).poles.held === 'dong')); i++) {
+  if (await p.evaluate(() => window.__hl.ui().npc)) await leaveNpc(p);
+  await send(p, { act: 'pole_charm' });
+  await meetNpc(p, 'dong_cuc_guard');
+  await send(p, { act: 'pole_challenge' });
+  for (let k = 0; k < 150; k++) { const bb = await p.evaluate(() => window.__hl.player().battle); if (!bb || bb.over) break; await send(p, { act: 'attack' }); }
+  await send(p, { act: 'leave' });
+}
+const held = await p.evaluate(async () => (await window.Net.send({ act: 'pole_view' })).poles.held);
+R.check('đang giữ Đông Cực (danh hiệu chủ cực)', held === 'dong');
+if (await p.evaluate(() => window.__hl.ui().npc)) await leaveNpc(p);
+await meetNpc(p, 'dong_cuc_guard');
+await p.waitForTimeout(800);
+R.check('Đài Canh của chủ cực: gia cố, cập nhật hình nhân, lời thách, phó tướng', !!(await p.$('[data-act="pole-reinforce"]')) && !!(await p.$('#pole-motto')) && !!(await p.$('#pole-deputy')));
+await shot(p, 'tu-cuc-holder.png');
+await leaveNpc(p);
+
+// Tiên nhân xâm chiếm (quản trị mở ngay): quân hiện trên bản đồ cực, chạm vào là đánh
+await adm.evaluate(() => window.Net.admin('tien_start', {}));
+await p.waitForFunction(() => (window.__hl.world().monsters || []).some((m) => m.tien === 'dong'), null, { timeout: 8000 }).catch(() => null);
+const tien = await p.evaluate(() => (window.__hl.world().monsters || []).filter((m) => m.tien === 'dong'));
+R.check('Tiên nhân xuất hiện ở Đông Cực (đợt 1)', tien.length > 0 && tien.every((m) => m.kind === 'tien_earth'), `${tien.length}`);
+await p.waitForTimeout(400);
+await shot(p, 'tu-cuc-tien.png');
+const inb = await engage(p, 'tien_earth', 4, 8000);
+const tb = await p.evaluate(() => window.__hl.player().battle);
+R.check('đánh Tiên nhân: trận quái (mạnh theo chuyển sinh)', inb && tb && /Tiên Nhân/.test(tb.monster.name), tb && tb.monster.name);
+for (let k = 0; k < 120; k++) { const bb = await p.evaluate(() => window.__hl.player().battle); if (!bb || bb.over) break; await send(p, { act: 'attack' }); }
+await send(p, { act: 'leave' }).catch(() => null);
+await adm.evaluate(() => window.Net.admin('tien_end', {}));
 R.check('không lỗi JS', X.errors.length === 0, X.errors.join('; '));
 await reset();
 await R.done(browser);

@@ -19,6 +19,7 @@
 12. [Bang hội và chiến bang](#12-bang-hội-và-chiến-bang)
 13. [Hộp thư, Thông báo, bảng xếp hạng](#13-hộp-thư-thông-báo-bảng-xếp-hạng)
 14. [Phím tắt, điện thoại](#14-phím-tắt-điện-thoại)
+15. [Tứ Cực: canh cực, Tiên nhân, Tranh Bá](#15-tứ-cực-canh-cực-tiên-nhân-tranh-bá)
 
 > **Lịch sự kiện** (Golden Invasion, Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành, Kalima, Công Thành Chiến, Rồng Đỏ / Phù Thủy Trắng xâm lăng, trùm thế giới, lễ hội, việc hằng ngày) và cách tham gia: xem [`EVENTS.md`](EVENTS.md). Cày hay mua vật phẩm, xấp xỉ bao nhiêu quái: [`ECONOMY.md`](ECONOMY.md).
 
@@ -542,3 +543,52 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 - Chat: tin mới hiện 5 giây ở góc dưới trái rồi ẩn (bấm 💬 xem hết); gõ **/d** để xóa chat trên máy mình.
 
 ![Bản đồ trên điện thoại](screenshots/e2e-mobile-map.png)
+
+## 15. Tứ Cực: canh cực, Tiên nhân, Tranh Bá
+
+Cuối mỗi hướng (Đông, Nam, Tây, Bắc, xem mục 4) là một **cực**. Ở giữa cực có **Đài Canh**, nơi chủ cực để lại **hình nhân**
+(phân thân) canh giữ; cạnh đó là **Bia Ghi Danh** khắc tên các đời chủ cực. Mỗi cực có **Thiên Môn** (mép phải) sang Trung Cực.
+
+| Cực | Thần thú | Hệ (buff chủ cực) | Thời tiết |
+|---|---|---|---|
+| Đông Cực | Thanh Long | ⚡ Lôi | giông, mưa |
+| Nam Cực | Chu Tước | 🔥 Hỏa | tàn lửa |
+| Tây Cực | Bạch Hổ | 🪨 Thổ | gió cát |
+| Bắc Cực | Huyền Vũ | ❄️ Băng | bão tuyết |
+
+**Khiêu chiến** (bấm vào Đài Canh):
+- Cần **chuyển sinh từ 1 lần** và **1 Phân Thân Phù** trong túi (mua ở Đài Canh, 100 000 vàng). Mỗi tài khoản giữ tối đa 1 cực;
+  đang giữ cực thì không khiêu chiến cực khác.
+- Ghế trống: **thần thú Hộ Cực** giữ (mạnh theo chuyển sinh của bạn). Thắng 1 trận là lên làm chủ cực.
+- Có chủ: đánh **hình nhân** của chủ cực (máu đầy mỗi trận). Thắng **5 trận liên tiếp** là đoạt cực; thua một trận là chuỗi về 0.
+- Mỗi cực **10 lượt mỗi ngày**. Trận theo luật đồ sát; xong trận máu, bình, vàng trở lại như trước, rồi cộng thưởng: thắng
+  3 000 vàng + 1 Cực Ấn, thua 500 vàng; **đoạt cực**: 50 000 vàng, 10 Cực Ấn, 2 Ngọc Ước Nguyện, 1 Ngọc Hỗn Nguyên (bùa cháy
+  thành hình nhân).
+- Người vừa lên được **120 phút miễn khiêu chiến**.
+
+**Làm chủ cực**:
+- Lộc **21 giờ mỗi ngày** qua thư: 30 000 vàng, 5 Cực Ấn, 1 Ngọc Ước Nguyện (Linh Khí càng cao càng nhiều; bậc 3 thêm Ngọc Tâm
+  Linh) cộng 1 Cực Ấn mỗi trận hình nhân thủ thắng.
+- Buff khi đánh quái: kỹ năng cùng hệ của cực +10 % sát thương, kháng đòn kỹ năng quái cùng hệ +10 %. Tên có danh hiệu
+  "✦ Đông Cực Chủ"… trên bản đồ.
+- Ai thắng hình nhân 3 trận liên tiếp thì bạn nhận thư "⚠ đang bị công". Tới cực bấm **🛡 Gia cố** (mỗi ngày 1 lần): xóa chuỗi
+  thắng của mọi người, hình nhân theo bạn hiện tại. **🔄 Cập nhật hình nhân** khi vừa mặc đồ mới. Đặt **lời thách** (hiện cho
+  người khiêu chiến) và **phó tướng** (tên nhân vật bạn tin).
+- Mất cực hay **Rời cực**: nhận **lộc truyền thừa** 5 000 vàng + 2 Cực Ấn mỗi ngày đã giữ (tối đa 30 ngày).
+- Bot cũng khiêu chiến và giữ cực được (trận mô phỏng đúng luật) nhưng không nhận thưởng.
+
+**Cực Ấn** đổi ở Đài Canh: Ấn Thanh Long / Chu Tước / Bạch Hổ / Huyền Vũ (60 Cực Ấn, mở danh hiệu "… Hộ Pháp"), đủ bốn ấn đổi
+Ấn Tứ Tượng (100, danh hiệu "Tứ Tượng Chí Tôn"). Chọn danh hiệu ở tab Nhân vật.
+
+**🌫 Tiên nhân xâm chiếm** (thứ 3 và thứ 6, 20:30, 15 phút; báo trước 10 phút): mỗi cực đang có chủ bị 3 đợt Tiên nhân
+(4 / 5 / 6 con) rồi Tiên Tôn đánh tới. Ai cũng tới giúp được (tổ đội, bang); quân mạnh theo chuyển sinh người đánh.
+- Hạ hết: Linh Khí +1, **cả hướng +20 % kinh nghiệm 24 giờ**, thư thưởng cho chủ cực, phó tướng, người góp sức (top 3 thêm
+  ngọc).
+- Hết giờ chưa xong: cực bị **chiếm đóng 24 giờ** (không lộc ngày, khiêu chiến chỉ cần 3 trận liên tiếp).
+
+**🏆 Tứ Cực Tranh Bá** (chủ nhật 20:00): hình nhân các chủ cực tự đánh vòng tròn (mỗi cặp 6 trận). Thắng nhiều nhất là
+**👑 Thiên Hạ Đệ Nhất** 7 ngày (hiện trên tên) và nhận 100 000 vàng, 20 Cực Ấn, 2 Ngọc Hỗn Nguyên, 1 Ngọc Sinh Mệnh.
+
+**🐉 Bang Tứ Tượng**: bang có thành viên giữ từ 3 cực trở lên thì cả bang +10 % kinh nghiệm khi đánh quái.
+
+Lịch, giờ còn lại và hướng dẫn từng sự kiện: Menu → Sự kiện (nút ⓘ).

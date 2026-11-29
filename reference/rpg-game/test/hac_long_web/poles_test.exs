@@ -288,4 +288,26 @@ defmodule HacLongWeb.PolesTest do
     assert %{title: t, lines: [_ | _]} = HacLong.EventGuide.guide("tien_nhan")
     assert t =~ "Tiên nhân"
   end
+
+  test "Tranh Bá: hình nhân các chủ cực đánh vòng tròn; vô địch có danh hiệu; bang giữ 3 cực được Tứ Tượng hội tụ" do
+    alias HacLong.Game.Training
+    assert {:error, _} = Poles.run_tranh_ba()
+
+    for {d, cls, i} <- [{"dong", "dk", 1}, {"nam", "dw", 2}, {"tay", "elf", 3}] do
+      p = Training.dummy(cls, 2, "typical") |> Map.put(:guild, %{id: 4242, tag: "TT"})
+      Poles.put_holder(d, who(900_100 + i, "Hn #{cls}", %{bot: true}), %{p | name: "Hn #{cls}"})
+    end
+
+    res = Poles.run_tranh_ba()
+    assert length(res.table) == 3 and length(res.matches) == 3
+    r = Poles.rules().tranh_ba
+    assert Enum.all?(res.matches, &(&1.wa + &1.wb <= 2 * r.rounds))
+    c = res.champion
+    assert Poles.champion?(c.uid) and c.until > Poles.now_s()
+    assert hd(res.table).wins >= List.last(res.table).wins
+    assert Poles.guild_bonus(4242) == Poles.rules().guild.xp
+    assert Poles.guild_bonus(1) == 0
+    assert Enum.any?(HacLong.AdminTools.events(), &(&1.id == "tranh_ba"))
+    assert %{lines: [_ | _]} = HacLong.EventGuide.guide("tranh_ba")
+  end
 end
