@@ -40,6 +40,8 @@ defmodule HacLong.Game.Characters do
       |> then(&if(player[:shared_storage], do: Map.put(&1, :storage, %{}), else: &1))
       # đối thủ đấu trường chạy như người (`battle.mirror`) chỉ giữ trong bộ nhớ
       |> Map.update(:battle, nil, &(&1 && Map.delete(&1, :mirror)))
+      # ngày giờ đi qua JSON (vd nhân vật trả lại từ `pre` của trận đã lưu) có thể thành chuỗi: đổi lại, không thì lưu lỗi
+      |> Map.update(:victory_at, nil, &datetime/1)
 
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
@@ -60,6 +62,17 @@ defmodule HacLong.Game.Characters do
 
     :ok
   end
+
+  defp datetime(%DateTime{} = d), do: DateTime.truncate(d, :second)
+
+  defp datetime(s) when is_binary(s) do
+    case DateTime.from_iso8601(s) do
+      {:ok, d, _} -> DateTime.truncate(d, :second)
+      _ -> nil
+    end
+  end
+
+  defp datetime(_), do: nil
 
   @doc """
   Lý do (và mã tham chiếu) cho các lần lưu nhân vật tiếp theo trong tiến trình này, tới khi
@@ -153,10 +166,36 @@ defmodule HacLong.Game.Characters do
       |> HacLong.World.drop_stale_tower()
       # nhân vật có trước thông thạo kỹ năng: kỹ năng đang có lên cấp tối đa
       |> HacLong.Game.Mastery.legacy()
+      |> drop_pre_battle()
 
     d = HacLong.Game.Engine.derived(p)
     %{p | hp: min(p.hp, d.maxHp), mp: min(p.mp, d.maxMp)}
   end
+
+  # Trận "trả lại như trước trận" (Võ Đường, Tứ Cực: `encounter.pre`) đã lưu xuống database rồi nạp lại (phiên tắt lúc mất
+  # mạng lâu): `pre` qua JSON bị đổi kiểu (ngày giờ thành chuỗi, mã vật phẩm thành atom) nên không trả lại được nữa, lưu thì
+  # lỗi (anh báo kẹt trận). Kết thúc trận luôn khi nạp: máu, MP, vàng, túi đồ lấy từ `pre` (đổi lại khóa túi về chuỗi), mọi thứ
+  # khác giữ như nhân vật đã lưu; trận coi như bỏ dở (không thưởng, không mất gì).
+  defp drop_pre_battle(%{battle: %{encounter: %{pre: %{} = pre}}} = p) do
+    inv =
+      case pre[:inv] do
+        %{} = i -> Map.new(i, fn {k, v} -> {to_string(k), v} end)
+        _ -> p.inv
+      end
+
+    Map.merge(p, %{
+      battle: nil,
+      hp: int_or(pre[:hp], p.hp),
+      mp: int_or(pre[:mp], p.mp),
+      gold: int_or(pre[:gold], p.gold),
+      inv: inv
+    })
+  end
+
+  defp drop_pre_battle(p), do: p
+
+  defp int_or(v, _d) when is_integer(v), do: v
+  defp int_or(_v, d), do: d
 
   defp to_map(c) do
     %{

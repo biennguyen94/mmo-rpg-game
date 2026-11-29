@@ -22,7 +22,7 @@ defmodule HacLongWeb.CrashUnstickTest do
     reply
   end
 
-  test "trận hỏng (lỗi máy chủ khi đánh): kết thúc trận, trả lại nhân vật trước trận, phiên vẫn sống" do
+  test "trận hỏng (lỗi máy chủ khi đánh): kết thúc trận, phiên vẫn sống" do
     user = create_user()
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Kẹt Trận", "cls" => "dk"})
     pre = %{p | gold: 777, tutorial: nil}
@@ -31,7 +31,7 @@ defmodule HacLongWeb.CrashUnstickTest do
       over: false,
       monster: %{name: "Hỏng", hp: 10},
       log: [],
-      encounter: %{training: %{foe: "mg"}, pre: pre}
+      encounter: %{}
     }
 
     Characters.save!(user.id, %{pre | gold: 5, battle: bad}, "TEST")
@@ -45,9 +45,49 @@ defmodule HacLongWeb.CrashUnstickTest do
 
     assert_received {:r, r}
     assert r.ok == false and r.msg =~ "đã kết thúc"
-    assert r.player.battle == nil and r.player.gold == 777
+    assert r.player.battle == nil and r.player.gold == 5
     assert log =~ "gỡ kẹt"
     # phiên vẫn chạy: lệnh sau trả lời bình thường
+    r = cmd(socket, %{"act" => "leave"})
+    assert r.player.battle == nil
+  end
+
+  # log máy chủ của anh: `pre` qua database có victory_at là chuỗi → lưu lỗi Ecto.ChangeError mỗi lần
+  test "trận Võ Đường đã lưu xuống database rồi nạp lại: kết thúc trận, trả máu / vàng / túi đồ trước trận, lưu lại được" do
+    user = create_user()
+    {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Nạp Lại", "cls" => "dk"})
+    won = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    pre =
+      p
+      |> Map.merge(%{gold: 4321, victory_at: won, tutorial: nil})
+      |> HacLong.Game.Engine.add_item("potion_s", 7)
+
+    b = %{
+      over: false,
+      monster: %{name: "Hình Nhân", hp: 100, maxHp: 100},
+      log: [],
+      encounter: %{training: %{foe: "mg"}, pre: pre}
+    }
+
+    in_battle = %{pre | gold: 4321, hp: 1, battle: b, inv: Map.delete(pre.inv, "potion_s")}
+    Characters.save!(user.id, in_battle, "TEST")
+
+    loaded = Characters.load(user.id)
+    assert loaded.battle == nil
+
+    assert loaded.gold == 4321 and loaded.inv["potion_s"] == pre.inv["potion_s"] and
+             loaded.hp == pre.hp
+
+    assert %DateTime{} = loaded.victory_at
+    # lưu lại (trước đây lỗi vì victory_at là chuỗi)
+    assert :ok =
+             Characters.save!(user.id, %{loaded | victory_at: DateTime.to_iso8601(won)}, "TEST")
+
+    assert Characters.load(user.id).victory_at == won
+
+    # vào game: không còn trận kẹt, đánh / rời bình thường
+    socket = join(user)
     r = cmd(socket, %{"act" => "leave"})
     assert r.player.battle == nil
   end
