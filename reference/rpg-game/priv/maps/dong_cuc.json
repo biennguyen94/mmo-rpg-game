@@ -1,0 +1,93 @@
+{
+  "id": "dong_cuc",
+  "name": "Đông Cực",
+  "zone": null,
+  "floor": "floors/forest",
+  "theme": "forest",
+  "pole": "dong",
+  "_doc": "DECISIONS \"Tứ Cực\": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh, Thiên Môn sang Trung Cực. Sinh bằng scripts/four_poles.py.",
+  "tiles": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "T..................Y.....T",
+    "T.Y...................Y..T",
+    "T...W....................T",
+    "T.........J.....J........T",
+    "T.....G.............G...YT",
+    "T........SSSSSSSSS.......T",
+    "T.J......S.......S.......T",
+    "T........S.......S..Y....T",
+    "O::::::::::::::::::::::::O",
+    "T....Y...S...:...S.......T",
+    "T........S...:...S.....J.T",
+    "TY.......SSSS:SSSS.......T",
+    "T.....G......:......G....T",
+    "T..Y......J..:..J........T",
+    "T............:.......Y...T",
+    "T......Y.................T",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "portals": [
+    {
+      "at": [
+        0,
+        9
+      ],
+      "to": "realm_05",
+      "spawn": [
+        24,
+        8
+      ]
+    },
+    {
+      "at": [
+        25,
+        9
+      ],
+      "to": "realm_10",
+      "spawn": [
+        24,
+        8
+      ]
+    }
+  ],
+  "spawns": [],
+  "npcs": [
+    {
+      "id": "dong_cuc_guard",
+      "name": "Đài Canh Đông Cực",
+      "sprite": "pole_dong",
+      "at": [
+        13,
+        8
+      ],
+      "role": "pole_guard",
+      "lines": []
+    },
+    {
+      "id": "dong_cuc_stele",
+      "name": "Bia Ghi Danh",
+      "sprite": "bia_da",
+      "at": [
+        13,
+        3
+      ],
+      "role": "pole_stele",
+      "lines": [
+        "Đá khắc tên những người từng giữ Đông Cực."
+      ]
+    }
+  ],
+  "waystone": {
+    "at": [
+      4,
+      3
+    ],
+    "spawn": [
+      4,
+      4
+    ]
+  },
+  "sourceType": "DESIGN",
+  "version": 1,
+  "verified": false
+}

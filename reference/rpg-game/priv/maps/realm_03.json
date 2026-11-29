@@ -29,10 +29,10 @@
         0,
         8
       ],
-      "to": "realm_02",
+      "to": "camp_2",
       "spawn": [
-        24,
-        8
+        16,
+        1
       ]
     },
     {
@@ -40,7 +40,7 @@
         25,
         8
       ],
-      "to": "realm_04",
+      "to": "realm_05",
       "spawn": [
         1,
         8
@@ -90,5 +90,6 @@
     ],
     "respawn": 60,
     "monster": "r3_storm_dragon"
-  }
+  },
+  "pole_dir": "dong"
 }

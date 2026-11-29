@@ -29,10 +29,10 @@
         0,
         8
       ],
-      "to": "realm_01",
+      "to": "lair_2",
       "spawn": [
-        24,
-        8
+        16,
+        1
       ]
     },
     {
@@ -40,7 +40,7 @@
         25,
         8
       ],
-      "to": "realm_03",
+      "to": "realm_07",
       "spawn": [
         1,
         8
@@ -90,5 +90,6 @@
     ],
     "respawn": 60,
     "monster": "r2_ice_dragon"
-  }
+  },
+  "pole_dir": "bac"
 }

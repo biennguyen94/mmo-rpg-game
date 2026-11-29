@@ -18,6 +18,9 @@ defmodule HacLong.World.Weather do
   def region(%{id: "village"}), do: "village"
   def region(%{fish: "lake"}), do: "lake"
 
+  # Tứ Cực: bản đồ cực có thời tiết riêng theo hệ (`RULES.weather.regions.pole_<hướng>`)
+  def region(%{pole: d}) when d in ~w(dong nam tay bac), do: "pole_" <> d
+
   def region(%{floor: floor}) when is_binary(floor) do
     r = floor |> String.split("/") |> List.last()
     if Map.has_key?(rules().regions, String.to_atom(r)), do: r, else: "village"

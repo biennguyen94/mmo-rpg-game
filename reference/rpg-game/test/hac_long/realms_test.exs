@@ -20,7 +20,7 @@ defmodule HacLong.RealmsTest do
   end
 
   # DECISIONS "Bỏ bản đồ chuyển sinh": vùng chuyển sinh k chỉ còn bản đồ 1 (realm_KK) làm bản đồ thường cấp 46–50
-  test "10 bản đồ cuối game (vùng chuyển sinh cũ): bản đồ thường cấp 46–50, nối Làng → 1 → … → 10, mã cũ chuyển" do
+  test "10 bản đồ cuối game (vùng chuyển sinh cũ): bản đồ thường cấp 46–50, nối theo 4 hướng, mã cũ chuyển" do
     ids = for k <- 1..10, do: "realm_" <> String.pad_leading("#{k}", 2, "0")
     maps = Enum.map(ids, &Maps.get/1)
 
@@ -41,10 +41,17 @@ defmodule HacLong.RealmsTest do
                s[:stat_level] == nil and s[:mult] == nil and s[:lord] != true
              end)
 
-      back = if k == 1, do: "village", else: Enum.at(ids, k - 2)
-      assert Enum.any?(m.portals, &(&1.to == back))
-      if k < 10, do: assert(Enum.any?(m.portals, &(&1.to == Enum.at(ids, k))))
+      # Tứ Cực: cõi 1–9 nối thành 4 chuỗi theo hướng (bản đồ 2 vùng cao nhất → cõi → … → bản đồ cực), cõi 10 là
+      # Trung Cực nối 4 cực
       assert Enum.all?(m.portals, &Maps.get(&1.to))
+
+      if k == 10 do
+        assert m.pole == "center"
+        assert Enum.sort(Enum.map(m.portals, & &1.to)) == ~w(bac_cuc dong_cuc nam_cuc tay_cuc)
+      else
+        assert m.pole_dir in ~w(dong nam tay bac)
+        assert length(m.portals) == 2
+      end
 
       for n <- 2..5 do
         assert Data.map_moved("#{Enum.at(ids, k - 1)}_#{n}") == Enum.at(ids, k - 1)
@@ -52,6 +59,45 @@ defmodule HacLong.RealmsTest do
         assert id == Enum.at(ids, k - 1)
       end
     end
+  end
+
+  # DECISIONS "Tứ Cực: bản đồ 4 hướng"
+  test "Tứ Cực: Làng → vùng thường → vùng tự do → cực theo 4 hướng, đường đi qua cổng" do
+    chains = %{
+      "dong" => ~w(village camp_1 camp_2 realm_03 realm_05 dong_cuc),
+      "nam" => ~w(village graveyard_1 graveyard_2 realm_01 realm_08 nam_cuc),
+      "tay" => ~w(village swamp_1 swamp_2 realm_04 realm_06 realm_09 tay_cuc),
+      "bac" => ~w(village lair_1 lair_2 realm_02 realm_07 bac_cuc)
+    }
+
+    for {dir, ids} <- chains do
+      for [a, b] <- Enum.chunk_every(ids, 2, 1, :discard) do
+        assert Enum.any?(Maps.get(a).portals, &(&1.to == b)), "#{a} → #{b}"
+        assert Enum.any?(Maps.get(b).portals, &(&1.to == a)), "#{b} → #{a}"
+      end
+
+      pole = Maps.get(List.last(ids))
+      assert pole.pole == dir and pole.spawns == [] and pole.waystone
+      assert Enum.any?(pole.portals, &(&1.to == "realm_10"))
+      assert Enum.map(pole.npcs, & &1.role) |> Enum.sort() == ~w(pole_guard pole_stele)
+
+      # cổng nào cũng đặt người lên ô đi được
+      for id <- ids, pt <- Maps.get(id).portals do
+        {x, y} = pt.spawn
+        assert Maps.walkable?(Maps.get(pt.to), x, y), "#{id} → #{pt.to} #{inspect(pt.spawn)}"
+      end
+    end
+
+    # cổng Làng theo hướng: Đông mép phải, Nam mép dưới, Tây mép trái, Bắc mép trên
+    v = Maps.get("village")
+    side = fn to -> Enum.find(v.portals, &(&1.to == to)).at end
+    assert {24, _} = side.("forest_1")
+    assert {24, _} = side.("camp_1")
+    assert {_, 16} = side.("graveyard_1")
+    assert {0, _} = side.("mountain_1")
+    assert {0, _} = side.("swamp_1")
+    assert {_, 0} = side.("lair_1")
+    refute Enum.any?(v.portals, &String.starts_with?(&1.to, "realm_"))
   end
 
   # DECISIONS "Vùng tự do: quái theo cấp người đánh"

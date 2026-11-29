@@ -1,12 +1,12 @@
 {
   "id": "realm_10",
-  "name": "Thiên Giới Hỗn Mang",
+  "name": "Trung Cực Hỗn Mang",
   "zone": null,
   "side": true,
   "theme": "lair",
   "floor": "floors/lair",
   "tiles": [
-    "RRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "RRRRRRRRRRRRRORRRRRRRRRRRR",
     "R.~~........:.....RR~...~R",
     "R.RR....:.....:....R...:.R",
     "R.:.::R.....:.~:......:.:R",
@@ -14,25 +14,58 @@
     "R::...R:RR:R.RR.:..:..~.~R",
     "R..W:....:.....:..:.~:~.~R",
     "R...........:~R.R...R:...R",
-    "O...::.R.::R.:.......:...R",
+    "O...::.R.::R.:.......:...O",
     "R...:::::~R..:.:....::...R",
     "R.....:.:::::::::::::..~.R",
     "R~.....~....:::.......~R.R",
     "R......:~....:.R...:.~...R",
     "R:...R....~..:R...~......R",
     "R~.R....:.~..:...:R.....:R",
-    "RRRRRRRRRRRRRRRRRRRRRRRRRR"
+    "RRRRRRRRRRRRRORRRRRRRRRRRR"
   ],
   "portals": [
+    {
+      "at": [
+        25,
+        8
+      ],
+      "to": "dong_cuc",
+      "spawn": [
+        24,
+        9
+      ]
+    },
+    {
+      "at": [
+        13,
+        15
+      ],
+      "to": "nam_cuc",
+      "spawn": [
+        24,
+        9
+      ]
+    },
     {
       "at": [
         0,
         8
       ],
-      "to": "realm_09",
+      "to": "tay_cuc",
       "spawn": [
         24,
-        8
+        9
+      ]
+    },
+    {
+      "at": [
+        13,
+        0
+      ],
+      "to": "bac_cuc",
+      "spawn": [
+        24,
+        9
       ]
     }
   ],
@@ -84,5 +117,6 @@
     ],
     "respawn": 60,
     "monster": "r10_ancient_lich"
-  }
+  },
+  "pole": "center"
 }

@@ -3564,3 +3564,25 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Bảng 90 số thu gọn mặc định sau nút "🔢 Xem bảng 90 số · đã hô N/90" (nhớ theo máy `hl-lt-board`) vì chiếm nửa màn
   điện thoại; tờ dò đã tự tô số nên bảng chỉ để tra. Bi số vừa hô đổi sang màu ngà viền vàng, số đỏ đậm, vệt sáng nhỏ ở
   góc (không đè số) cho nổi trên khung đỏ; lòng lồng cầu đổi sang xanh đêm để bi đỏ không chìm.
+
+## Tứ Cực: bản đồ 4 hướng (Đợt 1, anh duyệt "tất cả như e đề xuất, làm hết", 2026-11-29)
+- `scripts/four_poles.py` (chạy lại được, chạy SAU `gen_realms.py` / `realms_to_normal.py` / `gen_side_maps.py`): đổi đích cổng
+  Làng theo hướng, nối lại vùng tự do, sinh 4 bản đồ cực, kiểm đường đi (BFS) từ cổng vào tới Thiên Môn, đài canh, bia.
+- **Vòng trong** (bản đồ thường, cấp tăng theo chiều kim đồng hồ): Đông = Rừng Mê (24,5) + Trại Goblin (24,11); Nam = Nghĩa Địa
+  Cổ (12,16), Pháp Trường dời sang (18,16); Tây = Núi Khổng Lồ (0,5) + Đầm Lầy Rồng (0,11), Tế Đàn giữ (0,14); Bắc = Hang Hắc
+  Long (6,0). Bỏ cổng (18,0) và cổng vùng tự do (0,8) (thành cây). Cổng về Làng đặt người ngay trong cổng mới.
+- **Vòng ngoài** (vùng tự do, xếp theo hệ, trong mỗi hướng cõi nhỏ trước): Đông `realm_03 → realm_05`; Nam `realm_01 → realm_08`;
+  Tây `realm_04 → realm_06 → realm_09`; Bắc `realm_02 → realm_07`. Cổng vào ở mép trên bản đồ 2 vùng cuối mỗi hướng (ô 16, cạnh
+  chỗ trùm vùng đứng ô 13). Quái vùng tự do mạnh theo cấp người đánh nên đổi thứ tự cõi không lệch đường lên cấp; đi bộ tới cõi
+  giờ phải qua vùng thường (khóa theo cấp), dịch chuyển tới thẳng vẫn được như cũ.
+- **Bản đồ cực** `dong_cuc` / `nam_cuc` / `tay_cuc` / `bac_cuc` (26×18, `pole: <hướng>`): không quái; đài canh giữa (vòng đá, NPC
+  `pole_guard`), Bia Ghi Danh (`pole_stele`), Đài Phúc Lành, Thiên Môn (mép phải) sang Trung Cực. Nền / nền trận lấy theo cõi
+  cùng hệ (Lôi Phong, Núi Lửa, Hoàng Kim, Băng Nguyên).
+- **Trung Cực** = cõi 10 (`realm_10`, đổi tên "Trung Cực Hỗn Mang", `pole: center`): 4 cổng tới 4 cực. **Không khóa** (đề xuất
+  ban đầu: chỉ chủ cực / lúc sự kiện) vì chúa tể cõi 10 là điều kiện chuyển sinh từ lần 11 trở đi (`CsScale.lord_room/1` =
+  `realm_KK`); khóa sẽ chặn chuyển sinh.
+- **Thời tiết riêng** (`RULES.weather.regions.pole_<hướng>`, `Weather.region/1`): Đông giông / mưa, Nam tàn lửa, Tây gió cát,
+  Bắc bão tuyết; cộng sát thương hệ như thời tiết thường.
+- **Bản đồ thế giới la bàn** (`worldGraph` trong `ui.js`): Làng giữa; Đông / Tây theo cột (bước từ Làng), Bắc / Nam theo hàng,
+  con nối thẳng hàng với cha khi còn chỗ; ô vùng tự do tím, ô cực viền vàng; Trung Cực ở góc trên trái (không kẻ đường dài).
+  e2e `world_map_sides.mjs` kiểm hướng từng nhánh và không ô nào chồng nhau. Hướng dẫn tân thủ chỉ cổng Rừng Mê mới (phía đông).

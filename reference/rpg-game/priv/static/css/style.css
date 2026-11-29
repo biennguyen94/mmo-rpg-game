@@ -1895,3 +1895,12 @@ button.lt-cell { cursor: pointer; }
 .lt-ball.now, .lt-cagebox .lt-ball.now { color: #8a0a05; text-shadow: 0 1px 0 #fff8;
   background: radial-gradient(circle at 28% 22%, #fff 0 7%, transparent 13%), radial-gradient(circle at 50% 50%, #fffdf2 0 46%, #f5dfa0 72%, #c99a2e 100%);
   box-shadow: 0 0 0 3px #ffd25a, 0 3px 8px #000a, inset 0 -4px 7px #0003; }
+
+/* Bản đồ thế giới la bàn (DECISIONS "Tứ Cực: bản đồ 4 hướng"): vùng tự do tím, bản đồ cực vàng kim, đường Trung Cực đứt */
+.wm-node.wm-free rect { fill: #2a2140; }
+.wm-node.wm-pole rect { fill: #3a2a12; stroke: #e8b84a; stroke-width: 2; }
+.wm-node.wm-pole .wm-lv { fill: #f0cf7a; }
+.wm-node.wm-pole.here rect { stroke: #fff3c4; }
+.wm-dash path { stroke-dasharray: 5 4; stroke: #b48cff !important; opacity: 0.7; }
+.wm-key.wm-free { border-color: #8f6fd8; background: #2a2140; }
+.wm-key.wm-pole { border-color: #e8b84a; background: #3a2a12; }

@@ -27,7 +27,7 @@ defmodule HacLong.Game.Tutorial do
       text: "Gặp Trưởng Làng, nhận việc \"Lũ dơi hang\"",
       hint: "Ông già râu phía trên Làng, dưới hồ sen. Bước vào ông để nói chuyện."
     },
-    %{text: "Ra Rừng Mê", hint: "Cổng phía trên bên trái Làng."},
+    %{text: "Ra Rừng Mê", hint: "Cổng phía đông Làng (mép phải, phía trên)."},
     %{text: "Hạ 5 Dơi Hang", hint: "Chạm vào con dơi để đánh. Số nhỏ cạnh quái là cấp của nó."},
     %{
       text: "Về trả việc cho Trưởng Làng",

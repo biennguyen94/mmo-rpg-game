@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "realm_05",
+      "to": "realm_04",
       "spawn": [
         24,
         8
@@ -40,7 +40,7 @@
         25,
         8
       ],
-      "to": "realm_07",
+      "to": "realm_09",
       "spawn": [
         1,
         8
@@ -90,5 +90,6 @@
     ],
     "respawn": 60,
     "monster": "r6_golden_dragon"
-  }
+  },
+  "pole_dir": "tay"
 }

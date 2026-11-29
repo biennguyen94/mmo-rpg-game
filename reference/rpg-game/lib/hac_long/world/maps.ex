@@ -100,6 +100,10 @@ defmodule HacLong.World.Maps do
              # ("night": chỉ vào được ban đêm, không dịch chuyển tới, không có trong Thư viện / Chọn map)
              style: m["style"],
              secret: m["secret"],
+             # Tứ Cực (DECISIONS "Tứ Cực"): bản đồ cực ("dong" | "nam" | "tay" | "bac"), Trung Cực ("center");
+             # cõi vùng tự do thuộc hướng nào (`pole_dir`)
+             pole: m["pole"],
+             pole_dir: m["pole_dir"],
              width: String.length(hd(rows)),
              height: length(rows),
              tiles: rows,
@@ -224,6 +228,8 @@ defmodule HacLong.World.Maps do
            theme: m.theme,
            style: m.style,
            secret: m.secret,
+           pole: m.pole,
+           poleDir: m.pole_dir,
            floor: m.floor,
            tiles: m.tiles,
            portals: Enum.map(m.portals, &%{at: Tuple.to_list(&1.at), to: &1.to}),

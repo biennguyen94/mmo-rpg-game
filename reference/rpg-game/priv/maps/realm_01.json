@@ -29,10 +29,10 @@
         0,
         8
       ],
-      "to": "village",
+      "to": "graveyard_2",
       "spawn": [
-        1,
-        8
+        16,
+        1
       ]
     },
     {
@@ -40,7 +40,7 @@
         25,
         8
       ],
-      "to": "realm_02",
+      "to": "realm_08",
       "spawn": [
         1,
         8
@@ -90,5 +90,6 @@
     ],
     "respawn": 60,
     "monster": "r1_balrug"
-  }
+  },
+  "pole_dir": "nam"
 }

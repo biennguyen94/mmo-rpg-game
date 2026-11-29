@@ -128,10 +128,21 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   đêm. Gần sáng đá bắt đầu rơi, 5 giờ động sụp và đẩy mọi người ra. Tên người tìm ra động đầu tiên mỗi đêm và người hạ trùm
   được khắc lên Bia ở Đền Cổ.
 - **Bản đồ thế giới**: Chọn map → **🌐 Thế giới** (hoặc bấm bản đồ thu nhỏ ở góc khung bản đồ) xem các bản đồ nối nhau thế
-  nào (mỗi nhánh nằm về phía cổng của nó ở Làng: Nghĩa Địa, Núi Khổng Lồ, Tế Đàn và vùng tự do bên trái; vùng tự do gập hai hàng
-  trong khung tím), màu theo độ khó so với cấp mình; bấm bản đồ đã mở để dịch chuyển. Giữ và kéo bản đồ thu nhỏ để dời nó sang chỗ khác trong khung (máy nhớ vị trí);
+  nào, vẽ như la bàn: Làng ở giữa, bốn hướng tỏa ra (bản đồ thường → vùng tự do tím → **cực** vàng ở cuối mỗi hướng; Trung
+  Cực ở góc trên trái), màu theo độ khó so với cấp mình; bấm bản đồ đã mở để dịch chuyển. Giữ và kéo bản đồ thu nhỏ để dời nó sang chỗ khác trong khung (máy nhớ vị trí);
   tắt bản đồ thu nhỏ ở Menu → Cài đặt. Chấm trên bản đồ thu nhỏ: trắng nhấp nháy là bạn, **hồng là người chơi khác**, vàng chanh
   đồng đội, xanh dương người bang mình, cam viền trắng người bang địch; quái đỏ, NPC xanh lá, cổng tím.
+- **🧭 Bốn hướng (Tứ Cực)**: từ Làng đi bốn cổng, cấp tăng theo chiều kim đồng hồ.
+  - **Đông** (cổng mép phải): Rừng Mê, Trại Goblin → vùng tự do Rừng Lôi Phong, Cao Nguyên Gió Hú → **Đông Cực** (giông, hệ Lôi).
+  - **Nam** (cổng mép dưới, giữa): Nghĩa Địa Cổ → Hoang Mạc Xích Viêm, Núi Lửa Diệt Thế → **Nam Cực** (tàn lửa, hệ Hỏa). Pháp
+    Trường ở cổng mép dưới bên phải.
+  - **Tây** (cổng mép trái): Núi Khổng Lồ, Đầm Lầy Rồng → Đầm Lầy Thực Thi, Thánh Địa Hoàng Kim, Mộ Địa Thần Ma → **Tây Cực**
+    (gió cát, hệ Thổ). Tế Đàn vẫn ở cổng góc dưới bên trái.
+  - **Bắc** (cổng mép trên): Hang Hắc Long → Băng Nguyên Vĩnh Cửu, Vực Hư Không → **Bắc Cực** (bão tuyết, hệ Băng).
+  - Cổng vào vùng tự do ở mép trên bản đồ 2 của vùng cuối mỗi hướng (Trại Goblin 2, Nghĩa Địa Cổ 2, Đầm Lầy Rồng 2, Hang
+    Hắc Long 2). Vùng tự do vẫn không cần cấp và dịch chuyển tới thẳng được.
+  - Mỗi cực có **Thiên Môn** (cổng mép phải) sang **Trung Cực Hỗn Mang** (cõi 10, nơi chúa tể Hỗn Mang Chi Chủ ở). Trung Cực
+    có cổng về cả bốn cực.
 - **Thời tiết** đổi mỗi giờ, cả server thấy như nhau (biểu tượng cạnh tên bản đồ): nắng, mưa, giông có chớp, sương mù, tuyết,
   bão tuyết… Khi đánh quái, kỹ năng cùng hệ với thời tiết mạnh hơn: quang → Ánh Sáng +5%, mưa / giông → Sét +5% / +10%,
   tuyết / bão tuyết → Băng +5% / +10%, sương → Bóng Tối +5%, lá bay → Gió +5%, gió cát → Đất +5%, tàn lửa → Lửa +5%

@@ -1275,8 +1275,13 @@
         "dust": {"element": "earth", "pct": 0.05},
         "embers": {"element": "fire", "pct": 0.05}
       },
+      "_pole_doc": "DECISIONS \"Tứ Cực\": mỗi bản đồ cực có thời tiết riêng (vùng pole_<hướng>), hợp hệ của cực: Đông giông (lôi), Nam tàn lửa (hỏa), Tây gió cát (thổ), Bắc bão tuyết (băng).",
       "regions": {
         "village": [["clear", 55], ["rain", 20], ["storm", 8], ["fog", 10], ["leaves", 7]],
+        "pole_dong": [["storm", 55], ["rain", 30], ["leaves", 15]],
+        "pole_nam": [["embers", 80], ["clear", 20]],
+        "pole_tay": [["dust", 75], ["clear", 25]],
+        "pole_bac": [["blizzard", 60], ["snow", 40]],
         "lake": [["clear", 50], ["rain", 20], ["fog", 20], ["storm", 10]],
         "forest": [["leaves", 45], ["clear", 15], ["rain", 25], ["storm", 8], ["fog", 7]],
         "swamp": [["rain", 40], ["fog", 30], ["storm", 15], ["clear", 15]],

@@ -4,7 +4,7 @@
   "zone": 4,
   "floor": "floors/swamp",
   "tiles": [
-    "TTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTATTTTTTTTT",
     "T~~~~TTT.................T",
     "TT~T~~~TT~~..............T",
     "T~~TTT~~............T....T",
@@ -41,6 +41,17 @@
         8
       ],
       "to": "side_36",
+      "spawn": [
+        1,
+        8
+      ]
+    },
+    {
+      "at": [
+        16,
+        0
+      ],
+      "to": "realm_04",
       "spawn": [
         1,
         8

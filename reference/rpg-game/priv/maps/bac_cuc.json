@@ -1,0 +1,93 @@
+{
+  "id": "bac_cuc",
+  "name": "Bắc Cực",
+  "zone": null,
+  "floor": "floors/mountain",
+  "theme": "mountain",
+  "pole": "bac",
+  "_doc": "DECISIONS \"Tứ Cực\": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh, Thiên Môn sang Trung Cực. Sinh bằng scripts/four_poles.py.",
+  "tiles": [
+    "RRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "R..................~.....R",
+    "R.~...................~..R",
+    "R...W....................R",
+    "R.........J.....J........R",
+    "R.....G.............G...~R",
+    "R........SSSSSSSSS.......R",
+    "R.J......S.......S.......R",
+    "R........S.......S..~....R",
+    "O::::::::::::::::::::::::O",
+    "R....~...S...:...S.......R",
+    "R........S...:...S.....J.R",
+    "R~.......SSSS:SSSS.......R",
+    "R.....G......:......G....R",
+    "R..~......J..:..J........R",
+    "R............:.......~...R",
+    "R......~.................R",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRR"
+  ],
+  "portals": [
+    {
+      "at": [
+        0,
+        9
+      ],
+      "to": "realm_07",
+      "spawn": [
+        24,
+        8
+      ]
+    },
+    {
+      "at": [
+        25,
+        9
+      ],
+      "to": "realm_10",
+      "spawn": [
+        13,
+        1
+      ]
+    }
+  ],
+  "spawns": [],
+  "npcs": [
+    {
+      "id": "bac_cuc_guard",
+      "name": "Đài Canh Bắc Cực",
+      "sprite": "pole_bac",
+      "at": [
+        13,
+        8
+      ],
+      "role": "pole_guard",
+      "lines": []
+    },
+    {
+      "id": "bac_cuc_stele",
+      "name": "Bia Ghi Danh",
+      "sprite": "bia_da",
+      "at": [
+        13,
+        3
+      ],
+      "role": "pole_stele",
+      "lines": [
+        "Đá khắc tên những người từng giữ Bắc Cực."
+      ]
+    }
+  ],
+  "waystone": {
+    "at": [
+      4,
+      3
+    ],
+    "spawn": [
+      4,
+      4
+    ]
+  },
+  "sourceType": "DESIGN",
+  "version": 1,
+  "verified": false
+}

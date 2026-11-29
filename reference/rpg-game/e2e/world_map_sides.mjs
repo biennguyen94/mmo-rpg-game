@@ -1,6 +1,6 @@
-// Bản đồ thế giới hai phía (DECISIONS "Bản đồ thế giới hai phía"): nhánh có cổng ở mép trái Làng (Nghĩa Địa, Núi Khổng Lồ,
-// Tế Đàn, vùng tự do) nằm bên trái Làng, còn lại bên phải; vùng tự do gập hai hàng trong khung riêng; hai phía không lệch
-// quá một cột. Chụp ảnh tmp/e2e/world-map-sides.png.
+// Bản đồ thế giới la bàn (DECISIONS "Tứ Cực: bản đồ 4 hướng"): Làng ở giữa; Đông (Rừng Mê, Trại Goblin) bên phải, Tây
+// (Núi Khổng Lồ, Đầm Lầy Rồng) bên trái, Bắc (Hang Hắc Long) phía trên, Nam (Nghĩa Địa Cổ) phía dưới; mỗi hướng kết thúc
+// ở bản đồ cực; Trung Cực ở góc (Thiên Môn ở 4 cực dẫn tới); các ô không chồng nhau. Chụp ảnh tmp/e2e/world-map-sides.png.
 // Chạy: node e2e/world_map_sides.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, shot } from './lib.mjs';
 
@@ -17,22 +17,29 @@ const info = await page.evaluate(() => {
     at[g.querySelector('.wm-name').textContent] = [+m[1], +m[2]];
   });
   const svg = document.querySelector('#wm-box svg');
-  return { at, w: +svg.getAttribute('width'), frames: document.querySelectorAll('#wm-box .wm-zone').length };
+  return { at, w: +svg.getAttribute('width'), dash: document.querySelectorAll('#wm-box .wm-dash path').length, poles: document.querySelectorAll('#wm-box .wm-pole').length };
 });
-const vx = info.at['Làng'][0];
 const name = (re) => Object.keys(info.at).find((k) => re.test(k));
+const P = (re) => info.at[name(re)] || [NaN, NaN];
+const [vx, vy] = P(/^Làng$/);
 R.check('Làng có trên bản đồ', vx > 0);
-R.check('vùng tự do bên trái Làng', info.at[name(/Hoang Mạc/)][0] < vx && info.at[name(/Thiên Giới/)][0] < vx);
-R.check('Nghĩa Địa, Núi Khổng Lồ bên trái; Rừng Mê, Hang Hắc Long bên phải',
-  info.at[name(/Nghĩa Địa Cổ 1/)][0] < vx && info.at[name(/Núi Khổng Lồ 1/)][0] < vx && info.at[name(/Rừng Mê 1/)][0] > vx && info.at[name(/Hang Hắc Long 1/)][0] > vx);
-const xs = Object.values(info.at).map((p) => p[0]);
-const left = Math.round((vx - Math.min(...xs)) / 132), right = Math.round((Math.max(...xs) - vx) / 132);
-R.check('hai phía cân (lệch ≤ 1 cột)', Math.abs(left - right) <= 1, `trái ${left} cột, phải ${right} cột`);
-R.check('vùng tự do gập hai hàng (chỉ 5 cột)', left <= 5, `${left}`);
-R.check('khung vùng tự do', info.frames === 1);
+R.check('Đông bên phải: Rừng Mê 1, Trại Goblin 1, Đông Cực', P(/Rừng Mê 1/)[0] > vx && P(/Trại Goblin 1/)[0] > vx && P(/Đông Cực/)[0] > vx);
+R.check('Tây bên trái: Núi Khổng Lồ 1, Đầm Lầy Rồng 1, Tây Cực', P(/Núi Khổng Lồ 1/)[0] < vx && P(/Đầm Lầy Rồng 1/)[0] < vx && P(/Tây Cực/)[0] < vx);
+R.check('Bắc phía trên: Hang Hắc Long 1, Bắc Cực', P(/Hang Hắc Long 1/)[1] < vy && P(/Bắc Cực/)[1] < P(/Hang Hắc Long 1/)[1]);
+R.check('Nam phía dưới: Nghĩa Địa Cổ 1, Nam Cực', P(/Nghĩa Địa Cổ 1/)[1] > vy && P(/Nam Cực/)[1] > P(/Nghĩa Địa Cổ 1/)[1]);
+R.check('vùng tự do mỗi hướng: Rừng Lôi Phong (Đông), Hoang Mạc Xích Viêm (Nam), Đầm Lầy Thực Thi (Tây), Băng Nguyên (Bắc)',
+  P(/Rừng Lôi Phong/)[0] > vx && P(/Hoang Mạc/)[1] > vy && P(/Đầm Lầy Thực Thi/)[0] < vx && P(/Băng Nguyên/)[1] < vy);
+R.check('4 cực + Trung Cực tô vàng', info.poles === 5, `${info.poles}`);
+const boxes = Object.entries(info.at);
+let overlap = [];
+for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+  const [a, [x1, y1]] = boxes[i], [b, [x2, y2]] = boxes[j];
+  if (Math.abs(x1 - x2) < 118 && Math.abs(y1 - y2) < 30) overlap.push(`${a} / ${b}`);
+}
+R.check('không ô nào chồng nhau', overlap.length === 0, overlap.slice(0, 4).join('; '));
 // ảnh cả bản đồ: chép SVG (kèm CSS trang) sang trang riêng đủ rộng
 const html = await page.evaluate(() => `<!doctype html><html><head>${[...document.querySelectorAll('link[rel=stylesheet],style')].map((e) => e.outerHTML).join('')}</head><body style="margin:0;background:#120d16"><div class="wm-box" style="max-height:none;overflow:visible">${document.querySelector('#wm-box').innerHTML}</div></body></html>`);
-const full = await browser.newPage({ viewport: { width: info.w + 20, height: 900 } });
+const full = await browser.newPage({ viewport: { width: info.w + 20, height: 1200 } });
 await full.goto(page.url());
 await full.setContent(html, { waitUntil: 'load' });
 await shot(full, 'world-map-sides.png');

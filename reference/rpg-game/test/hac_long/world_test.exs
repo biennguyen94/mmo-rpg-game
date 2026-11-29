@@ -75,13 +75,14 @@ defmodule HacLong.WorldTest do
   end
 
   test "cổng vào vùng chưa đủ cấp bị khóa (mở theo cấp, không cần hạ trùm)", %{uid: uid, p: p} do
-    p = at(p, "village", 18, 1)
+    # Tứ Cực: Trại Goblin ở cổng phía đông Làng (mép phải, dưới)
+    p = at(p, "village", 23, 11)
     World.enter(p, uid)
 
     assert {%{ok: false, msg: "Cần đạt cấp 6 để vào Trại Goblin."}, ^p} =
-             World.move(p, uid, "up")
+             World.move(p, uid, "right")
 
-    {%{ok: true}, p2} = World.move(%{p | level: 6, bosses: []}, uid, "up")
+    {%{ok: true}, p2} = World.move(%{p | level: 6, bosses: []}, uid, "right")
     assert p2.pos.map == "camp_1"
     snap = MapServer.snapshot("camp_1")
     assert Enum.any?(snap.players, &(&1.id == uid))

@@ -29,7 +29,7 @@
         0,
         8
       ],
-      "to": "realm_04",
+      "to": "realm_03",
       "spawn": [
         24,
         8
@@ -40,10 +40,10 @@
         25,
         8
       ],
-      "to": "realm_06",
+      "to": "dong_cuc",
       "spawn": [
         1,
-        8
+        9
       ]
     }
   ],
@@ -95,5 +95,6 @@
     ],
     "respawn": 60,
     "monster": "r5_hydra5"
-  }
+  },
+  "pole_dir": "dong"
 }

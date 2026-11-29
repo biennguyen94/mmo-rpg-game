@@ -4,7 +4,7 @@
   "zone": null,
   "floor": "tiles/grass",
   "tiles": [
-    "TYTTTYATYTTYTTYTTTATYTTYT",
+    "TYTTTYATYTTYTTYTTTTTYTTYT",
     "YR,,Y,:J,Q~~E~~~,J:,,,,RT",
     "T,###,:,~~Q~E~Q~,,:,###,Y",
     "T,#D#,:,,,*,,,*,,,:,#D#,T",
@@ -12,7 +12,7 @@
     "A:::::::::::::::::::::::A",
     "T:,,,,:*,J:::::J,*:,,,Y,Y",
     "Y:###,:*,:::::::,*:,,,Y,T",
-    "O:#D#,:*G:::F:::G*:,,,,,T",
+    "T:#D#,:*G:::F:::G*:,,,,,T",
     "T:,,*,:*,:::::::,*:,,,*,T",
     "Y:,Y,,:*,J:::::J,*:,Y,,,Y",
     "A:::::::::::::::::::::::O",
@@ -20,75 +20,9 @@
     "Y:###,,,,,,,:,,W,,,,###,T",
     "O:#D#,,,,*,,:,,*,,,,#D#,Y",
     "TY,,,*,,,,Y,:,Y,,,,*,,,YT",
-    "YYTTYTYTTTYTOYTTYTTYTTTYT"
+    "YYTTYTYTTTYTOYTTYTAYTTTYT"
   ],
   "portals": [
-    {
-      "at": [
-        6,
-        0
-      ],
-      "to": "forest_1",
-      "spawn": [
-        13,
-        16
-      ]
-    },
-    {
-      "at": [
-        18,
-        0
-      ],
-      "to": "camp_1",
-      "spawn": [
-        13,
-        16
-      ]
-    },
-    {
-      "at": [
-        0,
-        5
-      ],
-      "to": "graveyard_1",
-      "spawn": [
-        13,
-        16
-      ]
-    },
-    {
-      "at": [
-        0,
-        11
-      ],
-      "to": "mountain_1",
-      "spawn": [
-        13,
-        16
-      ]
-    },
-    {
-      "at": [
-        24,
-        5
-      ],
-      "to": "swamp_1",
-      "spawn": [
-        13,
-        16
-      ]
-    },
-    {
-      "at": [
-        24,
-        11
-      ],
-      "to": "lair_1",
-      "spawn": [
-        13,
-        16
-      ]
-    },
     {
       "at": [
         0,
@@ -102,13 +36,24 @@
     },
     {
       "at": [
-        0,
-        8
+        24,
+        5
       ],
-      "to": "realm_01",
+      "to": "forest_1",
       "spawn": [
-        1,
-        8
+        13,
+        16
+      ]
+    },
+    {
+      "at": [
+        24,
+        11
+      ],
+      "to": "camp_1",
+      "spawn": [
+        13,
+        16
       ]
     },
     {
@@ -116,10 +61,54 @@
         12,
         16
       ],
+      "to": "graveyard_1",
+      "spawn": [
+        13,
+        16
+      ]
+    },
+    {
+      "at": [
+        18,
+        16
+      ],
       "to": "phap_truong",
       "spawn": [
         30,
         37
+      ]
+    },
+    {
+      "at": [
+        0,
+        5
+      ],
+      "to": "mountain_1",
+      "spawn": [
+        13,
+        16
+      ]
+    },
+    {
+      "at": [
+        0,
+        11
+      ],
+      "to": "swamp_1",
+      "spawn": [
+        13,
+        16
+      ]
+    },
+    {
+      "at": [
+        6,
+        0
+      ],
+      "to": "lair_1",
+      "spawn": [
+        13,
+        16
       ]
     }
   ],
@@ -223,7 +212,7 @@
       ],
       "role": "talk",
       "lines": [
-        "Cổng phía trên bên trái dẫn tới Rừng Mê, dễ nhất đó.",
+        "Cổng phía đông, mép phải phía trên, dẫn tới Rừng Mê, dễ nhất đó.",
         "Đài Phúc Lành cạnh nhà Bà Lang. Chạm vào đài ở các vùng để được ban phúc và hồi sinh ở đó khi gục.",
         "Ở Nhà có giếng nước, uống vào là hết mệt, không tốn đồng nào.",
         "Hồ giữa làng nhiều cá lắm. Đứng sát mép nước rồi bấm Câu cá, phao chìm thì giật ngay!"

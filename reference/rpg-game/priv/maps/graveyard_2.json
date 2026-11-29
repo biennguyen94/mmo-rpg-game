@@ -4,7 +4,7 @@
   "zone": 2,
   "floor": "floors/graveyard",
   "tiles": [
-    "SSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSASSSSSSSSS",
     "SKKISIII............K....S",
     "SI.....I.................S",
     "SI....II.................S",
@@ -41,6 +41,17 @@
         9
       ],
       "to": "side_21",
+      "spawn": [
+        1,
+        8
+      ]
+    },
+    {
+      "at": [
+        16,
+        0
+      ],
+      "to": "realm_01",
       "spawn": [
         1,
         8

@@ -4,7 +4,7 @@
   "zone": 1,
   "floor": "floors/camp",
   "tiles": [
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYYYAYYYYYYYYY",
     "Y......RY#...::.:::......Y",
     "Y......R#....::..:::.....Y",
     "Y......R.#R..::...::..R..Y",
@@ -41,6 +41,17 @@
         9
       ],
       "to": "side_16",
+      "spawn": [
+        1,
+        8
+      ]
+    },
+    {
+      "at": [
+        16,
+        0
+      ],
+      "to": "realm_03",
       "spawn": [
         1,
         8

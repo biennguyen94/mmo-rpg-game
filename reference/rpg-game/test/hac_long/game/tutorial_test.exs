@@ -23,8 +23,8 @@ defmodule HacLong.Game.TutorialTest do
     {_, p} = Quests.accept(p, "forest_kill")
     {p, _} = Tutorial.check(p)
     assert p.tutorial == 2
-    # chỉ cổng sang Rừng Mê
-    assert %{target: %{map: "village", x: 6, y: 0}} = Tutorial.view(p)
+    # chỉ cổng sang Rừng Mê (Tứ Cực: cổng phía đông Làng)
+    assert %{target: %{map: "village", x: 24, y: 5}} = Tutorial.view(p)
 
     {p, _} = Tutorial.check(at(p, "forest_1", 13, 16))
     assert p.tutorial == 3 and Tutorial.view(p).target == nil
