@@ -1,22 +1,268 @@
 {
   "POLES": {
-    "_doc": "DECISIONS \"Tứ Cực: canh cực\": bốn cực theo Tứ Tượng. map: bản đồ cực; element: hệ của cực (buff chủ cực, thời tiết); beast: thần thú giữ ghế trống (cls: lớp hình nhân Hộ Cực dựng như Võ Đường mức strong theo CS người khiêu chiến; sprite: hình trên bản đồ / trong trận); title: danh hiệu chủ cực đang giữ; seal: Ấn Tứ Tượng đổi bằng Cực Ấn.",
-    "dong": {"name": "Đông Cực", "map": "dong_cuc", "element": "lightning", "beast": {"name": "Thanh Long Hộ Cực", "cls": "dk", "sprite": "pole_dong"}, "title": "Đông Cực Chủ", "seal": "an_thanh_long", "color": "#5fd39a"},
-    "nam": {"name": "Nam Cực", "map": "nam_cuc", "element": "fire", "beast": {"name": "Chu Tước Hộ Cực", "cls": "dw", "sprite": "pole_nam"}, "title": "Nam Cực Chủ", "seal": "an_chu_tuoc", "color": "#ff7a4a"},
-    "tay": {"name": "Tây Cực", "map": "tay_cuc", "element": "earth", "beast": {"name": "Bạch Hổ Hộ Cực", "cls": "elf", "sprite": "pole_tay"}, "title": "Tây Cực Chủ", "seal": "an_bach_ho", "color": "#e8e8f0"},
-    "bac": {"name": "Bắc Cực", "map": "bac_cuc", "element": "ice", "beast": {"name": "Huyền Vũ Hộ Cực", "cls": "mg", "sprite": "pole_bac"}, "title": "Bắc Cực Chủ", "seal": "an_huyen_vu", "color": "#7fa8ff"},
+    "_doc": "DECISIONS \"Tứ Cực: canh cực\": bốn cực theo Tứ Tượng. map: bản đồ cực; element: hệ của cực (buff chủ cực, thời tiết); beast: thần thú giữ ghế trống (cls: lớp hình nhân Hộ Cực dựng như Võ Đường mức strong theo CS người khiêu chiến; sprite: hình trên bản đồ / trong trận); title: danh hiệu chủ cực đang giữ; seal: Ấn Tứ Tượng đổi bằng Cực Ấn. invader / invader_boss: Tiên nhân xâm chiếm cực này (POLE_INVADERS, hệ khắc / đối với hệ của cực).",
+    "dong": {
+      "name": "Đông Cực",
+      "map": "dong_cuc",
+      "element": "lightning",
+      "beast": {
+        "name": "Thanh Long Hộ Cực",
+        "cls": "dk",
+        "sprite": "pole_dong"
+      },
+      "title": "Đông Cực Chủ",
+      "seal": "an_thanh_long",
+      "color": "#5fd39a",
+      "invader": "tien_earth",
+      "invader_boss": "tien_ton_earth"
+    },
+    "nam": {
+      "name": "Nam Cực",
+      "map": "nam_cuc",
+      "element": "fire",
+      "beast": {
+        "name": "Chu Tước Hộ Cực",
+        "cls": "dw",
+        "sprite": "pole_nam"
+      },
+      "title": "Nam Cực Chủ",
+      "seal": "an_chu_tuoc",
+      "color": "#ff7a4a",
+      "invader": "tien_ice",
+      "invader_boss": "tien_ton_ice"
+    },
+    "tay": {
+      "name": "Tây Cực",
+      "map": "tay_cuc",
+      "element": "earth",
+      "beast": {
+        "name": "Bạch Hổ Hộ Cực",
+        "cls": "elf",
+        "sprite": "pole_tay"
+      },
+      "title": "Tây Cực Chủ",
+      "seal": "an_bach_ho",
+      "color": "#e8e8f0",
+      "invader": "tien_wind",
+      "invader_boss": "tien_ton_wind"
+    },
+    "bac": {
+      "name": "Bắc Cực",
+      "map": "bac_cuc",
+      "element": "ice",
+      "beast": {
+        "name": "Huyền Vũ Hộ Cực",
+        "cls": "mg",
+        "sprite": "pole_bac"
+      },
+      "title": "Bắc Cực Chủ",
+      "seal": "an_huyen_vu",
+      "color": "#7fa8ff",
+      "invader": "tien_fire",
+      "invader_boss": "tien_ton_fire"
+    },
     "sourceType": "DESIGN",
     "version": 1,
     "verified": false
   },
   "POLE_TINTS": [
-    ["monsters/storm_dragon", "monsters/pole_dong", "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"],
-    ["monsters/storm_dragon", "npcs/pole_dong", "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"],
-    ["monsters/griffon", "monsters/pole_nam", "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"],
-    ["monsters/griffon", "npcs/pole_nam", "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"],
-    ["monsters/vn_ho_xam", "monsters/pole_tay", "grayscale(1) brightness(1.55) contrast(1.15)"],
-    ["monsters/vn_ho_xam", "npcs/pole_tay", "grayscale(1) brightness(1.55) contrast(1.15)"],
-    ["monsters/vn_rua_da", "monsters/pole_bac", "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"],
-    ["monsters/vn_rua_da", "npcs/pole_bac", "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"]
+    [
+      "monsters/storm_dragon",
+      "monsters/pole_dong",
+      "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"
+    ],
+    [
+      "monsters/storm_dragon",
+      "npcs/pole_dong",
+      "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"
+    ],
+    [
+      "monsters/griffon",
+      "monsters/pole_nam",
+      "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"
+    ],
+    [
+      "monsters/griffon",
+      "npcs/pole_nam",
+      "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"
+    ],
+    [
+      "monsters/vn_ho_xam",
+      "monsters/pole_tay",
+      "grayscale(1) brightness(1.55) contrast(1.15)"
+    ],
+    [
+      "monsters/vn_ho_xam",
+      "npcs/pole_tay",
+      "grayscale(1) brightness(1.55) contrast(1.15)"
+    ],
+    [
+      "monsters/vn_rua_da",
+      "monsters/pole_bac",
+      "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"
+    ],
+    [
+      "monsters/vn_rua_da",
+      "npcs/pole_bac",
+      "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"
+    ],
+    [
+      "monsters/r10_white_wizard",
+      "monsters/tien_earth",
+      "sepia(1) saturate(2.2) hue-rotate(-15deg) brightness(0.95)"
+    ],
+    [
+      "monsters/ancient_lich",
+      "monsters/tien_ton_earth",
+      "sepia(1) saturate(2.2) hue-rotate(-15deg) brightness(0.95)"
+    ],
+    [
+      "monsters/r10_white_wizard",
+      "monsters/tien_ice",
+      "hue-rotate(180deg) saturate(1.6) brightness(1.1)"
+    ],
+    [
+      "monsters/ancient_lich",
+      "monsters/tien_ton_ice",
+      "hue-rotate(180deg) saturate(1.6) brightness(1.1)"
+    ],
+    [
+      "monsters/r10_white_wizard",
+      "monsters/tien_wind",
+      "hue-rotate(85deg) saturate(1.8) brightness(1.05)"
+    ],
+    [
+      "monsters/ancient_lich",
+      "monsters/tien_ton_wind",
+      "hue-rotate(85deg) saturate(1.8) brightness(1.05)"
+    ],
+    [
+      "monsters/r10_white_wizard",
+      "monsters/tien_fire",
+      "sepia(1) saturate(4) hue-rotate(-35deg) brightness(1.05)"
+    ],
+    [
+      "monsters/ancient_lich",
+      "monsters/tien_ton_fire",
+      "sepia(1) saturate(4) hue-rotate(-35deg) brightness(1.05)"
+    ]
+  ],
+  "POLE_INVADERS": [
+    {
+      "id": "tien_earth",
+      "name": "Thạch Tiên Nhân",
+      "level": 50,
+      "element": "earth",
+      "mult": 1.2,
+      "jewel_chance": 0.05,
+      "hidden": true,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_ton_earth",
+      "name": "Thạch Tiên Tôn",
+      "level": 52,
+      "element": "earth",
+      "mult": 2.5,
+      "jewel_chance": 1.0,
+      "hidden": true,
+      "special": {
+        "name": "Thạch Tiên Ấn",
+        "every": 3,
+        "mult": 2.2
+      },
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_ice",
+      "name": "Băng Tiên Nhân",
+      "level": 50,
+      "element": "ice",
+      "mult": 1.2,
+      "jewel_chance": 0.05,
+      "hidden": true,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_ton_ice",
+      "name": "Băng Tiên Tôn",
+      "level": 52,
+      "element": "ice",
+      "mult": 2.5,
+      "jewel_chance": 1.0,
+      "hidden": true,
+      "special": {
+        "name": "Băng Tiên Ấn",
+        "every": 3,
+        "mult": 2.2
+      },
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_wind",
+      "name": "Phong Tiên Nhân",
+      "level": 50,
+      "element": "wind",
+      "mult": 1.2,
+      "jewel_chance": 0.05,
+      "hidden": true,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_ton_wind",
+      "name": "Phong Tiên Tôn",
+      "level": 52,
+      "element": "wind",
+      "mult": 2.5,
+      "jewel_chance": 1.0,
+      "hidden": true,
+      "special": {
+        "name": "Phong Tiên Ấn",
+        "every": 3,
+        "mult": 2.2
+      },
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_fire",
+      "name": "Hỏa Tiên Nhân",
+      "level": 50,
+      "element": "fire",
+      "mult": 1.2,
+      "jewel_chance": 0.05,
+      "hidden": true,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    {
+      "id": "tien_ton_fire",
+      "name": "Hỏa Tiên Tôn",
+      "level": 52,
+      "element": "fire",
+      "mult": 2.5,
+      "jewel_chance": 1.0,
+      "hidden": true,
+      "special": {
+        "name": "Hỏa Tiên Ấn",
+        "every": 3,
+        "mult": 2.2
+      },
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    }
   ]
 }

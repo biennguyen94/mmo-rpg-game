@@ -226,4 +226,66 @@ defmodule HacLongWeb.PolesTest do
     r = cmd(socket, %{"act" => "title_set", "id" => "an_tu_tuong"})
     assert r.player.title == "an_tu_tuong"
   end
+
+  test "Tiên nhân: các cực có chủ bị xâm chiếm theo đợt rồi Tiên Tôn; hạ hết thì Linh Khí +1, cả hướng + kinh nghiệm; hết giờ chưa xong thì chiếm đóng" do
+    alias HacLong.World.MapServer
+    r = Poles.inv_rules()
+    user = create_user()
+    p = player(user, %{rebirths: 2})
+    Poles.put_holder("dong", who(user.id, p.name), p)
+    Poles.put_holder("nam", who(900_031, "Chủ Nam", %{bot: true}), pre("Chủ Nam"))
+    for m <- ~w(dong_cuc nam_cuc), do: MapServer.clear_monsters(m)
+
+    Poles.start_invasion()
+    iv = Poles.invasion()
+    assert iv.active and Map.keys(iv.dirs) |> Enum.sort() == ~w(dong nam)
+    tien = fn m -> MapServer.snapshot(m).monsters |> Enum.filter(&(&1.tien != nil)) end
+    assert length(tien.("dong_cuc")) == hd(r.waves)
+
+    assert Enum.all?(
+             tien.("dong_cuc"),
+             &(&1.kind == "tien_earth" and &1.name == "Thạch Tiên Nhân")
+           )
+
+    # hạ hết từng đợt (giả MapServer báo còn 0 con) → đợt sau → Tiên Tôn
+    for w <- 1..length(r.waves) do
+      Poles.tien_killed("dong", user.id, p.name, false, 0)
+      Process.sleep(30)
+      iv = Poles.invasion()
+      assert iv.dirs["dong"].wave == w + 1
+    end
+
+    assert Enum.any?(tien.("dong_cuc"), &(&1.kind == "tien_ton_earth" and &1.boss))
+    Poles.tien_killed("dong", user.id, p.name, true, 0)
+    Process.sleep(30)
+    assert Poles.invasion().dirs["dong"].status == "won"
+    seat = Poles.state().seats["dong"]
+    assert seat.linh_khi == 1 and Poles.dir_xp(HacLong.World.Maps.get("realm_03")) == r.exp_pct
+    assert Poles.dir_xp(HacLong.World.Maps.get("camp_1")) == r.exp_pct
+    assert Poles.dir_xp(HacLong.World.Maps.get("realm_01")) == 0
+    assert Enum.any?(HacLong.Mailbox.list(user.id), &(&1.subject =~ "Giữ vững Đông Cực"))
+
+    # Nam chưa xong: hết giờ → chiếm đóng, Tiên nhân còn lại biến mất
+    Poles.end_invasion()
+    refute Poles.invasion().active
+    assert Poles.occupied?(Poles.state().seats["nam"])
+    assert tien.("nam_cuc") == []
+    v = Poles.view(user.id).seats |> Enum.find(&(&1.dir == "nam"))
+    assert v.occupied_s > 0 and v.need == Poles.rules().occupied_streak
+    Poles.update_seat("nam", fn s -> %{s | occupied_until: nil} end)
+    Poles.update_seat("dong", fn s -> Map.merge(s, %{linh_khi: 0, exp_until: nil}) end)
+  end
+
+  test "lịch Tiên nhân: lần sau rơi đúng thứ, giờ (giờ VN); có trong Menu Sự kiện kèm hướng dẫn" do
+    r = Poles.inv_rules()
+    # thứ hai 2026-11-30 00:00 giờ VN
+    mon = DateTime.to_unix(~U[2026-11-29 17:00:00Z])
+    nxt = Poles.next_invasion(mon, r)
+    local = DateTime.from_unix!(nxt + 7 * 3600)
+    assert Date.day_of_week(DateTime.to_date(local)) == hd(r.days)
+    assert {local.hour, local.minute} == {r.hour, r.minute}
+    assert Enum.any?(HacLong.AdminTools.events(), &(&1.id == "tien_nhan"))
+    assert %{title: t, lines: [_ | _]} = HacLong.EventGuide.guide("tien_nhan")
+    assert t =~ "Tiên nhân"
+  end
 end

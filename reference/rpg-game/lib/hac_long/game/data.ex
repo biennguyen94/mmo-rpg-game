@@ -94,7 +94,8 @@ defmodule HacLong.Game.Data do
   @side_monsters atomize.(
                    atomize,
                    (raw["SIDE_MONSTERS"] || []) ++
-                     (raw["SIDE_BOSSES"] || []) ++ (raw["REALM_MONSTERS"] || [])
+                     (raw["SIDE_BOSSES"] || []) ++
+                     (raw["REALM_MONSTERS"] || []) ++ (raw["POLE_INVADERS"] || [])
                  )
   @side_by_id Map.new(@side_monsters, &{&1.id, &1})
   # mã bản đồ đã gộp → mã bản đồ mới (DECISIONS "Gộp bản đồ phụ: 2 bản mỗi nhóm"; scripts/gen_side_maps.py)

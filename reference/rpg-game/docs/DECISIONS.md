@@ -3628,3 +3628,23 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Quản trị: `poles` (xem 4 ghế), `pole_reset` (đưa ghế về thần thú, ghi sổ). Test `test/hac_long_web/poles_test.exs`, e2e
   `tu_cuc.mjs`. Hình: `scripts/gen_tu_cuc_assets.py` (bia, Cực Ấn, Phân Thân Phù, 5 ấn, vẽ bằng mã), thần thú
   `node e2e/tint_sprites.mjs pole_`.
+
+## Tứ Cực: Tiên nhân ngoại lục xâm chiếm (Đợt 3, 2026-11-29)
+- Lịch (`RULES.poles.invasion`): thứ 3 và thứ 6, 20:30 giờ VN, 15 phút; báo trước 10 phút (chat cả server + thư cho chủ cực, phó
+  tướng). Chỉ các cực **đang có chủ** bị xâm chiếm (cực trống: thần thú giữ, Tiên nhân bỏ qua). `Poles.next_invasion/2` hàm thuần.
+- Quân: mỗi cực một loài khắc / đối với hệ của cực (`POLES.<cực>.invader`, `POLE_INVADERS`): Đông ← Thạch Tiên Nhân (Thổ), Nam ←
+  Băng Tiên Nhân, Tây ← Phong Tiên Nhân, Bắc ← Hỏa Tiên Nhân; trùm Tiên Tôn cùng hệ (đòn đặc biệt Tiên Ấn). Hình tô màu từ hình
+  CC0 có sẵn (Phù Thủy Trắng, Cổ Vu Lich). Thả lên bản đồ cực như quái thật (`MapServer.put_monster` kèm `tien`), không hồi sinh.
+  Bản đồ cực thành `side: true` nên quân **mạnh theo chuyển sinh người đánh** như quái bản đồ phụ; Tiên Tôn là trùm (mạnh theo
+  CS ở `scale_encounter`). Ai cũng đánh được (tổ đội, bang).
+- Đợt 4 / 5 / 6 con; hạ hết đợt này (MapServer báo `Poles.tien_killed/5`) mới ra đợt sau, xong 3 đợt thì Tiên Tôn giáng xuống.
+- **Giữ được** (hạ Tiên Tôn): Linh Khí +1 (lộc ngày × (1 + 0,2 × bậc), tối đa 5), hết chiếm đóng, **cả hướng +20 % kinh nghiệm
+  24 giờ** khi đánh quái (bản đồ cực, cõi vùng tự do của hướng, vùng thường theo `zone_dirs`; `battle.px`, Engine cộng vào hệ số
+  kinh nghiệm). Thư: chủ cực 40 000 vàng + 8 Cực Ấn + 1 Ngọc Tâm Linh; phó tướng 20 000 + 4 Cực Ấn; ai hạ ≥ 1 con 5 000 + 2 Cực
+  Ấn; 3 người nhiều điểm nhất thêm 1 Ngọc Ước Nguyện (mỗi con 1 điểm, Tiên Tôn 3). Bot không nhận.
+- **Thất thủ** (hết 15 phút chưa hạ Tiên Tôn): chiếm đóng 24 giờ: không lộc ngày, khiêu chiến chỉ cần 3 trận liên tiếp; Tiên nhân
+  còn lại biến mất (`MapServer.end_tien/1`). Không mất ghế ngay (chủ cực có thể đang offline — đề xuất đã chọn).
+- **Phó tướng** (`pole_deputy`, chủ cực đặt bằng tên nhân vật): nhận thư báo trước và phần thưởng phó tướng.
+- Menu → Sự kiện: dòng "🌫 Tiên nhân xâm chiếm Tứ Cực" (giờ lần tới / đang xâm chiếm tới mấy giờ) và ⓘ hướng dẫn
+  (`EventGuide.guide("tien_nhan")`, số lấy từ rules). Đài Canh hiện dải trạng thái (đợt, số con còn, giờ còn, người góp sức nhiều
+  nhất). Quản trị: `tien_start`, `tien_end`. Test chế độ `config :hac_long, :poles, auto: false`.

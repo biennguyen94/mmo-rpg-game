@@ -154,6 +154,8 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
     pm = {
         'id': pid, 'name': name, 'zone': None, 'floor': src['floor'], 'theme': src.get('theme'),
         'pole': d,
+        # đánh như bản đồ phụ (Tiên nhân xâm chiếm mạnh theo chuyển sinh người đánh, DECISIONS "Tứ Cực: Tiên nhân")
+        'side': True,
         '_doc': 'DECISIONS "Tứ Cực": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh,'
                 ' Thiên Môn sang Trung Cực. Sinh bằng scripts/four_poles.py.',
         'tiles': tiles,

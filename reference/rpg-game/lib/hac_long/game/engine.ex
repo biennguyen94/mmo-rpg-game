@@ -2755,7 +2755,7 @@ defmodule HacLong.Game.Engine do
         m.xp * xf *
           (1 + Pets.bonus(p, :xp) + Crafting.food_bonus(p, :xp) +
              Blessing.bonus(p, :xp) +
-             Events.xp_bonus(event))
+             Events.xp_bonus(event) + (p.battle[:px] || 0))
       )
 
     p = %{p | kills: p.kills + 1, gold: p.gold + gold}

@@ -1248,6 +1248,18 @@ defmodule HacLongWeb.GameChannel do
   # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): xem 4 ghế; đưa một ghế về thần thú
   defp admin("poles", _p, _s), do: {:ok, %{poles: HacLong.Poles.view(0)}}
 
+  defp admin("tien_start", _p, s) do
+    HacLong.Poles.start_invasion()
+    HacLong.Admin.log!(admin_of(s), "tien_start", nil, %{}, nil)
+    {:ok, %{msg: "Tiên nhân xâm chiếm các cực đang có chủ."}}
+  end
+
+  defp admin("tien_end", _p, s) do
+    HacLong.Poles.end_invasion()
+    HacLong.Admin.log!(admin_of(s), "tien_end", nil, %{}, nil)
+    {:ok, %{msg: "Đã kết thúc Tiên nhân xâm chiếm."}}
+  end
+
   defp admin("pole_reset", %{"dir" => dir}, s) when dir in ~w(dong nam tay bac) do
     case HacLong.Poles.admin_reset(dir) do
       :ok ->

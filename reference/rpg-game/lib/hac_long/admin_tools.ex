@@ -400,6 +400,14 @@ defmodule HacLong.AdminTools do
         {"world_boss", "🐲 Trùm thế giới", ms.(st[:nextAt]),
          if(alive, do: "đang xuất hiện", else: ""), if(alive, do: ms.(st[:endsAt]))}
       end,
+      # Tứ Cực (DECISIONS "Tứ Cực: Tiên nhân")
+      fn ->
+        iv = safe(fn -> HacLong.Poles.invasion() end) || %{}
+        on = iv[:active] == true
+
+        {"tien_nhan", "🌫 Tiên nhân xâm chiếm Tứ Cực", iv[:next_at],
+         if(on, do: "đang xâm chiếm", else: ""), if(on, do: iv[:ends_at])}
+      end,
       fn ->
         bm = HacLong.BloodMoon.public()
 

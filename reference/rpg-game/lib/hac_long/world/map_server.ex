@@ -93,6 +93,7 @@ defmodule HacLong.World.MapServer do
 
   @doc "Golden Invasion: thả trùm vàng của vùng."
   def invade_boss(map_id), do: GenServer.call(via(map_id), :invade_boss)
+  def end_tien(map_id), do: GenServer.call(via(map_id), :end_tien)
 
   @doc """
   Xâm lăng (B-20, `HacLong.Raids`): thả quái loại `key` vào bản đồ; `units`: `[{kind, số_con, đầu_đàn?}]`. Không hồi
@@ -177,6 +178,12 @@ defmodule HacLong.World.MapServer do
             if not Enum.any?(s.monsters, fn {_, x} -> x[:gold] end),
               do: HacLong.Invasion.cleared(s.map.id, m.boss)
 
+          # Tiên nhân xâm chiếm Tứ Cực (DECISIONS "Tứ Cực: Tiên nhân") không hồi sinh; báo để ra đợt sau / xong
+          m[:tien] ->
+            left = Enum.count(s.monsters, fn {_, x} -> x[:tien] == m.tien end)
+            who = (s.players[uid] || %{})[:name]
+            HacLong.Poles.tien_killed(m.tien, uid, who, m.boss, left)
+
           # quái xâm lăng (B-20) không hồi sinh
           m[:raid] ->
             left = Enum.count(s.monsters, fn {_, x} -> x[:raid] == m.raid end)
@@ -223,7 +230,9 @@ defmodule HacLong.World.MapServer do
 
     # `extra`: tên / cấp riêng hiện trên bản đồ (vd Vương Miện, B-22); `elite`: quái Tinh Anh (test); `night_boss`: trùm
     # đêm Động Bí Ẩn (hiện như trùm, không hồi sinh)
-    m = Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss, :elite]))
+    m =
+      Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss, :elite, :tien]))
+
     m = if extra[:night_boss], do: %{m | boss: true}, else: m
     s = put_in(s.monsters[m.id], m)
     {:reply, public(m), changed(s)}
@@ -292,6 +301,12 @@ defmodule HacLong.World.MapServer do
 
   def handle_call({:end_raid, key}, _from, s) do
     gone = for {id, m} <- s.monsters, m[:raid] == key && m.busy == nil, do: id
+    {:reply, :ok, changed(%{s | monsters: Map.drop(s.monsters, gone)})}
+  end
+
+  # Tiên nhân (Tứ Cực) hết giờ: con chưa ai đánh biến mất
+  def handle_call(:end_tien, _from, s) do
+    gone = for {id, m} <- s.monsters, m[:tien] && m.busy == nil, do: id
     {:reply, :ok, changed(%{s | monsters: Map.drop(s.monsters, gone)})}
   end
 
@@ -592,6 +607,8 @@ defmodule HacLong.World.MapServer do
       night_boss: m[:night_boss] == true,
       # quái xâm lăng (B-20): tên, cấp riêng (không có trong bảng quái của client)
       raid: m[:raid],
+      # Tiên nhân xâm chiếm Tứ Cực: cực bị đánh
+      tien: m[:tien],
       name: m[:name],
       level: m[:level],
       # phần trăm máu (100 khi chưa ai đánh; bị bỏ dở thì hồi dần)

@@ -4740,6 +4740,7 @@
     if (!st) return '';
     const h = st.holder, me = st.me, charms = P.inv.phan_than_phu || 0, cuc = P.inv.cuc_an || 0;
     const head = `<div class="row"><h3 class="grow" style="color:${esc(st.color)}">✦ ${esc(st.name)}</h3><span class="tag">${POLE_EL[st.element] || ''}</span>${st.linh_khi ? `<span class="tag gold">Linh Khí bậc ${st.linh_khi}</span>` : ''}</div>
+      ${poleInvHtml(st)}
       ${st.occupied_s ? `<p class="small" style="color:var(--bad)">⚠ Tiên nhân đang chiếm đóng cực (còn ${fmtDur(st.occupied_s)}): không phát lộc, khiêu chiến chỉ cần thắng ${R.occupied_streak} trận liên tiếp.</p>` : ''}`;
     const who = h
       ? `<div class="item">${h.look && window.Doll ? `<img class="sprite pole-face" ${window.Doll.src(h.look)} alt="">` : ''}<div class="grow"><div class="name">${esc(h.name)}${h.bot ? ' <span class="small muted">(máy)</span>' : ''}${h.mine ? ' <span class="tag good">bạn</span>' : ''}</div>
@@ -4751,7 +4752,9 @@
     if (h && h.mine) {
       acts = `<div class="btn-row"><button class="btn primary" data-act="pole-reinforce" ${h.reinforced_today ? 'disabled' : ''}>🛡 Gia cố</button><button class="btn" data-act="pole-refresh">🔄 Cập nhật hình nhân</button><button class="btn danger" data-act="pole-leave">Rời cực</button></div>
         <p class="small muted">Gia cố: xóa chuỗi thắng của mọi người, hình nhân theo bạn hiện tại (mỗi ngày ${1} lần${h.reinforced_today ? ', hôm nay đã gia cố' : ''}). Lộc ${R.payout_hour} giờ mỗi ngày qua thư: ${poleRewardTxt(R.daily)} (Linh Khí cộng thêm), cộng Cực Ấn mỗi trận hình nhân thủ thắng. Buff hệ ${POLE_EL[st.element] || ''}: +${Math.round(R.buff.dmg * 100)}% sát thương kỹ năng, +${Math.round(R.buff.res * 100)}% kháng khi đánh quái.</p>
-        <form id="pole-motto" class="chat-form"><input type="text" maxlength="${R.motto_max}" placeholder="Lời thách (hiện khi người khác bấm vào hình nhân)" value="${esc(h.motto || '')}"><button class="btn" type="submit">Đặt</button></form>`;
+        <form id="pole-motto" class="chat-form"><input type="text" maxlength="${R.motto_max}" placeholder="Lời thách (hiện khi người khác bấm vào hình nhân)" value="${esc(h.motto || '')}"><button class="btn" type="submit">Đặt</button></form>
+        <form id="pole-deputy" class="chat-form"><input type="text" maxlength="24" placeholder="Phó tướng (tên nhân vật; để trống để bỏ)" value="${esc(h.deputy || '')}"><button class="btn" type="submit">Phó tướng</button></form>
+        <p class="small muted">Phó tướng nhận thư báo trước khi Tiên nhân xâm chiếm và phần thưởng khi giữ được cực.</p>`;
     } else {
       const low = (P.rebirths || 0) < R.min_rebirths;
       const can = !low && charms > 0 && me.tries_left > 0 && !(h && h.shield_s) && !poleState.held;
@@ -4767,6 +4770,16 @@
       return `<div class="item">${itemIcon(it)}<div class="grow"><div class="name">${esc(it.name || x.id)}</div><div class="small muted">${esc(it.desc || '')}</div></div>${have ? '<span class="tag good">Đã có</span>' : `<button class="btn ${cuc >= x.cost && !miss ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${cuc >= x.cost && !miss ? '' : 'disabled'}>${x.cost} Cực Ấn</button>`}</div>`;
     }).join('')}</div>`;
     return `<div class="card pole-card">${head}${who}${acts}${rules}</div><div class="card">${shop}</div>`;
+  }
+  // Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân"): đợt, số con còn, giờ còn, người góp sức nhiều nhất
+  function poleInvHtml(st) {
+    const iv = poleState && poleState.inv;
+    const d = iv && iv.active && iv.dirs[st.dir];
+    if (!d) return iv && iv.next_at ? `<p class="small muted">🌫 Tiên nhân xâm chiếm lần tới: ${new Date(iv.next_at * 1000).toLocaleString('vi-VN', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.</p>` : '';
+    const left = Math.max(0, iv.ends_at - Math.floor(Date.now() / 1000));
+    const top = ((iv.top || {})[st.dir] || []).map((c) => `${esc(c.name || '?')} (${c.pts})`).join(', ');
+    const what = d.status === 'won' ? '🎉 Đã đẩy lùi Tiên nhân!' : d.wave > d.waves ? `👑 Tiên Tôn đã giáng xuống, hạ nó để giữ cực` : `⚔ Đợt ${d.wave}/${d.waves}: còn ${d.left} Tiên nhân`;
+    return `<div class="pole-inv ${d.status}"><b>🌫 Tiên nhân xâm chiếm</b> · ${what}${d.status === 'run' ? ` · còn ${fmtDur(left)}` : ''}${top ? `<div class="small">Góp sức: ${top}</div>` : ''}</div>`;
   }
   function steleCard() {
     const dir = poleDirHere();
@@ -6274,6 +6287,11 @@
       Net.admin('delete_account', { uid: +e.target.dataset.uid, confirm: ($('#adm-del-confirm') || {}).value || '' })
         .then((r) => { toast(r.msg); admAcc.del = null; admAccLoad(); })
         .catch((err) => toast(err.msg, true));
+      return;
+    }
+    if (e.target.id === 'pole-deputy') {
+      e.preventDefault();
+      sendCommand({ act: 'pole_deputy', name: (e.target.querySelector('input') || {}).value || '' }).then(() => loadPoles(true));
       return;
     }
     if (e.target.id === 'pole-motto') {

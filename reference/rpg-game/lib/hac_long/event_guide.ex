@@ -163,6 +163,35 @@ defmodule HacLong.EventGuide do
     }
   end
 
+  def guide("tien_nhan") do
+    p = r().poles
+    d = p.invasion
+    wd = ~w(_ 2 3 4 5 6 7 CN)
+
+    days =
+      Enum.map_join(d.days, ", ", fn x ->
+        if x == 7, do: "chủ nhật", else: "thứ #{Enum.at(wd, x)}"
+      end)
+
+    poles =
+      ~w(dong nam tay bac)
+      |> Enum.map_join(", ", fn k ->
+        i = Data.pole(k)
+        "#{i.name} ← #{Data.side_monster(i.invader).name}"
+      end)
+
+    %{
+      title: "🌫 Tiên nhân xâm chiếm Tứ Cực",
+      lines: [
+        "Khi nào: #{days} lúc #{d.hour}:#{String.pad_leading("#{d.minute}", 2, "0")} (giờ Việt Nam), kéo dài #{d.minutes} phút; báo trước #{d.warn_min} phút (thư cho chủ cực và phó tướng).",
+        "Ở đâu: các cực đang có chủ (#{poles}).",
+        "Cách chơi: mỗi cực #{length(d.waves)} đợt quân (#{Enum.join(d.waves, " / ")} con), hạ hết đợt này mới ra đợt sau, cuối cùng Tiên Tôn. Quân mạnh theo chuyển sinh người đánh; ai cũng tới giúp được (tổ đội, bang).",
+        "Giữ được: Linh Khí +1 (lộc ngày ×(1 + #{dec(p.linh_khi_step)} × bậc), tối đa bậc #{p.linh_khi_max}); cả hướng +#{pct(d.exp_pct)} kinh nghiệm #{d.exp_hours} giờ; chủ cực #{num(d.holder_reward.gold)} vàng, #{d.holder_reward.cuc_an} Cực Ấn, #{items(d.holder_reward.items)}; phó tướng #{num(d.deputy_reward.gold)} vàng, #{d.deputy_reward.cuc_an} Cực Ấn; ai hạ được ít nhất 1 con #{num(d.helper_reward.gold)} vàng, #{d.helper_reward.cuc_an} Cực Ấn; #{d.top_n} người góp sức nhiều nhất thêm #{items(d.top_reward.items)} (Tiên Tôn tính #{d.boss_points} điểm).",
+        "Thất thủ (hết giờ chưa hạ hết): cực bị chiếm đóng #{d.occupy_hours} giờ: không lộc ngày, người khác khiêu chiến chỉ cần thắng #{p.occupied_streak} trận liên tiếp."
+      ]
+    }
+  end
+
   def guide("world_boss") do
     i = HacLong.WorldBoss.guide_info()
     w = i.reward

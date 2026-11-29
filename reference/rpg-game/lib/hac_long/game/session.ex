@@ -1093,7 +1093,10 @@ defmodule HacLong.Game.Session do
     pvp = b[:live] != nil or (is_map(b[:monster]) and b.monster[:pvp] != nil)
     wx = if pvp, do: nil, else: Maps.get(map) |> then(&(&1 && HacLong.World.Weather.bonus(&1)))
     pb = if pvp, do: nil, else: HacLong.Poles.buff(uid)
-    %{p | battle: b |> Map.put(:wx, wx) |> Map.put(:pb, pb)}
+
+    # hướng vừa đẩy lùi Tiên nhân: + kinh nghiệm khi đánh quái (DECISIONS "Tứ Cực: Tiên nhân")
+    px = if pvp, do: 0, else: HacLong.Poles.dir_xp(Maps.get(map))
+    %{p | battle: b |> Map.put(:wx, wx) |> Map.put(:pb, pb) |> Map.put(:px, px)}
   end
 
   defp weather_battle(p, _uid), do: p
@@ -1425,6 +1428,9 @@ defmodule HacLong.Game.Session do
     do: pole_reply(HacLong.Poles.motto(s.user_id, t), p)
 
   defp run(s, p, %{"act" => "pole_leave"}), do: pole_reply(HacLong.Poles.leave(s.user_id), p)
+
+  defp run(s, p, %{"act" => "pole_deputy", "name" => n}),
+    do: pole_reply(HacLong.Poles.deputy(s.user_id, n), p)
 
   defp run(_s, p, %{"act" => "pole_shop", "id" => id}) do
     r = HacLong.Poles.rules()

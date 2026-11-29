@@ -132,6 +132,64 @@ defmodule HacLong.Poles do
   # Đợt 3/4 dùng chung: đặt trạng thái chiếm đóng, Linh Khí, phó tướng
   def update_seat(dir, fun), do: call({:update_seat, dir, fun})
 
+  # ---------- Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân") ----------
+  @dirxp_key {__MODULE__, :dirxp}
+
+  def inv_rules, do: rules().invasion
+
+  @doc "Lần Tiên nhân xâm chiếm tiếp theo (unix) sau `now` (hàm thuần, theo `RULES.poles.invasion` days / hour / minute giờ VN)."
+  def next_invasion(now \\ now_s(), r \\ inv_rules()) do
+    local = now + @utc_offset
+    day0 = div(local, 86_400) * 86_400
+
+    Enum.find_value(0..8, fn d ->
+      t = day0 + d * 86_400 + r.hour * 3600 + r.minute * 60
+      dow = t |> DateTime.from_unix!() |> DateTime.to_date() |> Date.day_of_week()
+      if dow in r.days and t > local, do: t - @utc_offset
+    end)
+  end
+
+  @doc "Trạng thái sự kiện Tiên nhân: `%{active, ends_at, next_at, dirs: %{dir => %{wave, waves, left, status}}}`."
+  def invasion, do: call(:invasion)
+
+  @doc "Quản trị / test: Tiên nhân xâm chiếm ngay."
+  def start_invasion, do: call(:start_invasion)
+
+  @doc "Quản trị / test: kết thúc ngay (cực chưa đẩy lùi thì bị chiếm đóng)."
+  def end_invasion, do: call(:end_invasion)
+
+  @doc "MapServer báo: một Tiên nhân của cực `dir` vừa bị `uid` (tên `name`) hạ, còn `left` con trên bản đồ."
+  def tien_killed(dir, uid, name, boss?, left) do
+    if Process.whereis(__MODULE__),
+      do: GenServer.cast(__MODULE__, {:tien_killed, dir, uid, name, boss?, left})
+
+    :ok
+  end
+
+  @doc "Chủ cực đặt / bỏ phó tướng (tên nhân vật; \"\" để bỏ)."
+  def deputy(uid, name), do: call({:deputy, uid, name})
+
+  @doc "Hướng của bản đồ `map` (cực, cõi vùng tự do, vùng thường theo `zone_dirs`), nil nếu không thuộc hướng nào."
+  def map_dir(%{pole: d}) when d in @dirs, do: d
+  def map_dir(%{pole_dir: d}) when d in @dirs, do: d
+
+  def map_dir(%{zone: z}) when is_integer(z),
+    do: Map.get(inv_rules().zone_dirs, String.to_atom(to_string(z)))
+
+  def map_dir(_), do: nil
+
+  @doc "Kinh nghiệm cộng thêm (0..) khi đánh quái ở bản đồ `map`: hướng vừa đẩy lùi Tiên nhân được +exp_pct trong exp_hours giờ."
+  def dir_xp(map) do
+    case map && map_dir(map) do
+      nil ->
+        0
+
+      d ->
+        until = Map.get(:persistent_term.get(@dirxp_key, %{}), d, 0)
+        if until > now_s(), do: inv_rules().exp_pct, else: 0
+    end
+  end
+
   @doc "Ghế `dir` (map trong bộ nhớ, có `snapshot`)."
   def seat(dir), do: call({:seat, dir})
 
@@ -262,6 +320,56 @@ defmodule HacLong.Poles do
     {:reply, :ok, s}
   end
 
+  def handle_call(:invasion, _from, s), do: {:reply, inv_view(s), s}
+  def handle_call(:start_invasion, _from, s), do: {:reply, :ok, begin_invasion(s)}
+  def handle_call(:end_invasion, _from, s), do: {:reply, :ok, finish_invasion(s)}
+
+  def handle_call({:deputy, uid, name}, _from, s) do
+    case mine(s, uid) do
+      nil ->
+        {:reply, {:error, "Bạn không giữ cực nào."}, s}
+
+      {dir, seat} ->
+        name = String.trim(to_string(name || ""))
+
+        cond do
+          name == "" ->
+            seat = %{seat | holder: Map.put(seat.holder, :deputy, nil)}
+            {:reply, {:ok, "✦ Đã bỏ phó tướng."}, save_seat(s, dir, seat)}
+
+          true ->
+            key = HacLong.Game.Names.key(name)
+
+            row =
+              safe(fn ->
+                Repo.one(
+                  from(c in "characters",
+                    where: c.name_key == ^key,
+                    select: %{uid: c.user_id, name: c.name}
+                  )
+                )
+              end)
+
+            cond do
+              row == nil ->
+                {:reply, {:error, "Không có nhân vật tên này."}, s}
+
+              row.uid == uid ->
+                {:reply, {:error, "Không tự làm phó tướng của mình được."}, s}
+
+              true ->
+                seat = %{
+                  seat
+                  | holder: Map.put(seat.holder, :deputy, %{uid: row.uid, name: row.name})
+                }
+
+                {:reply, {:ok, "✦ #{row.name} là phó tướng #{info(dir).name}."},
+                 save_seat(s, dir, seat)}
+            end
+        end
+    end
+  end
+
   def handle_call({:update_seat, dir, fun}, _from, s) do
     case s.seats[dir] do
       nil ->
@@ -356,11 +464,21 @@ defmodule HacLong.Poles do
   end
 
   @impl true
+  def handle_cast({:tien_killed, dir, uid, name, boss?, left}, s) do
+    {:noreply, on_tien_killed(s, dir, uid, name, boss?, left)}
+  rescue
+    e ->
+      Logger.error("Tứ Cực: Tiên nhân lỗi: " <> Exception.message(e))
+      {:noreply, s}
+  end
+
+  @impl true
   def handle_info(:tick, s) do
     Process.send_after(self(), :tick, 60_000)
     s = do_payout(s, now_s(), false)
     s = expire_occupation(s)
     s = maybe_bot(s)
+    s = inv_tick(s)
     {:noreply, s}
   rescue
     e ->
@@ -426,6 +544,286 @@ defmodule HacLong.Poles do
     e ->
       Logger.error("Tứ Cực: bot khiêu chiến lỗi: " <> Exception.message(e))
       s
+  end
+
+  # ---------- Tiên nhân: thân ----------
+  defp auto?, do: Application.get_env(:hac_long, :poles, [])[:auto] != false
+
+  defp inv_tick(s) do
+    now = now_s()
+    r = inv_rules()
+    s = if s[:inv_next] == nil, do: Map.put(s, :inv_next, next_invasion(now)), else: s
+
+    cond do
+      s[:inv] != nil and now >= s.inv.ends_at ->
+        finish_invasion(s)
+
+      not auto?() ->
+        s
+
+      s[:inv] == nil and now >= s.inv_next ->
+        begin_invasion(s)
+
+      s[:inv] == nil and s[:inv_warned] != s.inv_next and now >= s.inv_next - r.warn_min * 60 ->
+        warn(s)
+
+      true ->
+        s
+    end
+  end
+
+  defp warn(s) do
+    r = inv_rules()
+    held = for d <- @dirs, s.seats[d].holder, do: d
+
+    if held != [] do
+      names = Enum.map_join(held, ", ", &info(&1).name)
+
+      safe(fn ->
+        HacLong.Chat.system(
+          "🌫 #{r.warn_min} phút nữa Tiên nhân ngoại lục xâm chiếm #{names}! Chủ cực và người giúp sức chuẩn bị."
+        )
+      end)
+
+      for d <- held,
+          h = s.seats[d].holder,
+          u <- [h, h[:deputy]],
+          u,
+          is_integer(u[:uid]),
+          u[:bot] != true do
+        safe(fn ->
+          HacLong.Mailbox.send(u.uid, %{
+            subject: "🌫 Tiên nhân sắp xâm chiếm #{info(d).name}",
+            body:
+              "#{r.warn_min} phút nữa Tiên nhân ngoại lục kéo tới #{info(d).name}. Hạ hết #{length(r.waves)} đợt quân và Tiên Tôn trong #{r.minutes} phút để giữ cực (Linh Khí +1). Thua thì cực bị chiếm đóng #{r.occupy_hours} giờ."
+          })
+        end)
+      end
+    end
+
+    Map.put(s, :inv_warned, s.inv_next)
+  end
+
+  defp begin_invasion(s) do
+    r = inv_rules()
+    now = now_s()
+    s = if s[:inv], do: finish_invasion(s), else: s
+    held = for d <- @dirs, s.seats[d].holder, do: d
+    s = Map.merge(s, %{inv_next: next_invasion(now + 60)})
+
+    if held == [] do
+      safe(fn ->
+        HacLong.Chat.system(
+          "🌫 Tiên nhân ngoại lục kéo tới Tứ Cực, thấy không cực nào có chủ nên bỏ đi."
+        )
+      end)
+
+      s
+    else
+      dirs =
+        Map.new(held, fn d ->
+          {d, %{wave: 1, waves: length(r.waves), left: spawn_wave(d, 1), status: "run"}}
+        end)
+
+      s = Map.put(s, :inv, %{dirs: dirs, ends_at: now + r.minutes * 60, contrib: %{}})
+      names = Enum.map_join(held, ", ", &info(&1).name)
+
+      safe(fn ->
+        HacLong.Chat.system(
+          "⚔ Tiên nhân ngoại lục xâm chiếm #{names}! #{r.minutes} phút: hạ hết #{length(r.waves)} đợt quân rồi Tiên Tôn để giữ cực. Ai cũng tới giúp được."
+        )
+      end)
+
+      publish(s)
+    end
+  end
+
+  # thả đợt `wave` (1..số đợt; quá số đợt là Tiên Tôn) lên bản đồ cực `dir`; trả số con đã thả
+  defp spawn_wave(dir, wave) do
+    r = inv_rules()
+    i = info(dir)
+    boss? = wave > length(r.waves)
+    n = if boss?, do: 1, else: Enum.at(r.waves, wave - 1)
+    kind = if boss?, do: i.invader_boss, else: i.invader
+    sp = Data.side_monster(kind)
+    map = HacLong.World.Maps.get(i.map)
+
+    spots =
+      for y <- 2..(map.height - 3),
+          x <- 2..(map.width - 3),
+          HacLong.World.Maps.walkable?(map, x, y),
+          HacLong.World.Maps.portal_at(map, x, y) == nil,
+          abs(x - 13) > 1 or abs(y - 8) > 1,
+          do: {x, y}
+
+    spots
+    |> Enum.take_random(n)
+    |> Enum.map(fn pos ->
+      safe(fn ->
+        HacLong.World.MapServer.put_monster(i.map, kind, pos, boss?, false, %{
+          tien: dir,
+          name: sp.name,
+          level: sp.level
+        })
+      end)
+    end)
+    |> Enum.count(& &1)
+  end
+
+  defp on_tien_killed(%{inv: %{dirs: dirs} = inv} = s, dir, uid, name, boss?, left) do
+    case dirs[dir] do
+      %{status: "run"} = st ->
+        r = inv_rules()
+        pts = if boss?, do: r.boss_points, else: 1
+
+        contrib =
+          Map.update(inv.contrib, dir, %{uid => %{name: name, pts: pts}}, fn m ->
+            Map.update(
+              m,
+              uid,
+              %{name: name, pts: pts},
+              &%{&1 | pts: &1.pts + pts, name: name || &1.name}
+            )
+          end)
+
+        s = put_in(s.inv.contrib, contrib)
+
+        cond do
+          left > 0 ->
+            publish(put_in(s.inv.dirs[dir].left, left))
+
+          boss? or st.wave > length(r.waves) ->
+            s = won(s, dir)
+
+            if Enum.all?(s.inv.dirs, fn {_, x} -> x.status != "run" end),
+              do: finish_invasion(s),
+              else: publish(s)
+
+          true ->
+            wave = st.wave + 1
+            n = spawn_wave(dir, wave)
+
+            if wave > length(r.waves),
+              do:
+                safe(fn ->
+                  HacLong.Chat.system(
+                    "👑 #{Data.side_monster(info(dir).invader_boss).name} giáng xuống #{info(dir).name}!"
+                  )
+                end)
+
+            publish(put_in(s.inv.dirs[dir], %{st | wave: wave, left: n}))
+        end
+
+      _ ->
+        s
+    end
+  end
+
+  defp on_tien_killed(s, _, _, _, _, _), do: s
+
+  # đẩy lùi xong: Linh Khí +1, hết chiếm đóng, cả hướng +kinh nghiệm, thư thưởng
+  defp won(s, dir) do
+    r = inv_rules()
+    seat = s.seats[dir]
+    lk = min((seat[:linh_khi] || 0) + 1, rules().linh_khi_max)
+
+    seat =
+      %{seat | linh_khi: lk, occupied_until: nil}
+      |> Map.put(:exp_until, now_s() + r.exp_hours * 3600)
+
+    s = save_seat(s, dir, seat)
+    s = put_in(s.inv.dirs[dir].status, "won")
+    h = seat.holder
+    contrib = Map.get(s.inv.contrib, dir, %{})
+
+    mail = fn uid, subject, c ->
+      safe(fn ->
+        HacLong.Mailbox.send(
+          uid,
+          Map.merge(
+            %{subject: subject, body: "#{info(dir).name} đã đẩy lùi Tiên nhân ngoại lục."},
+            chest(c)
+          )
+        )
+      end)
+    end
+
+    if h && !h.bot, do: mail.(h.uid, "🛡 Giữ vững #{info(dir).name}", r.holder_reward)
+    if h && h[:deputy], do: mail.(h.deputy.uid, "🛡 Phó tướng #{info(dir).name}", r.deputy_reward)
+
+    ranked = contrib |> Enum.sort_by(fn {_, c} -> -c.pts end)
+
+    for {{uid, _c}, i} <- Enum.with_index(ranked), is_integer(uid), not HacLong.Bots.bot?(uid) do
+      mail.(uid, "⚔ Góp sức giữ #{info(dir).name}", r.helper_reward)
+      if i < r.top_n, do: mail.(uid, "🏅 Top #{i + 1} giữ #{info(dir).name}", r.top_reward)
+    end
+
+    top =
+      ranked |> Enum.take(r.top_n) |> Enum.map_join(", ", fn {_, c} -> "#{c.name} (#{c.pts})" end)
+
+    safe(fn ->
+      HacLong.Chat.system(
+        "🎉 #{info(dir).name} đẩy lùi Tiên nhân! Linh Khí bậc #{lk}; cả hướng #{info(dir).name |> String.replace(" Cực", "")} +#{round(r.exp_pct * 100)}% kinh nghiệm #{r.exp_hours} giờ.#{if top != "", do: " Góp sức nhiều nhất: " <> top <> ".", else: ""}"
+      )
+    end)
+
+    s
+  end
+
+  # hết giờ: cực chưa đẩy lùi bị chiếm đóng; Tiên nhân còn lại biến mất
+  defp finish_invasion(%{inv: %{dirs: dirs}} = s) do
+    r = inv_rules()
+
+    s =
+      Enum.reduce(dirs, s, fn {dir, st}, s ->
+        safe(fn -> HacLong.World.MapServer.end_tien(info(dir).map) end)
+
+        if st.status == "run" do
+          seat = %{s.seats[dir] | occupied_until: now_s() + r.occupy_hours * 3600}
+
+          safe(fn ->
+            HacLong.Chat.system(
+              "💀 #{info(dir).name} thất thủ! Tiên nhân chiếm đóng #{r.occupy_hours} giờ: không lộc ngày, khiêu chiến chỉ cần #{rules().occupied_streak} trận liên tiếp."
+            )
+          end)
+
+          save_seat(s, dir, seat)
+        else
+          s
+        end
+      end)
+
+    publish(Map.put(s, :inv, nil))
+  end
+
+  defp finish_invasion(s), do: s
+
+  defp inv_view(s) do
+    inv = s[:inv]
+
+    %{
+      active: inv != nil,
+      ends_at: inv && inv.ends_at,
+      next_at: s[:inv_next] || next_invasion(),
+      dirs: (inv && inv.dirs) || %{},
+      top:
+        if(inv,
+          do:
+            Map.new(inv.contrib, fn {d, m} ->
+              {d,
+               m
+               |> Enum.sort_by(fn {_, c} -> -c.pts end)
+               |> Enum.take(5)
+               |> Enum.map(fn {_, c} -> %{name: c.name, pts: c.pts} end)}
+            end),
+          else: %{}
+        )
+    }
+  end
+
+  defp publish(s) do
+    safe(fn -> Phoenix.PubSub.broadcast(HacLong.PubSub, "poles", {:poles_inv, inv_view(s)}) end)
+    s
   end
 
   # ---------- luật ----------
@@ -761,6 +1159,7 @@ defmodule HacLong.Poles do
 
     %{
       seats: seats,
+      inv: inv_view(s),
       held:
         Enum.find_value(s.seats, fn {d, seat} -> seat.holder && seat.holder.uid == uid && d end),
       rules: %{
@@ -842,7 +1241,7 @@ defmodule HacLong.Poles do
     %{seat | holder: holder, snapshot: snapshot}
   end
 
-  @keys ~w(holder snapshot streaks linh_khi occupied_until paid_on bank bank_day bank_n uid account bot name cls level rebirths since shield_until motto deputy reinforced_on reinforced_n defenses look n day tries)
+  @keys ~w(holder snapshot streaks linh_khi occupied_until exp_until paid_on bank bank_day bank_n uid account bot name cls level rebirths since shield_until motto deputy reinforced_on reinforced_n defenses look n day tries)
 
   defp atomize(m) when is_map(m) do
     Map.new(m, fn
@@ -888,6 +1287,11 @@ defmodule HacLong.Poles do
   defp cache(s) do
     held = for {d, seat} <- s.seats, seat.holder, into: %{}, do: {seat.holder.uid, d}
     if :persistent_term.get(@held_key, nil) != held, do: :persistent_term.put(@held_key, held)
+
+    xp =
+      for {d, seat} <- s.seats, is_integer(seat[:exp_until]), into: %{}, do: {d, seat.exp_until}
+
+    if :persistent_term.get(@dirxp_key, nil) != xp, do: :persistent_term.put(@dirxp_key, xp)
   end
 
   defp safe(f) do
