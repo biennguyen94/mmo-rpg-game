@@ -980,9 +980,9 @@
     const iv = poleState && poleState.inv;
     const held = seats.filter((st) => st.holder).length;
     return `<div class="card" id="adm-poles"><h3>✦ Tứ Cực</h3>
-      <p class="small muted">Tiên nhân chỉ đánh các cực đang có chủ (hiện ${held}/4). Tranh Bá cần ít nhất 2 cực có chủ. Đưa về thần thú: chủ cực mất ghế, vẫn nhận lộc truyền thừa như khi rời cực.</p>
+      <p class="small muted">Tiên nhân chỉ đánh các cực đang có chủ (hiện ${held}/4). Tranh Bá cần ít nhất 2 cực có chủ. Đưa về thần thú: chủ cực mất ghế, vẫn nhận lộc truyền thừa như khi rời cực. Bỏ miễn: người vừa đoạt cực hết thời gian miễn khiêu chiến, ai cũng đánh được ngay.</p>
       <div class="btn-row"><button class="btn" data-adm="tien_start" ${iv && iv.active ? 'disabled' : ''}>🌫 Tiên nhân xâm chiếm</button><button class="btn" data-adm="tien_end" ${iv && iv.active ? '' : 'disabled'}>🛑 Kết thúc Tiên nhân</button><button class="btn" data-adm="tranh_ba_run" ${held >= 2 ? '' : 'disabled'}>🏆 Chạy Tranh Bá</button></div>
-      <div class="list">${seats.map((st) => `<div class="item"><div class="grow"><div class="name">${esc(st.name)}</div><div class="small muted">${st.holder ? `Chủ cực: ${esc(st.holder.name)}` : `Thần thú giữ: ${esc(st.beast.name)}`}</div></div><button class="btn small-btn" data-adm="pole_reset" data-dir="${st.dir}" data-name="${esc(st.name)}" ${st.holder ? '' : 'disabled'}>Về thần thú</button></div>`).join('')}</div></div>`;
+      <div class="list">${seats.map((st) => `<div class="item"><div class="grow"><div class="name">${esc(st.name)}</div><div class="small muted">${st.holder ? `Chủ cực: ${esc(st.holder.name)}` : `Thần thú giữ: ${esc(st.beast.name)}`}</div></div><button class="btn small-btn" data-adm="pole_unshield" data-dir="${st.dir}" ${st.holder && st.holder.shield_s > 0 ? '' : 'disabled'} title="Bỏ thời gian miễn khiêu chiến sau khi đoạt cực: khiêu chiến được ngay">🛡 Bỏ miễn${st.holder && st.holder.shield_s > 0 ? ` (${Math.ceil(st.holder.shield_s / 60)} phút)` : ''}</button><button class="btn small-btn" data-adm="pole_reset" data-dir="${st.dir}" data-name="${esc(st.name)}" ${st.holder ? '' : 'disabled'}>Về thần thú</button></div>`).join('')}</div></div>`;
   }
   function viewAdmBloodMoon() {
     const R = RULES.bloodMoon, st = bm || { open: false, top: [], players: 0, bots: 0, drops: 0 };
@@ -1383,7 +1383,7 @@
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
-      if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset') loadPoles(true);
+      if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset' || op === 'pole_unshield') loadPoles(true);
       toast(r.msg || 'Đã xong.');
       if (r.user) adm.user = r.user;
       if (op === 'resolve') adm.reports = adm.reports.filter((r) => r.id !== payload.id);

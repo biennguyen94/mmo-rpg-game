@@ -151,6 +151,24 @@ defmodule HacLong.Poles do
   @doc "Quản trị: đưa ghế `dir` về thần thú (ghi bia lý do \"admin\")."
   def admin_reset(dir), do: call({:admin_reset, dir})
 
+  @doc """
+  Quản trị: bỏ thời gian miễn khiêu chiến của chủ cực `dir` (người vừa lên được miễn `shield_min` phút) để khiêu chiến được
+  ngay. Trả `:ok` hoặc `{:error, msg}` (cực trống / không đang miễn).
+  """
+  def admin_unshield(dir) do
+    case update_seat(dir, fn
+           %{holder: %{shield_until: t} = h} = seat when is_integer(t) ->
+             %{seat | holder: Map.put(h, :shield_until, nil)}
+
+           seat ->
+             seat
+         end) do
+      {:ok, %{holder: nil}} -> {:error, "Cực đang trống (thần thú giữ)."}
+      {:ok, _} -> :ok
+      {:error, _} -> {:error, "Cực không có."}
+    end
+  end
+
   @doc "Trạng thái thô (test, quản trị)."
   def state, do: call(:state)
 

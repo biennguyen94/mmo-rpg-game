@@ -110,6 +110,14 @@ await adm.click('[data-menu="admin"]').catch(() => null);
 await adm.waitForSelector('#adm-poles [data-adm="tien_start"]:not([disabled])', { timeout: 20000 }).catch(() => null);
 const ap = await adm.evaluate(() => { const c = document.querySelector('#adm-poles'); return c && { btn: [...c.querySelectorAll('[data-adm]')].map((b) => b.dataset.adm), txt: c.innerText }; });
 R.check('Quản trị: thẻ Tứ Cực (Tiên nhân, kết thúc, Tranh Bá, 4 nút về thần thú; Đông Cực có chủ)', ap && ['tien_start', 'tien_end', 'tranh_ba_run'].every((k) => ap.btn.includes(k)) && ap.btn.filter((k) => k === 'pole_reset').length === 4 && /Chủ cực/.test(ap.txt), ap && ap.btn.join(','));
+// bỏ miễn khiêu chiến của chủ Đông Cực vừa đoạt (nếu còn miễn)
+const shield0 = await p.evaluate(async () => ((await window.Net.send({ act: 'pole_view' })).poles.seats.find((x) => x.dir === 'dong').holder || {}).shield_s || 0);
+if (shield0 > 0) {
+  await adm.click('#adm-poles [data-adm="pole_unshield"][data-dir="dong"]');
+  await adm.waitForTimeout(600);
+}
+const shield1 = await p.evaluate(async () => ((await window.Net.send({ act: 'pole_view' })).poles.seats.find((x) => x.dir === 'dong').holder || {}).shield_s || 0);
+R.check('Quản trị: 🛡 Bỏ miễn → chủ cực hết miễn khiêu chiến', shield1 === 0, `${shield0}s → ${shield1}s`);
 await adm.evaluate(() => document.querySelector('#adm-poles').scrollIntoView({ block: 'center' }));
 await shot(adm, 'tu-cuc-admin.png');
 await adm.click('#adm-poles [data-adm="tien_start"]');

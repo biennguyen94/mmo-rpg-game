@@ -77,7 +77,11 @@ defmodule HacLongWeb.PolesTest do
     b = who(900_002, "Người B")
     assert {:error, msg} = Poles.start(b, "dong")
     assert msg =~ "miễn khiêu chiến"
-    Poles.update_seat("dong", fn s -> %{s | holder: %{s.holder | shield_until: 0}} end)
+
+    # quản trị bỏ miễn (DECISIONS "Tứ Cực: quản trị"): khiêu chiến được ngay; cực trống thì báo lỗi
+    assert Poles.admin_unshield("dong") == :ok
+    assert Poles.state().seats["dong"].holder.shield_until == nil
+    assert {:error, _} = Poles.admin_unshield("bac")
 
     # chủ cực không khiêu chiến cực khác (mỗi tài khoản một cực)
     assert {:error, m2} = Poles.start(a, "nam")

@@ -705,7 +705,8 @@ kê các thẻ, bấm để cuộn tới. Mỗi thẻ công cụ bấm **Xem** �
 Chi tiết luật: DECISIONS "Tứ Cực: …". Số ở `priv/game_data/rules.json → poles` (khiêu chiến, thưởng, `invasion` Tiên nhân,
 `tranh_ba`, `guild`), cực ở `priv/game_data/poles.json`. Bản đồ cực sinh bằng `python3 scripts/four_poles.py` (chạy lại được).
 - **Thẻ ✦ Tứ Cực** (Quản trị → cạnh thẻ Sự kiện, chỉ quyền admin): nút **🌫 Tiên nhân xâm chiếm** / **🛑 Kết thúc Tiên nhân**,
-  **🏆 Chạy Tranh Bá** (mờ khi chưa đủ 2 cực có chủ) và 4 dòng cực với nút **Về thần thú** (hỏi lại trước khi làm). Các nút gọi đúng
+  **🏆 Chạy Tranh Bá** (mờ khi chưa đủ 2 cực có chủ) và 4 dòng cực với nút **🛡 Bỏ miễn** (người vừa đoạt cực hết thời gian miễn khiêu chiến, ai cũng đánh được ngay; lệnh
+  `pole_unshield {dir}`) và **Về thần thú** (hỏi lại trước khi làm). Các nút gọi đúng
   các lệnh dưới đây.
 - Lệnh quản trị (cũng gọi được bằng `Net.admin` ở console trình duyệt khi đang đăng nhập tài khoản quản trị):
   - `poles` — xem 4 ghế (chủ cực, chuỗi, Linh Khí, chiếm đóng, Tiên nhân, Tranh Bá).

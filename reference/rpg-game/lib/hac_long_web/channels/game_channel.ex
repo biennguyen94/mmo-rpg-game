@@ -1282,6 +1282,18 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # DECISIONS "Tứ Cực: quản trị": bỏ miễn khiêu chiến sau khi đoạt cực (khiêu chiến ngay, không chờ shield_min phút)
+  defp admin("pole_unshield", %{"dir" => dir}, s) when dir in ~w(dong nam tay bac) do
+    case HacLong.Poles.admin_unshield(dir) do
+      :ok ->
+        HacLong.Admin.log!(admin_of(s), "pole_unshield", nil, %{"dir" => dir}, nil)
+        {:ok, %{msg: "#{HacLong.Poles.info(dir).name}: đã bỏ miễn khiêu chiến, đánh được ngay."}}
+
+      {:error, m} ->
+        {:error, m}
+    end
+  end
+
   defp admin("loto_settings", _p, _s), do: {:ok, %{settings: HacLong.Loto.Settings.view()}}
 
   defp admin("loto_set", p, s) do

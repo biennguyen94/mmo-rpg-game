@@ -3747,3 +3747,8 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - (sửa 2026-11-29) Tải lại trang ở bản đồ cực: trước chỉ lấy ghế sau 15 giây nên Đài Canh hiện hình thần thú mặc định; nay đứng ở
   bản đồ cực mà chưa có ghế thì tải ngay (thử lại mỗi 2 giây nếu lỗi), đổi sang cực khác thì gắn lại hình nhân. e2e `tu_cuc`
   kiểm hình nhân hiện trong 3 giây sau khi tải lại.
+
+## Tứ Cực: quản trị bỏ miễn khiêu chiến (2026-11-29, anh yêu cầu)
+- Thẻ ✦ Tứ Cực: mỗi cực thêm nút **🛡 Bỏ miễn (N phút)** (sáng khi chủ cực đang miễn): lệnh `pole_unshield {dir}` →
+  `Poles.admin_unshield/1` đặt `shield_until` của chủ cực về nil, khiêu chiến được ngay; ghi nhật ký quản trị. Không đổi
+  `RULES.poles.shield_min` (người đoạt cực sau vẫn được miễn như thường). Test `poles_test.exs`, e2e `tu_cuc`.
