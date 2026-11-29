@@ -66,6 +66,8 @@ defmodule HacLong.Library do
         min: if(!m[:endgame], do: Enum.min(lv, fn -> if(!m.realm, do: m.min_level) end)),
         max: if(!m[:endgame], do: Enum.max(lv, fn -> if(!m.realm, do: m.min_level) end)),
         free: m[:endgame] != nil,
+        # Tứ Cực: bản đồ cực ("dong" | …), Chọn bản đồ xếp riêng một nhóm (DECISIONS "Tứ Cực: Chọn bản đồ")
+        pole: m.pole,
         monsters: kinds,
         # vùng tự do: chúa tể vùng chuyển sinh (DECISIONS "Chúa tể ở vùng tự do")
         boss: m.boss && ((zone && zone.boss.id) || m.boss.monster),

@@ -86,7 +86,24 @@ await shot(p, 'tu-cuc-holder.png');
 await leaveNpc(p);
 
 // Tiên nhân xâm chiếm (quản trị mở ngay): quân hiện trên bản đồ cực, chạm vào là đánh
-await adm.evaluate(() => window.Net.admin('tien_start', {}));
+// Chọn bản đồ: nút "Bản đồ", nhóm "✦ Tứ Cực" cuối danh sách đủ 4 cực
+await p.evaluate(() => window.__hl.tab('travel'));
+await p.click('[data-act="travel-seg"][data-seg="normal"]').catch(() => null);
+await p.waitForSelector('#travel-list', { timeout: 5000 }).catch(() => null);
+const tv = await p.evaluate(() => ({ seg: document.querySelector('[data-act="travel-seg"][data-seg="normal"]').innerText, bands: [...document.querySelectorAll('.travel-band')].map((b) => b.innerText), names: [...document.querySelectorAll('#travel-list .travel-row .name')].map((n) => n.innerText) }));
+R.check('Chọn bản đồ: nút "Bản đồ" (không còn "thường")', tv.seg.startsWith('Bản đồ') && !/thường/.test(tv.seg), tv.seg);
+R.check('Chọn bản đồ: nhóm cuối "✦ Tứ Cực" với Đông, Nam, Tây, Bắc Cực', /Tứ Cực/.test(tv.bands[tv.bands.length - 1] || '') && tv.names.slice(-4).join('|').replace(/ ✦ đài canh/g, '') === 'Đông Cực|Nam Cực|Tây Cực|Bắc Cực', `${tv.bands.slice(-1)} · ${tv.names.slice(-4).join(', ')}`);
+await shot(p, 'tu-cuc-travel.png');
+await p.evaluate(() => window.__hl.tab('map'));
+// Quản trị: thẻ ✦ Tứ Cực, bấm nút mở Tiên nhân
+await adm.evaluate(() => window.__hl.tab('menu')).catch(() => null);
+await adm.click('[data-menu="admin"]').catch(() => null);
+await adm.waitForSelector('#adm-poles [data-adm="tien_start"]:not([disabled])', { timeout: 20000 }).catch(() => null);
+const ap = await adm.evaluate(() => { const c = document.querySelector('#adm-poles'); return c && { btn: [...c.querySelectorAll('[data-adm]')].map((b) => b.dataset.adm), txt: c.innerText }; });
+R.check('Quản trị: thẻ Tứ Cực (Tiên nhân, kết thúc, Tranh Bá, 4 nút về thần thú; Đông Cực có chủ)', ap && ['tien_start', 'tien_end', 'tranh_ba_run'].every((k) => ap.btn.includes(k)) && ap.btn.filter((k) => k === 'pole_reset').length === 4 && /Chủ cực/.test(ap.txt), ap && ap.btn.join(','));
+await adm.evaluate(() => document.querySelector('#adm-poles').scrollIntoView({ block: 'center' }));
+await shot(adm, 'tu-cuc-admin.png');
+await adm.click('#adm-poles [data-adm="tien_start"]');
 await p.waitForFunction(() => (window.__hl.world().monsters || []).some((m) => m.tien === 'dong'), null, { timeout: 8000 }).catch(() => null);
 const tien = await p.evaluate(() => (window.__hl.world().monsters || []).filter((m) => m.tien === 'dong'));
 R.check('Tiên nhân xuất hiện ở Đông Cực (đợt 1)', tien.length > 0 && tien.every((m) => m.kind === 'tien_earth'), `${tien.length}`);

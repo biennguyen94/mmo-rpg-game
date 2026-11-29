@@ -3720,3 +3720,11 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Bạch Hổ = sư tử tuyết trắng sơn thêm vằn (Tracy, CC-BY 3.0; không tìm được hổ trắng pixel có giấy phép dùng được), Huyền Vũ =
   rùa gai "Snappa Kappa" tô mai đen huyền (crisisworks, CC-BY 4.0). Hình 96×96 (khung trận 96 px), phóng to số nguyên, nền trong.
   Bỏ 8 dòng `pole_*` khỏi `POLE_TINTS` để `e2e/tint_sprites.mjs` không ghi đè.
+
+## Tứ Cực: quản trị, Chọn bản đồ (2026-11-29)
+
+- **Quản trị**: thẻ "✦ Tứ Cực" (admin) cạnh thẻ Sự kiện: Tiên nhân xâm chiếm / kết thúc, chạy Tranh Bá, đưa từng cực về thần thú.
+  Trước đây các lệnh này (`tien_start`, `tien_end`, `tranh_ba_run`, `pole_reset`) chỉ gọi được ở console. Lịch sự kiện (thẻ Lịch)
+  đã có sẵn 2 dòng Tranh Bá / Tiên nhân.
+- **Chọn bản đồ**: nút "Bản đồ thường" đổi thành "Bản đồ". 4 bản đồ cực (trước nằm lẫn trong nhóm "Không có quái") tách thành nhóm
+  cuối "✦ Tứ Cực · cần đang mặc cánh cấp 3" (Đông, Nam, Tây, Bắc), nhãn "✦ đài canh". Thư viện thêm trường `pole`.

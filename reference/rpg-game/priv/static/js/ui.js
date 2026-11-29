@@ -557,6 +557,7 @@
       <div class="card"><h3>Sự kiện</h3><p class="small muted">Mở ngay ngoài lịch, báo cả server. Quảng Trường Quỷ / Lâu Đài Máu cho vào trong 10 phút (người chơi vẫn cần vé và đủ cấp).</p>
         <div class="btn-row"><button class="btn" data-adm="world_boss">🐉 Gọi Cổ Long</button><button class="btn" data-adm="world_boss_off">🕊 Cổ Long bay đi</button><button class="btn" data-adm="invasion">✨ Golden Invasion</button><button class="btn" data-adm="lake_summon">🐉 Gọi Long Vương nổi</button><button class="btn" data-adm="lake_school">✨ Gọi Đàn Cá Vàng</button><button class="btn" data-adm="sky_bird">🐦 Gọi Chim Lạc</button><button class="btn" data-adm="sky_flock">🕊 Gọi Đàn Hạc</button><button class="btn" data-adm="sky_meteor">🌠 Mưa sao băng</button>
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
+      ${viewAdmPoles()}
       ${viewAdmBloodMoon()}
       ${viewAdmAdapt()}
       ${isAdminRole() && RULES.tet ? (() => { const T = RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Tết</h3>
@@ -971,6 +972,18 @@
   }
 
   // Huyết Nguyệt (DECISIONS "Pháp Trường Huyết Nguyệt"): mở / đóng, lịch hằng ngày, gọi / rút bot, theo dõi trực tiếp
+  // Tứ Cực (DECISIONS "Tứ Cực: quản trị"): mở / kết thúc Tiên nhân, chạy Tranh Bá ngay, đưa từng cực về thần thú
+  function viewAdmPoles() {
+    if (!isAdminRole()) return '';
+    loadPoles();
+    const seats = (poleState && poleState.seats) || [];
+    const iv = poleState && poleState.inv;
+    const held = seats.filter((st) => st.holder).length;
+    return `<div class="card" id="adm-poles"><h3>✦ Tứ Cực</h3>
+      <p class="small muted">Tiên nhân chỉ đánh các cực đang có chủ (hiện ${held}/4). Tranh Bá cần ít nhất 2 cực có chủ. Đưa về thần thú: chủ cực mất ghế, vẫn nhận lộc truyền thừa như khi rời cực.</p>
+      <div class="btn-row"><button class="btn" data-adm="tien_start" ${iv && iv.active ? 'disabled' : ''}>🌫 Tiên nhân xâm chiếm</button><button class="btn" data-adm="tien_end" ${iv && iv.active ? '' : 'disabled'}>🛑 Kết thúc Tiên nhân</button><button class="btn" data-adm="tranh_ba_run" ${held >= 2 ? '' : 'disabled'}>🏆 Chạy Tranh Bá</button></div>
+      <div class="list">${seats.map((st) => `<div class="item"><div class="grow"><div class="name">${esc(st.name)}</div><div class="small muted">${st.holder ? `Chủ cực: ${esc(st.holder.name)}` : `Thần thú giữ: ${esc(st.beast.name)}`}</div></div><button class="btn small-btn" data-adm="pole_reset" data-dir="${st.dir}" data-name="${esc(st.name)}" ${st.holder ? '' : 'disabled'}>Về thần thú</button></div>`).join('')}</div></div>`;
+  }
   function viewAdmBloodMoon() {
     const R = RULES.bloodMoon, st = bm || { open: false, top: [], players: 0, bots: 0, drops: 0 };
     const state = st.open ? `<b style="color:var(--bad)">Đang mở</b> · còn ${clock(st.until - Date.now())}` : st.warn > 0 ? `Sắp mọc (còn ${clock(st.warnUntil - Date.now())})` : 'Đang đóng';
@@ -1310,6 +1323,8 @@
     if (op === 'reset_password' && !confirm('Đặt lại mật khẩu tài khoản này? Mật khẩu cũ hết dùng được, mọi thiết bị của họ bị đăng xuất.')) return;
     if (op === 'to_village' && !confirm('Đưa nhân vật này về Làng? Đang đánh thì trận kết thúc như bỏ chạy (không mất gì).')) return;
     if (op === 'bots_to_village' && !confirm('Đưa mọi bot về Làng?')) return;
+    if (op === 'tien_end' && !confirm('Kết thúc Tiên nhân xâm chiếm ngay? Cực nào chưa đẩy lùi bị chiếm đóng 24 giờ.')) return;
+    if (op === 'pole_reset' && !confirm(`Đưa ${d.name || 'cực này'} về thần thú? Chủ cực hiện tại mất ghế.`)) return;
     if (op === 'blood_moon_close' && !confirm('Đóng Huyết Nguyệt ngay? Bảng xếp hạng chốt luôn, top 3 nhận quà.')) return;
     if (op === 'clear_bag' && !confirm('Hủy MỌI trang bị trong túi của nhân vật này (cả món đang khóa)? Đồ đang mặc và đồ trong Tủ Đồ giữ nguyên. Không hoàn tác được.')) return;
     const payload = {};
@@ -1320,6 +1335,7 @@
     if (d.days) payload.days = +d.days;
     if (d.on) payload.on = d.on === '1';
     if (d.pack) payload.pack = d.pack;
+    if (d.dir) payload.dir = d.dir;
     if (d.mode) payload.mode = d.mode;
     // Huyết Nguyệt: số phút / giờ hằng ngày lấy từ ô nhập của thẻ
     if (op === 'blood_moon_open') payload.minutes = +(($('#adm-bm-min') || {}).value || RULES.bloodMoon.minutes);
@@ -1367,6 +1383,7 @@
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
+      if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset') loadPoles(true);
       toast(r.msg || 'Đã xong.');
       if (r.user) adm.user = r.user;
       if (op === 'resolve') adm.reports = adm.reports.filter((r) => r.id !== payload.id);
@@ -3574,7 +3591,7 @@
     const all = LIB.maps.filter((m) => m.id !== 'tower');
     return `<div class="card"><div class="row"><h3 class="grow">🗺 Chọn bản đồ</h3><span class="small muted">phím M</span></div>
       <p class="small muted">Đủ cấp (≥ cấp quái thấp nhất) và đủ vàng là đi được: ${TRAVEL.base} + ${TRAVEL.perLevel} × cấp quái thấp nhất (Làng miễn phí). Vùng đất chuyển sinh (cấp quái 52–150): cần chuyển sinh đủ số lần ghi bên cạnh và cấp ${(LIB.maps.find((m) => m.cs) || {}).need || 40}+.</p>
-      <div class="seg"><button class="btn ${travelSeg === 'world' ? 'primary' : ''}" data-act="travel-seg" data-seg="world">🌐 Thế giới</button><button class="btn ${travelSeg === 'normal' ? 'primary' : ''}" data-act="travel-seg" data-seg="normal">Bản đồ thường <span class="small">${all.filter((m) => !m.cs).length}</span></button>${all.some((m) => m.cs) ? `<button class="btn ${travelSeg === 'cs' ? 'primary' : ''}" data-act="travel-seg" data-seg="cs">Cần chuyển sinh <span class="small">${all.filter((m) => m.cs).length}</span></button>` : ''}</div>
+      <div class="seg"><button class="btn ${travelSeg === 'world' ? 'primary' : ''}" data-act="travel-seg" data-seg="world">🌐 Thế giới</button><button class="btn ${travelSeg === 'normal' ? 'primary' : ''}" data-act="travel-seg" data-seg="normal">Bản đồ <span class="small">${all.filter((m) => !m.cs).length}</span></button>${all.some((m) => m.cs) ? `<button class="btn ${travelSeg === 'cs' ? 'primary' : ''}" data-act="travel-seg" data-seg="cs">Cần chuyển sinh <span class="small">${all.filter((m) => m.cs).length}</span></button>` : ''}</div>
       ${travelSeg === 'world' ? worldMap() : `<input type="search" id="travel-q" class="lib-q" placeholder="Tìm bản đồ…" value="${esc(travelQ)}" autocomplete="off" aria-label="Tìm bản đồ">
       <div id="travel-list">${travelList(all)}</div>`}</div>`;
   }
@@ -3688,12 +3705,14 @@
   // Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp"): tiêu đề dải, nhãn loại bản đồ, dải hợp cấp
   // mình được làm nổi; bản đồ không có quái ở đầu, vùng tự do ở cuối.
   const BAND = 5;
-  const bandOf = (m) => (m.free ? 'free' : m.min ? Math.floor((m.min - 1) / BAND) : 'none');
+  const bandOf = (m) => (m.pole ? 'pole' : m.free ? 'free' : m.min ? Math.floor((m.min - 1) / BAND) : 'none');
   // chỉ ghi điều người chơi cần (DECISIONS "Bỏ nhãn chính / phụ / tự do"): có trùm / chúa tể, bản đồ chất Việt
-  const mapKind = (m) => (m.boss ? (m.free ? '👑 chúa tể' : '👑 trùm') : m.id.startsWith('vn_') ? 'Chất Việt' : '');
+  const mapKind = (m) => (m.pole ? '✦ đài canh' : m.boss ? (m.free ? '👑 chúa tể' : '👑 trùm') : m.id.startsWith('vn_') ? 'Chất Việt' : '');
   function travelList(all) {
     all = all || LIB.maps.filter((m) => m.id !== 'tower');
-    const rank = (m) => (m.free ? 9999 : m.min || 0);
+    // vùng tự do rồi tới 4 cực ở cuối (DECISIONS "Tứ Cực: Chọn bản đồ")
+    const POLE_ORDER = ['dong', 'nam', 'tay', 'bac'];
+    const rank = (m) => (m.pole ? 10000 + POLE_ORDER.indexOf(m.pole) : m.free ? 9999 : m.min || 0);
     const rows = all.filter((m) => !!m.cs === (travelSeg === 'cs') && L.nameMatch([m.name, trn(m.name)], travelQ)).sort((a, b) => rank(a) - rank(b) || (a.max || 0) - (b.max || 0));
     const mine = Math.floor((P.level - 1) / BAND);
     let last = null;
@@ -3702,11 +3721,11 @@
       let head = '';
       if (band !== last && travelSeg !== 'cs') {
         last = band;
-        const title = band === 'free' ? '🌀 Vùng tự do · quái theo cấp bạn' : band === 'none' ? 'Không có quái' : `Cấp ${band * BAND + 1}–${band * BAND + BAND}`;
+        const title = band === 'pole' ? `✦ Tứ Cực · cần đang mặc cánh cấp ${POLE_WING}` : band === 'free' ? '🌀 Vùng tự do · quái theo cấp bạn' : band === 'none' ? 'Không có quái' : `Cấp ${band * BAND + 1}–${band * BAND + BAND}`;
         head = `<div class="travel-band${band === mine ? ' mine' : ''}">${title}${band === mine ? ' <span class="tag">hợp cấp bạn</span>' : ''}</div>`;
       }
       const here = P.pos.map === m.id, open = travelOpen(m), cost = travelCost(m);
-      const lv = m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
+      const lv = m.pole ? 'Khiêu chiến đài canh, giữ cực' : m.free ? 'Quái theo cấp bạn' : m.min ? (m.min === m.max ? `Cấp ${m.min}` : `Cấp ${m.min}–${m.max}`) : 'Không có quái';
       const btn = here ? '<span class="tag">Đang ở</span>'
         : !open && poleLocked(m.id) ? `<span class="tag" title="Cần đang mặc cánh cấp ${POLE_WING} trở lên">🔒 Cánh cấp ${POLE_WING}</span>`
         : !open && m.cs ? `<span class="tag" title="Cần chuyển sinh ${m.cs} lần, cấp ${m.need}">🔒 CS ${m.cs}</span>`
