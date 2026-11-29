@@ -119,7 +119,7 @@
   function onFx(f) {
     if (!st.open || !root || st.screen !== 'table') return;
     // quả số chỉ lăn một lần (vẽ lại sau đó không lăn lại)
-    if (f.kind === 'call') { st.rollAt = now(); sound('dice'); speak(f.n, f.text); }
+    if (f.kind === 'call') { st.rollAt = now(); sound('roll'); speak(f.n, f.text); }
     if (f.kind === 'say') { st.speech[f.uid] = { text: f.text, until: now() + 4500 }; render(); }
     if (f.kind === 'sell') sound('notice');
     if (f.kind === 'kinh') kinhFx(f);
@@ -129,7 +129,7 @@
   function seatEl(uid) { return root.querySelector(`[data-ltseat="${CSS.escape(String(uid))}"]`); }
   function kinhFx(f) {
     const fx = FX(), v = st.view;
-    sound('drum');
+    sound('gong');
     if (!fx) return;
     const el = seatEl(f.uid) || root.querySelector('.lt-caller');
     if (el) { const c = fx.centreOf(el); fx.text(c.x, c.y - 30, `🎉 ${f.name}: KINH!`, 'gold'); }
@@ -144,7 +144,7 @@
       if (!el || !n) return;
       const c = fx.centreOf(el);
       setTimeout(() => {
-        if (n > 0) { fx.burst(c.x, c.y, ['🪙', '🪙', '✨', '🧧'], 10, { spread: 70, up: 70, size: 16 }); sound('coin'); }
+        if (n > 0) { fx.burst(c.x, c.y, ['🪙', '🪙', '✨', '🧧'], 10, { spread: 70, up: 70, size: 16 }); sound('coins'); }
         fx.text(c.x, c.y - 26, (n > 0 ? '+' : '') + short(n), n > 0 ? 'gold' : 'red');
       }, 200 + i * 120);
     });
@@ -172,7 +172,7 @@
     if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
     if (a === 'voice') { setPref('hl-lt-voice', voiceOn() ? '0' : '1'); if (voiceOn() && !window.speechSynthesis) { say('Trình duyệt này không hỗ trợ đọc to', true); return; } if (voiceOn() && !findVi()) { say(NO_VI, true); return; } if (voiceOn() && st.view && st.view.last) speak(st.view.last, st.view.last_text); render(); return; }
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
-    if (a === 'buy') { const r = await call('tickets', { n: +t.dataset.n }); if (r) sound('coin'); return; }
+    if (a === 'buy') { const r = await call('tickets', { n: +t.dataset.n }); if (r) sound('chips'); return; }
     if (a === 'tk') { st.tk = +t.dataset.i; render(); return; }
     if (a === 'mark') {
       // dò tay: đánh dấu / bỏ dấu ô (chỉ trên máy mình)
@@ -180,7 +180,7 @@
       if (s.has(n)) s.delete(n); else s.add(n);
       sound('notice'); render(); return;
     }
-    if (a === 'kinh') { const r = await call('kinh'); if (r) sound('drum'); return; }
+    if (a === 'kinh') { await call('kinh'); return; }
     if (a === 'manual') { call('manual', { on: t.dataset.on === '1' }); return; }
     if (a === 'remove-bot') { call('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này?')) call('admin_close', { id: st.roomId }); return; }

@@ -165,7 +165,7 @@
     el.animate([{ transform: 'translate(0,0) scale(1) rotate(0)' }, { transform: `translate(${dx}px, ${dy - 40}px) scale(1.15) rotate(180deg)`, offset: 0.6 }, { transform: `translate(${dx}px, ${dy}px) scale(0.9) rotate(360deg)` }],
       { duration: 480, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => el.remove();
     setTimeout(() => el.remove(), 800);
-    sound('coin');
+    sound('chips');
   }
   const chipIdx = (amount) => { const c = (st.view && st.view.chips) || []; const i = c.indexOf(amount); return i < 0 ? 0 : i; };
 
@@ -184,7 +184,7 @@
       if (!el || !n) return;
       const c = fx.centreOf(el);
       setTimeout(() => {
-        if (n > 0) { fx.burst(c.x, c.y, ['🪙', '🪙', '✨', '🧧'], 10, { spread: 70, up: 70, size: 16 }); sound('coin'); }
+        if (n > 0) { fx.burst(c.x, c.y, ['🪙', '🪙', '✨', '🧧'], 10, { spread: 70, up: 70, size: 16 }); sound('coins'); }
         fx.text(c.x, c.y - 26, (n > 0 ? '+' : '') + short(n), n > 0 ? 'gold' : 'red');
       }, 200 + i * 120);
     });
@@ -210,13 +210,13 @@
     if (a === 'lobby') { st.screen = 'lobby'; loadLobby(); return; }
     if (a === 'back-table') { const v = await call('view'); if (v) { setView(v.view); st.screen = 'table'; render(); } return; }
     if (a === 'leave') { await call('leave'); st.roomId = null; st.view = null; st.screen = 'lobby'; loadLobby(); return; }
-    if (a === 'chip') { st.chip = +t.dataset.amount; sound('notice'); render(); return; }
+    if (a === 'chip') { st.chip = +t.dataset.amount; sound('chips'); render(); return; }
     if (a === 'bet') { if (st.chip) call('bet', { sym: t.dataset.sym, amount: st.chip }); return; }
     if (a === 'sound') { if (window.Sound) window.Sound.toggle(); render(); return; }
     if (a === 'petals') { if (window.TetFx) { window.TetFx.togglePetals(); window.TetFx.decorate(root); } render(); return; }
     if (a === 'remove-bot') { call('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này?')) call('admin_close', { id: st.roomId }); return; }
-    if (a === 'open') { const r = await call('open'); if (r) sound('drum'); return; }
+    if (a === 'open') { const r = await call('open'); if (r) sound('lid'); return; }
     if (a === 'peek') { st.peek = !st.peek; st.peekDice = null; if (st.peek) refreshPeek(); render(); return; }
     if (a === 'dealer-mode') { call('dealer_mode', { mode: t.dataset.mode }); return; }
     if (a === 'propose') { const sel = root.querySelector('#bc-propose'); if (sel && sel.value) call('propose', { target: Number(sel.value) }); return; }

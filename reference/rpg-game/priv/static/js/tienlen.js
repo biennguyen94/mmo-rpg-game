@@ -162,7 +162,11 @@
     ev.filter((e) => e[0] === 'removed').forEach((e) => {
       if (ev.some((x) => x[0] === 'left' && x[1] === e[1])) st.runaways[e[1]] = now() + 4000;
     });
-    if (ev.some((e) => e[0] === 'game_started')) sound('encounter');
+    // âm thanh theo sự kiện (DECISIONS "Sòng bài: âm thanh"): xào bài khi chia, bỏ lượt gõ bàn, hết vòng gạt bài, tới trắng
+    if (ev.some((e) => e[0] === 'game_started')) sound('shuffle');
+    if (ev.some((e) => e[0] === 'passed' || e[0] === 'timed_out')) sound('pass');
+    if (ev.some((e) => e[0] === 'round_ended')) setTimeout(() => sound('sweep'), 250);
+    if (ev.some((e) => e[0] === 'instant_win')) sound('instant');
     trackTable(was, view, ev);
     if (ev.some((e) => e[0] === 'game_over') && g && window.TetFx && window.TetFx.on) {
       const inst = (g.instant_winners || []).length;
@@ -172,7 +176,7 @@
       const first = (g.ranking[0] || []).includes(view.me);
       sound(first ? 'win' : 'lose');
     }
-    if (was && g && g.current === view.me && was.game && was.game.current !== view.me && view.status === 'playing') { sound('notice'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* máy không rung được */ } }
+    if (was && g && g.current === view.me && was.game && was.game.current !== view.me && view.status === 'playing') { sound('turn'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* máy không rung được */ } }
     scheduleCheck();
   }
 
@@ -227,6 +231,7 @@
         a.onfinish = () => el.remove();
         setTimeout(() => el.remove(), 300 + k * 38 + 300);
         if (window.TetFx && k % 3 === 0) setTimeout(() => window.TetFx.petal((cx + sx) / 2, (cy + sy) / 2), k * 38 + 150);
+        if (k % 2 === 0) setTimeout(() => sound('deal'), 650 + k * 38);
         k++;
       } else {
         // đánh: các lá ngửa bay từ ghế (hoặc tay mình) vào giữa; chặt thì xoay mạnh hơn
@@ -240,7 +245,9 @@
         });
       }
     });
-    if (k) sound('card');
+    // đánh: bộ 3 lá trở lên đập mạnh hơn; chặt có tiếng riêng (hiệu ứng "chop")
+    const plays = list.filter((f) => f.kind === 'play');
+    if (plays.length && !plays.some((f) => f.chop)) sound(plays.some((f) => f.cards.length >= 3) ? 'card_big' : 'card');
   }
 
   function scheduleCheck() {
@@ -293,7 +300,7 @@
       return;
     }
     if (f.kind === 'effects') {
-      (f.effects || []).forEach((k) => sound({ chop: 'crit', pig: 'coin', confetti: 'achieve' }[k] || 'notice'));
+      (f.effects || []).forEach((k, i) => setTimeout(() => sound({ chop: 'chop', pig: 'pig', confetti: 'achieve' }[k] || 'notice'), i * 350));
       if ((f.effects || []).includes('chop')) { shake(); if (window.TetFx) setTimeout(() => window.TetFx.piggy(root && root.querySelector('.tl-oval-centre')), 60); }
     }
     if (st.open) render();

@@ -98,6 +98,64 @@
     firework() { noise(0.12, { freq: 4000, vol: 0.25 }); tone(1400, 0.25, { type: 'sine', to: 400, vol: 0.08, at: 0.02 }); },
     encounter() { tone(98, 0.12, { type: 'triangle', vol: 0.4 }); tone(98, 0.14, { type: 'triangle', vol: 0.4, at: 0.14 }); noise(0.1, { freq: 300, vol: 0.2, type: 'lowpass', at: 0.14 }); },
     notice() { tone(880, 0.12, { type: 'sine', vol: 0.18 }); },
+    // ---------- Sòng bài (DECISIONS "Sòng bài: âm thanh") ----------
+    // xào bài: hai xấp lá bật vào nhau (chuỗi tách tách dày dần rồi thưa), cuối "bẹp" khi gõ xấp xuống bàn
+    shuffle() {
+      for (let i = 0; i < 26; i++) noise(0.018, { at: i * 0.022 + Math.random() * 0.006, freq: 3200 + Math.random() * 1800, vol: 0.16 + 0.1 * Math.sin(i / 26 * Math.PI), q: 1.2 });
+      noise(0.07, { at: 0.62, freq: 700, vol: 0.32, type: 'lowpass' }); tone(120, 0.06, { at: 0.62, type: 'sine', to: 70, vol: 0.2 });
+    },
+    // chia một lá: tiếng phẩy giấy ngắn
+    deal() { noise(0.05, { freq: 5200, to: 2200, vol: 0.14, q: 0.9, type: 'highpass' }); },
+    // đánh lá xuống chiếu: "bạch" (giấy đập + gõ gỗ nhẹ)
+    card() { noise(0.06, { freq: 2600, vol: 0.34, q: 0.7 }); tone(190, 0.05, { type: 'triangle', to: 120, vol: 0.18 }); },
+    // đánh bộ lớn (sảnh, đôi thông, tứ quý): đập mạnh, lá xòe
+    card_big() {
+      for (let i = 0; i < 4; i++) noise(0.04, { at: i * 0.035, freq: 3000 - i * 300, vol: 0.22, q: 0.8 });
+      noise(0.09, { at: 0.13, freq: 900, vol: 0.4, type: 'lowpass' }); tone(140, 0.12, { at: 0.13, type: 'triangle', to: 70, vol: 0.28 });
+    },
+    // bỏ lượt: gõ bàn hai cái
+    pass() { [0, 0.13].forEach((at) => { tone(210, 0.07, { at, type: 'sine', to: 150, vol: 0.28 }); noise(0.03, { at, freq: 1200, vol: 0.12, type: 'lowpass' }); }); },
+    // hết vòng: gạt bài vào đống
+    sweep() { noise(0.35, { freq: 2600, to: 700, vol: 0.18, q: 0.6 }); },
+    // chặt heo: đập bàn rầm + chiêng chát + rung trầm
+    chop() {
+      tone(65, 0.5, { type: 'sine', to: 38, vol: 0.55 }); noise(0.18, { freq: 500, vol: 0.55, type: 'lowpass' });
+      [1180, 1597, 2205].forEach((f, i) => tone(f, 0.7 - i * 0.12, { type: 'triangle', at: 0.04, vol: 0.09 }));
+      noise(0.5, { at: 0.04, freq: 4200, vol: 0.14, q: 3 });
+    },
+    // heo kêu (bị chặt / thối heo): "ụt ịt"
+    pig() {
+      [0, 0.2].forEach((at, i) => {
+        tone(i ? 520 : 380, 0.16, { type: 'sawtooth', at, to: i ? 760 : 260, vol: 0.16 });
+        tone(i ? 1040 : 760, 0.14, { type: 'square', at, to: i ? 1300 : 520, vol: 0.05 });
+      });
+    },
+    // tới trắng: pháo tép + kèn vui
+    instant() { SFX.firecracker(); notes([523, 659, 784, 1047, 1319, 1568], 0.08, { type: 'square', vol: 0.11, dur: 0.14, at: 0.45 }); tone(1568, 0.7, { type: 'triangle', at: 0.95, vol: 0.16 }); },
+    // Xì Dách: xì bàng (hai lá xì) — mưa vàng lấp lánh
+    xi_bang() {
+      for (let i = 0; i < 12; i++) tone(1568 + Math.random() * 1600, 0.18, { type: 'sine', at: i * 0.045, vol: 0.07 });
+      notes([784, 1047, 1319, 1568, 2093], 0.07, { type: 'triangle', vol: 0.15, dur: 0.3, at: 0.1 });
+      tone(2093, 0.9, { type: 'sine', at: 0.5, vol: 0.12 });
+    },
+    // xì dách (21 hai lá): hợp âm sáng vang
+    xi_dach() { [523, 659, 784, 1047].forEach((f) => tone(f, 0.75, { type: 'triangle', vol: 0.12 })); notes([1047, 1319], 0.12, { type: 'sine', vol: 0.12, dur: 0.4, at: 0.15 }); },
+    // ngũ linh: năm nốt đi lên (năm lá) + lấp lánh
+    ngu_linh() { notes([523, 587, 659, 784, 880], 0.09, { type: 'square', vol: 0.1, dur: 0.16 }); tone(1047, 0.6, { type: 'triangle', at: 0.47, vol: 0.16 }); for (let i = 0; i < 6; i++) tone(2000 + Math.random() * 1200, 0.12, { type: 'sine', at: 0.5 + i * 0.05, vol: 0.05 }); },
+    // quắc (quá 21): kèn xìu "uôm uôm"
+    quac() { [0, 0.28, 0.56].forEach((at, i) => tone(330 - i * 40, i === 2 ? 0.55 : 0.24, { type: 'sawtooth', at, to: 300 - i * 50, vol: 0.12 })); },
+    // đặt cược: phỉnh chạm nhau
+    chips() { for (let i = 0; i < 3; i++) { tone(2400 + Math.random() * 600, 0.05, { type: 'sine', at: i * 0.05, vol: 0.12 }); noise(0.02, { at: i * 0.05, freq: 5000, vol: 0.08 }); } },
+    // tới lượt mình: "đinh đoong"
+    turn() { tone(988, 0.16, { type: 'sine', vol: 0.18 }); tone(1319, 0.28, { type: 'sine', vol: 0.16, at: 0.14 }); },
+    // ăn tiền: mưa xu
+    coins() { for (let i = 0; i < 7; i++) { const at = i * 0.06 + Math.random() * 0.03; tone(1300 + Math.random() * 500, 0.08, { at, vol: 0.1 }); tone(2000 + Math.random() * 600, 0.12, { at: at + 0.04, vol: 0.07 }); } },
+    // Lô tô: bi lăn trong lồng rồi rơi ra
+    roll() { noise(0.55, { freq: 900, to: 1800, vol: 0.12, q: 2 }); for (let i = 0; i < 6; i++) tone(500 + i * 40, 0.04, { type: 'triangle', at: i * 0.08, vol: 0.06 }); tone(700, 0.08, { type: 'sine', at: 0.62, to: 420, vol: 0.22 }); },
+    // kinh: tiếng chiêng
+    gong() { [196, 292, 415, 587].forEach((f, i) => tone(f, 1.6 - i * 0.25, { type: 'sine', vol: 0.22 - i * 0.04, attack: 0.01 })); noise(0.08, { freq: 300, vol: 0.25, type: 'lowpass' }); },
+    // Bầu Cua: mở bát (bát sứ nhấc lên)
+    lid() { tone(880, 0.12, { type: 'triangle', to: 1320, vol: 0.14 }); noise(0.1, { freq: 2500, vol: 0.12 }); tone(1760, 0.35, { type: 'sine', at: 0.08, vol: 0.08 }); },
     error() { tone(160, 0.12, { type: 'square', vol: 0.12 }); },
   };
 
@@ -209,6 +267,9 @@
       if (!settings.on || !SFX[name]) return;
       try { if (audio()) SFX[name](); } catch (e) { /* không phát được thì thôi */ }
     },
+    // e2e: danh sách hiệu ứng và phát không nuốt lỗi (kiểm từng tiếng tổng hợp chạy được)
+    names() { return Object.keys(SFX); },
+    test(name) { audio(); SFX[name](); return true; },
     get on() { return settings.on; },
     get volume() { return settings.volume; },
     toggle() { settings.on = !settings.on; save(); if (settings.on) Sound.play('coin'); return settings.on; },

@@ -99,6 +99,7 @@
         const d = ids.indexOf(view.dealer);
         const order = d < 0 ? ids : ids.slice(d + 1).concat(ids.slice(0, d + 1));
         for (let r = 0; r < 2; r++) order.forEach((id) => st.flights.push({ id, n: 1 }));
+        sound('shuffle');
       }
       view.seats.forEach((s) => {
         const o = !newRound && old && old.seats.find((x) => x.id === s.id);
@@ -108,7 +109,15 @@
       });
       const me = view.seats.find((s) => s.id === view.me);
       if (me) st.myBack = me.back;
-      if (st.freshRes.size) sound(view.status === 'playing' ? 'notice' : 'coin');
+      // bài đặc biệt vừa lộ (của ai cũng được): xì bàng, xì dách, ngũ linh, quắc — mỗi lần cập nhật một tiếng, ưu tiên bài mình
+      const KSND = { xi_bang: 'xi_bang', xi_dach: 'xi_dach', ngu_linh: 'ngu_linh', quac: 'quac' };
+      const fresh = view.seats.filter((s) => KSND[s.kind] && !(old && old.id === view.id && old.round === view.round && (old.seats.find((x) => x.id === s.id) || {}).kind === s.kind));
+      const pick = fresh.find((s) => s.id === view.me) || fresh.find((s) => s.kind !== 'quac') || fresh[0];
+      if (pick) setTimeout(() => sound(KSND[pick.kind]), 450);
+      // ván xong: mình ăn thì mưa xu, thua thì xìu
+      const meRes = st.freshRes.has(String(view.me)) && (view.seats.find((s) => s.id === view.me) || {}).result;
+      if (meRes) setTimeout(() => sound(meRes.outcome === 'win' ? 'coins' : meRes.outcome === 'lose' ? 'lose' : 'notice'), pick ? 1100 : 200);
+      else if (st.freshRes.size && !pick) sound(view.status === 'playing' ? 'notice' : 'coin');
       if (window.TetFx && window.TetFx.on && st.freshRes.size) {
         const lucky = view.seats.filter((s) => st.freshRes.has(String(s.id)) && ['xi_bang', 'xi_dach', 'ngu_linh'].includes(s.kind) && s.result && s.result.outcome === 'win');
         const me = view.seats.find((s) => s.id === view.me);
@@ -124,7 +133,7 @@
     st.deadline = view && view.turn_ms_left != null ? now() + view.turn_ms_left : null;
     const mine = myTurn(view);
     const key = view && `${view.round}:${view.current}:${view.phase}`;
-    if (mine && st.lastTurn !== key) { sound('notice'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* không rung được */ } }
+    if (mine && st.lastTurn !== key) { sound('turn'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* không rung được */ } }
     st.lastTurn = mine ? key : null;
     if (st.peek) refreshPeek();
   }
@@ -152,7 +161,7 @@
   const turnPct = (d) => Math.max(0, Math.min(100, (((d != null ? d : st.deadline) - now()) / ((st.view && st.view.turn_ms_total) || TURN_MS)) * 100));
 
   // ---------- thao tác ----------
-  async function act(op, payload) { const r = await call(op, payload); if (r) sound('card'); return r; }
+  async function act(op, payload) { const r = await call(op, payload); if (r && !['draw', 'start'].includes(op)) sound(op === 'stand' ? 'pass' : 'card'); return r; }
 
   async function onClick(e) {
     const t = e.target.closest('[data-xd]');
@@ -313,7 +322,7 @@
     const fin = () => { if (fired) return; fired = true; el.remove(); done(); };
     anim.onfinish = fin;
     setTimeout(fin, 900);
-    sound('card');
+    sound('deal');
     return true;
   }
 
@@ -611,10 +620,11 @@ ${code}</div>${viewInvite()}`;
         anim.onfinish = () => el.remove();
         setTimeout(() => el.remove(), 360 + k * 90 + 300);
         if (window.TetFx && k % 2 === 0) setTimeout(() => window.TetFx.petal(from.left + from.width / 2 + dx / 2, from.top + from.height / 2 + dy / 2), k * 90 + 180);
+        // mỗi lá bay một tiếng phẩy (DECISIONS "Sòng bài: âm thanh")
+        setTimeout(() => sound('deal'), k * 90 + 120);
         k++;
       }
     });
-    if (k) sound('card');
   }
 
   function render() {

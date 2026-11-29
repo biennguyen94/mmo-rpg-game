@@ -3670,3 +3670,16 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - **Trong cực không tháo cánh**: lệnh tháo cánh / mặc cánh khác làm bậc cánh xuống dưới 3 bị từ chối (`Poles.keep_wing/2` bọc
   `equip` / `unequip` trong `Commands`); ra khỏi cực thì tháo bình thường. Đổi sang cánh bậc 3 khác vẫn được.
 - Giao diện: Chọn bản đồ / bản đồ thế giới khóa cực "🔒 Cánh cấp 3" khi chưa mặc (`view.wingTier`), Đài Canh ghi điều kiện mới.
+
+## Sòng bài: âm thanh (anh yêu cầu, 2026-11-29)
+- 19 tiếng mới tổng hợp bằng Web Audio trong `sound.js` (như mọi tiếng khác, không dùng file âm thanh, tắt / bật / âm lượng
+  chung ở Cài đặt): `shuffle` (xào bài), `deal` (phẩy lá khi chia / rút), `card` / `card_big` (đánh lá / đập bộ lớn — trước đây
+  các trò gọi `card` mà bộ âm không có nên im lặng), `pass` (gõ bàn bỏ lượt / dằn), `sweep` (gạt bài hết vòng), `chop` (chặt
+  heo: đập bàn + chiêng), `pig` (heo kêu "ụt ịt" khi thối heo / bị chặt), `instant` (tới trắng: pháo tép + kèn), `xi_bang`
+  (mưa vàng lấp lánh), `xi_dach` (hợp âm sáng), `ngu_linh` (năm nốt đi lên), `quac` (kèn xìu), `chips` (phỉnh chạm nhau), `turn`
+  (tới lượt mình), `coins` (mưa xu khi ăn), `roll` (bi lăn trong lồng lô tô), `gong` (chiêng khi có người kinh), `lid` (mở bát
+  Bầu Cua).
+- Gắn: Tiến Lên — chia (xào + phẩy theo nhịp lá bay), đánh, bỏ lượt / hết giờ, hết vòng, chặt / heo / pháo giấy (lần lượt cách
+  nhau), tới trắng, tới lượt. Xì Dách — xào khi chia, phẩy mỗi lá bay, dằn gõ bàn, bài đặc biệt vừa lộ (ưu tiên bài mình), ván xong
+  mình ăn mưa xu / thua xìu, tới lượt. Bầu Cua — đặt phỉnh, chọn phỉnh, mở bát, ăn tiền. Lô tô — bi lăn mỗi số, chiêng khi kinh,
+  mua tờ, ăn tiền. e2e `casino_sounds.mjs`: mọi tiếng mới phát được, các trò chỉ gọi tiếng có trong bộ âm.
