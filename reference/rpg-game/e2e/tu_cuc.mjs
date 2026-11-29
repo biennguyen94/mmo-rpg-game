@@ -79,6 +79,14 @@ for (let i = 0; i < 3 && !(await p.evaluate(async () => (await window.Net.send({
 }
 const held = await p.evaluate(async () => (await window.Net.send({ act: 'pole_view' })).poles.held);
 R.check('đang giữ Đông Cực (danh hiệu chủ cực)', held === 'dong');
+// tải lại trang: Đài Canh hiện ngay hình nhân chủ cực (không phải hình thần thú)
+await p.reload();
+await p.waitForFunction(() => window.__hl && window.__hl.player() && window.__hl.player().pos.map === 'dong_cuc', null, { timeout: 20000 }).catch(() => null);
+const t0 = Date.now();
+const lookOk = await p.waitForFunction(() => { const g = window.__hl.npcs().find((n) => n.role === 'pole_guard'); return g && g.look && /✦/.test(g.name); }, null, { timeout: 3000, polling: 100 }).then(() => true).catch(() => false);
+R.check('tải lại trang: Đài Canh hiện hình nhân chủ cực ngay', lookOk, `${Date.now() - t0} ms`);
+await p.waitForTimeout(500);
+await shot(p, 'tu-cuc-reload.png');
 if (await p.evaluate(() => window.__hl.ui().npc)) await leaveNpc(p);
 await meetNpc(p, 'dong_cuc_keeper');
 await p.waitForTimeout(800);

@@ -3744,3 +3744,6 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   `trainFight` gồm trận cực (`encounter.pole.npc`), hiệu ứng kỹ năng / số sát thương bám vào hình nhân, không màn VS.
 - Xong trận server tự rời (như ⚡); kết quả (thắng / thua / đoạt cực, thưởng) hiện ở thông báo, tải lại ghế. Bảng kết quả
   `poleResult` chỉ còn dùng khi đánh tay ở màn trận. e2e `tu_cuc`: vào trận mà vẫn ở bản đồ, tự rời, có thông báo ✦.
+- (sửa 2026-11-29) Tải lại trang ở bản đồ cực: trước chỉ lấy ghế sau 15 giây nên Đài Canh hiện hình thần thú mặc định; nay đứng ở
+  bản đồ cực mà chưa có ghế thì tải ngay (thử lại mỗi 2 giây nếu lỗi), đổi sang cực khác thì gắn lại hình nhân. e2e `tu_cuc`
+  kiểm hình nhân hiện trong 3 giây sau khi tải lại.

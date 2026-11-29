@@ -4843,6 +4843,15 @@
       </div>`;
   }
   setInterval(() => { if (poleDirHere()) loadPoles(); }, 15000);
+  // tải lại trang / vừa vào bản đồ cực: lấy ghế ngay để Đài Canh hiện hình nhân chủ cực (không đợi 15 giây, trước đó chỉ có
+  // hình thần thú mặc định của bản đồ); đổi bản đồ thì gắn lại hình nhân cho NPC của bản đồ mới
+  let poleMapSeen = null, poleTryAt = 0;
+  setInterval(() => {
+    const here = poleDirHere() ? P.pos.map : null;
+    if (!here) { poleMapSeen = null; return; }
+    if (!poleState) { if (Date.now() - poleTryAt > 2000) { poleTryAt = Date.now(); loadPoles(true); } return; }
+    if (poleMapSeen !== here) { poleMapSeen = here; applyPoleNpcs(); refresh(); }
+  }, 300);
 
   // việc mỗi ngày của Ông Lão Câu Cá (Fishing.elder)
   function elderCard() {
