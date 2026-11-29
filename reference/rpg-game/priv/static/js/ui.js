@@ -272,8 +272,10 @@
       const enc = p.battle.encounter || {};
       // màn VS chiếu xong (2 giây) trận mới bắt đầu: lệnh đánh trong lúc đó chờ tới hết màn (sendCommand)
       vsHold = Date.now() + VS_MS;
-      Celebrate.vs({ name: p.name, look: p.view.look, sub: `Cấp ${p.level}` }, { name: bm.name, look: bm.look, sub: `Cấp ${bm.level}` },
-        enc.duel ? '⚔ Đấu trường trực tiếp' : enc.slay != null ? '🗡 Đồ sát' : '🏟 Đấu trường');
+      // Tứ Cực: thần thú hiện hình quái (không phải người)
+      const foe = bm.beast ? { name: bm.name, doll: asset('monsters/' + bm.beast + '.png'), sub: 'Thần thú giữ cực' } : { name: bm.name, look: bm.look, sub: `Cấp ${bm.level}` };
+      Celebrate.vs({ name: p.name, look: p.view.look, sub: `Cấp ${p.level}` }, foe,
+        enc.duel ? '⚔ Đấu trường trực tiếp' : enc.slay != null ? '🗡 Đồ sát' : enc.pole ? '✦ Tứ Cực' : '🏟 Đấu trường');
     }
     const ob = old.battle, nb = p.battle;
     if (ob && nb && !ob.over && nb.over && nb.monster && nb.monster.pvp && !pk(nb) && (nb.result === 'win' || nb.result === 'lose')) {
@@ -4702,6 +4704,94 @@
     try { const r = await Net.send({ act: 'dragon_board' }); if (r.ok) { dragonBoard = r.board; refresh(); } } catch (e) { /* thử lại lần mở sau */ }
     dragonLoading = false;
   }
+  // ---------- Tứ Cực (DECISIONS "Tứ Cực: canh cực") ----------
+  // Trạng thái 4 ghế: tải khi mở Đài Canh / Bia hoặc đứng ở bản đồ cực (mỗi 15 giây), sau trận khiêu chiến.
+  let poleState = null, poleAt = 0, poleLoading = false;
+  const poleHist = {}, poleHistAt = {};
+  const POLE_EL = { lightning: '⚡ Lôi', fire: '🔥 Hỏa', earth: '🪨 Thổ', ice: '❄️ Băng' };
+  const poleDirHere = () => P && (WORLD.maps[P.pos.map] || {}).pole;
+  async function loadPoles(force) {
+    if (poleLoading || (!force && Date.now() - poleAt < 15000 && poleState)) return;
+    poleLoading = true; poleAt = Date.now();
+    try { const r = await Net.send({ act: 'pole_view' }); if (r.ok) { poleState = r.poles; applyPoleNpcs(); refresh(); } } catch (e) { /* thử lại sau */ }
+    poleLoading = false;
+  }
+  // hình nhân chủ cực đứng ở Đài Canh (vẽ như nhân vật mặc đồ); ghế trống: thần thú (hình npcs/pole_<hướng>)
+  function applyPoleNpcs() {
+    for (const st of (poleState && poleState.seats) || []) {
+      const g = ((WORLD.maps[st.map] || {}).npcs || []).find((q) => q.role === 'pole_guard');
+      if (!g) continue;
+      if (st.holder && st.holder.look) { g.look = st.holder.look; g.name = `✦ ${st.holder.name}`; }
+      else { delete g.look; g.name = st.beast.name; }
+    }
+  }
+  async function loadPoleHist(dir) {
+    if (Date.now() - (poleHistAt[dir] || 0) < 60000) return;
+    poleHistAt[dir] = Date.now();
+    try { const r = await Net.send({ act: 'pole_history', dir }); if (r.ok) { poleHist[dir] = r.history; refresh(); } } catch (e) { /* thử lại lần mở sau */ }
+  }
+  const poleRewardTxt = (c) => [c.gold ? `${fmt(c.gold)} vàng` : '', ...Object.entries(c.items || {}).map(([id, n]) => `${n} ${(ITEMS[id] || {}).name || id}`)].filter(Boolean).join(', ');
+  const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} giờ ${Math.floor((s % 3600) / 60)} phút` : `${Math.max(1, Math.ceil(s / 60))} phút`);
+  function poleCard() {
+    const dir = poleDirHere();
+    if (!poleState || Date.now() - poleAt > 15000) loadPoles();
+    if (!poleState) return '<div class="card"><p class="small muted">Đang xem đài canh…</p></div>';
+    const st = poleState.seats.find((x) => x.dir === dir), R = poleState.rules;
+    if (!st) return '';
+    const h = st.holder, me = st.me, charms = P.inv.phan_than_phu || 0, cuc = P.inv.cuc_an || 0;
+    const head = `<div class="row"><h3 class="grow" style="color:${esc(st.color)}">✦ ${esc(st.name)}</h3><span class="tag">${POLE_EL[st.element] || ''}</span>${st.linh_khi ? `<span class="tag gold">Linh Khí bậc ${st.linh_khi}</span>` : ''}</div>
+      ${st.occupied_s ? `<p class="small" style="color:var(--bad)">⚠ Tiên nhân đang chiếm đóng cực (còn ${fmtDur(st.occupied_s)}): không phát lộc, khiêu chiến chỉ cần thắng ${R.occupied_streak} trận liên tiếp.</p>` : ''}`;
+    const who = h
+      ? `<div class="item">${h.look && window.Doll ? `<img class="sprite pole-face" ${window.Doll.src(h.look)} alt="">` : ''}<div class="grow"><div class="name">${esc(h.name)}${h.bot ? ' <span class="small muted">(máy)</span>' : ''}${h.mine ? ' <span class="tag good">bạn</span>' : ''}</div>
+          <div class="small muted">${esc((CLASSES[h.cls] || {}).name || h.cls || '')} · Cấp ${h.level} · CS ${h.rebirths} · giữ ${h.days} ngày · hình nhân thủ thắng ${h.defenses} trận${h.deputy ? ` · phó tướng ${esc(h.deputy)}` : ''}</div>
+          ${h.motto ? `<div class="pole-motto">“${esc(h.motto)}”</div>` : ''}
+          ${h.shield_s ? `<div class="small" style="color:var(--gold)">🛡 Miễn khiêu chiến còn ${fmtDur(h.shield_s)}</div>` : ''}</div></div>`
+      : `<div class="item"><img class="sprite" src="${asset('monsters/' + st.beast.sprite + '.png')}" alt=""><div class="grow"><div class="name">${esc(st.beast.name)}</div><div class="small muted">Ghế còn trống: thần thú giữ cực. Thắng một trận là lên làm chủ cực.</div></div></div>`;
+    let acts = '';
+    if (h && h.mine) {
+      acts = `<div class="btn-row"><button class="btn primary" data-act="pole-reinforce" ${h.reinforced_today ? 'disabled' : ''}>🛡 Gia cố</button><button class="btn" data-act="pole-refresh">🔄 Cập nhật hình nhân</button><button class="btn danger" data-act="pole-leave">Rời cực</button></div>
+        <p class="small muted">Gia cố: xóa chuỗi thắng của mọi người, hình nhân theo bạn hiện tại (mỗi ngày ${1} lần${h.reinforced_today ? ', hôm nay đã gia cố' : ''}). Lộc ${R.payout_hour} giờ mỗi ngày qua thư: ${poleRewardTxt(R.daily)} (Linh Khí cộng thêm), cộng Cực Ấn mỗi trận hình nhân thủ thắng. Buff hệ ${POLE_EL[st.element] || ''}: +${Math.round(R.buff.dmg * 100)}% sát thương kỹ năng, +${Math.round(R.buff.res * 100)}% kháng khi đánh quái.</p>
+        <form id="pole-motto" class="chat-form"><input type="text" maxlength="${R.motto_max}" placeholder="Lời thách (hiện khi người khác bấm vào hình nhân)" value="${esc(h.motto || '')}"><button class="btn" type="submit">Đặt</button></form>`;
+    } else {
+      const low = (P.rebirths || 0) < R.min_rebirths;
+      const can = !low && charms > 0 && me.tries_left > 0 && !(h && h.shield_s) && !poleState.held;
+      acts = `<p class="small">Chuỗi thắng của bạn: <b class="num">${me.streak}/${st.need}</b> · lượt hôm nay còn <b class="num">${me.tries_left}/${R.tries_per_day}</b> · Phân Thân Phù: <b class="num">${charms}</b></p>
+        ${low ? `<p class="small" style="color:var(--bad)">Cần chuyển sinh từ ${R.min_rebirths} lần trở lên.</p>` : ''}
+        ${poleState.held && poleState.held !== st.dir ? `<p class="small muted">Bạn đang giữ ${esc((poleState.seats.find((x) => x.dir === poleState.held) || {}).name || '')}: mỗi tài khoản chỉ giữ một cực.</p>` : ''}
+        <div class="btn-row"><button class="btn primary" data-act="pole-challenge" ${can ? '' : 'disabled'}>⚔ Khiêu chiến ${h ? 'hình nhân' : esc(st.beast.name)}</button>
+        <button class="btn" data-act="pole-charm" ${P.gold >= R.charm_price ? '' : 'disabled'}>📜 Mua Phân Thân Phù · ${icon('two-coins')}${fmt(R.charm_price)}</button></div>`;
+    }
+    const rules = `<p class="small muted">Cần chuyển sinh ${R.min_rebirths}+ và 1 Phân Thân Phù trong túi. Ghế trống: thắng thần thú 1 trận. Có chủ: thắng hình nhân chủ cực <b>${R.win_streak} trận liên tiếp</b> (thua là chuỗi về 0, máu hình nhân đầy mỗi trận). Mỗi cực ${R.tries_per_day} lượt mỗi ngày. Trận theo luật đồ sát, xong trận mọi thứ trở lại như trước. Thắng mỗi trận: ${poleRewardTxt(R.win)}; đoạt cực: ${poleRewardTxt(R.seize)}, bùa cháy thành hình nhân canh cực, ${R.shield_min} phút miễn khiêu chiến. Mỗi tài khoản giữ một cực.</p>`;
+    const shop = `<h4>Đổi Cực Ấn <span class="small muted">(đang có ${fmt(cuc)})</span></h4><div class="list">${R.shop.map((x) => {
+      const it = ITEMS[x.id] || {}, have = (P.inv[x.id] || 0) > 0, miss = x.needs.some((n) => !(P.inv[n] > 0));
+      return `<div class="item">${itemIcon(it)}<div class="grow"><div class="name">${esc(it.name || x.id)}</div><div class="small muted">${esc(it.desc || '')}</div></div>${have ? '<span class="tag good">Đã có</span>' : `<button class="btn ${cuc >= x.cost && !miss ? 'primary' : ''}" data-act="pole-shop" data-id="${x.id}" ${cuc >= x.cost && !miss ? '' : 'disabled'}>${x.cost} Cực Ấn</button>`}</div>`;
+    }).join('')}</div>`;
+    return `<div class="card pole-card">${head}${who}${acts}${rules}</div><div class="card">${shop}</div>`;
+  }
+  function steleCard() {
+    const dir = poleDirHere();
+    loadPoleHist(dir);
+    if (!poleState) loadPoles();
+    const st = poleState && poleState.seats.find((x) => x.dir === dir);
+    const rows = poleHist[dir];
+    const cur = st && st.holder ? `<div class="item"><span>✦</span><div class="grow"><b>${esc(st.holder.name)}</b><div class="small muted">đang giữ · ${st.holder.days} ngày · thủ thắng ${st.holder.defenses}</div></div></div>` : '';
+    const why = { lost: 'bị đoạt', left: 'tự rời', admin: 'quản trị đưa về', fell: 'Tiên nhân phá' };
+    return `<div class="card"><h3>📜 Bia Ghi Danh ${st ? esc(st.name) : ''}</h3>${rows === undefined ? '<p class="small muted">Đang đọc bia…</p>'
+      : cur || rows.length ? `<div class="list">${cur}${rows.map((r) => `<div class="item"><span>${r.bot ? '🤖' : '🏯'}</span><div class="grow">${esc(r.name)}<div class="small muted">${new Date(r.since).toLocaleDateString('vi-VN')} → ${new Date(r.until).toLocaleDateString('vi-VN')} · thủ thắng ${r.defenses} · ${why[r.reason] || r.reason}</div></div></div>`).join('')}</div>`
+        : '<p class="small muted">Bia còn trống. Chưa ai giữ cực này.</p>'}</div>`;
+  }
+  function poleResult(b, r) {
+    const pc = b.encounter.pole;
+    if (!pc._seen) { pc._seen = true; setTimeout(() => loadPoles(true), 0); }
+    return `<div class="card result ${r}">
+        <h2>✦ ${pc.seized ? 'Đoạt cực!' : r === 'win' ? 'Thắng' : 'Thua'}</h2>
+        <p>${esc(pc.msg || '')}</p>${pc.got ? `<p class="num">${esc(pc.got)}</p>` : ''}
+        <p class="small muted">Máu, bình, vàng trở lại như trước trận (cộng thưởng).</p>
+        <div class="btn-row">${pc.seized ? '' : '<button class="btn primary" data-act="pole-again">⚔ Khiêu chiến tiếp</button>'}<button class="btn" data-act="leave">${icon('walk')} Rời</button></div>
+      </div>`;
+  }
+  setInterval(() => { if (poleDirHere()) loadPoles(); }, 15000);
+
   // việc mỗi ngày của Ông Lão Câu Cá (Fishing.elder)
   function elderCard() {
     const e = P.view.elder, S = RULES.school;
@@ -4935,6 +5025,8 @@
       if (!t || t.active === 'sell') sections.push(sellCard());
     }
     if (n.role === 'training' || n.role === 'training_hall') sections.push(trainCard(n));
+    if (n.role === 'pole_guard') sections.push(poleCard());
+    if (n.role === 'pole_stele') sections.push(steleCard());
     if (n.role === 'inn') {
       const full = P.hp >= d.maxHp && (P.mp || 0) >= d.maxMp, cost = P.view.restCost;
       sections.push(`<div class="card"><button class="btn ${full ? '' : 'primary'} block" data-act="rest" ${full ? 'disabled' : ''}>${full ? 'Máu và MP đang đầy' : cost ? `Nghỉ một đêm · ${fmt(cost)} vàng` : 'Nghỉ một đêm · miễn phí'}</button></div>`);
@@ -5188,6 +5280,7 @@
       const title = r === 'win' ? (m.final ? 'Hắc Long đã chết!' : 'Chiến thắng!') : r === 'lose' ? (duelEnd ? 'Thua trận' : 'Gục ngã') : 'Đã thoát';
       const tr = b.encounter && b.encounter.training;
       if (tr) bottom = trainResult(b, r);
+      else if (b.encounter && b.encounter.pole) bottom = poleResult(b, r);
       else bottom = `
         <div class="card result ${r}">
           <h2>${title}</h2>
@@ -5203,11 +5296,11 @@
     }
     return `
       <div class="stage ${m.boss ? 'boss' : ''} ${m.world ? 'world' : ''} ${m.golden ? 'golden' : ''}" style="background-image:url('${asset('floors/' + z.id + '.png')}')">
-        <span class="eyebrow">${slayEnc ? (slayEnc.duel ? '⚔ Đấu trường trực tiếp' : '🗡 Đồ sát') : b.encounter && b.encounter.training ? '🥋 Võ Đường · luật đồ sát' : m.pvp ? 'Đấu trường' : b.encounter && b.encounter.shared && sharedN > 1 ? `${z.name} · Đánh cùng tổ đội (${sharedN} người)` : m.world ? 'Trùm thế giới · Tế Đàn' : m.kal || m.bc || m.ds ? (m.kal ? `Kalima${P.tower && P.tower.kal ? ' ' + P.tower.kal.n : ''}${m.elite ? ' · Kundun' : ''}` : m.bc ? `Lâu Đài Máu${m.elite ? ' · Trùm' : ''}` : `Quảng Trường Quỷ${P.tower && P.tower.ds ? ` · Đợt ${P.tower.floor}/${P.tower.ds.waves}` : ''}${m.elite ? ' · Trùm' : ''}`) + roomFighters(b) : m.tower ? `Tháp Vô Tận${P.tower ? ' · Tầng ' + P.tower.floor : ''}${m.elite ? ' · Trùm tầng' : ''}` : z.name + (m.boss ? ' · Trùm' : '')}${b.wx ? ` <span class="wx-tag" title="Thời tiết: kỹ năng hệ ${EL.names[b.wx.element] || b.wx.element} gây thêm ${Math.round(b.wx.pct * 100)}% sát thương">${{ clear: '☀️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '❄️', blizzard: '🌨️', leaves: '🍂', dust: '💨', embers: '🔥' }[b.wx.kind] || ''} ${EL.icons[b.wx.element] || ''} +${Math.round(b.wx.pct * 100)}%</span>` : ''}</span>
-        ${m.pvp ? `<img class="sprite ${fx && fx.mDmg ? 'hit' : ''}${auraCls(m.look)}" ${window.Doll.src(m.look)} alt="${esc(m.name)}">` : sprite(m.id, fx && fx.mDmg ? 'hit' : '', m.name)}
+        <span class="eyebrow">${slayEnc ? (slayEnc.duel ? '⚔ Đấu trường trực tiếp' : '🗡 Đồ sát') : b.encounter && b.encounter.training ? '🥋 Võ Đường · luật đồ sát' : b.encounter && b.encounter.pole ? '✦ Tứ Cực · luật đồ sát' : m.pvp ? 'Đấu trường' : b.encounter && b.encounter.shared && sharedN > 1 ? `${z.name} · Đánh cùng tổ đội (${sharedN} người)` : m.world ? 'Trùm thế giới · Tế Đàn' : m.kal || m.bc || m.ds ? (m.kal ? `Kalima${P.tower && P.tower.kal ? ' ' + P.tower.kal.n : ''}${m.elite ? ' · Kundun' : ''}` : m.bc ? `Lâu Đài Máu${m.elite ? ' · Trùm' : ''}` : `Quảng Trường Quỷ${P.tower && P.tower.ds ? ` · Đợt ${P.tower.floor}/${P.tower.ds.waves}` : ''}${m.elite ? ' · Trùm' : ''}`) + roomFighters(b) : m.tower ? `Tháp Vô Tận${P.tower ? ' · Tầng ' + P.tower.floor : ''}${m.elite ? ' · Trùm tầng' : ''}` : z.name + (m.boss ? ' · Trùm' : '')}${b.wx ? ` <span class="wx-tag" title="Thời tiết: kỹ năng hệ ${EL.names[b.wx.element] || b.wx.element} gây thêm ${Math.round(b.wx.pct * 100)}% sát thương">${{ clear: '☀️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '❄️', blizzard: '🌨️', leaves: '🍂', dust: '💨', embers: '🔥' }[b.wx.kind] || ''} ${EL.icons[b.wx.element] || ''} +${Math.round(b.wx.pct * 100)}%</span>` : ''}</span>
+        ${m.pvp && !m.beast ? `<img class="sprite ${fx && fx.mDmg ? 'hit' : ''}${auraCls(m.look)}" ${window.Doll.src(m.look)} alt="${esc(m.name)}">` : sprite(m.beast || m.id, fx && fx.mDmg ? 'hit' : '', m.name)}
         ${floatHtml}
         <h2>${elTag(m.element)} ${m.name}</h2>
-        <span class="small muted">${m.pvp && CLASSES[m.cls] ? `${CLASSES[m.cls].name} · CS ${m.rebirths || 0} · ` : ''}Cấp ${m.level}${m.cs_level ? ` <b style="color:var(--gold)" title="Mạnh theo số lần chuyển sinh của bạn">✦ CS ${P.rebirths || ''}</b>` : ''}${m.adapt ? ` <b style="color:var(--gold)" title="Quái thích ứng sức bạn: máu ×${String(m.adapt).replace('.', ',')}, công ×${String(m.adapt_atk).replace('.', ',')}, kinh nghiệm và vàng ×${String(m.adapt).replace('.', ',')}">⚡ ×${String(m.adapt).replace('.', ',')}</b>` : ''} · Tấn công ${m.atk} · Phòng thủ ${m.def}${m.special && !b.live ? ` · ${m.special.name} mỗi ${m.special.every} lượt` : ''}</span>
+        <span class="small muted">${m.beast ? 'Thần thú giữ cực · ' : m.pvp && CLASSES[m.cls] ? `${CLASSES[m.cls].name} · CS ${m.rebirths || 0} · ` : ''}Cấp ${m.level}${m.cs_level ? ` <b style="color:var(--gold)" title="Mạnh theo số lần chuyển sinh của bạn">✦ CS ${P.rebirths || ''}</b>` : ''}${m.adapt ? ` <b style="color:var(--gold)" title="Quái thích ứng sức bạn: máu ×${String(m.adapt).replace('.', ',')}, công ×${String(m.adapt_atk).replace('.', ',')}, kinh nghiệm và vàng ×${String(m.adapt).replace('.', ',')}">⚡ ×${String(m.adapt).replace('.', ',')}</b>` : ''} · Tấn công ${m.atk} · Phòng thủ ${m.def}${m.special && !b.live ? ` · ${m.special.name} mỗi ${m.special.every} lượt` : ''}</span>
         ${bar(m.golden ? 'goldbar' : m.boss || m.world || m.elite ? 'boss' : 'hp', m.hp, m.maxHp, `❤ ${fmt(m.hp)} / ${fmt(m.maxHp)}`)}
         ${effectTags(fxs.monster)}
       </div>
@@ -5815,6 +5908,12 @@
     if (act === 'map-fx') { setPref('hl-fx', Map_.fxOn() ? '0' : '1'); render(); return; }
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }
+    // Tứ Cực
+    if (act === 'pole-challenge') { sendCommand({ act: 'pole_challenge' }); return; }
+    if (act === 'pole-again') { sendCommand({ act: 'leave' }).then(() => sendCommand({ act: 'pole_challenge' })).then(() => loadPoles(true)); return; }
+    if (act === 'pole-charm') { sendCommand({ act: 'pole_charm' }); return; }
+    if (act === 'pole-reinforce' || act === 'pole-refresh' || act === 'pole-leave') { sendCommand({ act: act.replace('-', '_') }).then(() => loadPoles(true)); return; }
+    if (act === 'pole-shop') { sendCommand({ act: 'pole_shop', id: t.dataset.id }); return; }
     // Võ Đường
     if (act === 'train-enter') { sendCommand({ act: 'train_enter' }); return; }
     if (act === 'train-start' || act === 'train-again') {
@@ -6175,6 +6274,11 @@
       Net.admin('delete_account', { uid: +e.target.dataset.uid, confirm: ($('#adm-del-confirm') || {}).value || '' })
         .then((r) => { toast(r.msg); admAcc.del = null; admAccLoad(); })
         .catch((err) => toast(err.msg, true));
+      return;
+    }
+    if (e.target.id === 'pole-motto') {
+      e.preventDefault();
+      sendCommand({ act: 'pole_motto', text: (e.target.querySelector('input') || {}).value || '' }).then(() => loadPoles(true));
       return;
     }
     if (e.target.id === 'adm-lookup') {

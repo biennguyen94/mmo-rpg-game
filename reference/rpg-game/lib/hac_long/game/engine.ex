@@ -1364,7 +1364,10 @@ defmodule HacLong.Game.Engine do
                 else: mult
 
             mult =
-              if skill, do: mult * (1 + d.skillDmg) * emult * weather_mult(p, skill), else: mult
+              if skill,
+                do:
+                  mult * (1 + d.skillDmg) * emult * weather_mult(p, skill) * pole_mult(p, skill),
+                else: mult
 
             hits = (skill && skill[:hits]) || 1
 
@@ -1815,7 +1818,8 @@ defmodule HacLong.Game.Engine do
         m_atk = round(m.atk * (1 - power(p, :monster, "weaken")))
 
         # thời tiết cùng hệ cộng như kỹ năng người; kháng hệ của nhẫn / dây chuyền giảm theo đúng tỉ lệ
-        mult = k.mult * weather_mult(p, %{element: el}) * (1 - res)
+        # chủ cực (DECISIONS "Tứ Cực: canh cực"): kháng thêm hệ của cực mình
+        mult = k.mult * weather_mult(p, %{element: el}) * (1 - res) * (1 - pole_res(p, el))
 
         taken =
           (1 - power(p, :player, "guard")) * (1 - d.wingAbsorb) * (1 - d.excAbsorb) *
@@ -2636,6 +2640,19 @@ defmodule HacLong.Game.Engine do
     do: if(skill[:element] == el, do: 1 + pct, else: 1)
 
   def weather_mult(_p, _skill), do: 1
+
+  @doc """
+  Chủ cực (DECISIONS "Tứ Cực: canh cực"; `battle.pb` = `%{element, dmg, res}`, Session ghi lúc bắt đầu trận đánh quái):
+  kỹ năng cùng hệ của cực × (1 + dmg).
+  """
+  def pole_mult(%{battle: %{pb: %{element: el, dmg: x}}}, %{} = skill),
+    do: if(skill[:element] == el, do: 1 + x, else: 1)
+
+  def pole_mult(_p, _skill), do: 1
+
+  @doc "Chủ cực: kháng thêm (0..1) đòn kỹ năng quái cùng hệ của cực."
+  def pole_res(%{battle: %{pb: %{element: el, res: x}}}, el), do: x
+  def pole_res(_p, _el), do: 0
 
   defp stun_cooled(%{battle: %{monster: %{pvp: pvp}}} = p) when pvp != nil,
     do: put_in(p, [:battle, :stun_free], p.battle.turn + 1 + @pvp.stun_immune)

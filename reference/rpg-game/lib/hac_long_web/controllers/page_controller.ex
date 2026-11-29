@@ -47,6 +47,8 @@ defmodule HacLongWeb.PageController do
       ZONES: Data.zones(),
       # quái bản đồ phụ (sổ tay quái vật)
       SIDE_MONSTERS: Data.side_monsters(),
+      # Tứ Cực: tên, hệ, thần thú, danh hiệu chủ cực, màu (DECISIONS "Tứ Cực: canh cực")
+      POLES: Data.poles(),
       ITEMS:
         Map.new(Data.items(), fn {id, it} ->
           {id, Map.merge(it, %{id: id, sell: Engine.sell_price(id)})}

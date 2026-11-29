@@ -3586,3 +3586,45 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - **Bản đồ thế giới la bàn** (`worldGraph` trong `ui.js`): Làng giữa; Đông / Tây theo cột (bước từ Làng), Bắc / Nam theo hàng,
   con nối thẳng hàng với cha khi còn chỗ; ô vùng tự do tím, ô cực viền vàng; Trung Cực ở góc trên trái (không kẻ đường dài).
   e2e `world_map_sides.mjs` kiểm hướng từng nhánh và không ô nào chồng nhau. Hướng dẫn tân thủ chỉ cổng Rừng Mê mới (phía đông).
+
+## Tứ Cực: canh cực bằng hình nhân (Đợt 2, 2026-11-29)
+- `HacLong.Poles` (GenServer, bảng `pole_seats` / `pole_history`, migration `20261129000000`), số ở `RULES.poles`, cực ở
+  `poles.json → POLES` (tên, bản đồ, hệ, thần thú, danh hiệu, ấn, màu). Ghế: chủ cực (mã nhân vật, tài khoản, bot?, tên, lớp,
+  cấp, CS, ngoại hình, từ khi, khiên, lời thách, phó tướng, gia cố, số lần thủ thắng) + **bản nhân vật** lúc đoạt / gia cố /
+  cập nhật (`term_to_binary`, chỉ server đọc); chuỗi thắng / lượt của từng người khiêu chiến (theo ngày giờ VN); Linh Khí,
+  chiếm đóng, ngày phát lộc, Cực Ấn dồn.
+- **Khiêu chiến** (`pole_challenge`, đứng cạnh Đài Canh): chuyển sinh ≥ 1, 1 **Phân Thân Phù** trong túi (100 000 vàng ở Đài
+  Canh, `pole_charm`; đoạt cực thì trừ 1 lá — bùa thành hình nhân), mỗi cực 10 lượt mỗi ngày (tính lúc vào trận), mỗi tài
+  khoản giữ 1 cực (đang giữ thì không khiêu chiến cực khác). Trận như Võ Đường: luật đồ sát, đối thủ máy đánh như người
+  (`battle.mirror`), vào trận đầy máu, xong trận trả lại nhân vật trước trận rồi cộng thưởng.
+  - Ghế trống: **thần thú Hộ Cực** (Thanh Long / Chu Tước / Bạch Hổ / Huyền Vũ) = hình nhân Võ Đường lớp riêng mỗi cực, mức
+    `strong`, ở CS người khiêu chiến (mạnh theo người đánh, không quá dễ / quá khó); trận vẽ hình thần thú (`monster.beast`,
+    hình tô màu từ hình CC0 có sẵn, `POLE_TINTS`). Thắng 1 trận là lên.
+  - Có chủ: hình nhân chủ cực (bản nhân vật lúc đặt), máu đầy mỗi trận; thắng **5 trận liên tiếp** (cực đang bị chiếm đóng: 3),
+    thua là chuỗi về 0. Chủ cực đổi giữa trận thì trận không tính.
+- **Khiên** 120 phút sau khi lên ghế. Chuỗi của ai đạt 3: thư "⚠ … đang bị công" cho chủ cực (người thật). **Gia cố** (chủ cực ở
+  cực mình, 1 lần mỗi ngày): xóa chuỗi mọi người, hình nhân theo nhân vật hiện tại; **Cập nhật hình nhân** bất cứ lúc nào ở cực;
+  **lời thách** (≤ 60 ký tự, lọc từ cấm như tên); **rời cực** (thần thú về giữ).
+- **Thưởng** (qua thư, không phải người thật thì không nhận):
+  - Chủ cực mỗi ngày lúc 21 giờ (giờ VN): 30 000 vàng, 5 Cực Ấn (× (1 + 0,2 × bậc Linh Khí)), 1 Ngọc Ước Nguyện (Linh Khí ≥ 3
+    thêm 1 Ngọc Tâm Linh), cộng 1 Cực Ấn mỗi trận hình nhân thủ thắng (tối đa 10 mỗi ngày). Cực đang bị chiếm đóng: không phát.
+  - Người khiêu chiến: thắng 3 000 vàng + 1 Cực Ấn, thua 500 vàng; đoạt cực: 50 000 vàng, 10 Cực Ấn, 2 Ngọc Ước Nguyện, 1
+    Ngọc Hỗn Nguyên.
+  - Mất cực / tự rời: **lộc truyền thừa** 5 000 vàng + 2 Cực Ấn mỗi ngày đã giữ (tối đa 30 ngày).
+  - Số chọn nhỏ hơn thưởng Công Thành Chiến (sự kiện bang hằng tuần) vì phát mỗi ngày.
+- **Buff chủ cực** khi đánh quái: kỹ năng hệ của cực +10 % sát thương, kháng đòn kỹ năng quái cùng hệ +10 % (`battle.pb`,
+  `Engine.pole_mult/2`, `pole_res/2`; không áp khi đánh người). Đông = Lôi, Nam = Hỏa, Tây = Thổ (game không có hệ Kim), Bắc =
+  Băng. Danh hiệu "✦ Đông Cực Chủ"… hiện trên tên người giữ cực ở bản đồ (màu của cực; `pole` trong ảnh chụp bản đồ).
+- **Cửa hàng Cực Ấn** (Đài Canh, `pole_shop`): 4 Ấn Thanh Long / Chu Tước / Bạch Hổ / Huyền Vũ (60 Cực Ấn) và Ấn Tứ Tượng (100,
+  cần đủ bốn ấn). Có ấn trong túi là đạt thành tựu mở danh hiệu "Thanh Long Hộ Pháp"… "Tứ Tượng Chí Tôn". Chỉ là danh hiệu,
+  không thêm sức mạnh (đề xuất ban đầu có khung tên / hiệu ứng cánh: game chưa có hệ đồ trang trí đó, dùng danh hiệu).
+- **Bot**: được giữ cực, không nhận thưởng. Mỗi 20 phút, xác suất 60 %, một bot đã chuyển sinh khiêu chiến một cực ngẫu nhiên
+  theo đúng luật (khiên, lượt, chuỗi), trận mô phỏng luật đồ sát thật (`SlayDuel.fight/2`), không cần bùa.
+- **Bia Ghi Danh** (`pole_history`): người đang giữ + các đời chủ cực (từ – tới, số trận thủ thắng, lý do: bị đoạt / tự rời /
+  quản trị / Tiên nhân phá).
+- Giao diện: Đài Canh (`poleCard`: chủ cực / thần thú, chuỗi, lượt, khiêu chiến, mua bùa, gia cố, cập nhật, lời thách, rời, cửa
+  hàng Cực Ấn), Bia (`steleCard`), bảng kết quả riêng (`poleResult`, "⚔ Khiêu chiến tiếp"), màn VS "✦ Tứ Cực" vẽ thần thú;
+  hình nhân chủ cực đứng ở Đài Canh vẽ như nhân vật mặc đồ (tải `pole_view` mỗi 15 giây khi đứng ở cực).
+- Quản trị: `poles` (xem 4 ghế), `pole_reset` (đưa ghế về thần thú, ghi sổ). Test `test/hac_long_web/poles_test.exs`, e2e
+  `tu_cuc.mjs`. Hình: `scripts/gen_tu_cuc_assets.py` (bia, Cực Ấn, Phân Thân Phù, 5 ấn, vẽ bằng mã), thần thú
+  `node e2e/tint_sprites.mjs pole_`.

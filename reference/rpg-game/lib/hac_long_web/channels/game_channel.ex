@@ -79,7 +79,7 @@ defmodule HacLongWeb.GameChannel do
   # chỉ đọc: không ghi admin_log
   @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive
                bots_status health maintenance_get economy stats events_today ip_groups history notes announce_list
-               drop_rates loto_settings)
+               drop_rates loto_settings poles)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
@@ -1245,6 +1245,20 @@ defmodule HacLongWeb.GameChannel do
   end
 
   # Lô tô: cài đặt (tốc độ hô, thời gian bán, số tờ, phần nhà cái, giá tờ); dòng admin_log op loto_state là trạng thái
+  # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): xem 4 ghế; đưa một ghế về thần thú
+  defp admin("poles", _p, _s), do: {:ok, %{poles: HacLong.Poles.view(0)}}
+
+  defp admin("pole_reset", %{"dir" => dir}, s) when dir in ~w(dong nam tay bac) do
+    case HacLong.Poles.admin_reset(dir) do
+      :ok ->
+        HacLong.Admin.log!(admin_of(s), "pole_reset", nil, %{"dir" => dir}, nil)
+        {:ok, %{msg: "Đã đưa #{HacLong.Poles.info(dir).name} về thần thú."}}
+
+      {:error, m} ->
+        {:error, m}
+    end
+  end
+
   defp admin("loto_settings", _p, _s), do: {:ok, %{settings: HacLong.Loto.Settings.view()}}
 
   defp admin("loto_set", p, s) do

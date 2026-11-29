@@ -254,6 +254,15 @@ defmodule HacLong.Game.Data do
               end)
               |> Map.new()
 
+  # Tứ Cực (`poles.json`, DECISIONS "Tứ Cực: canh cực"): bốn cực "dong" / "nam" / "tay" / "bac" (khóa chuỗi), giá trị khóa atom
+  @poles (raw["POLES"] || %{})
+         |> Map.drop(~w(_doc sourceType version verified))
+         |> Map.new(fn {k, v} -> {k, atomize.(atomize, v)} end)
+
+  @doc "Bốn cực (`%{\"dong\" => %{name, map, element, beast, title, seal, color}, …}`)."
+  def poles, do: @poles
+  def pole(d), do: Map.get(@poles, d)
+
   @doc "Câu hô lô tô của số `n` (1..90), nil nếu không có."
   def loto_call(n), do: Map.get(@loto_calls, n)
   def side_monster(id), do: Map.get(@side_by_id, id)

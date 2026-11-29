@@ -912,6 +912,76 @@
       "sourceType": "DESIGN",
       "version": 1,
       "verified": false
+    },
+    "cuc_an": {
+      "name": "Cực Ấn",
+      "slot": "material",
+      "sprite": "items/cuc_an",
+      "price": 0,
+      "desc": "Ấn ngọc của Tứ Cực: chủ cực nhận mỗi ngày, hình nhân thủ thắng, thắng khiêu chiến, đoạt cực. Đổi Ấn Tứ Tượng (danh hiệu) ở Đài Canh các cực.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "phan_than_phu": {
+      "name": "Phân Thân Phù",
+      "slot": "material",
+      "sprite": "items/phan_than_phu",
+      "price": 0,
+      "desc": "Bùa phân thân: cần 1 lá trong túi để khiêu chiến một cực; đoạt được cực thì bùa cháy thành hình nhân canh giữ. Mua ở Đài Canh các cực.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "an_thanh_long": {
+      "name": "Ấn Thanh Long",
+      "slot": "material",
+      "sprite": "items/an_thanh_long",
+      "price": 0,
+      "desc": "Ấn của Thanh Long (Đông Cực). Có trong túi là mở danh hiệu \"Thanh Long Hộ Pháp\" (chọn ở tab Nhân vật). Đổi bằng Cực Ấn ở Đài Canh.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "an_chu_tuoc": {
+      "name": "Ấn Chu Tước",
+      "slot": "material",
+      "sprite": "items/an_chu_tuoc",
+      "price": 0,
+      "desc": "Ấn của Chu Tước (Nam Cực). Có trong túi là mở danh hiệu \"Chu Tước Hộ Pháp\". Đổi bằng Cực Ấn ở Đài Canh.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "an_bach_ho": {
+      "name": "Ấn Bạch Hổ",
+      "slot": "material",
+      "sprite": "items/an_bach_ho",
+      "price": 0,
+      "desc": "Ấn của Bạch Hổ (Tây Cực). Có trong túi là mở danh hiệu \"Bạch Hổ Hộ Pháp\". Đổi bằng Cực Ấn ở Đài Canh.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "an_huyen_vu": {
+      "name": "Ấn Huyền Vũ",
+      "slot": "material",
+      "sprite": "items/an_huyen_vu",
+      "price": 0,
+      "desc": "Ấn của Huyền Vũ (Bắc Cực). Có trong túi là mở danh hiệu \"Huyền Vũ Hộ Pháp\". Đổi bằng Cực Ấn ở Đài Canh.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
+    "an_tu_tuong": {
+      "name": "Ấn Tứ Tượng",
+      "slot": "material",
+      "sprite": "items/an_tu_tuong",
+      "price": 0,
+      "desc": "Ấn hợp bốn thần thú. Có trong túi là mở danh hiệu \"Tứ Tượng Chí Tôn\". Đổi ở Đài Canh khi đã có đủ bốn ấn.",
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
     }
   }
 }

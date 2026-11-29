@@ -340,7 +340,12 @@
       const lx = px + TILE / 2 + off, ly = py - 15, w = name.length * 5.6 + 10;
       const r = [lx - w / 2, ly - 8, w, 14];
       const hit = placed.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3]);
-      if (!hit || mine || pin) { placed.push(r); labels.push([name, lx, ly, col, 'p']); }
+      if (!hit || mine || pin) {
+        placed.push(r); labels.push([name, lx, ly, col, 'p']);
+        // chủ cực (DECISIONS "Tứ Cực: canh cực"): danh hiệu cực trên tên, màu của cực
+        const pl = o.pole && (window.GAME_DATA.POLES || {})[o.pole];
+        if (pl) labels.push([`✦ ${pl.title}`, lx, ly - 12, pl.color || '#f0cf7a', 'p']);
+      }
       else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, py - 4, 2.5, 0, Math.PI * 2); ctx.fill(); }
     }
     // cùng ô quá 3 người: huy hiệu "+N" ở góc ô

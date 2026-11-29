@@ -1,0 +1,22 @@
+{
+  "POLES": {
+    "_doc": "DECISIONS \"Tứ Cực: canh cực\": bốn cực theo Tứ Tượng. map: bản đồ cực; element: hệ của cực (buff chủ cực, thời tiết); beast: thần thú giữ ghế trống (cls: lớp hình nhân Hộ Cực dựng như Võ Đường mức strong theo CS người khiêu chiến; sprite: hình trên bản đồ / trong trận); title: danh hiệu chủ cực đang giữ; seal: Ấn Tứ Tượng đổi bằng Cực Ấn.",
+    "dong": {"name": "Đông Cực", "map": "dong_cuc", "element": "lightning", "beast": {"name": "Thanh Long Hộ Cực", "cls": "dk", "sprite": "pole_dong"}, "title": "Đông Cực Chủ", "seal": "an_thanh_long", "color": "#5fd39a"},
+    "nam": {"name": "Nam Cực", "map": "nam_cuc", "element": "fire", "beast": {"name": "Chu Tước Hộ Cực", "cls": "dw", "sprite": "pole_nam"}, "title": "Nam Cực Chủ", "seal": "an_chu_tuoc", "color": "#ff7a4a"},
+    "tay": {"name": "Tây Cực", "map": "tay_cuc", "element": "earth", "beast": {"name": "Bạch Hổ Hộ Cực", "cls": "elf", "sprite": "pole_tay"}, "title": "Tây Cực Chủ", "seal": "an_bach_ho", "color": "#e8e8f0"},
+    "bac": {"name": "Bắc Cực", "map": "bac_cuc", "element": "ice", "beast": {"name": "Huyền Vũ Hộ Cực", "cls": "mg", "sprite": "pole_bac"}, "title": "Bắc Cực Chủ", "seal": "an_huyen_vu", "color": "#7fa8ff"},
+    "sourceType": "DESIGN",
+    "version": 1,
+    "verified": false
+  },
+  "POLE_TINTS": [
+    ["monsters/storm_dragon", "monsters/pole_dong", "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"],
+    ["monsters/storm_dragon", "npcs/pole_dong", "hue-rotate(-95deg) saturate(1.4) brightness(1.1)"],
+    ["monsters/griffon", "monsters/pole_nam", "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"],
+    ["monsters/griffon", "npcs/pole_nam", "sepia(0.6) hue-rotate(-30deg) saturate(3) brightness(1.05)"],
+    ["monsters/vn_ho_xam", "monsters/pole_tay", "grayscale(1) brightness(1.55) contrast(1.15)"],
+    ["monsters/vn_ho_xam", "npcs/pole_tay", "grayscale(1) brightness(1.55) contrast(1.15)"],
+    ["monsters/vn_rua_da", "monsters/pole_bac", "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"],
+    ["monsters/vn_rua_da", "npcs/pole_bac", "sepia(1) hue-rotate(175deg) saturate(2.6) brightness(0.75)"]
+  ]
+}

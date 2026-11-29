@@ -26,6 +26,10 @@ const side = JSON.parse(fs.readFileSync(new URL('../priv/game_data/side.json', i
 JOBS.push(...(side.VN_TINTS || []));
 // DECISIONS "Trùm bản đồ phụ cấp 40–50": trùm Lò Nguyên Tố 2, Đỉnh Khổng Lồ 2, Vực Quỷ 2 (chạy riêng: node e2e/tint_sprites.mjs sb_)
 JOBS.push(...(side.SIDE_BOSS_TINTS || []));
+// DECISIONS "Tứ Cực: canh cực": thần thú giữ ghế trống (Thanh Long, Chu Tước, Bạch Hổ, Huyền Vũ) cho bản đồ (npcs/) và trận
+// (monsters/) (chạy riêng: node e2e/tint_sprites.mjs pole_)
+const poles = JSON.parse(fs.readFileSync(new URL('../priv/game_data/poles.json', import.meta.url), 'utf8'));
+JOBS.push(...(poles.POLE_TINTS || []));
 for (const [src, dst, filter] of JOBS.filter((j) => !only || j[1].includes(only))) {
   const data = 'data:image/png;base64,' + fs.readFileSync(DIR + src + '.png').toString('base64');
   const out = await page.evaluate(async ([data, filter]) => {

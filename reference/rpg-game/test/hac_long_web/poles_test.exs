@@ -1,0 +1,229 @@
+defmodule HacLongWeb.PolesTest do
+  @moduledoc "Tứ Cực (DECISIONS \"Tứ Cực: canh cực\"): ghế chủ cực, thần thú, chuỗi thắng, khiên, lượt, thưởng, gia cố."
+  use HacLongWeb.ChannelCase
+
+  alias HacLong.{Accounts, Poles}
+  alias HacLong.Game.{Characters, Commands}
+  alias HacLongWeb.{ClientVersion, UserSocket}
+
+  setup do
+    for d <- Poles.dirs(), do: Poles.admin_reset(d)
+    on_exit(fn -> for d <- Poles.dirs(), do: Poles.admin_reset(d) end)
+    :ok
+  end
+
+  defp player(user, attrs) do
+    name = "Tc #{System.unique_integer([:positive]) |> rem(100_000)}"
+    {_, p} = Commands.run(nil, %{"act" => "create", "name" => name, "cls" => "dk"})
+    p = p |> Map.put(:tutorial, nil) |> Map.merge(attrs)
+    Characters.save!(user.id, p, "TEST")
+    p
+  end
+
+  defp join(user) do
+    {:ok, socket} = connect(UserSocket, %{"ticket" => Accounts.issue_ws_ticket(user)})
+    {:ok, _reply, socket} = subscribe_and_join(socket, "game", %{"v" => ClientVersion.current()})
+    socket
+  end
+
+  defp cmd(socket, payload) do
+    ref = push(socket, "cmd", payload)
+    assert_reply ref, :ok, reply
+
+    if reply[:msg] == "Thao tác quá nhanh." do
+      Process.sleep(100)
+      cmd(socket, payload)
+    else
+      reply
+    end
+  end
+
+  defp fight(socket, r, n \\ 200) do
+    Enum.reduce_while(1..n, r, fn _, r ->
+      if r.player.battle.over,
+        do: {:halt, r},
+        else: {:cont, cmd(socket, %{"act" => "attack"})}
+    end)
+  end
+
+  defp who(uid, name, extra \\ %{}),
+    do: Map.merge(%{uid: uid, account: uid, bot: false, name: name, rebirths: 2}, extra)
+
+  defp pre(name),
+    do: Commands.run(nil, %{"act" => "create", "name" => name, "cls" => "elf"}) |> elem(1)
+
+  test "ghế trống: thắng thần thú một trận là lên; có chủ: thắng 5 trận liên tiếp, thua là chuỗi về 0; khiên; lượt mỗi ngày" do
+    a = who(900_001, "Chủ A")
+    assert {:ok, %{kind: :beast, ref: "beast"} = foe} = Poles.start(a, "dong")
+    assert foe.name == "Thanh Long Hộ Cực"
+    r = Poles.finish(a, "dong", "beast", "win", pre("Chủ A"))
+    assert r.seized and r.reward.items["cuc_an"] == Poles.rules().seize_chest.cuc_an
+    assert Poles.held_by(900_001) == "dong"
+    assert %{element: "lightning", dmg: dmg} = Poles.buff(900_001)
+    assert dmg > 0
+
+    # khiên: người vừa lên được miễn khiêu chiến
+    b = who(900_002, "Người B")
+    assert {:error, msg} = Poles.start(b, "dong")
+    assert msg =~ "miễn khiêu chiến"
+    Poles.update_seat("dong", fn s -> %{s | holder: %{s.holder | shield_until: 0}} end)
+
+    # chủ cực không khiêu chiến cực khác (mỗi tài khoản một cực)
+    assert {:error, m2} = Poles.start(a, "nam")
+    assert m2 =~ "mỗi tài khoản chỉ giữ một cực"
+
+    # chưa chuyển sinh thì không được
+    assert {:error, m3} = Poles.start(who(900_003, "Non", %{rebirths: 0}), "dong")
+    assert m3 =~ "chuyển sinh"
+
+    # có chủ: đánh hình nhân; thắng 2, thua 1 → về 0
+    {:ok, %{kind: :holder, ref: ref, snapshot: snap}} = Poles.start(b, "dong")
+    assert snap.name == "Chủ A"
+    assert %{seized: false} = Poles.finish(b, "dong", ref, "win", pre("Người B"))
+    {:ok, _} = Poles.start(b, "dong")
+    assert %{seized: false, msg: msg} = Poles.finish(b, "dong", ref, "win", pre("Người B"))
+    assert msg =~ "2/5"
+    {:ok, _} = Poles.start(b, "dong")
+    assert %{seized: false} = Poles.finish(b, "dong", ref, "lose", pre("Người B"))
+    v = Poles.view(900_002) |> Map.fetch!(:seats) |> Enum.find(&(&1.dir == "dong"))
+    assert v.me.streak == 0 and v.me.tries_left == Poles.rules().tries_per_day - 3
+    assert v.holder.defenses == 1
+
+    # 5 trận liên tiếp → đoạt; bia ghi danh có Chủ A
+    for _ <- 1..4 do
+      {:ok, _} = Poles.start(b, "dong")
+      assert %{seized: false} = Poles.finish(b, "dong", ref, "win", pre("Người B"))
+    end
+
+    {:ok, _} = Poles.start(b, "dong")
+    assert %{seized: true} = Poles.finish(b, "dong", ref, "win", pre("Người B"))
+    assert Poles.held_by(900_002) == "dong" and Poles.held_by(900_001) == nil
+    assert [%{name: "Chủ A", reason: "lost"} | _] = Poles.history("dong")
+
+    # đổi chủ giữa trận: trận cũ không tính
+    assert %{seized: false, reward: nil} =
+             Poles.finish(who(900_004, "Muộn"), "dong", ref, "win", pre("Muộn"))
+
+    # hết lượt trong ngày
+    Poles.update_seat("dong", fn s -> %{s | holder: %{s.holder | shield_until: 0}} end)
+    c = who(900_005, "Người C")
+
+    for _ <- 1..Poles.rules().tries_per_day do
+      {:ok, _} = Poles.start(c, "dong")
+      Poles.finish(c, "dong", "x", "lose", pre("Người C"))
+    end
+
+    assert {:error, m4} = Poles.start(c, "dong")
+    assert m4 =~ "đủ #{Poles.rules().tries_per_day} lần"
+  end
+
+  test "thưởng ngày qua thư cho chủ cực người thật (Cực Ấn hình nhân thủ thắng dồn vào); bot không nhận; chiếm đóng chỉ cần 3 trận" do
+    user = create_user()
+    p = player(user, %{rebirths: 2})
+    Poles.put_holder("nam", who(user.id, p.name), p)
+    Poles.update_seat("nam", fn s -> %{s | holder: %{s.holder | shield_until: 0}} end)
+
+    # hình nhân thủ thắng 2 trận
+    x = who(900_010, "Kẻ Công")
+
+    for _ <- 1..2 do
+      {:ok, %{ref: ref}} = Poles.start(x, "nam")
+      Poles.finish(x, "nam", ref, "lose", pre("Kẻ Công"))
+    end
+
+    Poles.payout()
+    [mail | _] = HacLong.Mailbox.list(user.id)
+    assert mail.subject =~ "Lộc Nam Cực"
+    r = Poles.rules()
+    assert mail.items["cuc_an"] == r.daily.cuc_an + 2 * r.defense_cuc_an
+    assert mail.gold == r.daily.gold
+
+    # bot giữ cực: không thư
+    Poles.put_holder("tay", who(900_020, "Bot", %{bot: true}), pre("Bot"))
+    Poles.payout()
+    assert Poles.state().seats["tay"].paid_on == Poles.day()
+
+    # chiếm đóng: chỉ cần occupied_streak trận
+    Poles.update_seat("nam", fn s -> %{s | occupied_until: Poles.now_s() + 3600} end)
+    {:ok, %{ref: ref}} = Poles.start(x, "nam")
+    assert %{msg: msg} = Poles.finish(x, "nam", ref, "win", pre("Kẻ Công"))
+    assert msg =~ "1/#{r.occupied_streak}"
+  end
+
+  test "khiêu chiến qua lệnh: cần Phân Thân Phù, đứng gần Đài Canh; trận luật đồ sát với thần thú; xong trận trả lại như cũ + thưởng" do
+    user = create_user()
+    stats = %{str: 600, agi: 200, vit: 400, ene: 50}
+
+    player(user, %{
+      level: 100,
+      rebirths: 1,
+      gold: 500_000,
+      hp: 77,
+      stats: stats,
+      inv: %{"potion_s" => 2},
+      pos: %{map: "dong_cuc", x: 13, y: 9}
+    })
+
+    socket = join(user)
+    r = cmd(socket, %{"act" => "pole_view"})
+    assert length(r.poles.seats) == 4
+
+    r = cmd(socket, %{"act" => "pole_challenge"})
+    refute r.ok
+    assert r.msg =~ "Phân Thân Phù"
+
+    r = cmd(socket, %{"act" => "pole_charm"})
+    assert r.ok and r.player.inv["phan_than_phu"] == 1
+    gold0 = r.player.gold
+
+    r = cmd(socket, %{"act" => "pole_challenge"})
+    assert r.ok
+    m = r.player.battle.monster
+    assert m.pvp == -1 and m.beast == "pole_dong" and m.name == "Thanh Long Hộ Cực"
+    assert r.player.battle.encounter.pole.dir == "dong"
+
+    r = fight(socket, r)
+    b = r.player.battle
+    assert b.over and b.encounter.pole.msg =~ "✦"
+    # máu trở lại như trước trận
+    assert r.player.hp == 77 and r.player.inv["potion_s"] == 2
+
+    rr = Poles.rules()
+
+    if b.result == "win" do
+      assert r.player.gold == gold0 + rr.seize_chest.gold
+      assert r.player.inv["phan_than_phu"] == nil or r.player.inv["phan_than_phu"] == 0
+      assert Poles.held_by(user.id) == "dong"
+
+      # chủ cực gia cố một lần mỗi ngày
+      cmd(socket, %{"act" => "leave"})
+      assert cmd(socket, %{"act" => "pole_reinforce"}).ok
+      refute cmd(socket, %{"act" => "pole_reinforce"}).ok
+      assert cmd(socket, %{"act" => "pole_motto", "text" => "Qua được 5 lần đã!"}).ok
+      seat = Poles.view(user.id).seats |> Enum.find(&(&1.dir == "dong"))
+      assert seat.holder.motto == "Qua được 5 lần đã!" and seat.holder.mine
+    else
+      assert r.player.gold == gold0 + rr.lose_reward.gold
+      assert r.player.inv["phan_than_phu"] == 1
+    end
+  end
+
+  test "đổi Cực Ấn lấy Ấn Tứ Tượng mở danh hiệu; Ấn Tứ Tượng cần đủ bốn ấn" do
+    user = create_user()
+    player(user, %{inv: %{"cuc_an" => 400}, pos: %{map: "bac_cuc", x: 13, y: 9}})
+    socket = join(user)
+    r = cmd(socket, %{"act" => "pole_shop", "id" => "an_tu_tuong"})
+    refute r.ok
+
+    for id <- ~w(an_thanh_long an_chu_tuoc an_bach_ho an_huyen_vu) do
+      r = cmd(socket, %{"act" => "pole_shop", "id" => id})
+      assert r.ok and r.player.inv[id] == 1
+    end
+
+    r = cmd(socket, %{"act" => "pole_shop", "id" => "an_tu_tuong"})
+    assert r.ok and "an_tu_tuong" in r.player.achievements
+    assert r.player.inv["cuc_an"] == 400 - 4 * 60 - 100
+    r = cmd(socket, %{"act" => "title_set", "id" => "an_tu_tuong"})
+    assert r.player.title == "an_tu_tuong"
+  end
+end

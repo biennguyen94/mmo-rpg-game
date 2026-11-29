@@ -545,7 +545,7 @@ defmodule HacLong.Game.Session do
         {result, player} = run_move(s, cmd)
 
         # bước ra / lên cầu thang có thể kết thúc lượt Quảng Trường Quỷ; gặp quái: ghi thời tiết vào trận
-        player = player |> ds_record(s) |> weather_battle()
+        player = player |> ds_record(s) |> weather_battle(s.user_id)
         {player, notes} = checks(player)
         old = s.player
 
@@ -957,7 +957,7 @@ defmodule HacLong.Game.Session do
       |> after_command(old, player, cmd)
       |> ds_record(s)
       |> Daily.ensure(Daily.today())
-      |> weather_battle()
+      |> weather_battle(s.user_id)
       |> secret_boss(s.user_id)
       |> then(&(&1 && Engine.cap_vitals(&1)))
 
@@ -1087,13 +1087,16 @@ defmodule HacLong.Game.Session do
 
   # Thời tiết ảnh hưởng chỉ số (DECISIONS "Bản đồ đẹp hơn"): trận vừa bắt đầu ghi mức cộng của thời tiết bản đồ
   # (`battle.wx`, nil nếu không có / đánh người); Engine đọc lúc tính sát thương kỹ năng.
-  defp weather_battle(%{battle: %{} = b, pos: %{map: map}} = p) when not is_map_key(b, :wx) do
+  # Chủ cực (DECISIONS "Tứ Cực: canh cực"): cùng lúc ghi buff hệ của cực (`battle.pb`), chỉ khi đánh quái.
+  defp weather_battle(%{battle: %{} = b, pos: %{map: map}} = p, uid)
+       when not is_map_key(b, :wx) do
     pvp = b[:live] != nil or (is_map(b[:monster]) and b.monster[:pvp] != nil)
     wx = if pvp, do: nil, else: Maps.get(map) |> then(&(&1 && HacLong.World.Weather.bonus(&1)))
-    %{p | battle: Map.put(b, :wx, wx)}
+    pb = if pvp, do: nil, else: HacLong.Poles.buff(uid)
+    %{p | battle: b |> Map.put(:wx, wx) |> Map.put(:pb, pb)}
   end
 
-  defp weather_battle(p), do: p
+  defp weather_battle(p, _uid), do: p
 
   # Hạ trùm đêm Động Bí Ẩn (DECISIONS "Động Bí Ẩn"): thêm `RULES.secret.boss_items`, ghi Bia, báo cả server (một lần mỗi trận)
   defp secret_boss(%{battle: %{over: true, result: "win", monster: %{id: id}} = b} = p, uid) do
@@ -1291,6 +1294,168 @@ defmodule HacLong.Game.Session do
             else: p2
 
         {Map.put(r, :msg, "Võ Đường: đấu với #{m.name}."), p2}
+    end
+  end
+
+  # ---------- Tứ Cực (DECISIONS "Tứ Cực: canh cực") ----------
+  defp run(s, p, %{"act" => "pole_view"}),
+    do: {%{ok: true, poles: HacLong.Poles.view(s.user_id)}, p}
+
+  defp run(_s, p, %{"act" => "pole_history", "dir" => dir}) when dir in ~w(dong nam tay bac),
+    do: {%{ok: true, dir: dir, history: HacLong.Poles.history(dir)}, p}
+
+  defp run(_s, p, %{"act" => "pole_charm"}) do
+    r = HacLong.Poles.rules()
+
+    cond do
+      HacLong.Poles.dir_of_map(p.pos.map) == nil ->
+        {%{ok: false, msg: "Phân Thân Phù bán ở Đài Canh các cực."}, p}
+
+      p.gold < r.charm_price ->
+        {%{ok: false, msg: "Cần #{r.charm_price} vàng để mua Phân Thân Phù."}, p}
+
+      true ->
+        p = %{p | gold: p.gold - r.charm_price} |> Engine.add_item("phan_than_phu")
+        {%{ok: true, msg: "Mua 1 Phân Thân Phù (−#{r.charm_price} vàng)."}, p}
+    end
+  end
+
+  defp run(s, p, %{"act" => "pole_challenge"}) do
+    alias HacLong.Game.Training
+    alias HacLong.Poles
+
+    dir = Poles.dir_of_map(p.pos.map)
+    guard = dir && Enum.find(HacLong.World.Maps.get(p.pos.map).npcs, &(&1.role == "pole_guard"))
+
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận đấu."}, p}
+
+      dir == nil ->
+        {%{ok: false, msg: "Tới bản đồ cực để khiêu chiến."}, p}
+
+      far?(p.pos, guard.at, max(HacLong.Game.Gear.reach(p), 1)) ->
+        {%{ok: false, msg: "Lại gần Đài Canh hơn để khiêu chiến."}, p}
+
+      Map.get(p.inv, "phan_than_phu", 0) < 1 ->
+        {%{ok: false, msg: "Cần 1 Phân Thân Phù trong túi để khiêu chiến (mua ở Đài Canh)."}, p}
+
+      true ->
+        who = pole_who(s, p)
+
+        case Poles.start(who, dir) do
+          {:error, msg} ->
+            {%{ok: false, msg: msg}, p}
+
+          {:ok, foe} ->
+            d = Engine.derived(p)
+            pre = p
+            pf = %{p | hp: d.maxHp} |> Map.put(:mp, d.maxMp)
+            k = min(who.rebirths, Training.max_k_limit())
+
+            dummy =
+              case foe.kind do
+                :beast ->
+                  Training.dummy(foe.cls, k, Poles.rules().beast_mode)
+                  |> Map.put(:name, foe.name)
+
+                :holder ->
+                  %{foe.snapshot | name: "Hình nhân " <> foe.name, battle: nil}
+              end
+
+            m =
+              Arena.opponent(dummy, -1)
+              |> Map.merge(%{training: true, arena: false, pole: dir})
+              |> then(&if(foe.kind == :beast, do: Map.put(&1, :beast, foe.sprite), else: &1))
+
+            {r, p2} = Engine.start_with_monster(pf, 1, m)
+
+            p2 =
+              if p2.battle,
+                do:
+                  put_in(p2.battle[:mirror], Engine.mirror(dummy, Training.copy(pf, s.user_id))),
+                else: p2
+
+            cfg = %{dir: dir, ref: foe.ref, kind: to_string(foe.kind), streak: foe.streak}
+            name = Poles.info(dir).name
+
+            line = %{
+              text:
+                "✦ #{name}: khiêu chiến #{m.name}. Máu đầy, luật đồ sát; xong trận mọi thứ trở lại như trước (trừ thưởng).",
+              kind: "info"
+            }
+
+            p2 =
+              if p2.battle,
+                do:
+                  p2
+                  |> put_in([:battle, :encounter], %{pole: cfg, pre: pre})
+                  |> update_in([:battle, :log], &(&1 ++ [line])),
+                else: p2
+
+            {Map.put(r, :msg, "#{name}: khiêu chiến #{m.name}."), p2}
+        end
+    end
+  end
+
+  defp run(s, p, %{"act" => "pole_reinforce"}) do
+    dir = HacLong.Poles.held_by(s.user_id)
+
+    cond do
+      dir == nil ->
+        {%{ok: false, msg: "Bạn không giữ cực nào."}, p}
+
+      HacLong.Poles.dir_of_map(p.pos.map) != dir ->
+        {%{ok: false, msg: "Tới cực của mình để gia cố."}, p}
+
+      true ->
+        pole_reply(HacLong.Poles.reinforce(s.user_id, p), p)
+    end
+  end
+
+  defp run(s, p, %{"act" => "pole_refresh"}) do
+    dir = HacLong.Poles.held_by(s.user_id)
+
+    if dir && HacLong.Poles.dir_of_map(p.pos.map) == dir,
+      do: pole_reply(HacLong.Poles.refresh(s.user_id, p), p),
+      else: {%{ok: false, msg: "Tới cực của mình để cập nhật hình nhân."}, p}
+  end
+
+  defp run(s, p, %{"act" => "pole_motto", "text" => t}),
+    do: pole_reply(HacLong.Poles.motto(s.user_id, t), p)
+
+  defp run(s, p, %{"act" => "pole_leave"}), do: pole_reply(HacLong.Poles.leave(s.user_id), p)
+
+  defp run(_s, p, %{"act" => "pole_shop", "id" => id}) do
+    r = HacLong.Poles.rules()
+    row = Enum.find(r.shop, &(&1.id == id))
+    have = Map.get(p.inv, "cuc_an", 0)
+
+    cond do
+      row == nil ->
+        {%{ok: false, msg: "Không có món này."}, p}
+
+      HacLong.Poles.dir_of_map(p.pos.map) == nil ->
+        {%{ok: false, msg: "Đổi Cực Ấn ở Đài Canh các cực."}, p}
+
+      Map.get(p.inv, id, 0) > 0 ->
+        {%{ok: false, msg: "Bạn đã có #{HacLong.Game.Data.item(id).name}."}, p}
+
+      Enum.any?(row[:needs] || [], &(Map.get(p.inv, &1, 0) < 1)) ->
+        {%{ok: false, msg: "Cần đủ bốn Ấn Thanh Long, Chu Tước, Bạch Hổ, Huyền Vũ trong túi."}, p}
+
+      have < row.cost ->
+        {%{ok: false, msg: "Cần #{row.cost} Cực Ấn (đang có #{have})."}, p}
+
+      true ->
+        p = p |> Engine.take_item("cuc_an", row.cost) |> Engine.add_item(id)
+        {p, note} = HacLong.Game.Achievements.check(p)
+
+        msg =
+          "Đổi #{row.cost} Cực Ấn lấy #{HacLong.Game.Data.item(id).name}." <>
+            if(note, do: " " <> note, else: "")
+
+        {%{ok: true, msg: msg}, p}
     end
   end
 
@@ -1981,6 +2146,59 @@ defmodule HacLong.Game.Session do
   end
 
   defp far?(%{x: x, y: y}, {nx, ny}, reach), do: max(abs(nx - x), abs(ny - y)) > reach
+
+  defp pole_reply({:ok, msg}, p), do: {%{ok: true, msg: msg}, p}
+  defp pole_reply({:error, msg}, p), do: {%{ok: false, msg: msg}, p}
+
+  defp pole_who(s, p) do
+    %{
+      uid: s.user_id,
+      account: HacLong.Accounts.account_id(s.user_id),
+      bot: HacLong.Bots.bot?(s.user_id),
+      name: p.name,
+      rebirths: Map.get(p, :rebirths) || 0
+    }
+  end
+
+  # Tứ Cực xong (DECISIONS "Tứ Cực: canh cực"): như Võ Đường trả lại nhân vật trước trận, rồi cộng thưởng khiêu chiến; đoạt
+  # cực thì Phân Thân Phù cháy thành hình nhân (trừ 1 lá)
+  defp battle_over(s, _old, %{battle: %{encounter: %{pole: cfg, pre: pre}} = b}) do
+    who = pole_who(s, pre)
+    r = HacLong.Poles.finish(who, cfg.dir, cfg.ref, b.result, pre)
+    reward = r[:reward] || %{gold: 0, items: %{}}
+
+    pre =
+      Enum.reduce(reward.items || %{}, %{pre | gold: pre.gold + (reward.gold || 0)}, fn {id, n},
+                                                                                        acc ->
+        Engine.add_item(acc, id, n)
+      end)
+
+    pre = if r[:seized], do: Engine.take_item(pre, "phan_than_phu"), else: pre
+
+    got =
+      [if((reward.gold || 0) > 0, do: "+#{reward.gold} vàng")] ++
+        Enum.map(reward.items || %{}, fn {id, n} -> "+#{n} #{HacLong.Game.Data.item(id).name}" end)
+
+    got = got |> Enum.reject(&is_nil/1) |> Enum.join(", ")
+    text = String.trim("#{r.msg} #{if got != "", do: "(#{got})", else: ""}")
+
+    b = %{
+      b
+      | reward: %{xp: 0, gold: reward.gold || 0, items: [], levels: 0},
+        log:
+          Enum.take(
+            b.log ++ [%{text: text, kind: if(b.result == "win", do: "win", else: "info")}],
+            -60
+          )
+    }
+
+    b =
+      Map.put(b, :encounter, %{
+        pole: Map.merge(cfg, %{msg: r.msg, seized: r[:seized] == true, got: got})
+      })
+
+    %{pre | battle: b}
+  end
 
   # Võ Đường xong: trả lại nhân vật trước trận (máu, MP, bình, vàng, thông thạo, sổ quái…), chỉ giữ trận đã xong kèm
   # bảng kết quả (DECISIONS "Võ Đường: sân tập đánh thử")

@@ -42,6 +42,8 @@ defmodule HacLong.Application do
       {DynamicSupervisor, name: HacLong.Loto.RoomSupervisor, strategy: :one_for_one},
       # dọn "Ván đã chơi" của sòng bài mỗi đêm (DECISIONS "Giới hạn ván đã chơi")
       HacLong.GameHistory,
+      # Tứ Cực (DECISIONS "Tứ Cực: canh cực")
+      HacLong.Poles,
       HacLong.GuildWars,
       HacLong.Invasion,
       # Rồng Đỏ / Phù Thủy Trắng xâm lăng (B-20)

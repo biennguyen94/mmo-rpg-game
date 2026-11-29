@@ -307,6 +307,47 @@ defmodule HacLong.Game.Achievements do
       stat: :deaths,
       goal: 10,
       title: "Kẻ Lì Đòn"
+    },
+    # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): Ấn Tứ Tượng đổi bằng Cực Ấn ở Đài Canh; có ấn trong túi là đạt
+    %{
+      id: "an_thanh_long",
+      name: "Ấn Thanh Long",
+      desc: "Có Ấn Thanh Long (đổi bằng Cực Ấn ở Đài Canh các cực).",
+      stat: {:item, "an_thanh_long"},
+      goal: 1,
+      title: "Thanh Long Hộ Pháp"
+    },
+    %{
+      id: "an_chu_tuoc",
+      name: "Ấn Chu Tước",
+      desc: "Có Ấn Chu Tước (đổi bằng Cực Ấn ở Đài Canh các cực).",
+      stat: {:item, "an_chu_tuoc"},
+      goal: 1,
+      title: "Chu Tước Hộ Pháp"
+    },
+    %{
+      id: "an_bach_ho",
+      name: "Ấn Bạch Hổ",
+      desc: "Có Ấn Bạch Hổ (đổi bằng Cực Ấn ở Đài Canh các cực).",
+      stat: {:item, "an_bach_ho"},
+      goal: 1,
+      title: "Bạch Hổ Hộ Pháp"
+    },
+    %{
+      id: "an_huyen_vu",
+      name: "Ấn Huyền Vũ",
+      desc: "Có Ấn Huyền Vũ (đổi bằng Cực Ấn ở Đài Canh các cực).",
+      stat: {:item, "an_huyen_vu"},
+      goal: 1,
+      title: "Huyền Vũ Hộ Pháp"
+    },
+    %{
+      id: "an_tu_tuong",
+      name: "Tứ Tượng Hội Tụ",
+      desc: "Có Ấn Tứ Tượng (đủ bốn ấn rồi đổi ở Đài Canh).",
+      stat: {:item, "an_tu_tuong"},
+      goal: 1,
+      title: "Tứ Tượng Chí Tôn"
     }
   ]
 
@@ -338,6 +379,7 @@ defmodule HacLong.Game.Achievements do
 
   @doc "Giá trị hiện tại của chỉ số `stat` để so với mục tiêu."
   def value(p, {:boss, id}), do: if(id in p.bosses, do: 1, else: 0)
+  def value(p, {:item, id}), do: min(1, Map.get(p.inv, id, 0))
   def value(p, :kills), do: p.kills
   def value(p, :secret_nights), do: HacLong.World.Secret.load(Map.get(p, :secret)).nights
   def value(p, :bosses), do: length(p.bosses)

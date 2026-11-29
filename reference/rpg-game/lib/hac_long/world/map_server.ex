@@ -626,6 +626,8 @@ defmodule HacLong.World.MapServer do
             safe_s: HacLong.Slay.protected_s(uid),
             red_s: HacLong.Slay.red_s(uid),
             duel: p[:duel],
+            # Tứ Cực: đang giữ cực nào (client ghi "✦ Đông Cực Chủ" trên tên)
+            pole: HacLong.Poles.held_by(uid),
             x: x,
             y: y
           }
