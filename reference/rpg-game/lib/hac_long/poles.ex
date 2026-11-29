@@ -901,13 +901,15 @@ defmodule HacLong.Poles do
     kind = if boss?, do: i.invader_boss, else: i.invader
     sp = Data.side_monster(kind)
     map = HacLong.World.Maps.get(i.map)
+    # chừa quanh đài canh (Tiên nhân không đứng đè lối tới hình nhân)
+    {gx, gy} = (Enum.find(map.npcs, &(&1.role == "pole_guard")) || %{at: {0, 0}}).at
 
     spots =
       for y <- 2..(map.height - 3),
           x <- 2..(map.width - 3),
           HacLong.World.Maps.walkable?(map, x, y),
           HacLong.World.Maps.portal_at(map, x, y) == nil,
-          abs(x - 13) > 1 or abs(y - 8) > 1,
+          abs(x - gx) > 2 or abs(y - gy) > 2,
           do: {x, y}
 
     spots

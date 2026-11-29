@@ -3683,3 +3683,19 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   nhau), tới trắng, tới lượt. Xì Dách — xào khi chia, phẩy mỗi lá bay, dằn gõ bàn, bài đặc biệt vừa lộ (ưu tiên bài mình), ván xong
   mình ăn mưa xu / thua xìu, tới lượt. Bầu Cua — đặt phỉnh, chọn phỉnh, mở bát, ăn tiền. Lô tô — bi lăn mỗi số, chiêng khi kinh,
   mua tờ, ăn tiền. e2e `casino_sounds.mjs`: mọi tiếng mới phát được, các trò chỉ gọi tiếng có trong bộ âm.
+
+## Tứ Cực: bản đồ đẹp (anh yêu cầu, 2026-11-29)
+- Bản đồ cực làm lại (`scripts/four_poles.py`): 34×24, 6 hàng trời phía trên, đài canh tròn ở giữa (hình nhân ô 17,12; bia
+  17,8), 6 cột đá quanh đài, 4 tượng thần thú, 6 đèn đá, vật cảnh hai rìa, cổng vào mép trái / Thiên Môn mép phải hàng 15;
+  `style: "pole"`.
+- Client vẽ cảnh bằng code như Biển Long Vương / Đồi Sáo Diều (`poleLayer` / `poleBack` / `poleObj` / `poleAltar` /
+  `poleOver` trong `map.js`, không cần hình mới):
+  - **Bắc Cực**: trời đêm có sao và cực quang lượn, núi tuyết xa; đất tuyết lấp lánh, thông phủ tuyết, cụm tinh thể băng; viền
+    sương lạnh.
+  - **Nam Cực**: trời đỏ khói, núi lửa xa rực miệng và nhả khói; đất đá bazan với vết nứt dung nham phát sáng, vũng dung nham
+    sủi bọt, cây cháy đầu cành than đỏ; ánh lửa hắt từ dưới.
+  - **Tây Cực**: hoàng hôn, mặt trời lặn sau đồi cát, chim bay xa; cát gợn sóng, gió cát lướt, đá cát, dừa.
+  - **Đông Cực**: trời giông, mây trôi, núi đá vôi dựng đứng mờ sương, chớp giật ngẫu nhiên (có tiếng sấm); cỏ ngọc, tre, đá
+    ngọc lấp lánh.
+  - Chung: đường đá lát, bệ đài tròn có bát quái, vòng 8 quẻ quay chậm quanh đài, cột sáng và hạt sáng bay lên theo màu cực, cột
+    đá có phù văn sáng, tượng thần thú có quầng sáng, đèn đá. Lớp tĩnh dựng một lần vào canvas riêng (nhẹ khi vẽ mỗi khung).

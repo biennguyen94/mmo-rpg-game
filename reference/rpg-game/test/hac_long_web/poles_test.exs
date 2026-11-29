@@ -173,7 +173,7 @@ defmodule HacLongWeb.PolesTest do
       stats: stats,
       inv: %{"potion_s" => 2},
       wing: 3,
-      pos: %{map: "dong_cuc", x: 13, y: 9}
+      pos: %{map: "dong_cuc", x: 17, y: 13}
     })
 
     socket = join(user)
@@ -222,7 +222,7 @@ defmodule HacLongWeb.PolesTest do
 
   test "đổi Cực Ấn lấy Ấn Tứ Tượng mở danh hiệu; Ấn Tứ Tượng cần đủ bốn ấn" do
     user = create_user()
-    player(user, %{inv: %{"cuc_an" => 400}, pos: %{map: "bac_cuc", x: 13, y: 9}})
+    player(user, %{inv: %{"cuc_an" => 400}, pos: %{map: "bac_cuc", x: 17, y: 13}})
     socket = join(user)
     r = cmd(socket, %{"act" => "pole_shop", "id" => "an_tu_tuong"})
     refute r.ok

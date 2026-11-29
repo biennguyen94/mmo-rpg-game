@@ -85,35 +85,49 @@ CENTER = 'realm_10'
 CENTER_GATES = {'bac': (13, 0), 'dong': (25, 8), 'nam': (13, 15), 'tay': (0, 8)}
 CENTER_SPAWN = {'bac': [13, 1], 'dong': [24, 8], 'nam': [13, 14], 'tay': [1, 8]}
 
-W, H = 26, 18
-ENTRY, HEAVEN = (0, 9), (25, 9)
-GUARD, STELE, WAY = (13, 8), (13, 3), (4, 3)
+# Bản đồ cực (DECISIONS "Tứ Cực: bản đồ đẹp"): 34×24, 6 hàng trời phía trên (`^`, client vẽ bầu trời riêng từng cực), đất
+# phía dưới; đài canh tròn ở giữa (cột đá `S` quanh, client vẽ bệ đá + vòng phù văn), 4 tượng thần thú (`G`), đèn (`J`); `R` /
+# `T` là vật cảnh theo cực (client vẽ: băng / dung nham / đá cát / đá ngọc; thông tuyết / cây cháy / dừa / tre).
+W, H, SKY = 34, 24, 6
+ENTRY, HEAVEN = (0, 15), (33, 15)
+GUARD, STELE, WAY = (17, 12), (17, 8), (5, 9)
+ALTAR = (17, 13)
 
 
 def pole_tiles(wall, deco):
     g = [['.'] * W for _ in range(H)]
+    for y in range(SKY):
+        g[y] = ['^'] * W
     for x in range(W):
-        g[0][x] = g[H - 1][x] = wall
-    for y in range(H):
-        g[y][0] = g[y][W - 1] = wall
+        g[H - 1][x] = 'T'
+    for y in range(SKY, H):
+        g[y][0] = g[y][W - 1] = 'T'
+    # chân trời gồ ghề: vài ô cây / đá sát trời
+    for x in (1, 2, 3, 7, 8, 12, 22, 26, 27, 30, 31, 32):
+        g[SKY][x] = 'T' if x % 3 else 'R'
+    # đường chính ngang qua đài, nhánh lên bia, nhánh xuống
     for x in range(1, W - 1):
-        g[9][x] = ':'
-    for y in range(10, 16):
-        g[y][13] = ':'
-    # đài canh: vòng đá, mở hai bên và phía nam
-    for x in range(9, 18):
-        g[6][x] = g[12][x] = 'S'
-    for y in range(6, 13):
-        g[y][9] = g[y][17] = 'S'
-    g[9][9] = g[9][17] = ':'
-    g[12][13] = ':'
-    for (x, y) in [(6, 5), (20, 5), (6, 13), (20, 13)]:
+        g[15][x] = ':'
+    for y in range(9, 15):
+        g[y][17] = ':'
+    for y in range(16, H - 1):
+        g[y][17] = ':'
+    # cột đá quanh đài (không chắn đường)
+    for (x, y) in [(14, 10), (20, 10), (12, 13), (22, 13), (14, 17), (20, 17)]:
+        g[y][x] = 'S'
+    # tượng thần thú bốn góc, đèn đá
+    for (x, y) in [(8, 10), (26, 10), (8, 19), (26, 19)]:
         g[y][x] = 'G'
-    for (x, y) in [(10, 4), (16, 4), (10, 14), (16, 14), (2, 9 - 2), (23, 11)]:
+    for (x, y) in [(13, 8), (21, 8), (6, 14), (28, 14), (6, 17), (28, 17)]:
         g[y][x] = 'J'
     g[WAY[1]][WAY[0]] = 'W'
-    for (x, y) in [(2, 2), (3, 14), (22, 2), (21, 15), (7, 16), (19, 1), (1, 12), (24, 5), (5, 10), (20, 8)]:
-        g[y][x] = deco
+    # vật cảnh theo cực: cụm R (băng / dung nham / đá) và T (cây) ở rìa, chừa lối đi
+    for (x, y) in [(2, 9), (3, 10), (2, 20), (3, 21), (10, 21), (11, 20), (23, 21), (24, 20), (30, 9), (31, 10),
+                   (30, 20), (31, 21), (11, 7), (23, 7), (4, 18), (29, 12)]:
+        g[y][x] = 'R'
+    for (x, y) in [(1, 7), (1, 12), (1, 18), (4, 7), (9, 7), (25, 7), (29, 7), (32, 12), (32, 18), (13, 21),
+                   (21, 21), (15, 22), (19, 22), (6, 21), (28, 21), (10, 11), (24, 11)]:
+        g[y][x] = 'T'
     g[ENTRY[1]][ENTRY[0]] = 'O'
     g[HEAVEN[1]][HEAVEN[0]] = 'O'
     return [''.join(r) for r in g]
@@ -156,6 +170,8 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
         'pole': d,
         # đánh như bản đồ phụ (Tiên nhân xâm chiếm mạnh theo chuyển sinh người đánh, DECISIONS "Tứ Cực: Tiên nhân")
         'side': True,
+        # client vẽ cảnh riêng (trời, đất, đài canh, vật cảnh) theo `pole` (DECISIONS "Tứ Cực: bản đồ đẹp")
+        'style': 'pole',
         '_doc': 'DECISIONS "Tứ Cực": bản đồ cực ở cuối hướng, đài canh giữa (hình nhân chủ cực hoặc thần thú), bia ghi danh,'
                 ' Thiên Môn sang Trung Cực. Sinh bằng scripts/four_poles.py.',
         'tiles': tiles,
@@ -181,7 +197,7 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
     assert not miss, (pid, miss)
     save(pm)
     gx, gy = CENTER_GATES[d]
-    put_portal(C, (gx, gy), pid, [24, HEAVEN[1]], 'O')
+    put_portal(C, (gx, gy), pid, [W - 2, HEAVEN[1]], 'O')
 save(C)
 
 # kiểm tra: cổng mới ở bản đồ 2 đi tới được từ cổng về bản đồ 1
