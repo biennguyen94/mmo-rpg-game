@@ -25,7 +25,13 @@ defmodule HacLong.FightStyles do
     "room.per_player" => {:num, 0, 5, "Phòng sự kiện: mỗi người vào sau cộng × máu gốc"},
     "room.cap_mult" => {:num, 0, 100, "Phòng sự kiện: máu tối đa × máu gốc (0 = không giới hạn)"},
     "room.grow_s" => {:int, 0, 3600, "Phòng sự kiện: số giây đầu còn cộng máu (0 = luôn cộng)"},
-    "party.share_bonus" => {:num, 0.5, 5, "Tổ đội: thưởng mỗi người × hệ số / số người"}
+    "party.share_bonus" => {:num, 0.5, 5, "Tổ đội: thưởng mỗi người × hệ số / số người"},
+    "tien.soldier_hp" => {:num, 0.1, 20, "Lính Tiên nhân: máu ×"},
+    "tien.soldier_atk" => {:num, 0.1, 20, "Lính Tiên nhân: công ×"},
+    "tien.soldier_def" => {:num, 0.1, 20, "Lính Tiên nhân: thủ ×"},
+    "tien.boss_hp" => {:num, 0.1, 20, "Tiên Tôn: máu ×"},
+    "tien.boss_atk" => {:num, 0.1, 20, "Tiên Tôn: công ×"},
+    "tien.boss_def" => {:num, 0.1, 20, "Tiên Tôn: thủ ×"}
   }
 
   @event_names %{
@@ -100,6 +106,24 @@ defmodule HacLong.FightStyles do
       true ->
         joined_pool
     end
+  end
+
+  @doc """
+  Quản trị chỉnh sức Tiên nhân (DECISIONS "Tứ Cực: quản trị chỉnh sức Tiên nhân"): nhân máu / công / thủ của quái trận
+  `mon` (đã mạnh theo chuyển sinh) với hệ số `tien.boss_*` (Tiên Tôn, `boss?`) hoặc `tien.soldier_*` (lính).
+  """
+  def tien_scale(mon, boss?) do
+    pre = if boss?, do: "tien.boss_", else: "tien.soldier_"
+    p = params()
+    fh = p[pre <> "hp"] || 1
+    fa = p[pre <> "atk"] || 1
+    fd = p[pre <> "def"] || 1
+
+    up = fn m, key, f ->
+      if is_number(m[key]) and f != 1, do: Map.put(m, key, max(1, round(m[key] * f))), else: m
+    end
+
+    mon |> up.(:maxHp, fh) |> up.(:hp, fh) |> up.(:atk, fa) |> up.(:def, fd)
   end
 
   @doc "Kiểu đánh chung của một con quái trên bản đồ chung (`m`: quái MapServer)."

@@ -1367,7 +1367,7 @@ FIGHT_HTML = (
     + "</tbody></table></div>"
     f"<p><b>👑 Tiên Tôn đánh chung</b>: bấm vào Tiên Tôn đang giao chiến để vào đánh cùng, không cần tổ đội. Điểm góp sức Tiên nhân theo phần sát thương "
     f"(10 % máu = 1 điểm, ít nhất 1, nhiều nhất {PIV['boss_points']}). Bot đang săn Tiên nhân cũng vào đánh chung.</p>"
-    "<h3>Quản trị</h3><p>Thẻ ⚔ Kiểu đánh chung (dưới thẻ Tứ Cực): chọn kiểu cho từng sự kiện, sửa 8 thông số (có giới hạn), 💾 Lưu / ↺ Về mặc định. "
+    "<h3>Quản trị</h3><p>Thẻ ⚔ Kiểu đánh chung (dưới thẻ Tứ Cực): chọn kiểu cho từng sự kiện, sửa 8 thông số (có giới hạn), mục 👑 Sức Tiên nhân: hệ số máu / công / thủ riêng cho lính Tiên nhân và Tiên Tôn " f"(đang dùng: lính máu ×{n(FSP['tien.soldier_hp'])}, công ×{n(FSP['tien.soldier_atk'])}, thủ ×{n(FSP['tien.soldier_def'])}; Tiên Tôn máu ×{n(FSP['tien.boss_hp'])}, công ×{n(FSP['tien.boss_atk'])}, thủ ×{n(FSP['tien.boss_def'])}), 💾 Lưu / ↺ Về mặc định. "
     "Có hiệu lực với trận mở sau khi lưu, giữ qua khởi động lại. Thông số Phòng sự kiện áp cả phòng sự kiện thật lẫn Tiên Tôn.</p>"
 )
 page = open(os.path.join(os.path.dirname(__file__), "tpl.html"), encoding="utf-8").read()

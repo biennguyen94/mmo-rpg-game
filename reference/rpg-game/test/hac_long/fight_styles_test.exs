@@ -48,4 +48,22 @@ defmodule HacLong.FightStylesTest do
     late = FightStyles.room_cap(before, big, 1000, 0, (FightStyles.get("room.grow_s") + 1) * 1000)
     assert late.max == 1000 and late.hp == 800 and MapSet.size(late.joined) == 2
   end
+
+  test "sức Tiên nhân: mặc định giữ nguyên, quản trị nhân máu / công / thủ riêng lính và Tiên Tôn" do
+    mon = %{hp: 1000, maxHp: 1000, atk: 200, def: 100}
+    assert FightStyles.tien_scale(mon, true) == mon
+
+    assert {:ok, _} =
+             FightStyles.set(%{
+               "params" => %{
+                 "tien.boss_hp" => 3,
+                 "tien.boss_atk" => "1,5",
+                 "tien.soldier_def" => 0.5
+               }
+             })
+
+    assert FightStyles.tien_scale(mon, true) == %{hp: 3000, maxHp: 3000, atk: 300, def: 100}
+    assert FightStyles.tien_scale(mon, false) == %{hp: 1000, maxHp: 1000, atk: 200, def: 50}
+    assert {:error, _} = FightStyles.set(%{"params" => %{"tien.boss_hp" => 50}})
+  end
 end

@@ -320,6 +320,16 @@ defmodule HacLongWeb.PolesTest do
     boss = fight.("tien_ton_earth")
     assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk
 
+    # DECISIONS "Tứ Cực: quản trị chỉnh sức Tiên nhân": hệ số quản trị nhân máu / công / thủ Tiên Tôn khi vào trận
+    {:ok, _} =
+      HacLong.FightStyles.set(%{"params" => %{"tien.boss_hp" => 2, "tien.boss_def" => 3}})
+
+    boss2 = fight.("tien_ton_earth")
+    HacLong.FightStyles.reset()
+    assert_in_delta boss2.maxHp, 2 * boss.maxHp, 2
+    assert_in_delta boss2.def, 3 * boss.def, 3
+    assert boss2.atk == boss.atk
+
     # DECISIONS "Kiểu đánh chung": Tiên Tôn kiểu phòng sự kiện — người không cùng tổ đội vào đánh chung, chung máu, người vào
     # sau cộng máu (có trần), quái theo mốc chuyển sinh cao nhất; gục thì ai gây sát thương cũng được điểm góp sức
     alias HacLong.{FightStyles, Party, World}

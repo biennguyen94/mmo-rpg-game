@@ -1055,8 +1055,14 @@
       }
     },
     "fight_styles": {
-      "_doc": "DECISIONS \"Kiểu đánh chung\" (anh duyệt 2026-11-29): các kiểu đánh chung một con quái và kiểu gán cho từng sự kiện; quản trị đổi được cả kiểu lẫn thông số (HacLong.FightStyles, lưu admin_log op fight_styles_state). Kiểu: world = Cổ Long (chung máu cả server, mỗi người mới vào trong grow_minutes phút đầu + hp_per_fighter máu, trần hp_cap; gây ≥ join_min_share máu nhận quà tham gia); room = phòng sự kiện (ai cũng vào cùng đánh, chung máu, người vào sau trong grow_s giây đầu + per_player × máu gốc, máu tối đa không quá cap_mult × máu gốc (0 = không giới hạn); công / thủ quái theo mốc chuyển sinh CAO NHẤT của người đã vào); party = tổ đội (chỉ người cùng tổ đội vào chung; máu chung nâng lên tới bản quái của người vào sau nếu cao hơn; công / thủ theo chuyển sinh từng người; thưởng mỗi người × share_bonus / số người); solo = một mình (con quái khóa cho người chạm trước). events: kiểu đang dùng của từng sự kiện; allowed: kiểu chọn được.",
+      "_doc": "DECISIONS \"Kiểu đánh chung\" (anh duyệt 2026-11-29): các kiểu đánh chung một con quái và kiểu gán cho từng sự kiện; quản trị đổi được cả kiểu lẫn thông số (HacLong.FightStyles, lưu admin_log op fight_styles_state). Kiểu: world = Cổ Long (chung máu cả server, mỗi người mới vào trong grow_minutes phút đầu + hp_per_fighter máu, trần hp_cap; gây ≥ join_min_share máu nhận quà tham gia); room = phòng sự kiện (ai cũng vào cùng đánh, chung máu, người vào sau trong grow_s giây đầu + per_player × máu gốc, máu tối đa không quá cap_mult × máu gốc (0 = không giới hạn); công / thủ quái theo mốc chuyển sinh CAO NHẤT của người đã vào); party = tổ đội (chỉ người cùng tổ đội vào chung; máu chung nâng lên tới bản quái của người vào sau nếu cao hơn; công / thủ theo chuyển sinh từng người; thưởng mỗi người × share_bonus / số người); solo = một mình (con quái khóa cho người chạm trước). tien.*: hệ số nhân máu / công / thủ của lính Tiên nhân (soldier_*) và Tiên Tôn (boss_*) sau mọi phép tính mạnh theo chuyển sinh (DECISIONS \"Tứ Cực: quản trị chỉnh sức Tiên nhân\"), 1 = như công thức. events: kiểu đang dùng của từng sự kiện; allowed: kiểu chọn được.",
       "params": {
+        "tien.soldier_hp": 1.0,
+        "tien.soldier_atk": 1.0,
+        "tien.soldier_def": 1.0,
+        "tien.boss_hp": 1.0,
+        "tien.boss_atk": 1.0,
+        "tien.boss_def": 1.0,
         "world.hp_per_fighter": 15000,
         "world.hp_cap": 400000,
         "world.grow_minutes": 2,

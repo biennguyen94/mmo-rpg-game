@@ -34,8 +34,8 @@ out = %{
   tien_rows:
     for k <- [0, 10, 30, 60, 100] do
       mk = fn id, boss -> Data.side_monster(id) |> HacLong.Game.CsScale.low_atk() |> HacLong.Game.CsScale.adjust(k) |> Engine.make_monster(boss) end
-      m = mk.("tien_earth", false)
-      b = mk.("tien_ton_earth", true)
+      m = mk.("tien_earth", false) |> HacLong.FightStyles.tien_scale(false)
+      b = mk.("tien_ton_earth", true) |> HacLong.FightStyles.tien_scale(true)
       %{k: k, m: %{hp: m.maxHp, atk: m.atk, def: m.def}, b: %{hp: b.maxHp, atk: b.atk, def: b.def}}
     end,
   # 10 vùng tự do (DECISIONS "Vùng tự do", "Chúa tể ở vùng tự do"): quái theo cấp người đánh, chúa tể vùng k

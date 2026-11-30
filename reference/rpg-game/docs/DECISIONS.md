@@ -3811,3 +3811,11 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   quản trị op `fight_styles_state` (dòng mới nhất là trạng thái, kiểm lại khi nạp; ô không hợp lệ bị bỏ). Giới hạn từng thông
   số ghi ở `@limits` trong `FightStyles`.
 
+## Tứ Cực: quản trị chỉnh sức Tiên nhân (2026-11-30, anh yêu cầu)
+- 6 hệ số `RULES.fight_styles.params`: `tien.soldier_hp / _atk / _def` (lính Tiên nhân) và `tien.boss_hp / _atk / _def`
+  (Tiên Tôn), mặc định 1 (như công thức), giới hạn 0,1–20. Nhân vào quái trận **sau** mọi phép tính mạnh theo chuyển sinh
+  (`World.encounter` → `FightStyles.tien_scale/2`), nên áp cả lúc vào đánh chung kiểu phòng (máu gốc đã nhân, phần cộng máu
+  theo người cũng tính trên máu đã nhân).
+- Chỉnh ở Quản trị → thẻ "⚔ Kiểu đánh chung" → mục "👑 Sức Tiên nhân (Tứ Cực)", lưu chung trạng thái `fight_styles_state`;
+  có hiệu lực với trận mở sau khi lưu. Kho Đồ (bảng Tiên nhân theo CS) tính theo hệ số đang dùng khi dựng.
+

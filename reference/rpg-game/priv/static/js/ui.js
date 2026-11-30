@@ -992,11 +992,14 @@
     }
     const F = fightSt;
     const evRows = F.events.map((e) => `<div class="kv"><span>${esc(e.name)}</span><span>${e.allowed.length > 1 ? `<select data-fight-ev="${e.id}" aria-label="${esc(e.name)}">${e.allowed.map((a) => `<option value="${a.id}" ${a.id === e.style ? 'selected' : ''}>${esc(a.name)}${a.id === e.default ? ' (mặc định)' : ''}</option>`).join('')}</select>` : `<b>${esc(e.allowed[0] ? e.allowed[0].name : e.style)}</b> <span class="small muted">(cố định)</span>`}</span></div>`).join('');
-    const pRows = F.params.map((x) => `<label class="small">${esc(x.label)} <input type="number" step="any" min="${x.min}" max="${x.max}" data-fight-param="${x.key}" value="${x.value}" style="width:7em"> <span class="muted">${x.value !== x.default ? `● mặc định ${x.default}` : 'mặc định'}</span></label>`).join('');
+    const pRow = (x) => `<label class="small">${esc(x.label)} <input type="number" step="any" min="${x.min}" max="${x.max}" data-fight-param="${x.key}" value="${x.value}" style="width:7em"> <span class="muted">${x.value !== x.default ? `● mặc định ${x.default}` : 'mặc định'}</span></label>`;
+    const pRows = F.params.filter((x) => !x.key.startsWith('tien.')).map(pRow).join('');
+    const tRows = F.params.filter((x) => x.key.startsWith('tien.')).map(pRow).join('');
     return `<div class="card" id="adm-fight"><h3>⚔ Kiểu đánh chung</h3>
       <p class="small muted">Cách nhiều người đánh chung một con quái. ${Object.entries(FIGHT_HELP).map(([k, v]) => `<span><b>${esc(F.styles[k])}</b>: <span>${v}</span>.</span>`).join(' ')}</p>
       <h4 class="set-sec">Kiểu theo sự kiện</h4>${evRows}
       <h4 class="set-sec">Thông số từng kiểu</h4><div class="fight-params">${pRows}</div>
+      <h4 class="set-sec">👑 Sức Tiên nhân (Tứ Cực)</h4><p class="small muted">Nhân thêm máu / công / thủ của lính Tiên nhân và Tiên Tôn sau khi đã mạnh theo chuyển sinh người đánh (1 = như công thức; 0,1–20).</p><div class="fight-params">${tRows}</div>
       <div class="btn-row"><button class="btn primary" data-adm="fight_styles_set">💾 Lưu</button><button class="btn" data-adm="fight_styles_set" data-reset="1">↺ Về mặc định</button></div>
       <p class="small muted">Có hiệu lực ngay với trận mở sau khi lưu; giữ qua khởi động lại (nhật ký quản trị).</p></div>`;
   }

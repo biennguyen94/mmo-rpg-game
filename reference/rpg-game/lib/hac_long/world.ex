@@ -789,7 +789,14 @@ defmodule HacLong.World do
     |> adapt(map, m)
     |> awaken(m, map)
     |> starter_guard(map, m)
+    |> tien_scale(m)
   end
+
+  # Tiên nhân / Tiên Tôn (Tứ Cực): hệ số máu / công / thủ quản trị chỉnh (DECISIONS "Tứ Cực: quản trị chỉnh sức Tiên nhân")
+  defp tien_scale({%{ok: true} = r, p}, %{tien: t} = m) when t != nil,
+    do: {r, update_in(p.battle.monster, &HacLong.FightStyles.tien_scale(&1, m.boss == true))}
+
+  defp tien_scale(res, _m), do: res
 
   # quái thích ứng theo sức thật người đánh (DECISIONS "Bỏ thang vùng, thay bằng quái thích ứng"): chỉ quái thường trên
   # bản đồ thường (không trùm, chúa tể, quái vàng, đột kích, trùm đêm; không sự kiện, Động Bí Ẩn, bản đồ riêng)

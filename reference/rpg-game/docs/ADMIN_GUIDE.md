@@ -726,6 +726,8 @@ Chi tiết: DECISIONS "Kiểu đánh chung". Mặc định ở `priv/game_data/r
     ghi "(cố định)"). Cổ Long cố định kiểu Cổ Long; phòng sự kiện cố định kiểu phòng; Tiên Tôn, lính Tiên nhân, quái vàng,
     quái thường chọn được phòng / tổ đội / một mình.
   - **Thông số từng kiểu**: 8 ô số, mỗi ô ghi giá trị mặc định và giới hạn; ngoài giới hạn thì báo lỗi, không lưu.
+  - **👑 Sức Tiên nhân (Tứ Cực)**: 6 ô hệ số máu / công / thủ cho lính Tiên nhân và Tiên Tôn (1 = như công thức, 0,1–20;
+    vd Tiên Tôn máu 2 = gấp đôi máu). Nhân sau phần mạnh theo chuyển sinh người đánh.
   - **💾 Lưu** (lệnh `fight_styles_set {events, params}`) / **↺ Về mặc định** (`fight_styles_set {reset: true}`, hỏi lại).
     Có hiệu lực với trận mở sau khi lưu; trận đang đánh giữ số cũ. Trạng thái lưu trong nhật ký quản trị (op
     `fight_styles_state`), giữ qua khởi động lại. Xem nhanh: lệnh `fight_styles`.
