@@ -616,3 +616,9 @@ Chọn danh hiệu ở tab Nhân vật.
 **🐉 Bang Tứ Tượng**: bang có thành viên giữ từ 3 cực trở lên thì cả bang +10 % kinh nghiệm khi đánh quái.
 
 Lịch, giờ còn lại và hướng dẫn từng sự kiện: Menu → Sự kiện (nút ⓘ).
+
+## Cài đặt hiển thị mới (2026-11-30)
+- **Tên và danh hiệu của mình trên bản đồ** (mặc định bật): hiện tên, bang, danh hiệu cực, Thiên Hạ Đệ Nhất trên đầu nhân vật.
+- **Khung game rộng trên màn hình lớn** (mặc định bật): iPad, máy tính dùng gần hết bề ngang màn hình; tắt để chơi khung hẹp.
+- Hồ sơ người chơi hiện danh hiệu Tứ Cực (chủ cực, Thiên Hạ Đệ Nhất).
+

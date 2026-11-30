@@ -164,6 +164,9 @@ defmodule HacLong.Bots.Brain do
       cmd = world_boss_job(p, d, opts) ->
         cmd
 
+      cmd = pole_wave_job(p, d, snap, opts) ->
+        if cmd == :stay, do: nil, else: cmd
+
       cmd = tien_job(p, d, snap, opts) ->
         cmd
 
@@ -323,6 +326,49 @@ defmodule HacLong.Bots.Brain do
       true ->
         go_to(p, Enum.at(maps, rem(:erlang.phash2(p.name), length(maps))))
     end
+  end
+
+  @doc """
+  Giờ tranh cực (DECISIONS "Tứ Cực: bot tranh cực theo giờ"): bot được gọi (`opts.pole_wave`, `Poles.wave_visits/0`) đi tới
+  Đài Canh cực, đứng cạnh hình nhân thì báo `Poles.bot_arrived/1` (khiêu chiến); đánh xong đứng lại một lúc (`:stay`).
+  """
+  def pole_wave_job(p, d, snap, opts) do
+    case (opts[:pole_wave] || %{})[p.name] do
+      %{map: target} = v ->
+        map = Maps.get(target)
+        guard = Enum.find(map.npcs, &(&1.role == "pole_guard"))
+
+        cond do
+          p.hp < d.maxHp * 0.3 -> nil
+          p.pos.map != target -> go_to(p, target)
+          guard == nil -> nil
+          near?(p, guard.at) -> arrive(p, v)
+          true -> walk(p, map, around(map, guard.at), snap) || :stay
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  defp arrive(p, %{done: false}) do
+    HacLong.Poles.bot_arrived(p.name)
+    :stay
+  catch
+    :exit, _ -> :stay
+  end
+
+  defp arrive(_p, _v), do: :stay
+
+  defp near?(p, {x, y}), do: max(abs(p.pos.x - x), abs(p.pos.y - y)) <= 1
+
+  # ô đi được sát `{x, y}` (đứng cạnh hình nhân)
+  defp around(map, {x, y}) do
+    for dx <- -1..1,
+        dy <- -1..1,
+        {dx, dy} != {0, 0},
+        Maps.walkable?(map, x + dx, y + dy),
+        do: {x + dx, y + dy}
   end
 
   defp tien_boss(_p, nil), do: nil

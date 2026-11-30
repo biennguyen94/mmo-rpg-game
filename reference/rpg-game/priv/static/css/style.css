@@ -1935,3 +1935,9 @@ button.lt-cell { cursor: pointer; }
 /* Quản trị → Kiểu đánh chung: thông số xếp dọc, ô số cạnh nhãn */
 .fight-params { display: flex; flex-direction: column; gap: 6px; }
 .fight-params label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Khung game rộng (Cài đặt, mặc định bật): máy tính bảng / máy tính dùng gần hết bề ngang; điện thoại giữ nguyên */
+@media (min-width: 700px) {
+  html.wide-ui #app { max-width: min(1180px, 100%); }
+  html.wide-ui .quick-log { max-width: 760px; }
+}

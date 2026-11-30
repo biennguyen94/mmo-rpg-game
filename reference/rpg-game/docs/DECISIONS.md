@@ -3819,3 +3819,21 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Chỉnh ở Quản trị → thẻ "⚔ Kiểu đánh chung" → mục "👑 Sức Tiên nhân (Tứ Cực)", lưu chung trạng thái `fight_styles_state`;
   có hiệu lực với trận mở sau khi lưu. Kho Đồ (bảng Tiên nhân theo CS) tính theo hệ số đang dùng khi dựng.
 
+## Tứ Cực: bot đi tới Đài Canh thật khi tranh cực (2026-11-30, anh báo "bấm Giờ tranh cực không thấy bot đi tới cực")
+- Trước: lượt giờ tranh cực đánh **ngầm** ngay ở server (trận mô phỏng), bot vẫn ở chỗ cũ nên không thấy ai lên đài.
+- Giờ: lượt chỉ **gọi** bot (`Poles.bot_wave` ghi `visits`, đọc nhanh qua `Poles.wave_visits/0`); bot (`Brain.pole_wave_job/4`,
+  đặt ngay sau Cổ Long) bay / đi cổng tới bản đồ cực, đi tới cạnh Đài Canh rồi báo `Poles.bot_arrived/1` → khiêu chiến liền
+  một chuỗi như trước (luật, khiên, lượt không đổi); đánh xong đứng lại `RULES.poles.bot_waves.linger_s` = 120 giây. Quá
+  `visit_s` = 600 giây chưa tới (máu thấp, kẹt) thì vẫn đánh như cũ. Bot đang giữ cực không bị gọi.
+- Quản trị "⚔ Giờ tranh cực (bot)" giờ báo "n bot đủ điều kiện, m bot đang đi tới Đài Canh" (trận đánh khi bot tới nơi).
+- Ghi chú: bot chỉ chạy khi máy chủ bật bot (`HL_BOTS` / `RULES.bots.count` > 0) và có bot cánh cấp 3 + đã chuyển sinh.
+
+## Khung game rộng; tên và danh hiệu của mình trên bản đồ; danh hiệu Tứ Cực trong hồ sơ (2026-11-30, anh yêu cầu)
+- **Khung rộng**: màn hình từ 700px (iPad, máy tính) khung game rộng tới 1180px thay vì 520px (lớp `html.wide-ui`, CSS).
+  Cài đặt → "Khung game rộng trên màn hình lớn", mặc định bật, lưu ở trình duyệt (`hl-wide`); tắt thì về khung hẹp như cũ.
+  Điện thoại (< 700px) không đổi.
+- **Tên mình trên bản đồ**: trước đây nhân vật của mình không có tên trên đầu. Giờ vẽ "[bang] tên" và danh hiệu như người
+  chơi khác (✦ chủ cực, 👑 Thiên Hạ Đệ Nhất). Cài đặt → "Tên và danh hiệu của mình trên bản đồ", mặc định bật (`hl-selfname`).
+- **Hồ sơ**: lệnh `inspect` gửi thêm `pole` (cực đang giữ) và `champ` (vô địch Tranh Bá); hồ sơ hiện ô "👑 Thiên Hạ Đệ Nhất",
+  "✦ <danh hiệu cực>" (màu của cực) trước danh hiệu thành tựu.
+

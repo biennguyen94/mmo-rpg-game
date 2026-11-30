@@ -1582,8 +1582,8 @@
       },
       "_bot_doc": "Bot khiêu chiến: mỗi bot_every_min phút, xác suất bot_chance một bot (đã chuyển sinh) khiêu chiến một cực ngẫu nhiên theo đúng luật; trận mô phỏng luật đồ sát (SlayDuel). 0 phút là tắt.",
       "bot_every_min": 20,
-      "_bot_waves_doc": "DECISIONS \"Tứ Cực: bot tranh cực theo giờ\": mỗi ngày lúc times (giờ VN; tránh Tiên nhân 20:30 thứ 3/6 và Tranh Bá 20:00 chủ nhật), mỗi cực tối đa per_pole bot đủ điều kiện (cánh cấp min_wing_tier, đã chuyển sinh) lên đài đánh liền một chuỗi tới khi thua, hết lượt trong ngày, đoạt cực hoặc không vào được (khiên, mỗi tài khoản một cực). Tranh cả thần thú, chủ cực người thật lẫn bot khác.",
-      "bot_waves": {"times": ["12:10", "18:40", "22:10"], "per_pole": 2},
+      "_bot_waves_doc": "DECISIONS \"Tứ Cực: bot tranh cực theo giờ\": mỗi ngày lúc times (giờ VN; tránh Tiên nhân 20:30 thứ 3/6 và Tranh Bá 20:00 chủ nhật), mỗi cực tối đa per_pole bot đủ điều kiện (cánh cấp min_wing_tier, đã chuyển sinh) lên đài đánh liền một chuỗi tới khi thua, hết lượt trong ngày, đoạt cực hoặc không vào được (khiên, mỗi tài khoản một cực). Tranh cả thần thú, chủ cực người thật lẫn bot khác. Bot được gọi ĐI tới Đài Canh cực (thấy trên bản đồ), đứng cạnh hình nhân mới khiêu chiến; quá visit_s giây chưa tới thì vẫn đánh; đánh xong đứng lại linger_s giây.",
+      "bot_waves": {"times": ["12:10", "18:40", "22:10"], "per_pole": 2, "visit_s": 600, "linger_s": 120},
       "bot_chance": 0.6,
       "_shop_doc": "DECISIONS \"Tứ Cực: Cực Ấn riêng từng cực\": mỗi cực một loại Cực Ấn (cuc_an_<hướng>), chỉ đổi ở Sứ Giả của cực đó bằng Cực Ấn của cực đó. Dòng có pole chỉ hiện ở cực đó (ấn của thần thú cực đó); dòng không có pole hiện ở cả 4 cực (Ấn Tứ Tượng cần đủ 4 ấn; ngọc stack: đổi bao nhiêu lần cũng được). Cực Ấn cũ (cuc_an, trước khi tách) đổi 1:1 sang Cực Ấn của cực đang đứng (pole_convert).",
       "shop": [

@@ -1289,6 +1289,16 @@
       if (c) { const w = hs * 0.75; ctx.drawImage(c, px + TILE / 2 - w / 2, py + TILE - w - 1 + flyBob, w, w); drew = true; }
     } else drew = drawHero('me', plain, px, py, now, flyBob);
     if (!drew && hero.complete) ctx.drawImage(hero, px, py + flyBob, TILE, TILE);
+    // tên và danh hiệu của mình (như người chơi khác: [bang] tên, ✦ chủ cực, 👑 Thiên Hạ Đệ Nhất)
+    if (selfNameOn()) {
+      const meO = world.map === P.pos.map ? world.players.find((o) => o.id === userId) : null;
+      const tag = (meO && meO.tag) || (P.view && P.view.guild && P.view.guild.tag);
+      const lx = px + TILE / 2, ly = py - 15 + flyBob;
+      labels.push([(tag ? `[${tag}] ` : '') + P.name, lx, ly, '#ffe9b0', 'p']);
+      const pl = meO && meO.pole && (window.GAME_DATA.POLES || {})[meO.pole];
+      if (pl) labels.push([`✦ ${pl.title}`, lx, ly - 12, pl.color || '#f0cf7a', 'p']);
+      if (meO && meO.champ) labels.push(['👑 Thiên Hạ Đệ Nhất', lx, ly - (pl ? 24 : 12), '#ffd24a', 'p']);
+    }
     if (fx && levelAt && now - levelAt < 1600) levelColumn(px, py, (now - levelAt) / 1600);
     const mine = bubbleOf(userId, now);
     if (mine) talk.push([mine, px + TILE / 2, py]);
@@ -1775,6 +1785,8 @@
     if (floats.length && !floatTimer) floatTimer = setTimeout(() => { floatTimer = null; draw(); }, 33);
   }
   const miniOn = () => pref('hl-minimap', '1') !== '0';
+  // tên và danh hiệu của mình trên bản đồ (Cài đặt, mặc định bật)
+  const selfNameOn = () => pref('hl-selfname', '1') !== '0';
   const MINI_COL = { floor: '#3a3328', grass: '#3f5a2a', dirt: '#6a5030', flowers: '#4a6a30', tree: '#1f3a1a', tree_autumn: '#4a3a14', tree_dead: '#3a2e22',
     rock: '#5a4a3e', water: '#1e4a7a', deep_water: '#163a66', brick: '#7a3e2a', stone: '#6a6a70', column: '#9a9aa0', fountain: '#4a8ac0', waystone: '#c0a040',
     door: '#a07040', arch: '#a07040', portal: '#9a5aff', stairs_up: '#d0b060', stairs_down: '#80a0d0', mangrove: '#2a4a2a', lotus: '#3a6a5a', boat: '#5a3a20',
@@ -3386,6 +3398,7 @@
     // vẽ ngay (đồng bộ), đọc lại cài đặt: cho e2e kiểm kết quả vẽ liền sau khi đổi cài đặt / trạng thái
     redrawNow() { prefCache.clear(); drawNow(); },
     miniOn,
+    selfNameOn,
     floatText,
     setFight,
     fightSpots,

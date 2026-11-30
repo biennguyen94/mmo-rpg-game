@@ -29,6 +29,7 @@ defmodule HacLong.Poles do
   @utc_offset 7 * 3600
   @held_key {__MODULE__, :held}
   @tien_key {__MODULE__, :tien_maps}
+  @wave_key {__MODULE__, :wave_visits}
 
   def dirs, do: @dirs
   def rules, do: Data.rules().poles
@@ -400,7 +401,13 @@ defmodule HacLong.Poles do
 
   def handle_call({:bot_wave, per_pole}, _from, s) do
     s = bot_wave(s, per_pole || (rules()[:bot_waves] || %{})[:per_pole] || 1)
-    {:reply, %{fights: s[:wave_fights] || 0, bots: s[:wave_pool] || 0}, s}
+    {:reply, %{sent: s[:wave_sent] || 0, bots: s[:wave_pool] || 0}, s}
+  end
+
+  # bot đã tới Đài Canh (hoặc quá giờ chờ, `:force`): khiêu chiến ngay một chuỗi
+  def handle_call({:bot_arrived, name}, _from, s) do
+    {r, s} = visit_fight(s, name)
+    {:reply, r, s}
   end
 
   def handle_call({:admin_reset, dir}, _from, s) do
@@ -607,6 +614,7 @@ defmodule HacLong.Poles do
     s = expire_occupation(s)
     s = maybe_bot(s)
     s = maybe_bot_wave(s)
+    s = visits_tick(s)
     s = inv_tick(s)
     s = tb_tick(s)
     {:noreply, s}
@@ -731,7 +739,7 @@ defmodule HacLong.Poles do
     h * 60 + m
   end
 
-  @doc "Chạy ngay một lượt giờ tranh cực của bot (quản trị, test): trả `%{fights: số trận, bots: số bot đủ điều kiện}`."
+  @doc "Gọi ngay một lượt giờ tranh cực của bot (quản trị, test): trả `%{sent: số bot được gọi lên đài, bots: số bot đủ điều kiện}`."
   def run_bot_wave(per_pole \\ nil), do: call({:bot_wave, per_pole})
 
   defp bot_wave(s, per_pole) do
@@ -740,7 +748,8 @@ defmodule HacLong.Poles do
       |> Enum.shuffle()
       |> Enum.flat_map(fn uid ->
         case HacLong.Game.Characters.load(uid) do
-          %{} = p -> if bot_ok?(p), do: [{uid, p}], else: []
+          # bot đang giữ cực không đi khiêu chiến cực khác (mỗi tài khoản một cực)
+          %{} = p -> if bot_ok?(p) and held_by(uid) == nil, do: [{uid, p}], else: []
           _ -> []
         end
       end)
@@ -751,17 +760,88 @@ defmodule HacLong.Poles do
       end)
     end
 
-    {s, _pool, n} =
-      Enum.reduce(@dirs, {s, pool, 0}, fn dir, {s, pool, n} ->
-        {mine, rest} = Enum.split(pool, per_pole)
+    # chia bot cho từng cực; bot ĐI tới Đài Canh (bot `Brain.pole_wave_job/3`), tới nơi mới khiêu chiến (`bot_arrived/1`);
+    # quá `visit_s` giây chưa tới thì vẫn đánh (tick), đánh xong đứng lại `linger_s` giây
+    now = now_s()
+    w = rules()[:bot_waves] || %{}
+    busy = Map.keys(s[:visits] || %{})
 
+    {visits, _} =
+      Enum.reduce(
+        @dirs,
+        {s[:visits] || %{}, Enum.reject(pool, fn {_, p} -> p.name in busy end)},
+        fn dir, {vs, pool} ->
+          {mine, rest} = Enum.split(pool, per_pole)
+
+          vs =
+            Enum.reduce(mine, vs, fn {uid, p}, vs ->
+              Map.put(vs, p.name, %{
+                uid: uid,
+                dir: dir,
+                until: now + (w[:visit_s] || 600),
+                done: nil
+              })
+            end)
+
+          {vs, rest}
+        end
+      )
+
+    sent = map_size(visits) - length(busy)
+
+    s
+    |> Map.put(:visits, visits)
+    |> Map.put(:wave_sent, sent)
+    |> Map.put(:wave_pool, length(pool))
+    |> publish_visits()
+  end
+
+  @doc "Bot đang được gọi lên Đài Canh (`%{tên => %{dir, map, done}}`), đọc nhanh không qua tiến trình (bot dùng)."
+  def wave_visits, do: :persistent_term.get(@wave_key, %{})
+
+  @doc "Bot `name` đã tới Đài Canh cực được gọi: khiêu chiến liền một chuỗi. Trả số trận đã đánh (0: không có lượt gọi)."
+  def bot_arrived(name), do: call({:bot_arrived, name})
+
+  defp visit_fight(s, name) do
+    case (s[:visits] || %{})[name] do
+      %{done: nil, uid: uid, dir: dir} = v ->
         {s, n} =
-          Enum.reduce(mine, {s, n}, fn {uid, p}, {s, n} -> bot_streak(s, uid, p, dir, n, 0) end)
+          case HacLong.Game.Characters.load(uid) do
+            %{} = p -> bot_streak(s, uid, p, dir, 0, 0)
+            _ -> {s, 0}
+          end
 
-        {s, rest, n}
+        linger = (rules()[:bot_waves] || %{})[:linger_s] || 120
+        s = put_in(s, [:visits, name], %{v | done: now_s() + linger}) |> publish_visits()
+        {n, s}
+
+      _ ->
+        {0, s}
+    end
+  end
+
+  # tick: quá giờ chờ mà chưa tới thì vẫn đánh; đứng đủ lâu sau trận thì thả bot đi
+  defp visits_tick(s) do
+    now = now_s()
+
+    s =
+      Enum.reduce(s[:visits] || %{}, s, fn
+        {name, %{done: nil, until: u}}, s when now >= u -> elem(visit_fight(s, name), 1)
+        _, s -> s
       end)
 
-    s |> Map.put(:wave_fights, n) |> Map.put(:wave_pool, length(pool))
+    vs = for {k, v} <- s[:visits] || %{}, v.done == nil or v.done > now, into: %{}, do: {k, v}
+    s |> Map.put(:visits, vs) |> publish_visits()
+  end
+
+  defp publish_visits(s) do
+    vm =
+      Map.new(s[:visits] || %{}, fn {k, v} ->
+        {k, %{dir: v.dir, map: info(v.dir).map, done: v.done != nil}}
+      end)
+
+    if :persistent_term.get(@wave_key, nil) != vm, do: :persistent_term.put(@wave_key, vm)
+    s
   end
 
   # đánh liền tới khi thua / đoạt cực / không vào được (tối đa lượt mỗi ngày)

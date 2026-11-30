@@ -1514,7 +1514,7 @@
       const canInvite = !inParty && (!party || party.leader === Net.userId) && (!party || party.members.length < party.max);
       return `<div class="map-dialog card">
         <div class="row"><img class="sprite" ${window.Doll.src(o.look)} alt=""><div class="grow">
-          ${o.title ? `<span class="title-tag">${esc(o.title)}</span>` : ''}<h3>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h3>
+          ${o.champ ? '<span class="title-tag champ-tag">👑 Thiên Hạ Đệ Nhất</span> ' : ''}${o.pole && (window.GAME_DATA.POLES || {})[o.pole] ? `<span class="title-tag" style="color:${esc(window.GAME_DATA.POLES[o.pole].color || '#f0cf7a')}">✦ ${esc(window.GAME_DATA.POLES[o.pole].title)}</span> ` : ''}${o.title ? `<span class="title-tag">${esc(o.title)}</span>` : ''}<h3>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h3>
           <p class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `CS${o.rebirths} · ` : ''}Cấp ${o.level} · Đấu trường ${o.arena.rating} (${o.arena.wins}T/${o.arena.losses}B)</p></div></div>
         <p class="small">${[o.gear.weapon, o.gear.armor, o.gear.shield, o.gear.wing].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="btn-row">
@@ -3169,6 +3169,10 @@
 
   // lựa chọn hiển thị lưu ở trình duyệt (chỉ giao diện)
   function pref(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  // khung rộng trên màn hình lớn (DECISIONS "Khung game rộng"): mặc định bật; điện thoại không đổi (CSS theo bề rộng)
+  const wideOn = () => pref('hl-wide', '1') !== '0';
+  function applyWide() { document.documentElement.classList.toggle('wide-ui', wideOn()); }
+  applyWide();
   function setPref(k, v) {
     try { localStorage.setItem(k, v); } catch (e) { /* bị chặn: chỉ đổi lần này */ }
     if (window.MapView && window.MapView.prefsChanged) window.MapView.prefsChanged();
@@ -3214,6 +3218,11 @@
         <div class="row"><span class="grow small">Người chơi khác trên bản đồ</span>
           <div class="btn-row">${[['all', 'Tất cả'], ['team', 'Tổ đội & bang'], ['off', 'Tắt']].map(([k, l]) => `<button class="btn small-btn ${Map_.playersMode() === k ? 'primary' : ''}" data-act="players-mode" data-mode="${k}" aria-pressed="${Map_.playersMode() === k}">${l}</button>`).join('')}</div></div>
         <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn và đồng đội luôn hiện. Xem đủ danh sách ở tab Quanh đây.</p>
+        <div class="row"><span class="grow small">Tên và danh hiệu của mình trên bản đồ</span>
+          <button class="btn" data-act="self-name" aria-pressed="${Map_.selfNameOn()}">${Map_.selfNameOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+        <div class="row"><span class="grow small">Khung game rộng trên màn hình lớn (máy tính bảng, máy tính)</span>
+          <button class="btn" data-act="wide-ui" aria-pressed="${wideOn()}">${wideOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+        <p class="small muted">Tắt: khung hẹp như trên điện thoại, hai bên để trống. Điện thoại không đổi.</p>
         <div class="row"><span class="grow small">Bản đồ thu nhỏ ở góc (bấm vào mở bản đồ thế giới)</span>
           <button class="btn" data-act="mini-map" aria-pressed="${Map_.miniOn()}">${Map_.miniOn() ? 'Đang bật' : 'Đang tắt'}</button></div></div>
       ${lootFilterCard()}
@@ -6336,6 +6345,8 @@
     if (act === 'trader-buy') { sendCommand({ act: 'trader_buy', id: t.dataset.id }); return; }
     if (act === 'world-map') { travelSeg = 'world'; goTab('travel'); return; }
     if (act === 'mini-map') { setPref('hl-minimap', Map_.miniOn() ? '0' : '1'); render(); return; }
+    if (act === 'self-name') { setPref('hl-selfname', Map_.selfNameOn() ? '0' : '1'); render(); return; }
+    if (act === 'wide-ui') { setPref('hl-wide', wideOn() ? '0' : '1'); applyWide(); render(); return; }
     if (act === 'discard') {
       const max = +t.dataset.n || 1;
       let n = 1;

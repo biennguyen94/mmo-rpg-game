@@ -263,6 +263,7 @@ defmodule HacLong.Bots.Bot do
             stars: if(hill?, do: HacLong.SkyEvent.public().stars, else: []),
             invasion: if(inv.active, do: inv.maps, else: %{}),
             tien: HacLong.Poles.tien_maps(),
+            pole_wave: HacLong.Poles.wave_visits(),
             reeling: s.reeling,
             avoid: Brain.avoiding(s.deaths_at, now),
             struggle: Brain.struggling?(s.deaths_at, now)

@@ -469,6 +469,9 @@ defmodule HacLongWeb.GameChannel do
           rebirths: Map.get(p, :rebirths, 0),
           look: Engine.look(p),
           title: Achievements.title_name(p[:title]),
+          # Tứ Cực: đang giữ cực nào ("✦ Đông Cực Chủ"), vô địch Tranh Bá ("👑 Thiên Hạ Đệ Nhất")
+          pole: HacLong.Poles.held_by(target),
+          champ: HacLong.Poles.champion?(target),
           guild: guild && %{name: guild.name, tag: guild.tag},
           gear: Map.new(p.equip, fn {slot, id} -> {slot, name.(id)} end),
           arena: Arena.stats(target),
@@ -1321,14 +1324,15 @@ defmodule HacLongWeb.GameChannel do
 
   # DECISIONS "Tứ Cực: bot tranh cực theo giờ": chạy ngay một lượt giờ tranh cực của bot
   defp admin("pole_bot_wave", _p, s) do
-    %{fights: n, bots: b} = HacLong.Poles.run_bot_wave()
-    HacLong.Admin.log!(admin_of(s), "pole_bot_wave", nil, %{"fights" => n, "bots" => b}, nil)
+    %{sent: n, bots: b} = HacLong.Poles.run_bot_wave()
+    HacLong.Admin.log!(admin_of(s), "pole_bot_wave", nil, %{"sent" => n, "bots" => b}, nil)
 
     msg =
       if b == 0,
         do:
           "Giờ tranh cực: chưa có bot nào đủ điều kiện (đang mặc cánh cấp #{HacLong.Poles.rules().min_wing_tier}, đã chuyển sinh).",
-        else: "Giờ tranh cực: #{b} bot đủ điều kiện, đã đánh #{n} trận."
+        else:
+          "Giờ tranh cực: #{b} bot đủ điều kiện, #{n} bot đang đi tới Đài Canh các cực (tới nơi mới khiêu chiến)."
 
     {:ok, %{msg: msg}}
   end

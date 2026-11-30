@@ -487,8 +487,36 @@ defmodule HacLongWeb.PolesTest do
 
     strong = mk.(%{wing: 3, rebirths: 3, level: 100})
     _weak = mk.(%{rebirths: 3, level: 100})
-    %{fights: n, bots: 1} = Poles.run_bot_wave(1)
-    assert n >= 1
+    # bot được gọi đi tới Đài Canh (chưa đánh); tới nơi mới khiêu chiến
+    %{sent: 1, bots: 1} = Poles.run_bot_wave(1)
+    sname = HacLong.Game.Characters.load(strong.id).name
+    assert %{map: pmap, done: false} = Poles.wave_visits()[sname]
+
+    # Brain: chưa ở bản đồ cực thì đi tới (bay / đi cổng); đứng cạnh hình nhân thì báo tới nơi
+    bp = HacLong.Game.Characters.load(strong.id)
+    bd = HacLong.Game.Engine.derived(bp)
+    bp = %{bp | hp: bd.maxHp}
+    opts = %{pole_wave: Poles.wave_visits()}
+
+    assert %{"act" => "travel", "to" => ^pmap} =
+             HacLong.Bots.Brain.pole_wave_job(%{bp | gold: 10_000}, bd, nil, opts)
+
+    # ít vàng: đi bộ qua cổng
+    assert %{"act" => "move"} = HacLong.Bots.Brain.pole_wave_job(%{bp | gold: 0}, bd, nil, opts)
+
+    {gx, gy} = Enum.find(HacLong.World.Maps.get(pmap).npcs, &(&1.role == "pole_guard")).at
+    at = %{bp | pos: %{map: pmap, x: gx + 1, y: gy}}
+    assert HacLong.Bots.Brain.pole_wave_job(at, bd, nil, opts) == :stay
+    assert Poles.wave_visits()[sname].done
+    # gọi lần nữa không đánh thêm
+    assert Poles.bot_arrived(sname) == 0
+
+    n =
+      Enum.sum(
+        for d <- Poles.dirs(), do: (Poles.state().seats[d].streaks[strong.id] || %{})[:tries] || 0
+      )
+
+    assert n >= 1 or Poles.held_by(strong.id) != nil
     st = Poles.state()
 
     # bot mạnh đã khiêu chiến đúng một cực (lượt trong ngày tính ở chuỗi của bot đó)
