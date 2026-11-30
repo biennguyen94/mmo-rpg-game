@@ -162,9 +162,10 @@ defmodule HacLongWeb.GameChannelTest do
       # hạ Dơi Hang thì nhiệm vụ "Lũ dơi hang" được cộng tiến độ
       assert r.player.quests.active["forest_kill"] == 1
       assert Characters.load(user.id).quests.active["forest_kill"] == 1
-      # và việc hằng ngày "hạ quái ở Rừng Mê" (vùng 0)
-      zone_task = Enum.find(r.player.daily.tasks, &(&1.kind == "zone"))
-      assert zone_task.zone != 0 or zone_task.progress == 1
+
+      # và việc hằng ngày "hạ quái ở <bản đồ>" nếu đúng là Rừng Mê 1 (DECISIONS "Bảng Tin theo cấp người chơi")
+      map_task = Enum.find(r.player.daily.tasks, &(&1.kind == "map"))
+      assert map_task.target != "forest_1" or map_task.progress == 1
     else
       assert r.player.pos.map == "home"
     end

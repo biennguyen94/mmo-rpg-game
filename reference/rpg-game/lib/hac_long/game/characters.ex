@@ -299,6 +299,7 @@ defmodule HacLong.Game.Characters do
             kind: t["kind"],
             target: t["target"],
             zone: t["zone"],
+            map: t["map"],
             count: t["count"],
             progress: t["progress"],
             claimed: t["claimed"],
@@ -317,7 +318,8 @@ defmodule HacLong.Game.Characters do
           {"lake_n", :lake_n},
           {"lake_done", :lake_done},
           {"kite_n", :kite_n},
-          {"kite_done", :kite_done}
+          {"kite_done", :kite_done},
+          {"bonus", :bonus}
         ],
         m,
         fn {k, a}, m ->

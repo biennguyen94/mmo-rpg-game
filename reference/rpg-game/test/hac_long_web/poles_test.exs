@@ -318,7 +318,12 @@ defmodule HacLongWeb.PolesTest do
 
     minion = fight.("tien_earth")
     boss = fight.("tien_ton_earth")
-    assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk
+
+    assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk,
+           inspect(
+             {Map.take(boss, [:maxHp, :atk, :elite, :id]),
+              Map.take(minion, [:maxHp, :atk, :elite, :id])}
+           )
 
     # DECISIONS "Tứ Cực: quản trị chỉnh sức Tiên nhân": hệ số quản trị nhân máu / công / thủ Tiên Tôn khi vào trận
     {:ok, _} =

@@ -59,13 +59,18 @@ defmodule HacLongWeb.PageController do
       PIXEL_ICONS: item_icons("pixel_icons.json"),
       SHOP: Data.shop(),
       RECIPES: Data.recipes(),
-      QUESTS: Data.quests(),
+      # mỗi nhiệm vụ kèm bản đồ có quái / trùm cần hạ (nút "📍 Đi tới", DECISIONS "Bảng Tin theo cấp người chơi")
+      QUESTS: Enum.map(Data.quests(), &Map.put(&1, :map, HacLong.Game.Quests.map_of(&1))),
       PETS: Data.pets(),
       ACHIEVEMENTS: Achievements.client_data(),
       UPGRADE: Data.upgrade(),
       CHAOS: Data.chaos(),
       RULES: %{
         maxLevel: Engine.max_level(),
+        # Bảng Tin: thưởng làm đủ việc trong ngày (DECISIONS "Bảng Tin theo cấp người chơi")
+        daily: %{bonus: Data.rules().daily.bonus},
+        # cấp mở từng vùng (Trưởng Làng: "việc tiếp theo mở ở cấp X")
+        zoneLevels: Enum.map(0..(Data.zone_count() - 1), &Engine.zone_level/1),
         # Tứ Cực: bản đồ cực cần cánh cấp này (khóa ở Chọn bản đồ / bản đồ thế giới)
         poles: %{
           min_wing_tier: Data.rules().poles.min_wing_tier,

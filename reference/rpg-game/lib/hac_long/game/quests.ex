@@ -25,6 +25,29 @@ defmodule HacLong.Game.Quests do
     end)
   end
 
+  @doc """
+  Bản đồ làm nhiệm vụ (nút "📍 Đi tới"): bản đồ của vùng có quái `target` (nhiệm vụ hạ quái), có trùm (nhiệm vụ hạ trùm),
+  có điểm thu thập `target` (nhiệm vụ nộp nguyên liệu); không thấy thì bản đồ đầu của vùng.
+  """
+  def map_of(quest) do
+    maps =
+      HacLong.World.Maps.ids()
+      |> Enum.sort()
+      |> Enum.map(&HacLong.World.Maps.get/1)
+      |> Enum.filter(&(&1.zone == quest.zone and not &1.private))
+
+    hit =
+      Enum.find(maps, fn m ->
+        case quest.type do
+          "boss" -> m.boss != nil
+          "kill" -> Enum.any?(m.spawns, &(&1.monster == quest.target))
+          _ -> Enum.any?(m.gather || [], &(&1.item == quest.target))
+        end
+      end)
+
+    (hit || List.first(maps) || %{id: nil}).id
+  end
+
   @doc "Tiến độ `{đã_có, cần}` của một nhiệm vụ đang làm."
   def progress(p, %{type: "kill"} = quest),
     do: {min(state(p).active[quest.id] || 0, quest.count), quest.count}

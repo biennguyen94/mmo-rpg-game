@@ -3837,3 +3837,24 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - **Hồ sơ**: lệnh `inspect` gửi thêm `pole` (cực đang giữ) và `champ` (vô địch Tranh Bá); hồ sơ hiện ô "👑 Thiên Hạ Đệ Nhất",
   "✦ <danh hiệu cực>" (màu của cực) trước danh hiệu thành tựu.
 
+## Bảng Tin theo cấp người chơi; nút "📍 Đi tới"; chấm báo nhiệm vụ (2026-11-30, anh duyệt A1–3, C8–10)
+- Trước: 4 việc hằng ngày lấy ở 2 vùng gốc cao nhất đã mở (chỉ 6 vùng, cấp quái ≤ 35), thưởng theo cấp quái của vùng → từ
+  cấp 30 ai cũng bị kéo về Đầm Lầy / Hang Hắc Long; cấp 90 cả 4 việc chỉ ≈ 2–3 con quái cùng cấp (~10 % một cấp).
+- **Việc theo cấp** (`Daily.hunt_maps/1`): bản đồ chung có quái, không sự kiện / bí mật, tới được bằng bảng chọn bản đồ,
+  cấp quái cao nhất trong [cấp − 8, cấp + 2] (`RULES.daily.level_window`), gần cấp nhất trước, tối đa 4 bản (`maps`);
+  vượt mọi bản đồ (cấp > 52) thì cả 10 vùng tự do (quái theo cấp người đánh). Việc: hạ N một loại quái của một bản,
+  hạ N quái bất kỳ **ở một bản đồ** (kiểu mới `map`, đếm theo bản đồ đang đứng; việc cũ kiểu `zone` vẫn đếm), hái / đào
+  nguyên liệu có ở các bản đó (không có thì bản có điểm thu thập gần cấp nhất), câu cá. Mỗi việc ghi bản đồ (`map`).
+- **Thưởng theo cấp người chơi** lúc sinh việc: kinh nghiệm = `reward.level_pct` × kinh nghiệm cần lên cấp (hạ quái 9 %,
+  hạ quái ở bản đồ 11 %, hái 7 %, câu 7 % → cả 4 việc ≈ 34 % một cấp, mọi mốc cấp); vàng = vàng một quái cùng cấp ×
+  `reward.gold_kills` (hạ quái × số con). Đo: cấp 50 ≈ 8 000 kn + 4 700 vàng; cấp 100 CS 2 ≈ 40 000 kn + 9 300 vàng.
+- **Làm đủ 4 việc** (`RULES.daily.bonus`, một lần mỗi ngày, `daily.bonus`): +1 ngọc (Ước Nguyện / Tâm Linh / Sinh Mệnh,
+  chọn theo tên + ngày), +3 Bình Máu Lớn; từ cấp 50 hoặc đã chuyển sinh thêm 2 Cực Ấn của một cực (chọn theo tên + ngày).
+  Báo cùng thông báo nhận việc thứ 4; dưới danh sách việc ghi phần thưởng này.
+- **📍 Đi tới**: việc hằng ngày (chưa xong) và nhiệm vụ Trưởng Làng đang làm có nút dịch chuyển tới bản đồ của việc (như
+  bảng Chọn bản đồ: đủ cấp, tốn vàng như thường; ẩn khi đã ở đó / không tới được). Bản đồ của nhiệm vụ Trưởng Làng:
+  `Quests.map_of/1` (bản đồ của vùng có quái / trùm / điểm thu thập cần), gửi kèm `QUESTS[].map`.
+- **Chấm báo**: tab Menu và ô Nhiệm vụ hiện số việc đã xong chờ nhận thưởng (Bảng Tin + Trưởng Làng).
+- **Trưởng Làng hết việc**: ghi "Việc tiếp theo mở ở cấp X (vùng)" / "Làm xong việc đang nhận…" / "Đã xong mọi việc của
+  Trưởng Làng. Mỗi ngày xem việc mới ở Bảng Tin." thay câu chung chung.
+

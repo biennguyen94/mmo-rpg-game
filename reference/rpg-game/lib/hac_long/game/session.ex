@@ -2392,7 +2392,7 @@ defmodule HacLong.Game.Session do
       player
       |> guild_xp()
       |> Quests.on_kill(player.battle.monster.id)
-      |> Daily.on_kill(player.battle.monster.id, player.battle.zone)
+      |> Daily.on_kill(player.battle.monster.id, player.battle.zone, player.pos.map)
     else
       player
     end

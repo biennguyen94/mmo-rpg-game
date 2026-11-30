@@ -446,7 +446,7 @@
       ['travel', 'dungeon-gate', 'Chọn map'],
       ['people', '<span class="ic dock-emoji" aria-hidden="true">👫</span>', 'Quanh đây'],
       ['menu', 'open-book', 'Menu'],
-    ].map(([id, ic, label]) => `<button data-tab="${id}" ${TAB_KEY[id] ? `title="${label} (phím ${TAB_KEY[id]})" aria-keyshortcuts="${TAB_KEY[id]}"` : ''} ${tab === id ? 'aria-current="page"' : ''}>${ic.startsWith('<') ? ic : icon(ic)}<span>${label}${id === 'people' ? peopleDot() : ''}${id === 'hero' && P.points ? `<span class="points-dot">${P.points}</span>` : ''}</span></button>`).join('');
+    ].map(([id, ic, label]) => `<button data-tab="${id}" ${TAB_KEY[id] ? `title="${label} (phím ${TAB_KEY[id]})" aria-keyshortcuts="${TAB_KEY[id]}"` : ''} ${tab === id ? 'aria-current="page"' : ''}>${ic.startsWith('<') ? ic : icon(ic)}<span>${label}${id === 'people' ? peopleDot() : ''}${id === 'hero' && P.points ? `<span class="points-dot">${P.points}</span>` : ''}${id === 'menu' && questReady() ? `<span class="points-dot" title="Có việc xong chờ nhận thưởng">${questReady()}</span>` : ''}</span></button>`).join('');
     const trading = trade && trade.status !== 'pending';
     // U5: bản đồ vừa khít giữa HUD và dock, không cuộn trang
     view.classList.toggle('fit', tab === 'map' && !npc && !trading && !profileUi.open && !friendsUi.open && !notes.open && !mail.open && !guildUi.open);
@@ -3681,7 +3681,7 @@
       const it = items.find((x) => x[0] === menuSec);
       return `<div class="row menu-head"><button class="btn" data-act="menu-back">‹ Menu</button><h2 class="display grow">${it ? it[2] : ''}</h2></div>${MENU_VIEW[menuSec]()}`;
     }
-    return `<h2 class="display">Menu</h2><div class="menu-grid">${items.map(([id, ic, label]) => `<button class="menu-item" data-menu="${id}">${icon(ic, 'lg')}<span>${label}</span></button>`).join('')}</div>`;
+    return `<h2 class="display">Menu</h2><div class="menu-grid">${items.map(([id, ic, label]) => `<button class="menu-item" data-menu="${id}">${icon(ic, 'lg')}<span>${label}${id === 'quests' && questReady() ? `<span class="points-dot">${questReady()}</span>` : ''}</span></button>`).join('')}</div>`;
   }
 
   // ---------- Chọn bản đồ (Phase 15a, U2) ----------
@@ -5022,13 +5022,35 @@
       right = `<button class="btn primary" data-act="quest_accept" data-id="${q.id}">Nhận</button>`;
     }
     return `<div class="item quest"><div class="grow">
-      <div class="name">${q.name} <span class="small muted">· ${ZONES[q.zone].name}</span></div>
+      <div class="name">${q.name} <span class="small muted">· ${q.map ? esc(mapName(q.map)) : ZONES[q.zone].name}</span></div>
       <div class="small muted">${q.desc}</div>
       ${progress}
       <div class="small" style="color:var(--gold)">Thưởng: ${reward}</div>
-    </div>${right}</div>`;
+    </div><div class="btn-col">${action !== 'accept' ? goBtn(q.map) : ''}${right}</div></div>`;
   }
 
+  // nút "📍 Đi tới" bản đồ làm việc (DECISIONS "Bảng Tin theo cấp người chơi"): chỉ khi chưa ở đó và tới được bằng bảng chọn
+  function goBtn(id) {
+    const m = id && LIB.maps.find((x) => x.id === id);
+    if (!m || !P || P.pos.map === id || !travelOpen(m)) return '';
+    return `<button class="btn small-btn" data-act="goto-map" data-map="${esc(id)}" title="Dịch chuyển tới ${esc(WORLD.maps[id].name)}">📍 Đi tới</button>`;
+  }
+  // việc xong chờ nhận thưởng (Bảng Tin, Trưởng Làng): chấm báo ở tab Menu và ô Nhiệm vụ
+  function questReady() {
+    if (!P || !P.quests) return 0;
+    const daily = ((P.daily && P.daily.tasks) || []).filter((t) => t.progress >= t.count && !t.claimed).length;
+    const quests = activeQuests().filter((q) => { const [h, n] = questProgress(q); return h >= n; }).length;
+    return daily + quests;
+  }
+  // Trưởng Làng hết việc: việc kế tiếp mở ở cấp nào (vùng chưa mở), hoặc đã xong hết
+  function nextQuestNote() {
+    const left = QUESTS.filter((q) => !(q.id in P.quests.active) && !P.quests.done.includes(q.id));
+    if (!left.length) return 'Đã xong mọi việc của Trưởng Làng. Mỗi ngày xem việc mới ở Bảng Tin.';
+    const zl = RULES.zoneLevels || [];
+    const locked = left.filter((q) => !P.view.unlocked[q.zone]).map((q) => q.zone).sort((a, b) => (zl[a] || 0) - (zl[b] || 0))[0];
+    if (locked != null && left.every((q) => !P.view.unlocked[q.zone] || !q.requires.every((r) => P.quests.done.includes(r)))) return `Việc tiếp theo mở ở cấp ${zl[locked] || '?'} (${ZONES[locked].name}).`;
+    return 'Làm xong việc đang nhận để mở việc tiếp theo.';
+  }
   const activeQuests = () => QUESTS.filter((q) => q.id in P.quests.active);
   const availableQuests = () => QUESTS.filter((q) => !(q.id in P.quests.active) && !P.quests.done.includes(q.id)
     && P.view.unlocked[q.zone] && q.requires.every((r) => P.quests.done.includes(r)));
@@ -5058,11 +5080,19 @@
       const right = t.claimed ? '<span class="tag good">Đã nhận</span>'
         : claim ? `<button class="btn ${done ? 'primary' : ''}" data-act="daily_claim" data-i="${i}" ${done ? '' : 'disabled'}>Nhận</button>` : '';
       return `<div class="item quest"><div class="grow">
-        <div class="name">${esc(t.name)} <span class="small muted">· ${t.zone == null ? 'Bất kỳ hồ nào' : ZONES[t.zone].name}</span></div>
+        <div class="name">${esc(t.name)} <span class="small muted">· ${t.map ? esc(mapName(t.map)) : t.zone != null ? ZONES[t.zone].name : t.kind === 'gather' ? 'Bất kỳ đâu' : 'Bất kỳ hồ nào'}</span></div>
         <div class="small ${done ? '' : 'muted'}" style="${done && !t.claimed ? 'color:var(--good)' : ''}">${t.claimed ? 'Xong' : done ? 'Đã xong, đến Bảng Tin nhận thưởng' : `Tiến độ ${t.progress}/${t.count}`}</div>
         <div class="small" style="color:var(--gold)">Thưởng: ${fmt(t.reward.gold)} vàng · ${fmt(t.reward.xp)} kinh nghiệm</div>
-      </div>${right}</div>`;
-    }).join('')}</div>`;
+      </div><div class="btn-col">${t.claimed || done ? '' : goBtn(t.map)}${right}</div></div>`;
+    }).join('')}</div>${dailyBonusNote()}`;
+  }
+  // làm đủ việc trong ngày: thưởng thêm (RULES.daily.bonus, DECISIONS "Bảng Tin theo cấp người chơi")
+  function dailyBonusNote() {
+    const b = (RULES.daily || {}).bonus;
+    if (!b || !P.daily || !(P.daily.tasks || []).length) return '';
+    const got = P.daily.bonus, cuc = P.level >= b.cuc_an_level || (P.rebirths || 0) > 0;
+    const items = [b.jewels.map((j) => ITEMS[j] ? ITEMS[j].name : j).join(' / ')].concat(Object.entries(b.items).map(([id, n]) => `${n} ${ITEMS[id] ? ITEMS[id].name : id}`)).concat(cuc ? [`${b.cuc_an} ${ITEMS.cuc_an ? ITEMS.cuc_an.name : 'Cực Ấn'}`] : []);
+    return `<p class="small ${got ? 'muted' : ''}" style="${got ? '' : 'color:var(--gold)'}"><span>🎁 Làm đủ việc trong ngày, thưởng thêm:</span> <span>${esc(items.join(', '))}</span> ${got ? '<span>(đã nhận hôm nay)</span>' : ''}</p>`;
   }
 
   // Khung NPC nhiều phần (Thợ Rèn, Lão Hỗn Nguyên): thanh tab dính trên đầu khi cuộn, nhớ tab đã mở theo NPC (trình duyệt).
@@ -5218,7 +5248,7 @@
             : `<button class="btn primary block" data-act="rebirth-ask">${icon('star-cycle')} Chuyển sinh</button>`}
         </div>`);
       }
-      sections.push(`<div class="card"><h3>Việc cần người giúp</h3>${avail.length ? `<div class="list">${avail.map((q) => questRow(q, 'accept')).join('')}</div>` : '<p class="small muted">Hiện chưa có việc mới. Mở thêm vùng đất để nhận thêm nhiệm vụ.</p>'}</div>`);
+      sections.push(`<div class="card"><h3>Việc cần người giúp</h3>${avail.length ? `<div class="list">${avail.map((q) => questRow(q, 'accept')).join('')}</div>` : `<p class="small muted">${esc(nextQuestNote())}</p>`}</div>`);
     }
     if (n.role === 'shop' || n.role === 'herbalist') {
       if (n.role === 'herbalist') sections.push(craftCard());
@@ -5355,7 +5385,7 @@
       </div>
       <h3>Nhiệm vụ của Trưởng Làng</h3>
       <div class="card">${act.length ? `<div class="list">${act.map((q) => questRow(q, 'log')).join('')}</div>` : '<p class="small muted">Chưa nhận nhiệm vụ nào. Gặp Trưởng Làng (ông già ở giữa Làng, phía trên) để nhận việc.</p>'}</div>
-      <p class="small muted">Đã hoàn thành ${P.quests.done.length}/${QUESTS.length} nhiệm vụ.${availableQuests().length ? ` Trưởng Làng đang có ${availableQuests().length} việc mới.` : ''}</p>`;
+      <p class="small muted">Đã hoàn thành ${P.quests.done.length}/${QUESTS.length} nhiệm vụ.${availableQuests().length ? ` Trưởng Làng đang có ${availableQuests().length} việc mới.` : ` ${esc(nextQuestNote())}`}</p>`;
   }
 
   // ---------- Trận đấu ----------
@@ -6345,6 +6375,7 @@
     if (act === 'trader-buy') { sendCommand({ act: 'trader_buy', id: t.dataset.id }); return; }
     if (act === 'world-map') { travelSeg = 'world'; goTab('travel'); return; }
     if (act === 'mini-map') { setPref('hl-minimap', Map_.miniOn() ? '0' : '1'); render(); return; }
+    if (act === 'goto-map') { travelTo(t.dataset.map); return; }
     if (act === 'self-name') { setPref('hl-selfname', Map_.selfNameOn() ? '0' : '1'); render(); return; }
     if (act === 'wide-ui') { setPref('hl-wide', wideOn() ? '0' : '1'); applyWide(); render(); return; }
     if (act === 'discard') {

@@ -1941,3 +1941,8 @@ button.lt-cell { cursor: pointer; }
   html.wide-ui #app { max-width: min(1180px, 100%); }
   html.wide-ui .quick-log { max-width: 760px; }
 }
+
+/* nhiệm vụ / việc hằng ngày: nút "📍 Đi tới" trên nút Nhận / Trả */
+.item.quest .btn-col { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.item.quest .btn-col:empty { display: none; }
+.menu-item span .points-dot { margin-left: 4px; }

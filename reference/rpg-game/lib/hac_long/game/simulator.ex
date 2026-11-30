@@ -111,7 +111,10 @@ defmodule HacLong.Game.Simulator do
 
     p =
       if won?,
-        do: p |> Quests.on_kill(p.battle.monster.id) |> Daily.on_kill(p.battle.monster.id, zi),
+        do:
+          p
+          |> Quests.on_kill(p.battle.monster.id)
+          |> Daily.on_kill(p.battle.monster.id, zi, get_in(p, [:pos, :map])),
         else: p
 
     p = gather(p, zi, st)

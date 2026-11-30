@@ -622,3 +622,9 @@ Lịch, giờ còn lại và hướng dẫn từng sự kiện: Menu → Sự ki
 - **Khung game rộng trên màn hình lớn** (mặc định bật): iPad, máy tính dùng gần hết bề ngang màn hình; tắt để chơi khung hẹp.
 - Hồ sơ người chơi hiện danh hiệu Tứ Cực (chủ cực, Thiên Hạ Đệ Nhất).
 
+## Bảng Tin, nhiệm vụ (2026-11-30)
+- **Việc hằng ngày** lấy ở bản đồ đúng tầm cấp của bạn (cấp trên 52: vùng tự do); thưởng tăng theo cấp (cả 4 việc ≈ 1/3
+  một cấp). Làm đủ 4 việc: thêm 1 ngọc, 3 Bình Máu Lớn (từ cấp 50 / đã chuyển sinh: thêm 2 Cực Ấn).
+- Nút **📍 Đi tới** cạnh mỗi việc / nhiệm vụ: dịch chuyển thẳng tới bản đồ của việc (tốn vàng như bảng Chọn bản đồ).
+- Tab **Menu** hiện số việc đã xong chờ nhận thưởng.
+

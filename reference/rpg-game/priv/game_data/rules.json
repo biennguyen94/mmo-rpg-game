@@ -752,6 +752,13 @@
       ]
     },
     "daily": {
+      "_doc": "DECISIONS \"Bảng Tin theo cấp người chơi\" (anh duyệt 2026-11-30): 4 việc mỗi ngày lấy ở các bản đồ đúng tầm cấp (cấp quái cao nhất trong [cấp − level_window[0], cấp + level_window[1]], gần nhất trước, tối đa maps bản; quá mọi bản đồ thì vùng tự do). Thưởng theo cấp người chơi lúc sinh việc: kinh nghiệm = reward.level_pct × kinh nghiệm cần lên cấp; vàng = vàng một quái cùng cấp × reward.gold_kills (việc hạ quái: × số con). Làm đủ 4 việc: bonus (1 ngọc trong bonus.jewels theo tên + ngày, bonus.items; từ cấp bonus.cuc_an_level hoặc đã chuyển sinh thêm bonus.cuc_an Cực Ấn của một cực). reward.fish / gather / kill: số cũ, việc của Ông Lão Câu Cá và Ông Lão Làm Diều còn dùng.",
+      "sourceType": "DESIGN",
+      "version": 2,
+      "verified": false,
+      "maps": 4,
+      "level_window": [8, 2],
+      "bonus": {"jewels": ["jewel_bless", "jewel_soul", "jewel_life"], "items": {"potion_l": 3}, "cuc_an": 2, "cuc_an_level": 50},
       "kill": [
         6,
         10
@@ -770,6 +777,8 @@
       ],
       "rare_gather_zone": 3,
       "reward": {
+        "level_pct": {"kill": 0.09, "map": 0.11, "gather": 0.07, "fish": 0.07},
+        "gold_kills": {"kill": 1.2, "map": 1.2, "gather": 8, "fish": 6},
         "fish": {
           "gold": 1.5,
           "xp_div": 2
