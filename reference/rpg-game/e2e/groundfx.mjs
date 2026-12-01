@@ -33,13 +33,14 @@ for (const cls of Object.keys(SK)) {
     if (!(await engage(p))) { R.check(`${cls} ${sk}: vào trận`, false); continue; }
     await p.waitForSelector(`[data-act="skill"][data-skill="${sk}"]`);
     await p.click(`[data-act="skill"][data-skill="${sk}"]`);
-    await p.waitForTimeout(650);
+    // kiểu hiệu ứng có vật bay / thiên thạch trúng muộn nhất ~0,8 giây (DECISIONS "Hiệu ứng kỹ năng đa dạng")
+    await p.waitForTimeout(1000);
     const a = await inked(p);
     const st = await p.$('#view .stage');
     if (st) await st.screenshot({ path: `${process.argv[3] || 'e2e/screenshots'}/groundfx-${cls}-${sk}.png` }).catch(() => null);
     await p.waitForTimeout(700);
     const b = await inked(p);
-    R.check(`${cls} ${sk}: mặt đất sân đấu có sóng / dấu, còn dấu sau ~1,3 giây`, a > 200 && b > 50, JSON.stringify({ a, b }));
+    R.check(`${cls} ${sk}: mặt đất sân đấu có sóng / dấu, còn dấu sau ~1,7 giây`, a > 200 && b > 50, JSON.stringify({ a, b }));
     for (let i = 0; i < 40; i++) { const bt = (await player(p)).battle; if (!bt || bt.over) break; await act(p, 'attack'); }
     await act(p, 'leave').catch(() => null);
   }

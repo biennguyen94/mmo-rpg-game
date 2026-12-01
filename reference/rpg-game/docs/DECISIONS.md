@@ -3889,4 +3889,8 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   ánh sáng: cột sáng / Thánh Thương (3 giáo) / Thánh Quang Bùng (3 vòng + tia).
   Kiểu của kỹ năng (`ui.js fxVariant`): trong lớp, các kỹ năng cùng hệ xếp theo cấp mở lần lượt nhận kiểu 0, 1, 2, lệch theo
   lớp + hệ, nên kỹ năng cùng hệ trong một lớp không trùng hình và mọi lớp đều có đủ 3 kiểu. Chỉ là hình, không đổi luật.
+- **Điểm xuất phát rõ** (anh góp ý 2026-12-01): kiểu mới nào chỉ hiện tại mục tiêu (Cột Lửa, Gai Băng, Bão Tuyết, Phong Nhận,
+  Cuồng Phong, Gai Đá, Địa Chấn, Hắc Trảo, Hư Không, Thánh Quang Bùng) nay có vật bay theo hệ từ người ra chiêu tới mục
+  tiêu trước (`PROJ`, 260 ms, kèm vệt hạt) rồi mới bùng. Kiểu đã có điểm xuất phát giữ nguyên: Mưa Thiên Thạch, Sét Xích,
+  Lôi Trận (từ trời), Thánh Thương (bay từ người đánh). Thời điểm trúng (`impactMs`) tính cả đoạn bay để quái gục đúng lúc.
 

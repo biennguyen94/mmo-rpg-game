@@ -557,6 +557,23 @@ window.GroundFx = (function () {
     ],
   };
   const TAU2 = Math.PI * 2;
+  // vật bay của kiểu 2, 3 theo hệ và thời điểm đòn chính trúng (tính từ lúc vật bay tới nơi), để quái gục đúng lúc
+  const VFLY = 260;
+  const PROJ = {
+    fire: (c) => orb(c, 10), ice: (c) => shardDraw(c), lightning: (c) => orb(c, 7), wind: (c) => blade(c),
+    earth: (c) => orb(c, 9), dark: (c) => orb(c, 9), light: (c) => orb(c, 8),
+  };
+  const VIMPACT = {
+    fire: [460, 740], ice: [140, 420], lightning: [240, 480], wind: [160, 520], earth: [260, 360], dark: [220, 420], light: [410, 260],
+  };
+  // kiểu tự có điểm xuất phát (trời, người đánh): không thêm vật bay
+  const OWN_ORIGIN = { fire: [2], lightning: [1, 2], light: [1] };
+  const ownOrigin = (e) => (OWN_ORIGIN[e.element] || []).includes(e.variant);
+  const variantMs = (e) => {
+    const v = e.variant && VIMPACT[e.element] && VIMPACT[e.element][e.variant - 1];
+    if (v == null) return null;
+    return ownOrigin(e) ? v : VFLY + v;
+  };
 
   const EV = {
     attack(e) {
@@ -606,7 +623,16 @@ window.GroundFx = (function () {
       }
       // DECISIONS "Hiệu ứng kỹ năng đa dạng": mỗi hệ 3 kiểu; kỹ năng cùng hệ của một lớp lần lượt kiểu 1, 2, 3 (`variant`)
       const vfx = e.variant && VARIANTS[e.element] && VARIANTS[e.element][e.variant - 1];
-      if (vfx) { vfx(t, from, col, e); return; }
+      // điểm xuất phát rõ: kiểu đã có (Mưa Thiên Thạch, sét giáng từ trời, Thánh Thương bay từ người đánh) giữ nguyên;
+      // kiểu khác thì vật bay từ người ra chiêu tới mục tiêu trước, tới nơi mới bùng
+      if (vfx) {
+        if (ownOrigin(e)) vfx(t, from, col, e);
+        else {
+          for (let i = 1; i <= 4; i++) setTimeout(() => { const q = { x: from.x + (t.x - from.x) * i / 5, y: from.y + (t.y - from.y) * i / 5 }; burst(q.x, q.y, 2, col, { vmax: 35, life: 340, glow: true }); }, i * 50);
+          fly(from, t, PROJ[e.element] ? PROJ[e.element](col) : orb(col, 8), VFLY, () => vfx(t, from, col, e));
+        }
+        return;
+      }
       switch (e.element) {
         // DECISIONS "Hiệu ứng kỹ năng theo nguyên tố" (Phase 7): mỗi hệ một màn riêng, cùng độ "đã" như Sét
         case 'fire':
@@ -1173,7 +1199,7 @@ window.GroundFx = (function () {
 
   // ms từ lúc phát tới lúc đòn trúng (lần trúng cuối), khớp với EV.attack / EV.skill ở trên
   const IMPACT = { fire: 320, ice: 420, lightning: 90, wind: 420, earth: 320, dark: 640, light: 160 };
-  const impactMs = (e) => (e.type === 'attack' ? (e.cls === 'elf' ? 180 : e.cls === 'dw' ? 260 : 120) : e.dragon ? 790 : IMPACT[e.element] || 300);
+  const impactMs = (e) => (e.type === 'attack' ? (e.cls === 'elf' ? 180 : e.cls === 'dw' ? 260 : 120) : e.dragon ? 790 : variantMs(e) || IMPACT[e.element] || 300);
   const KILL_AFTER = 160; // để thấy nổ trúng một nhịp rồi mới gục
   let hitUntil = 0;
 
