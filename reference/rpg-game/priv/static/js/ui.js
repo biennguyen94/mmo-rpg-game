@@ -1973,10 +1973,29 @@
   // đấu trường trực tiếp (E2, `encounter.duel`) ở màn trận (đối thủ có thể ở bản đồ khác), server vẫn đánh theo ⚡
   // đồ sát và đấu trực tiếp (bật ⚡): đánh ngay trên bản đồ, hiệu ứng như nhau
   const slayFight = () => !!(P && P.battle && P.battle.live && ((P.battle.encounter || {}).slay != null) && (quickOn() || handOn()) && !P.battle.manual);
+  // kiểu hiệu ứng của kỹ năng (DECISIONS "Hiệu ứng kỹ năng đa dạng"): trong lớp có kỹ năng này, các kỹ năng cùng hệ xếp
+  // theo cấp mở (kỹ năng lớp trước, kỹ năng tháp theo tầng) lần lượt nhận kiểu 0, 1, 2 (fx.js VARIANTS), lệch theo lớp + hệ
+  const fxVariantCache = new Map();
+  function fxVariant(k) {
+    if (!k || !k.id || !k.element) return 0;
+    if (fxVariantCache.has(k.id)) return fxVariantCache.get(k.id);
+    let v = 0;
+    for (const [cid, c] of Object.entries(CLASSES)) {
+      const all = (c.skills || []).concat(c.tower_skills || []);
+      if (!all.some((x) => x.id === k.id)) continue;
+      const same = all.filter((x) => x.element === k.element);
+      // lệch theo lớp + hệ: lớp khác nhau cùng hệ không cùng thứ tự kiểu, kỹ năng mạnh cũng có kiểu mới
+      const off = [...(cid + k.element)].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      v = (Math.max(0, same.findIndex((x) => x.id === k.id)) + off) % 3;
+      break;
+    }
+    fxVariantCache.set(k.id, v);
+    return v;
+  }
   // đối thủ là người (đồ sát / đấu trực tiếp) dùng kỹ năng: hiệu ứng theo hệ bay từ đối thủ về phía mình (`rev`)
   const foeSkillFx = (l, delay) => {
     const k = l.act && Object.values(CLASSES).flatMap((c) => (c.skills || []).concat(c.tower_skills || [])).concat(RULES.petSkill ? [RULES.petSkill] : []).find((x) => x.name === l.act);
-    return k && k.element ? { type: 'skill', element: k.element, crit: !!l.crit, rev: true, dragon: k.fx === 'dragons', delay } : null;
+    return k && k.element ? { type: 'skill', element: k.element, variant: fxVariant(k), crit: !!l.crit, rev: true, dragon: k.fx === 'dragons', delay } : null;
   };
   // Võ Đường (bật ⚡): đồ sát hình nhân ngay trên bản đồ, hiệu ứng bám vào hình nhân (`encounter.training.npc`)
   // Tứ Cực: chạm hình nhân Đài Canh cũng đánh ngay trên bản đồ, kể cả chưa bật ⚡ (server đánh theo combo, `QuickFight`)
@@ -2098,7 +2117,7 @@
         if (l.miss || l.dmg != null) swings.push([Map_.heroSwing, delay]);
         if (l.miss) ev.push({ type: 'miss', delay });
         else if (l.heal != null && !l.potion && k) ev.push({ type: 'buff', element: k.element, heal: true, delay });
-        else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, crit: !!l.crit, dragon: k.fx === 'dragons', delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
+        else if (l.dmg != null && !l.dot) ev.push(k ? { type: 'skill', element: k.element, variant: fxVariant(k), crit: !!l.crit, dragon: k.fx === 'dragons', delay } : { type: 'attack', cls: P.cls, crit: !!l.crit, delay });
         else if (k && l.dmg == null && l.heal == null) ev.push({ type: 'buff', element: k.element, heal: false, delay });
         delay += GAP;
       } else if (l.who === 'foe' && pvp && (l.miss || l.dmg != null) && !l.dot) swings.push([Map_.foeSwing, delay]);
@@ -5644,7 +5663,7 @@
     const b = P.battle, m = b.monster, ev = [];
     const sk = action === 'skill' && skill ? skillById(skill) : null;
     if (f.mDmg > 0) {
-      ev.push(sk ? { type: 'skill', element: sk.element, crit: f.crit, dragon: sk.fx === 'dragons' } : { type: 'attack', cls: P.cls, crit: f.crit });
+      ev.push(sk ? { type: 'skill', element: sk.element, variant: fxVariant(sk), crit: f.crit, dragon: sk.fx === 'dragons' } : { type: 'attack', cls: P.cls, crit: f.crit });
       ev.push({ type: 'ghost', from: Math.max(0, Math.min(100, (before.mHp / m.maxHp) * 100)) });
     } else if (sk && (SELF_FX.includes(sk.effect) || !f.mDmg)) {
       ev.push({ type: 'buff', element: sk.element, heal: ['holy', 'heal', 'regen'].includes(sk.effect) || battleHp() > before.pHp });

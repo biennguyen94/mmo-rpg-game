@@ -3868,3 +3868,25 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - **Xì Dách, 👁 của quản trị**: `peek` trả thêm `values` (`%{id => %{points, kind}}`, `Game.value/1`); dưới bài mỗi tay hiện
   "👁 điểm" (hoặc Xì Bàng / Xì Dách / Ngũ Linh / Quắc) như lúc lật bài, viền đứt, chỉ quản trị thấy.
 
+## 5 kỹ năng mạnh nhất mỗi lớp khác hệ; hiệu ứng kỹ năng đa dạng (2026-12-01, anh yêu cầu)
+- **Hệ của 5 kỹ năng tháp mạnh nhất (tầng 60–100) mỗi lớp nay khác nhau** (trước bị trùng: Kiếm Sĩ 2 ánh sáng + 2 bóng tối,
+  Phù Thủy 2 băng, Tiên Nữ 3 ánh sáng + 2 gió, Đấu Sĩ 2 bóng tối). Đổi 7 kỹ năng, giữ hợp tên, không đổi số:
+  | Lớp | Kỹ năng | Hệ cũ → mới |
+  |---|---|---|
+  | Kiếm Sĩ | Long Huyết | bóng tối → lửa |
+  | Kiếm Sĩ | Bất Tử | ánh sáng → đất |
+  | Phù Thủy | Bão Tuyết | băng → gió |
+  | Tiên Nữ | Mũi Tên Thần | ánh sáng → sét |
+  | Tiên Nữ | Tinh Linh Hộ Vệ | gió → đất |
+  | Tiên Nữ | Thiên Tiễn Vũ | ánh sáng → băng |
+  | Đấu Sĩ | Huyết Kiếm | bóng tối → lửa |
+  Kết quả: Kiếm Sĩ gió / lửa / ánh sáng / đất / bóng tối; Phù Thủy gió / sét / lửa / băng / ánh sáng; Tiên Nữ gió / ánh sáng /
+  sét / đất / băng; Đấu Sĩ sét / lửa / gió / ánh sáng / bóng tối. Chỉ ảnh hưởng khắc / bị khắc hệ với quái.
+- **Hiệu ứng đa dạng** (`fx.js VARIANTS`): mỗi hệ 3 kiểu (kiểu gốc Phase 7 + 2 kiểu mới):
+  lửa: cầu lửa / Cột Lửa (ấn + 3 cột phun) / Mưa Thiên Thạch; băng: mũi băng / Gai Băng trồi từ đất / Bão Tuyết;
+  sét: tia sét / Sét Xích (nhảy 3 điểm) / Lôi Trận (ấn + 6 tia); gió: lưỡi gió + lốc / Phong Nhận (2 lưỡi lớn) / Cuồng Phong
+  (3 lốc); đất: đá rơi / Gai Đá trồi / Địa Chấn (3 sóng); bóng tối: cầu + xúc tu / Hắc Trảo (3 vuốt) / Hư Không (ấn + xoáy hút);
+  ánh sáng: cột sáng / Thánh Thương (3 giáo) / Thánh Quang Bùng (3 vòng + tia).
+  Kiểu của kỹ năng (`ui.js fxVariant`): trong lớp, các kỹ năng cùng hệ xếp theo cấp mở lần lượt nhận kiểu 0, 1, 2, lệch theo
+  lớp + hệ, nên kỹ năng cùng hệ trong một lớp không trùng hình và mọi lớp đều có đủ 3 kiểu. Chỉ là hình, không đổi luật.
+

@@ -422,6 +422,142 @@ window.GroundFx = (function () {
   function shake(big) { bump(document.getElementById('view'), big ? 'fx-shake-big' : 'fx-shake', 380); }
 
   // ---------- các loại sự kiện ----------
+  // ---------- Kiểu hiệu ứng thứ 2, 3 của từng hệ (DECISIONS "Hiệu ứng kỹ năng đa dạng") ----------
+  // (t: mục tiêu {x, y, w, h}, from: điểm ra chiêu, col: 3 màu của hệ, e: sự kiện {crit})
+  const later = (ms, fn) => setTimeout(fn, ms);
+  const VARIANTS = {
+    fire: [
+      // Cột Lửa: ấn lửa dưới chân, ba cột lửa phun lên liên tiếp, lưỡi lửa bốc quanh, chớp cam
+      (t, from, col, e) => {
+        add({ k: 'seal', x: t.x, y: t.y + t.h * 0.3, r: Math.max(30, t.w * 0.7), life: 900, col });
+        [-0.3, 0.3, 0].forEach((ox, i) => later(180 + i * 140, () => {
+          add({ k: 'pillar', x: t.x + ox * t.w, y: t.y + t.h * 0.35, w: t.w * (i === 2 ? 0.5 : 0.3), h: t.h * 2.2, life: 520, col: col[1], big: i === 2 });
+          for (let j = 0; j < 4; j++) add({ k: 'flame', x: t.x + ox * t.w + rand(-10, 10), y: t.y + t.h * 0.35, h: rand(30, 60), life: rand(400, 650), col, t0: now() + j * 40 });
+          if (i === 2) { impact(t, col, e.crit); flash('#ff6a1f', 0.26, 240); shake(true); burst(t.x, t.y, 22, col, { up: true, g: -70, vmax: 160, life: 1000, glow: true }); }
+        }));
+      },
+      // Mưa Thiên Thạch: năm khối lửa rơi chéo từ trời xuống quanh mục tiêu, mỗi khối nổ vòng nhiệt
+      (t, from, col, e) => {
+        for (let i = 0; i < 5; i++) later(i * 110, () => {
+          const to = { x: t.x + rand(-t.w * 0.5, t.w * 0.5), y: t.y + rand(-t.h * 0.1, t.h * 0.25) };
+          fly({ x: to.x + 90, y: to.y - 240 }, to, orb(col, i === 4 ? 13 : 9), 300, () => {
+            ring(to.x, to.y + t.h * 0.2, col[1], { r0: 4, r1: t.w * 0.55, life: 360, w: 3 });
+            burst(to.x, to.y, 9, col, { up: true, g: -40, vmax: 120, life: 700, glow: true });
+            if (i === 4) { impact(t, col, e.crit); flash('#ff8a2b', 0.24, 220); shake(true); } else shake(false);
+          });
+        });
+      },
+    ],
+    ice: [
+      // Gai Băng: vòng sương dưới chân, gai băng đâm thẳng từ đất lên quanh mục tiêu, bông tuyết rơi
+      (t, from, col, e) => {
+        ring(t.x, t.y + t.h * 0.35, col[1], { r0: 4, r1: t.w, life: 420, w: 2 });
+        later(140, () => {
+          for (let i = 0; i < 9; i++) add({ k: 'shard', x: t.x + rand(-t.w * 0.5, t.w * 0.5), y: t.y + t.h * 0.4, a: -Math.PI / 2 + rand(-0.45, 0.45), len: rand(18, 32), d: rand(30, 60), life: 620, col });
+          impact(t, col, e.crit); flash('#dff6ff', 0.32, 200); shake(e.crit);
+          for (let i = 0; i < 6; i++) add({ k: 'frost', x: t.x + rand(-t.w * 0.6, t.w * 0.6), y: t.y + rand(-t.h * 0.6, t.h * 0.2), r: rand(4, 8), life: rand(700, 1100), col: col[0], t0: now() + i * 70 });
+        });
+      },
+      // Bão Tuyết: luồng tuyết quét ngang qua mục tiêu, gió lạnh cuộn, đóng băng (vòng xanh dày)
+      (t, from, col, e) => {
+        for (let i = 0; i < 22; i++) add({ k: 'frost', x: t.x + rand(-t.w * 1.2, t.w * 1.2), y: t.y + rand(-t.h * 0.7, t.h * 0.4), r: rand(3, 7), life: rand(500, 900), col: col[i % 2], t0: now() + i * 25 });
+        add({ k: 'swirl', x: t.x, y: t.y, r: t.w * 0.9, life: 800, col: col[1] });
+        later(420, () => {
+          impact(t, col, e.crit); flash('#cfefff', 0.36, 260); shake(e.crit);
+          ring(t.x, t.y, col[2], { r0: 10, r1: t.w * 1.1, life: 600, w: 5 });
+          for (let i = 0; i < 8; i++) add({ k: 'shard', x: t.x, y: t.y, a: (i / 8) * TAU2, len: rand(12, 20), d: rand(24, 50), life: 480, col });
+        });
+      },
+    ],
+    lightning: [
+      // Sét Xích: tia sét nhảy qua ba điểm quanh mục tiêu rồi giáng thẳng vào giữa
+      (t, from, col, e) => {
+        [[-0.6, 0], [0.6, 120], [0, 240]].forEach(([ox, d0], i) => later(d0, () => {
+          add({ k: 'bolt', x: t.x + ox * t.w, y0: Math.max(0, t.y - 240), y1: t.y + (i === 2 ? 0 : t.h * 0.3), life: 180, col: col[1] });
+          burst(t.x + ox * t.w, t.y + t.h * 0.3, 6, col, { vmax: 110, life: 400, glow: true });
+          if (i === 2) { flash('#e6f4ff', 0.45, 170); impact(t, col, e.crit); shake(true); } else flash('#e6f4ff', 0.15, 90);
+        }));
+      },
+      // Lôi Trận: ấn sét dưới chân, sáu tia giáng ngẫu nhiên trong ấn, chớp trắng lớn
+      (t, from, col, e) => {
+        add({ k: 'seal', x: t.x, y: t.y + t.h * 0.3, r: Math.max(32, t.w * 0.8), life: 900, col });
+        for (let i = 0; i < 6; i++) later(120 + i * 60, () => add({ k: 'bolt', x: t.x + rand(-t.w * 0.6, t.w * 0.6), y0: Math.max(0, t.y - 260), y1: t.y + rand(0, t.h * 0.35), life: 150, col: col[i % 2] }));
+        later(480, () => { flash('#ffffff', 0.5, 200); impact(t, col, e.crit); shake(true); ring(t.x, t.y + t.h * 0.3, col[1], { r0: 8, r1: t.w * 1.2, life: 450, w: 3 }); });
+      },
+    ],
+    wind: [
+      // Phong Nhận: hai lưỡi gió lớn chém chéo qua mục tiêu, lá / bụi văng ngang
+      (t, from, col, e) => {
+        add({ k: 'slash', x: t.x, y: t.y, r: t.w * 0.85, life: 320, col: col[0], dir: 1 });
+        add({ k: 'slash', x: t.x, y: t.y, r: t.w * 0.7, life: 320, col: col[1], dir: -1, t0: now() + 110 });
+        later(160, () => { impact(t, col, e.crit); shake(e.crit); burst(t.x, t.y, 18, col, { vmin: 120, vmax: 260, g: 20, life: 650 }); });
+      },
+      // Cuồng Phong: ba cơn lốc quây quanh mục tiêu rồi nhập làm một, vòng gió nở ra
+      (t, from, col, e) => {
+        [-0.7, 0.7, 0].forEach((ox, i) => add({ k: 'tornado', x: t.x + ox * t.w, y: t.y + t.h * 0.4, w: t.w * (i === 2 ? 0.9 : 0.5), h: t.h * (i === 2 ? 1.6 : 1.1), life: 900, col, t0: now() + i * 150 }));
+        later(520, () => { impact(t, col, e.crit); shake(true); ring(t.x, t.y + t.h * 0.35, col[1], { r0: 8, r1: t.w * 1.3, life: 520, w: 4 }); burst(t.x, t.y, 20, col, { vmin: 90, vmax: 230, life: 700 }); });
+      },
+    ],
+    earth: [
+      // Gai Đá: đá nhọn trồi từ đất lên quanh mục tiêu, đất nứt, rung
+      (t, from, col, e) => {
+        for (let i = 0; i < 6; i++) add({ k: 'rock', x: t.x + rand(-t.w * 0.5, t.w * 0.5), y0: t.y + t.h * 0.45, y1: t.y - rand(10, 40), life: 240, col: col[i % 3], t0: now() + i * 45 });
+        later(260, () => {
+          impact(t, col, e.crit); shake(true);
+          const segs = []; for (let i = 0; i < 7; i++) { const a = rand(0, TAU2), r1 = rand(6, 14), r2 = rand(28, 48); segs.push([Math.cos(a) * r1, Math.sin(a) * r1 * 0.45, Math.cos(a) * r2, Math.sin(a) * r2 * 0.45]); }
+          add({ k: 'crack', x: t.x, y: t.y + t.h * 0.42, segs, life: 900 });
+          burst(t.x, t.y + t.h * 0.35, 16, ['#b9a38a', '#8a7560', '#6b4a22'], { up: true, vmax: 150, g: 160 });
+        });
+      },
+      // Địa Chấn: ba đợt sóng đất loang ra liên tiếp, đá vụn bật lên mỗi đợt, rung mạnh
+      (t, from, col, e) => {
+        for (let i = 0; i < 3; i++) later(i * 180, () => {
+          ring(t.x, t.y + t.h * 0.42, '#b9a38a', { r0: 6, r1: t.w * (0.7 + i * 0.3), life: 480, w: 6 - i });
+          burst(t.x, t.y + t.h * 0.35, 10, ['#b9a38a', '#8a7560', '#6b4a22'], { up: true, vmax: 140, g: 170 });
+          shake(i === 2);
+          if (i === 2) impact(t, col, e.crit);
+        });
+      },
+    ],
+    dark: [
+      // Hắc Trảo: ba vết vuốt tím xé qua mục tiêu, khói đen tỏa
+      (t, from, col, e) => {
+        for (let i = 0; i < 3; i++) add({ k: 'slash', x: t.x + (i - 1) * 8, y: t.y, r: t.w * (0.6 + i * 0.1), life: 300, col: col[i % 2 ? 2 : 1], dir: i % 2 ? -1 : 1, t0: now() + i * 80 });
+        later(220, () => { impact(t, col, e.crit); flash('#3a1a60', 0.25, 220); shake(e.crit); burst(t.x, t.y, 16, col, { vmax: 100, g: -20, life: 800, glow: true }); });
+      },
+      // Hư Không: ấn tím dưới chân, xoáy hút mọi thứ vào tâm, xúc tu trồi lên, chớp tối
+      (t, from, col, e) => {
+        add({ k: 'seal', x: t.x, y: t.y + t.h * 0.3, r: Math.max(34, t.w * 0.85), life: 1000, col });
+        add({ k: 'swirl', x: t.x, y: t.y, r: t.w * 1.1, life: 900, col: col[1] });
+        add({ k: 'implode', x: t.x, y: t.y, r: t.w * 1.3, life: 600, col: col[1], t0: now() + 150 });
+        later(420, () => {
+          for (let i = 0; i < 8; i++) add({ k: 'tendril', x: t.x, y: t.y, a: (i / 8) * TAU2, r: t.w, life: 600, col: col[2] });
+          impact(t, col, e.crit); flash('#2a0f4a', 0.38, 300); shake(true);
+        });
+      },
+    ],
+    light: [
+      // Thánh Thương: ba ngọn giáo sáng bay tới cắm vào mục tiêu, sao lấp lánh
+      (t, from, col, e) => {
+        for (let i = 0; i < 3; i++) later(i * 90, () => fly({ x: from.x + (i - 1) * 24, y: from.y }, { x: t.x + (i - 1) * 10, y: t.y }, blade(col), 230, () => {
+          impact(t, col, e.crit && i === 2);
+          for (let j = 0; j < 3; j++) add({ k: 'twinkle', x: t.x + rand(-t.w * 0.5, t.w * 0.5), y: t.y + rand(-t.h * 0.5, t.h * 0.3), r: rand(4, 7), life: 600, col: col[0] });
+          if (i === 2) { flash('#fff8d8', 0.3, 180); shake(e.crit); }
+        }));
+      },
+      // Thánh Quang Bùng: vòng sáng nở ba lớp, tia sáng tỏa, chớp trắng vàng
+      (t, from, col, e) => {
+        add({ k: 'rays', x: t.x, y: t.y, life: 700, col: col[1] });
+        for (let i = 0; i < 3; i++) later(i * 110, () => ring(t.x, t.y, col[i], { r0: 8, r1: t.w * (0.8 + i * 0.35), life: 520, w: 4 - i }));
+        later(260, () => {
+          impact(t, col, e.crit); flash('#fffbe0', 0.42, 240); shake(e.crit);
+          for (let i = 0; i < 10; i++) add({ k: 'twinkle', x: t.x + rand(-t.w, t.w), y: t.y + rand(-t.h * 0.7, t.h * 0.5), r: rand(4, 9), life: rand(500, 900), col: col[0], t0: now() + i * 40 });
+        });
+      },
+    ],
+  };
+  const TAU2 = Math.PI * 2;
+
   const EV = {
     attack(e) {
       const me = spot(ME), t = spot(MON);
@@ -468,6 +604,9 @@ window.GroundFx = (function () {
         }, d0));
         return;
       }
+      // DECISIONS "Hiệu ứng kỹ năng đa dạng": mỗi hệ 3 kiểu; kỹ năng cùng hệ của một lớp lần lượt kiểu 1, 2, 3 (`variant`)
+      const vfx = e.variant && VARIANTS[e.element] && VARIANTS[e.element][e.variant - 1];
+      if (vfx) { vfx(t, from, col, e); return; }
       switch (e.element) {
         // DECISIONS "Hiệu ứng kỹ năng theo nguyên tố" (Phase 7): mỗi hệ một màn riêng, cùng độ "đã" như Sét
         case 'fire':
