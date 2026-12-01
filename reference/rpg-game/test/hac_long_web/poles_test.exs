@@ -534,4 +534,33 @@ defmodule HacLongWeb.PolesTest do
     assert length(tried) == 1 or Poles.held_by(strong.id) != nil
     assert n <= Poles.rules().tries_per_day
   end
+
+  test "bot giữ cực: cấp tối đa thì tới cực cập nhật hình nhân trước khi chuyển sinh; Tiên nhân xâm chiếm thì bot được gọi online, chưa thoát" do
+    alias HacLong.Bots.{Bot, Brain}
+    {_, p0} = Commands.run(nil, %{"act" => "create", "name" => "Bot Giữ Cực", "cls" => "dk"})
+    Poles.put_holder("dong", who(900_041, p0.name, %{bot: true}), p0)
+    assert %{level: 1, rebirths: 0} = Poles.effigy_of(900_041)
+    assert Poles.effigy_of(900_042) == nil
+
+    top = with_wing(%{p0 | level: HacLong.Game.Engine.max_level(), gold: 1_000_000}, 3)
+    opts = %{uid: 900_041}
+    # chưa ở cực: đi tới (dịch chuyển / cổng); ở cực: cập nhật hình nhân
+    assert %{"act" => "travel", "to" => "dong_cuc"} = Brain.effigy_job(top, opts)
+    here = %{top | pos: %{map: "dong_cuc", x: 5, y: 5}}
+    assert Brain.effigy_job(here, opts) == %{"act" => "pole_refresh"}
+    {:ok, _} = Poles.refresh(900_041, top)
+    assert Poles.effigy_of(900_041).level == top.level
+
+    # hình nhân đã theo mình: thôi, đi chuyển sinh như thường; bot không giữ cực: không có việc này
+    assert Brain.effigy_job(here, opts) == nil
+    assert Brain.effigy_job(here, %{uid: 900_042}) == nil
+
+    # Tiên nhân xâm chiếm: gọi bot online (offline thì vào), đang online thì chưa thoát
+    refute Poles.bots_call?()
+    Poles.start_invasion()
+    assert Poles.bots_call?()
+    refute Bot.leave_ok?(%{here | battle: nil}, 900_041)
+    Poles.end_invasion()
+    refute Poles.bots_call?()
+  end
 end

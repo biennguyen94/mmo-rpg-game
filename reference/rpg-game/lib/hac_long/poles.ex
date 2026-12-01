@@ -30,6 +30,8 @@ defmodule HacLong.Poles do
   @held_key {__MODULE__, :held}
   @tien_key {__MODULE__, :tien_maps}
   @wave_key {__MODULE__, :wave_visits}
+  @effigy_key {__MODULE__, :effigy}
+  @call_key {__MODULE__, :bot_call}
 
   def dirs, do: @dirs
   def rules, do: Data.rules().poles
@@ -47,6 +49,24 @@ defmodule HacLong.Poles do
   # ---------- tra nhanh ----------
   @doc "Cực mà nhân vật `uid` đang giữ (\"dong\"…), nil nếu không."
   def held_by(uid), do: Map.get(:persistent_term.get(@held_key, %{}), uid)
+
+  @doc """
+  Hình nhân của chủ cực `uid` dựng lúc nhân vật ở cấp / số lần chuyển sinh nào (`%{level, rebirths}`), nil nếu không giữ
+  cực. Bot giữ cực so với mình để cập nhật hình nhân lúc mạnh nhất (cấp tối đa, trước khi chuyển sinh).
+  """
+  def effigy_of(uid), do: Map.get(:persistent_term.get(@effigy_key, %{}), uid)
+
+  @doc """
+  Đang gọi bot vào game cho Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: bot online cho Tiên nhân"): từ lúc báo trước
+  (`invasion.warn_min` phút) tới hết giờ xâm chiếm theo lịch, hoặc khi đang có cực bị đánh (kể cả quản trị mở).
+  """
+  def bots_call?(now \\ now_s()) do
+    tien_maps() != [] or
+      case :persistent_term.get(@call_key, nil) do
+        {a, b} -> now >= a and now < b
+        _ -> false
+      end
+  end
 
   @doc "Buff hệ của chủ cực `uid` (`%{element, dmg, res}`), nil nếu không giữ cực."
   def buff(uid) do
@@ -616,6 +636,7 @@ defmodule HacLong.Poles do
     s = maybe_bot_wave(s)
     s = visits_tick(s)
     s = inv_tick(s)
+    s = publish_call(s)
     s = tb_tick(s)
     {:noreply, s}
   rescue
@@ -1034,6 +1055,20 @@ defmodule HacLong.Poles do
 
   # ---------- Tiên nhân: thân ----------
   defp auto?, do: Application.get_env(:hac_long, :poles, [])[:auto] != false
+
+  # khung giờ gọi bot (`bots_call?/0`): báo trước → hết giờ xâm chiếm của lượt tới (chỉ khi có cực có chủ, tự chạy theo lịch)
+  defp publish_call(s) do
+    r = inv_rules()
+    held? = Enum.any?(s.seats, fn {_, seat} -> seat.holder != nil end)
+
+    w =
+      if auto?() and held? and is_integer(s[:inv_next]),
+        do: {s.inv_next - r.warn_min * 60, s.inv_next + r.minutes * 60},
+        else: nil
+
+    if :persistent_term.get(@call_key, :none) != w, do: :persistent_term.put(@call_key, w)
+    s
+  end
 
   defp inv_tick(s) do
     now = now_s()
@@ -1822,6 +1857,17 @@ defmodule HacLong.Poles do
   defp cache(s) do
     held = for {d, seat} <- s.seats, seat.holder, into: %{}, do: {seat.holder.uid, d}
     if :persistent_term.get(@held_key, nil) != held, do: :persistent_term.put(@held_key, held)
+
+    effigy =
+      for {_d, seat} <- s.seats,
+          seat.holder,
+          into: %{},
+          do:
+            {seat.holder.uid,
+             %{level: seat.holder[:level] || 0, rebirths: seat.holder[:rebirths] || 0}}
+
+    if :persistent_term.get(@effigy_key, nil) != effigy,
+      do: :persistent_term.put(@effigy_key, effigy)
 
     xp =
       for {d, seat} <- s.seats, is_integer(seat[:exp_until]), into: %{}, do: {d, seat.exp_until}

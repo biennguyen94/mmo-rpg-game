@@ -149,7 +149,8 @@ defmodule HacLong.Bots.Bot do
   def handle_info(:wake, %{online: false} = s) do
     now = System.monotonic_time(:millisecond)
 
-    if now >= s.next_switch or HacLong.BloodMoon.bot_on?(s.uid) do
+    # tới giờ chơi, bị gọi vào Huyết Nguyệt, hoặc Tiên nhân sắp / đang xâm chiếm (DECISIONS "Tứ Cực: bot online cho Tiên nhân")
+    if now >= s.next_switch or HacLong.BloodMoon.bot_on?(s.uid) or HacLong.Poles.bots_call?() do
       send(self(), :tick)
       {:noreply, go_online(s, now)}
     else
@@ -246,6 +247,7 @@ defmodule HacLong.Bots.Bot do
 
         true ->
           Brain.decide(p, snap, %{
+            uid: s.uid,
             no_forge: now < s.no_forge_until,
             name: name,
             cls: s.cls,
@@ -355,7 +357,7 @@ defmodule HacLong.Bots.Bot do
   def leave_ok?(p, uid) do
     (p.battle == nil or p.battle.over) and p.pos.map != "tower" and
       p.pos.map != HacLong.BloodMoon.map_id() and not HacLong.Slay.slaying?(p) and
-      not HacLong.BloodMoon.bot_on?(uid)
+      not HacLong.BloodMoon.bot_on?(uid) and not HacLong.Poles.bots_call?()
   end
 
   # rèn liên tục quá `forge.session_max_min` phút: nghỉ rèn `forge.cooldown_min` phút (đi luyện, sự kiện, chuyển sinh…)

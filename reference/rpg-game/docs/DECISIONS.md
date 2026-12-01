@@ -3897,3 +3897,13 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   cục; sau mỗi lần vẽ (và khi đổi cỡ màn hình) ô nào đè lên hàng lá thì mờ 30 % (`peek-veil`) để thấy lá bên dưới; chạm /
   rê vào ô thì hiện rõ lại, vẫn bấm được.
 
+## Tứ Cực: bot cập nhật hình nhân lúc mạnh nhất; bot online cho Tiên nhân (2026-12-01, anh yêu cầu)
+- **Cập nhật hình nhân** (`Brain.effigy_job/2`, đặt ngay trước chuyển sinh): bot giữ cực đủ điều kiện chuyển sinh (cấp tối
+  đa) mà hình nhân dựng lúc cấp thấp hơn hoặc ở lần chuyển sinh khác (`Poles.effigy_of/1`, đọc nhanh `persistent_term`, cập
+  nhật mỗi lần ghế đổi) thì bay / đi tới bản đồ cực của mình, gửi `pole_refresh` (như người chơi), rồi mới về Làng chuyển
+  sinh. Vì vậy hình nhân bot luôn là bản cấp tối đa của lần chuyển sinh gần nhất.
+- **Bot online cho Tiên nhân** (`Poles.bots_call?/0`): từ lúc báo trước (`invasion.warn_min` = 10 phút) tới hết giờ xâm chiếm
+  theo lịch (khi có cực có chủ), hoặc khi đang có cực bị đánh (kể cả quản trị mở): mọi bot đang offline vào game (kiểm mỗi
+  phút như Huyết Nguyệt), bot đang online không thoát (`Bot.leave_ok?`). Bot đủ điều kiện thì đi đánh Tiên nhân như trước
+  (`Brain.tien_job`), chủ cực bot cũng vậy.
+

@@ -155,6 +155,11 @@ defmodule HacLong.Bots.Brain do
       job = opts[:no_forge] != true && forge_job(p, opts) ->
         with_cash(p, job, snap)
 
+      # giữ cực: cấp tối đa (mạnh nhất) thì cập nhật hình nhân trước khi chuyển sinh (DECISIONS "Tứ Cực: bot cập nhật
+      # hình nhân")
+      cmd = rebirth_ready?(p) && effigy_job(p, opts) ->
+        cmd
+
       rebirth_ready?(p) ->
         at_village_npc(p, "quests", snap, fn -> %{"act" => "rebirth"} end)
 
@@ -325,6 +330,23 @@ defmodule HacLong.Bots.Brain do
 
       true ->
         go_to(p, Enum.at(maps, rem(:erlang.phash2(p.name), length(maps))))
+    end
+  end
+
+  @doc """
+  Bot giữ cực (`opts.uid`) mà hình nhân dựng lúc yếu hơn hiện tại (cấp thấp hơn hoặc số lần chuyển sinh khác): tới bản đồ
+  cực rồi `pole_refresh`. nil khi không giữ cực / hình nhân đã theo mình.
+  """
+  def effigy_job(p, opts) do
+    uid = opts[:uid]
+    dir = uid && HacLong.Poles.held_by(uid)
+    e = dir && HacLong.Poles.effigy_of(uid)
+
+    cond do
+      dir == nil or e == nil -> nil
+      e.level >= p.level and e.rebirths == (Map.get(p, :rebirths) || 0) -> nil
+      p.pos.map == HacLong.Poles.info(dir).map -> %{"act" => "pole_refresh"}
+      true -> go_to(p, HacLong.Poles.info(dir).map)
     end
   end
 
