@@ -3858,3 +3858,13 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - **Trưởng Làng hết việc**: ghi "Việc tiếp theo mở ở cấp X (vùng)" / "Làm xong việc đang nhận…" / "Đã xong mọi việc của
   Trưởng Làng. Mỗi ngày xem việc mới ở Bảng Tin." thay câu chung chung.
 
+## Sòng bài: chờ chia bài xong; quản trị 👁 Xì Dách thấy điểm (2026-12-01, anh yêu cầu)
+- **Tiến Lên**: ván mới, server ghi `deal_until` = lúc hiệu ứng chia bài ở client xong (mỗi ghế tối đa 13 lá × 38 ms + 700 ms,
+  khớp `tienlen.js trackTable`). Máy chơi chờ tới lúc đó mới đánh (`schedule_bot`: max(bot_delay, phần còn lại)); đồng hồ
+  lượt đầu ván cộng thêm phần chờ này.
+- **Xì Dách**: tương tự, 2 lá × số người × 90 ms + 700 ms (khớp `xidach.js runFlights`). Máy chưa rút, đồng hồ lượt cộng
+  thêm; client khóa nút 🂠 Rút bài / Dằn tới khi lá cuối bay tới.
+- Tắt trong test (`config :hac_long, :tienlen_deal_wait / :xidach_deal_wait, false`).
+- **Xì Dách, 👁 của quản trị**: `peek` trả thêm `values` (`%{id => %{points, kind}}`, `Game.value/1`); dưới bài mỗi tay hiện
+  "👁 điểm" (hoặc Xì Bàng / Xì Dách / Ngũ Linh / Quắc) như lúc lật bài, viền đứt, chỉ quản trị thấy.
+

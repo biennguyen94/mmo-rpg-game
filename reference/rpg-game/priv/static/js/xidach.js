@@ -6,7 +6,7 @@
 
   const SUIT_SYM = { S: '♠', C: '♣', D: '♦', H: '♥' };
   const KIND = { xi_bang: 'Xì bàng', xi_dach: 'Xì dách', ngu_linh: 'Ngũ linh', quac: 'Quắc' };
-  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, peekDeck: [], lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null,
+  const st = { open: false, screen: 'lobby', meta: null, rooms: [], roomId: null, watching: null, view: null, msg: null, deadline: null, peek: false, peekHands: {}, peekDeck: [], peekVals: {}, dealing: 0, lastTurn: null, sel: new Set(), flights: [], freshRes: new Set(), myBack: null, felt: null,
     // như Tiến Lên: chat bàn, biểu cảm, ném đồ
     chat: [], chatOpen: false, reactions: {}, marks: {}, speech: {}, throwMenu: null };
   let root = null;
@@ -99,6 +99,10 @@
         const d = ids.indexOf(view.dealer);
         const order = d < 0 ? ids : ids.slice(d + 1).concat(ids.slice(0, d + 1));
         for (let r = 0; r < 2; r++) order.forEach((id) => st.flights.push({ id, n: 1 }));
+        // chờ lá cuối bay tới (runFlights: mỗi lá trễ 90 ms, bay 360 ms) mới cho rút / dằn (DECISIONS "Sòng bài: chờ chia bài xong")
+        const ms = order.length * 2 * 90 + 360 + 150;
+        st.dealing = now() + ms;
+        setTimeout(() => { if (st.open) render(); }, ms + 20);
         sound('shuffle');
       }
       view.seats.forEach((s) => {
@@ -151,6 +155,7 @@
     if (!st.peek) return;
     st.peekHands = (r && r.hands) || {};
     st.peekDeck = (r && r.deck) || [];
+    st.peekVals = (r && r.values) || {};
     render();
   }
 
@@ -202,7 +207,7 @@
       if (v && v.status === 'playing' && seatOf(v, v.me) && seatOf(v, v.me).in_game && !seatOf(v, v.me).result && !confirm('Đang có ván: rời bàn là thua cược. Rời?')) return;
       await call('leave'); st.roomId = null; st.view = null; st.screen = 'lobby'; loadLobby(); return;
     }
-    if (a === 'peek') { st.peek = !st.peek; st.peekHands = {}; st.peekDeck = []; if (st.peek) refreshPeek(); render(); return; }
+    if (a === 'peek') { st.peek = !st.peek; st.peekHands = {}; st.peekDeck = []; st.peekVals = {}; if (st.peek) refreshPeek(); render(); return; }
     if (a === 'admin-close') { if (confirm('Đóng bàn này? Ván đang chơi bị hủy, không trả tiền.')) { await call('admin_close', { id: st.watching || st.roomId }); } return; }
     if (a === 'propose') { const sel = root.querySelector('#xd-propose'); if (sel && sel.value) act('propose', { target: parseTarget(sel.value) }); return; }
     if (a === 'check') { act('check', { target: parseTarget(t.dataset.id) }); return; }
@@ -214,6 +219,7 @@
     if (a === 'invite') { const r = await call('invite', { uid: +t.dataset.uid }); if (r) say(`Đã mời ${t.dataset.name}.`); return; }
     if (a === 'remove-bot') { act('remove_bot', { id: t.dataset.id }); return; }
     if (a === 'yes' || a === 'no') { act('answer', { yes: a === 'yes' }); return; }
+    if ((a === 'draw' || a === 'stand') && dealing()) return;
     if (['start', 'draw', 'stand', 'check_all', 'rotate'].includes(a)) { act(a); }
   }
   const parseTarget = (s) => (/^\d+$/.test(String(s)) ? Number(s) : s);
@@ -448,11 +454,11 @@
       if (v.phase === 'players') {
         const p = mine.points;
         return `<div class="tl-myturn">🎯 Tới lượt bạn!</div><div class="tl-actions">
-          <button class="btn primary" data-xd="draw" ${mine.count >= 5 ? 'disabled' : ''}>🂠 Rút bài</button>
-          <button class="btn ${p < 16 ? 'danger' : ''}" data-xd="stand">✋ ${stopWord(mine.count)}${p < 16 ? ' (non, phạt ×2)' : ''}</button></div>`;
+          <button class="btn primary" data-xd="draw" ${mine.count >= 5 || dealing() ? 'disabled' : ''}>🂠 Rút bài</button>
+          <button class="btn ${p < 16 ? 'danger' : ''}" data-xd="stand" ${dealing() ? 'disabled' : ''}>✋ ${stopWord(mine.count)}${p < 16 ? ' (non, phạt ×2)' : ''}</button></div>`;
       }
       return `<div class="tl-myturn">🎩 Bạn là nhà cái: rút hoặc xét bài</div><div class="tl-actions">
-        <button class="btn" data-xd="draw" ${mine.count >= 5 || mine.kind === 'quac' ? 'disabled' : ''}>🂠 Rút bài</button>
+        <button class="btn" data-xd="draw" ${mine.count >= 5 || mine.kind === 'quac' || dealing() ? 'disabled' : ''}>🂠 Rút bài</button>
         <button class="btn primary" data-xd="check_all" ${v.dealer_ready ? '' : 'disabled'}>Xét hết</button>
         ${v.dealer_ready ? '' : `<p class="small muted">Cần ${mine.count === 2 ? '15' : '16'} điểm mới được xét (2 lá cần 15, từ 3 lá cần 16).</p>`}</div>`;
     }
@@ -489,11 +495,13 @@ ${code}</div>${viewInvite()}`;
     return v.seats.slice(i).concat(v.seats.slice(0, i));
   }
 
+  const dealing = () => st.dealing > now();
   function podHtml(v, s, pos, dense) {
     const cur = v.status === 'playing' && v.current === s.id;
     const me = s.id === v.me;
     const dealer = isDealerOf(v, s);
     const peek = st.peek && st.peekHands[String(s.id)];
+    const peekVal = peek && st.peekVals[String(s.id)];
     const shown = s.shown || [];
     const mini = (c, cls) => cardImg(c, 'xd-mini ' + (cls || ''));
     const cards = s.cards ? s.cards.map((c) => mini(c, shown.includes(c) ? 'shown' : '')).join('')
@@ -515,7 +523,7 @@ ${code}</div>${viewInvite()}`;
       ${dealer ? '<span class="xd-dealer-chip" title="Nhà cái">🎩 CÁI</span>' : ''}
       <div class="tl-name">${cur ? '<span class="tl-turn-arrow">▶</span>' : ''}${s.host ? '👑' : ''}${esc(s.name)}${s.bot ? ' 🤖' : ''}${s.connected ? '' : ' 📵'}</div>
       <div class="xd-fan">${cards}</div>
-      <div class="xd-pod-row">${s.points != null ? `<span class="xd-pts">${s.kind && s.kind !== 'normal' ? KIND[s.kind] : s.points}</span>` : ''}
+      <div class="xd-pod-row">${s.points != null ? `<span class="xd-pts">${s.kind && s.kind !== 'normal' ? KIND[s.kind] : s.points}</span>` : peekVal ? `<span class="xd-pts peek" title="Điểm (chỉ quản trị thấy)">👁 ${peekVal.kind && peekVal.kind !== 'normal' ? KIND[peekVal.kind] : peekVal.points}</span>` : ''}
         ${s.stood && !r && !dealer && v.status === 'playing' ? `<span class="xd-pts dim">${stopWord(s.count)}</span>` : ''}
         ${v.stake > 0 && s.in_game && !dealer && !r ? `<span class="xd-chip" title="Cược">${fmt(v.stake)}</span>` : ''}
         ${cur && secsLeft() != null ? `<span class="tl-timer num" data-deadline="${st.deadline}">${secsLeft()}s</span>` : ''}</div>

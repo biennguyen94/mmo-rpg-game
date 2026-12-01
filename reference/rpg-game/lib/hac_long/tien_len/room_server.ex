@@ -262,6 +262,9 @@ defmodule HacLong.TienLen.RoomServer do
        turn: nil,
        # B5: pending bot action (ref) and the delay before a bot acts
        bot_ref: nil,
+       # Chia bài (DECISIONS "Sòng bài: chờ chia bài xong"): lá bay tới mọi ghế xong lúc `deal_until` (giờ đơn điệu, ms);
+       # bot chưa đánh, lượt của người chưa đếm giờ trước lúc đó. Tắt trong test (`:tienlen_deal_wait`).
+       deal_until: 0,
        bot_delay:
          Keyword.get_lazy(opts, :bot_delay, fn ->
            Application.get_env(:hac_long, :tienlen_bot_delay, 1_000)
@@ -321,7 +324,14 @@ defmodule HacLong.TienLen.RoomServer do
 
     case Room.start_game(state.room, player_id, deal, balances) do
       {:ok, room, events} ->
-        state = %{state | deals: deals, coin_deltas: %{}, chain_no: 0}
+        state = %{
+          state
+          | deals: deals,
+            coin_deltas: %{},
+            chain_no: 0,
+            deal_until: now() + deal_ms(map_size(room.seats))
+        }
+
         {:reply, :ok, changed(state, room, events)}
 
       error ->
@@ -1026,7 +1036,8 @@ defmodule HacLong.TienLen.RoomServer do
       ref = make_ref()
       # BP2: the personality sets the speed
       factor = HacLong.TienLen.BotTalk.speed(state.room, Room.seat_of(state.room, bot_id))
-      Process.send_after(self(), {:bot_act, ref}, round(state.bot_delay * factor))
+      delay = max(round(state.bot_delay * factor), deal_left(state))
+      Process.send_after(self(), {:bot_act, ref}, delay)
       %{state | bot_ref: ref}
     else
       _ -> %{state | bot_ref: nil}
@@ -1071,8 +1082,9 @@ defmodule HacLong.TienLen.RoomServer do
       current != running or new_turn? ->
         state = cancel_turn(state)
         ref = make_ref()
-        Process.send_after(self(), {:turn_timeout, ref}, state.turn_timeout)
-        %{state | turn: %{ref: ref, seat: current, deadline: now() + state.turn_timeout}}
+        timeout = state.turn_timeout + deal_left(state)
+        Process.send_after(self(), {:turn_timeout, ref}, timeout)
+        %{state | turn: %{ref: ref, seat: current, deadline: now() + timeout}}
 
       true ->
         state
@@ -1107,4 +1119,19 @@ defmodule HacLong.TienLen.RoomServer do
   end
 
   defp now, do: System.monotonic_time(:millisecond)
+
+  # thời gian hiệu ứng chia bài ở client (tienlen.js `trackTable`: mỗi ghế tối đa 13 lá, mỗi lá 38 ms, thêm 400 ms) cộng
+  # một chút cho lá cuối lật xong
+  @deal_card_ms 38
+  @deal_tail_ms 700
+  defp deal_ms(seats) do
+    if Application.get_env(:hac_long, :tienlen_deal_wait, true) do
+      per = min(13, round(52 / max(seats, 1)))
+      per * seats * @deal_card_ms + @deal_tail_ms
+    else
+      0
+    end
+  end
+
+  defp deal_left(state), do: max((state[:deal_until] || 0) - now(), 0)
 end

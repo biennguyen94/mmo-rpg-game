@@ -209,14 +209,43 @@ defmodule HacLong.XiDach.RoomTest do
     :ok = Room.add_bot(id, 1)
     :ok = Room.start_game(id, 1)
 
-    %{hands: hands, deck: deck} = Room.peek(id, 1)
+    %{hands: hands, deck: deck, values: values} = Room.peek(id, 1)
     assert map_size(hands) == 1 and not Map.has_key?(hands, "1")
     assert length(deck) == 5
+
+    # điểm từng tay như lúc lật bài (quản trị khỏi đếm)
+    game0 = :sys.get_state(Room.whereis(id)).game
+
+    for {sid, v} <- values do
+      cards = Enum.find_value(game0.hands, fn {s, c} -> if to_string(s) == sid, do: c end)
+      assert v == Map.take(HacLong.XiDach.Game.value(cards), [:points, :kind])
+    end
+
+    assert Map.keys(values) == Map.keys(hands)
 
     # đúng là 5 lá trên cùng của bộ bài (lá bốc tiếp theo đứng đầu)
     game = :sys.get_state(Room.whereis(id)).game
     assert deck == Enum.map(Enum.take(game.deck, 5), &HacLong.TienLen.Card.to_code/1)
 
-    assert Room.peek(id, 999) == %{hands: %{}, deck: []}
+    assert Room.peek(id, 999) == %{hands: %{}, deck: [], values: %{}}
+  end
+
+  test "chờ chia bài xong (lá bay tới mọi ghế) máy mới rút; đồng hồ lượt cộng thời gian chia" do
+    Application.put_env(:hac_long, :xidach_deal_wait, true)
+    on_exit(fn -> Application.put_env(:hac_long, :xidach_deal_wait, false) end)
+    id = open(bot_ms: 10)
+    :ok = Room.join(id, 1, "Chủ")
+    :ok = Room.add_bot(id, 1)
+    :ok = Room.start_game(id, 1)
+    st = :sys.get_state(Room.whereis(id))
+    # 2 người × 2 lá × 90 ms + 700 ms
+    left = st.deal_until - System.monotonic_time(:millisecond)
+    assert left > 800 and left <= 1060
+    assert st.turn_total >= st.turn_ms + 800
+    g0 = st.game
+    Process.sleep(300)
+    assert :sys.get_state(Room.whereis(id)).game == g0
+    Process.sleep(1_000)
+    refute :sys.get_state(Room.whereis(id)).game == g0
   end
 end

@@ -153,6 +153,7 @@ defmodule HacLong.XiDach.Room do
       timer: nil,
       deadline: nil,
       bot_timer: nil,
+      deal_until: 0,
       dc: %{},
       bot_n: 0,
       seeds: Keyword.get(opts, :seeds, []),
@@ -489,7 +490,20 @@ defmodule HacLong.XiDach.Room do
         else: %{}
 
     deck = if seated, do: codes(Enum.take(st.game.deck, @peek_deck)), else: []
-    {:reply, %{hands: hands, deck: deck}, st}
+
+    # điểm từng tay như lúc lật bài (quản trị khỏi đếm): `%{id => %{points, kind}}`
+    values =
+      if seated,
+        do:
+          for(
+            {s, cards} <- st.game.hands,
+            s != uid,
+            into: %{},
+            do: {to_string(s), Map.take(Game.value(cards), [:points, :kind])}
+          ),
+        else: %{}
+
+    {:reply, %{hands: hands, deck: deck, values: values}, st}
   end
 
   def handle_call(:admin_close, _from, st) do
@@ -588,7 +602,8 @@ defmodule HacLong.XiDach.Room do
             seeds: seeds,
             note: note,
             proposal: nil,
-            shown: %{}
+            shown: %{},
+            deal_until: now() + deal_ms(length(order))
         }
 
         {:reply, :ok, after_move(st, g, true)}
@@ -744,7 +759,8 @@ defmodule HacLong.XiDach.Room do
     if st.timer, do: Process.cancel_timer(st.timer)
 
     if playing?(st) do
-      ms = turn_length(st)
+      # lượt đầu ván: cộng thời gian lá bay khi chia (người chưa thấy bài thì chưa đếm giờ)
+      ms = turn_length(st) + deal_left(st)
       %{st | timer: Process.send_after(self(), :turn, ms), deadline: now() + ms, turn_total: ms}
     else
       %{st | timer: nil, deadline: nil}
@@ -762,11 +778,23 @@ defmodule HacLong.XiDach.Room do
 
   def turn_length(st), do: st.turn_ms
 
+  # Chia bài (DECISIONS "Sòng bài: chờ chia bài xong"): client cho 2 lá bay tới mỗi người (xidach.js `runFlights`: mỗi lá
+  # trễ 90 ms, bay 360 ms); máy chưa rút, đồng hồ lượt chưa chạy tới khi lá cuối tới nơi. Tắt trong test (`:xidach_deal_wait`).
+  @deal_card_ms 90
+  @deal_tail_ms 700
+  defp deal_ms(n) do
+    if Application.get_env(:hac_long, :xidach_deal_wait, true),
+      do: 2 * n * @deal_card_ms + @deal_tail_ms,
+      else: 0
+  end
+
+  defp deal_left(st), do: max((Map.get(st, :deal_until) || 0) - now(), 0)
+
   defp schedule_bot(st) do
     if st.bot_timer, do: Process.cancel_timer(st.bot_timer)
 
     if playing?(st) and bot?(st.game.current),
-      do: %{st | bot_timer: Process.send_after(self(), :bot, st.bot_ms)},
+      do: %{st | bot_timer: Process.send_after(self(), :bot, max(st.bot_ms, deal_left(st)))},
       else: %{st | bot_timer: nil}
   end
 

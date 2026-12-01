@@ -1383,6 +1383,7 @@ div.item.people-row .people-main { display: flex; align-items: center; gap: 10px
 .xd-pod-row { display: flex; gap: 3px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 2px; min-height: 16px; }
 .xd-pts { font-size: 0.7rem; font-weight: 700; padding: 0 6px; border-radius: 999px; background: #0004; border: 1px solid var(--line); }
 .xd-pts.dim { opacity: 0.7; font-weight: 400; }
+.xd-pts.peek { opacity: 0.75; border-style: dashed; }
 .xd-pts.big { font-size: 0.95rem; padding: 2px 10px; }
 .xd-chip { font-size: 0.62rem; font-weight: 800; padding: 0 5px; border-radius: 999px; color: #1a1206;
   background: radial-gradient(circle at 35% 35%, #ffe8a3, #c9962e); border: 1px dashed #7a5a12; }
