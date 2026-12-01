@@ -95,6 +95,21 @@ R.check('quản trị 👁 xem bài cả bàn', (await adm.page.$$('#xd-root .tl
 R.check('quản trị 👁 thấy lá sắp bốc trên bộ bài (5 lá, đúng thứ tự)', (await adm.page.$$('#xd-root .xd-peek-deck .tl-card')).length === 5);
 R.check('quản trị 👁 thấy điểm từng tay (như lúc lật bài)', (await adm.page.$$('#xd-root .xd-pts.peek')).length >= 1);
 await shot(adm.page, 'xd-admin-peek.png');
+// điện thoại: ô người chơi đè lên hàng lá sắp bốc thì mờ đi (thấy lá bên dưới), ô không đè giữ nguyên
+const vp0 = adm.page.viewportSize();
+await adm.page.setViewportSize({ width: 390, height: 844 });
+await adm.page.evaluate(() => window.XD.render && window.XD.render());
+await adm.page.waitForTimeout(400);
+const veil = await adm.page.evaluate(() => {
+  const d = document.querySelector('#xd-root .xd-peek-deck').getBoundingClientRect();
+  return [...document.querySelectorAll('#xd-root .xd-pod')].map((el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left < d.right && d.left < r.right && r.top < d.bottom && d.top < r.bottom, el.classList.contains('peek-veil')];
+  });
+});
+R.check('quản trị 👁 (điện thoại): ô đè lên hàng lá sắp bốc mờ đi, ô khác giữ nguyên', veil.every(([o, v]) => o === v), JSON.stringify(veil));
+await shot(adm.page, 'xd-admin-peek-phone.png');
+await adm.page.setViewportSize(vp0);
 await adm.page.click('[data-xd="leave"]');
 
 // khoe bài: B chọn 1 lá rồi khoe, A thấy đúng lá đó, lá kia vẫn úp

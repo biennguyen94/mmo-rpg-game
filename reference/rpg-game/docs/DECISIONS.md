@@ -3893,4 +3893,7 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Cuồng Phong, Gai Đá, Địa Chấn, Hắc Trảo, Hư Không, Thánh Quang Bùng) nay có vật bay theo hệ từ người ra chiêu tới mục
   tiêu trước (`PROJ`, 260 ms, kèm vệt hạt) rồi mới bùng. Kiểu đã có điểm xuất phát giữ nguyên: Mưa Thiên Thạch, Sét Xích,
   Lôi Trận (từ trời), Thánh Thương (bay từ người đánh). Thời điểm trúng (`impactMs`) tính cả đoạn bay để quái gục đúng lúc.
+- **Xì Dách, 👁 trên điện thoại** (anh báo 2026-12-01, bàn đông thì ô người chơi đè lên hàng 5 lá sắp bốc): không đổi bố
+  cục; sau mỗi lần vẽ (và khi đổi cỡ màn hình) ô nào đè lên hàng lá thì mờ 30 % (`peek-veil`) để thấy lá bên dưới; chạm /
+  rê vào ô thì hiện rõ lại, vẫn bấm được.
 

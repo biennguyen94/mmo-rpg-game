@@ -1947,3 +1947,7 @@ button.lt-cell { cursor: pointer; }
 .item.quest .btn-col { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .item.quest .btn-col:empty { display: none; }
 .menu-item span .points-dot { margin-left: 4px; }
+
+/* Xì Dách, quản trị 👁: ô người chơi đè lên hàng lá sắp bốc thì mờ đi để thấy lá bên dưới (bấm vẫn được) */
+.xd-pod.peek-veil { opacity: 0.3; }
+.xd-pod.peek-veil:hover, .xd-pod.peek-veil:focus-within { opacity: 1; }

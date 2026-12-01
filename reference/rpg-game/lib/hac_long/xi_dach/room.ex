@@ -154,6 +154,10 @@ defmodule HacLong.XiDach.Room do
       deadline: nil,
       bot_timer: nil,
       deal_until: 0,
+      deal_wait:
+        Keyword.get_lazy(opts, :deal_wait, fn ->
+          Application.get_env(:hac_long, :xidach_deal_wait, true)
+        end),
       dc: %{},
       bot_n: 0,
       seeds: Keyword.get(opts, :seeds, []),
@@ -603,7 +607,7 @@ defmodule HacLong.XiDach.Room do
             note: note,
             proposal: nil,
             shown: %{},
-            deal_until: now() + deal_ms(length(order))
+            deal_until: now() + deal_ms(st, length(order))
         }
 
         {:reply, :ok, after_move(st, g, true)}
@@ -779,11 +783,12 @@ defmodule HacLong.XiDach.Room do
   def turn_length(st), do: st.turn_ms
 
   # Chia bài (DECISIONS "Sòng bài: chờ chia bài xong"): client cho 2 lá bay tới mỗi người (xidach.js `runFlights`: mỗi lá
-  # trễ 90 ms, bay 360 ms); máy chưa rút, đồng hồ lượt chưa chạy tới khi lá cuối tới nơi. Tắt trong test (`:xidach_deal_wait`).
+  # trễ 90 ms, bay 360 ms); máy chưa rút, đồng hồ lượt chưa chạy tới khi lá cuối tới nơi. Tắt trong test (`:xidach_deal_wait`, hoặc
+  # `Room.open(deal_wait: …)` cho từng bàn).
   @deal_card_ms 90
   @deal_tail_ms 700
-  defp deal_ms(n) do
-    if Application.get_env(:hac_long, :xidach_deal_wait, true),
+  defp deal_ms(st, n) do
+    if Map.get(st, :deal_wait, true),
       do: 2 * n * @deal_card_ms + @deal_tail_ms,
       else: 0
   end

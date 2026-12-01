@@ -645,7 +645,20 @@ ${code}</div>${viewInvite()}`;
     root.innerHTML = `<div class="tl-wrap">${body}${m}</div>`;
     if (window.TetFx) window.TetFx.decorate(root);
     syncChatPop();
-    if (st.screen === 'table') requestAnimationFrame(runFlights); else st.flights = [];
+    if (st.screen === 'table') requestAnimationFrame(() => { runFlights(); unveilPeek(); }); else st.flights = [];
+  }
+
+  window.addEventListener('resize', () => { if (st.open && st.screen === 'table') unveilPeek(); });
+  // quản trị 👁: ô người chơi nào đè lên hàng lá sắp bốc thì làm mờ (nhìn xuyên thấy lá), không đổi bố cục
+  function unveilPeek() {
+    const deck = root && root.querySelector('.xd-peek-deck');
+    const pods = root ? root.querySelectorAll('.xd-pod') : [];
+    if (!deck) { pods.forEach((el) => el.classList.remove('peek-veil')); return; }
+    const d = deck.getBoundingClientRect();
+    pods.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      el.classList.toggle('peek-veil', r.left < d.right && d.left < r.right && r.top < d.bottom && d.top < r.bottom);
+    });
   }
 
   setInterval(() => {

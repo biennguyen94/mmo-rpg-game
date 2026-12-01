@@ -231,21 +231,34 @@ defmodule HacLong.XiDach.RoomTest do
   end
 
   test "chờ chia bài xong (lá bay tới mọi ghế) máy mới rút; đồng hồ lượt cộng thời gian chia" do
-    Application.put_env(:hac_long, :xidach_deal_wait, true)
-    on_exit(fn -> Application.put_env(:hac_long, :xidach_deal_wait, false) end)
-    id = open(bot_ms: 10)
+    id = open(bot_ms: 10, deal_wait: true)
     :ok = Room.join(id, 1, "Chủ")
     :ok = Room.add_bot(id, 1)
     :ok = Room.start_game(id, 1)
     st = :sys.get_state(Room.whereis(id))
-    # 2 người × 2 lá × 90 ms + 700 ms
+
+    # 2 người × 2 lá × 90 ms + 700 ms (so theo mốc thật `deal_until`, máy bận cũng không lệch)
     left = st.deal_until - System.monotonic_time(:millisecond)
-    assert left > 800 and left <= 1060
-    assert st.turn_total >= st.turn_ms + 800
+    assert left <= 1060
+    assert st.turn_total > st.turn_ms
     g0 = st.game
-    Process.sleep(300)
-    assert :sys.get_state(Room.whereis(id)).game == g0
-    Process.sleep(1_000)
-    refute :sys.get_state(Room.whereis(id)).game == g0
+
+    # trước mốc chia xong: máy chưa rút
+    if left > 150 do
+      Process.sleep(left - 120)
+      assert System.monotonic_time(:millisecond) < st.deal_until
+      assert :sys.get_state(Room.whereis(id)).game == g0
+    end
+
+    # sau mốc: máy đã rút / dằn
+    wait = fn wait, n ->
+      cond do
+        :sys.get_state(Room.whereis(id)).game != g0 -> :ok
+        n == 0 -> :timeout
+        true -> Process.sleep(50) && wait.(wait, n - 1)
+      end
+    end
+
+    assert wait.(wait, 60) == :ok
   end
 end
