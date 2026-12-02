@@ -597,7 +597,7 @@ defmodule HacLongWeb.PolesTest do
     assert Brain.contest_job(%{top | rebirths: 0}, d, nil, %{uid: 900_063}) == nil
   end
 
-  test "Tiên nhân xâm chiếm: bot giữ cực chỉ tới cực mình, cực mình đã sạch thì không sang cực khác; bot khác giúp mọi cực" do
+  test "Tiên nhân xâm chiếm: bot giữ cực tới cực mình trước, cực mình đẩy lùi xong thì sang giúp cực khác; bot khác giúp mọi cực" do
     alias HacLong.Bots.Brain
     {_, b} = Commands.run(nil, %{"act" => "create", "name" => "Bot Chủ Nam", "cls" => "dk"})
     p = with_wing(%{b | level: 80, rebirths: 2, gold: 1_000_000}, 3)
@@ -610,8 +610,11 @@ defmodule HacLongWeb.PolesTest do
     assert %{"act" => "travel", "to" => "nam_cuc"} =
              Brain.tien_job(p, d, nil, %{tien: tien, uid: 900_071})
 
-    # Nam Cực đã đẩy lùi: không sang cực khác
-    assert Brain.tien_job(p, d, nil, %{tien: ~w(dong_cuc tay_cuc), uid: 900_071}) == nil
+    # Nam Cực đã đẩy lùi: sang giúp cực khác đang bị đánh
+    assert %{"act" => "travel", "to" => help} =
+             Brain.tien_job(p, d, nil, %{tien: ~w(dong_cuc tay_cuc), uid: 900_071})
+
+    assert help in ~w(dong_cuc tay_cuc)
     # bot không giữ cực: vẫn tới một cực đang bị đánh
     assert %{"act" => "travel", "to" => to} =
              Brain.tien_job(p, d, nil, %{tien: ~w(dong_cuc tay_cuc), uid: 900_072})

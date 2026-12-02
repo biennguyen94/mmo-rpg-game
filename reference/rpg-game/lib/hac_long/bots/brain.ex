@@ -355,16 +355,14 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
-  # bot đang giữ cực chỉ giữ cực của mình (DECISIONS "Tứ Cực: chủ cực bot chỉ giữ cực mình"): cực mình đang bị đánh thì chỉ
-  # tới đó; đã đẩy lùi / không bị đánh thì không sang cực khác
+  # bot đang giữ cực giữ cực của mình trước (DECISIONS "Tứ Cực: chủ cực bot giữ cực mình trước"): cực mình đang bị đánh thì
+  # chỉ tới đó; đã đẩy lùi (không còn bị đánh) thì sang giúp các cực khác như bot thường
   defp own_pole_only(maps, uid) do
     dir = uid && HacLong.Poles.held_by(uid)
 
-    cond do
-      dir == nil -> maps
-      HacLong.Poles.info(dir).map in maps -> [HacLong.Poles.info(dir).map]
-      true -> []
-    end
+    if dir && HacLong.Poles.info(dir).map in maps,
+      do: [HacLong.Poles.info(dir).map],
+      else: maps
   end
 
   @doc """

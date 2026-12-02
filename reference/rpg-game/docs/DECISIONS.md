@@ -3913,7 +3913,7 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   không đổi), đứng lại 2 phút, rồi mới về chuyển sinh. Không có ghế nào mở / đã thử hôm nay: chuyển sinh luôn.
 - Test Tứ Cực: `setup` bỏ cả chiếm đóng (test kết thúc Tiên nhân để lại cực bị chiếm đóng, làm test khác lệch số trận cần
   thắng tùy thứ tự chạy).
-- **Chủ cực bot chỉ giữ cực mình khi Tiên nhân xâm chiếm** (anh yêu cầu 2026-12-02, `Brain.tien_job` qua `own_pole_only`):
-  bot đang giữ cực chỉ tới cực của mình nếu cực đó đang bị đánh; cực mình đã đẩy lùi (hoặc không bị đánh) thì không sang
-  giúp cực khác. Bot không giữ cực vẫn chia đi giúp các cực đang bị đánh như trước.
+- **Chủ cực bot giữ cực mình trước khi Tiên nhân xâm chiếm** (anh yêu cầu 2026-12-02, `Brain.tien_job` qua
+  `own_pole_only`): bot đang giữ cực chỉ tới cực của mình khi cực đó đang bị đánh; cực mình đẩy lùi xong thì sang giúp các
+  cực khác đang bị đánh (anh chỉnh lại cùng ngày). Bot không giữ cực vẫn chia đi giúp các cực như trước.
 
