@@ -424,6 +424,40 @@ defmodule HacLong.Poles do
     {:reply, %{sent: s[:wave_sent] || 0, bots: s[:wave_pool] || 0}, s}
   end
 
+  def handle_call({:volunteer, uid, name}, _from, s) do
+    today = day()
+    vol = s[:volunteer] || %{}
+    now = now_s()
+
+    # ghế thần thú (holder nil) hoặc ghế người khác không có khiên
+    open =
+      @dirs
+      |> Enum.map(&{&1, s.seats[&1].holder})
+      |> Enum.filter(fn {_d, h} ->
+        h == nil or (h.uid != uid and not (is_integer(h[:shield_until]) and h.shield_until > now))
+      end)
+      |> Enum.map(fn {d, h} -> {d, if(h, do: {1, h[:rebirths] || 0}, else: {0, 0})} end)
+
+    cond do
+      vol[uid] == today or held_by(uid) != nil or Map.has_key?(s[:visits] || %{}, name) or
+          open == [] ->
+        {:reply, :no, s}
+
+      true ->
+        {dir, _} = Enum.min_by(open, &elem(&1, 1))
+        w = rules()[:bot_waves] || %{}
+        visit = %{uid: uid, dir: dir, until: now + (w[:visit_s] || 600), done: nil}
+
+        s =
+          s
+          |> Map.put(:volunteer, Map.put(vol, uid, today))
+          |> Map.put(:visits, Map.put(s[:visits] || %{}, name, visit))
+          |> publish_visits()
+
+        {:reply, {:ok, dir}, s}
+    end
+  end
+
   # bot đã tới Đài Canh (hoặc quá giờ chờ, `:force`): khiêu chiến ngay một chuỗi
   def handle_call({:bot_arrived, name}, _from, s) do
     {r, s} = visit_fight(s, name)
@@ -819,6 +853,14 @@ defmodule HacLong.Poles do
 
   @doc "Bot đang được gọi lên Đài Canh (`%{tên => %{dir, map, done}}`), đọc nhanh không qua tiến trình (bot dùng)."
   def wave_visits, do: :persistent_term.get(@wave_key, %{})
+
+  @doc """
+  Bot `uid` (tên `name`) tự xin lên đài trước khi chuyển sinh (DECISIONS "Tứ Cực: bot cấp tối đa tranh cực"): mỗi bot mỗi
+  ngày (giờ VN) một lần, không giữ cực, chưa có lượt gọi; chọn cực: ghế thần thú trước, rồi ghế chủ có số lần chuyển sinh
+  thấp nhất; bỏ ghế đang có khiên. Ghi lượt gọi như giờ tranh cực (bot đi tới Đài Canh, tới nơi mới khiêu chiến). Trả
+  `{:ok, dir}` hoặc `:no`.
+  """
+  def volunteer(uid, name), do: call({:volunteer, uid, name})
 
   @doc "Bot `name` đã tới Đài Canh cực được gọi: khiêu chiến liền một chuỗi. Trả số trận đã đánh (0: không có lượt gọi)."
   def bot_arrived(name), do: call({:bot_arrived, name})

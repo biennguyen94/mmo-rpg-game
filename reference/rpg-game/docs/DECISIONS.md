@@ -3906,4 +3906,11 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   theo lịch (khi có cực có chủ), hoặc khi đang có cực bị đánh (kể cả quản trị mở): mọi bot đang offline vào game (kiểm mỗi
   phút như Huyết Nguyệt), bot đang online không thoát (`Bot.leave_ok?`). Bot đủ điều kiện thì đi đánh Tiên nhân như trước
   (`Brain.tien_job`), chủ cực bot cũng vậy.
+- **Bot cấp tối đa tranh cực** (anh yêu cầu 2026-12-02, `Brain.contest_job/4`, ngay sau cập nhật hình nhân, trước chuyển
+  sinh): bot đủ điều kiện chuyển sinh, chưa giữ cực, có cánh cấp 3 và đã chuyển sinh: xin lên đài (`Poles.volunteer/2`,
+  mỗi bot mỗi ngày giờ VN một lần). Chọn cực: ghế thần thú trước, rồi ghế chủ có ít lần chuyển sinh nhất; bỏ ghế đang có
+  khiên và ghế của mình. Sau đó y như giờ tranh cực: bay / đi tới Đài Canh, tới nơi khiêu chiến liền một chuỗi (luật, lượt
+  không đổi), đứng lại 2 phút, rồi mới về chuyển sinh. Không có ghế nào mở / đã thử hôm nay: chuyển sinh luôn.
+- Test Tứ Cực: `setup` bỏ cả chiếm đóng (test kết thúc Tiên nhân để lại cực bị chiếm đóng, làm test khác lệch số trận cần
+  thắng tùy thứ tự chạy).
 

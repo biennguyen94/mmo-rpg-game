@@ -7,8 +7,16 @@ defmodule HacLongWeb.PolesTest do
   alias HacLongWeb.{ClientVersion, UserSocket}
 
   setup do
-    for d <- Poles.dirs(), do: Poles.admin_reset(d)
-    on_exit(fn -> for d <- Poles.dirs(), do: Poles.admin_reset(d) end)
+    # ghế về thần thú, bỏ chiếm đóng (test kết thúc Tiên nhân để lại cực bị chiếm đóng 24 giờ)
+    clean = fn ->
+      for d <- Poles.dirs() do
+        Poles.admin_reset(d)
+        Poles.update_seat(d, fn s -> %{s | occupied_until: nil} end)
+      end
+    end
+
+    clean.()
+    on_exit(clean)
     :ok
   end
 
@@ -562,5 +570,30 @@ defmodule HacLongWeb.PolesTest do
     refute Bot.leave_ok?(%{here | battle: nil}, 900_041)
     Poles.end_invasion()
     refute Poles.bots_call?()
+  end
+
+  test "bot cấp tối đa chưa giữ cực: trước khi chuyển sinh xin lên đài một lần mỗi ngày (ghế thần thú trước, bỏ ghế có khiên), rồi đi tới Đài Canh" do
+    alias HacLong.Bots.Brain
+    {_, b} = Commands.run(nil, %{"act" => "create", "name" => "Bot Tranh Cực", "cls" => "dk"})
+
+    top =
+      with_wing(%{b | level: HacLong.Game.Engine.max_level(), rebirths: 1, gold: 1_000_000}, 3)
+
+    d = HacLong.Game.Engine.derived(top)
+    top = %{top | hp: d.maxHp}
+
+    # ghế Đông có chủ đang có khiên: bỏ; các ghế thần thú: chọn ghế thần thú
+    Poles.put_holder("dong", who(900_061, "Chủ Đông"), pre("Chủ Đông"))
+    opts = %{uid: 900_062, pole_wave: Poles.wave_visits()}
+
+    assert %{"act" => "travel", "to" => to} = Brain.contest_job(top, d, nil, opts)
+    assert %{dir: dir} = Poles.wave_visits()["Bot Tranh Cực"]
+    assert dir != "dong" and Poles.state().seats[dir].holder == nil
+    assert to == Poles.info(dir).map
+
+    # mỗi ngày một lần; bot giữ cực, chưa chuyển sinh: không xin
+    assert Poles.volunteer(900_062, "Bot Tranh Cực") == :no
+    assert Brain.contest_job(top, d, nil, %{uid: 900_061}) == nil
+    assert Brain.contest_job(%{top | rebirths: 0}, d, nil, %{uid: 900_063}) == nil
   end
 end

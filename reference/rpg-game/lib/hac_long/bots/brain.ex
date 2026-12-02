@@ -160,6 +160,11 @@ defmodule HacLong.Bots.Brain do
       cmd = rebirth_ready?(p) && effigy_job(p, opts) ->
         cmd
 
+      # cấp tối đa (mạnh nhất), chưa giữ cực: thử tranh cực một lần mỗi ngày trước khi chuyển sinh (DECISIONS "Tứ Cực:
+      # bot cấp tối đa tranh cực"); đang có lượt gọi thì đi tới Đài Canh / khiêu chiến / đứng lại
+      cmd = rebirth_ready?(p) && contest_job(p, d, snap, opts) ->
+        if cmd == :stay, do: nil, else: cmd
+
       rebirth_ready?(p) ->
         at_village_npc(p, "quests", snap, fn -> %{"act" => "rebirth"} end)
 
@@ -348,6 +353,35 @@ defmodule HacLong.Bots.Brain do
       p.pos.map == HacLong.Poles.info(dir).map -> %{"act" => "pole_refresh"}
       true -> go_to(p, HacLong.Poles.info(dir).map)
     end
+  end
+
+  @doc """
+  Bot cấp tối đa chưa giữ cực, đủ điều kiện vào bản đồ cực (cánh, đã chuyển sinh): xin lên đài (`Poles.volunteer/2`, mỗi
+  ngày một lần) rồi làm như giờ tranh cực (`pole_wave_job/4`). nil: không có việc này (đi chuyển sinh).
+  """
+  def contest_job(p, d, snap, opts) do
+    uid = opts[:uid]
+    visits = opts[:pole_wave] || %{}
+
+    cond do
+      Map.has_key?(visits, p.name) ->
+        pole_wave_job(p, d, snap, opts)
+
+      uid == nil or HacLong.Poles.held_by(uid) != nil or (Map.get(p, :rebirths) || 0) < 1 or
+          HacLong.Game.Gear.wing_tier(p) < HacLong.Poles.rules().min_wing_tier ->
+        nil
+
+      true ->
+        case HacLong.Poles.volunteer(uid, p.name) do
+          {:ok, _dir} ->
+            pole_wave_job(p, d, snap, Map.put(opts, :pole_wave, HacLong.Poles.wave_visits()))
+
+          _ ->
+            nil
+        end
+    end
+  catch
+    :exit, _ -> nil
   end
 
   @doc """
