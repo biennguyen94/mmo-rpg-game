@@ -319,7 +319,7 @@ defmodule HacLong.Bots.Brain do
   thì ở lại, không thì cực đầu danh sách), đánh Tiên nhân / Tiên Tôn (quái có `tien`).
   """
   def tien_job(p, d, snap, opts) do
-    maps = opts[:tien] || []
+    maps = own_pole_only(opts[:tien] || [], opts[:uid])
 
     cond do
       maps == [] or (p.rebirths || 0) < 1 or p.hp < d.maxHp * 0.5 ->
@@ -352,6 +352,18 @@ defmodule HacLong.Bots.Brain do
       e.level >= p.level and e.rebirths == (Map.get(p, :rebirths) || 0) -> nil
       p.pos.map == HacLong.Poles.info(dir).map -> %{"act" => "pole_refresh"}
       true -> go_to(p, HacLong.Poles.info(dir).map)
+    end
+  end
+
+  # bot đang giữ cực chỉ giữ cực của mình (DECISIONS "Tứ Cực: chủ cực bot chỉ giữ cực mình"): cực mình đang bị đánh thì chỉ
+  # tới đó; đã đẩy lùi / không bị đánh thì không sang cực khác
+  defp own_pole_only(maps, uid) do
+    dir = uid && HacLong.Poles.held_by(uid)
+
+    cond do
+      dir == nil -> maps
+      HacLong.Poles.info(dir).map in maps -> [HacLong.Poles.info(dir).map]
+      true -> []
     end
   end
 
