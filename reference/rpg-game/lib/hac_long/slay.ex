@@ -720,12 +720,33 @@ defmodule HacLong.Slay do
               Logger.error("Đồ sát #{f.a}-#{f.b} lỗi: " <> Exception.message(e))
               Session.release(winner, rw, nil)
               Session.release(loser, rl, nil)
+              unstick(f)
           end
 
-        _ ->
+        other ->
+          Logger.error("Đồ sát #{f.a}-#{f.b}: không giữ được #{loser}: #{inspect(other)}")
           Session.release(winner, rw, nil)
+          unstick(f)
+      end
+    else
+      other ->
+        Logger.error("Đồ sát #{f.a}-#{f.b}: không giữ được #{winner}: #{inspect(other)}")
+        unstick(f)
+    end
+  end
+
+  # chốt trận không xong (trận đã bỏ khỏi Slay): hai người thoát trận như bỏ chạy, không mất gì — không kẹt "Lượt của
+  # đối thủ" mãi (DECISIONS "Đồ sát: gỡ kẹt khi chốt trận lỗi")
+  defp unstick(f) do
+    for uid <- [f.a, f.b] do
+      try do
+        Session.slay_unstick(uid)
+      catch
+        _, _ -> :ok
       end
     end
+
+    :ok
   end
 
   # Huyết Nguyệt: tính mạng, ngọc rơi thì vào túi người hạ (`pw2`) kèm một dòng nhật ký trận
@@ -882,11 +903,18 @@ defmodule HacLong.Slay do
               Logger.error("Đấu trực tiếp #{f.a}-#{f.b} lỗi: " <> Exception.message(e))
               Session.release(winner, rw, nil)
               Session.release(loser, rl, nil)
+              unstick(f)
           end
 
-        _ ->
+        other ->
+          Logger.error("Đấu trực tiếp #{f.a}-#{f.b}: không giữ được #{loser}: #{inspect(other)}")
           Session.release(winner, rw, nil)
+          unstick(f)
       end
+    else
+      other ->
+        Logger.error("Đấu trực tiếp #{f.a}-#{f.b}: không giữ được #{winner}: #{inspect(other)}")
+        unstick(f)
     end
   end
 

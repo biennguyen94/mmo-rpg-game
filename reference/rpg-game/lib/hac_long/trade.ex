@@ -264,6 +264,9 @@ defmodule HacLong.Trade do
            near?(pa, pb) ||
              {:error, "Hai người phải đứng gần nhau (cùng bản đồ, cách ≤ #{@rules.range} ô)."},
          nil <- (pa.battle || pb.battle) && {:error, "Có người đang trong trận."},
+         false <-
+           (HacLong.Game.Effigy.on?(pa) or HacLong.Game.Effigy.on?(pb)) &&
+             {:error, "Có người đang mượn sức hình nhân, chưa giao dịch được."},
          {:ok, pa, ga} <- TradeOffer.take(pa, oa, length(ob.gear)) |> who(t, t.a),
          {:ok, pb, gb} <- TradeOffer.take(pb, ob, length(oa.gear)) |> who(t, t.b) do
       pa = TradeOffer.give(pa, gb)

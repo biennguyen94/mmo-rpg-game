@@ -5632,6 +5632,17 @@
   function slayLeft(until) { return Math.max(0, Math.ceil(((until || 0) - Date.now()) / 1000)); }
   // đếm ngược lượt đồ sát (không vẽ lại cả màn hình)
   setInterval(() => { document.querySelectorAll('.slay-turn [data-until]').forEach((el) => { el.textContent = slayLeft(+el.dataset.until); }); }, 500);
+  // gỡ kẹt đồ sát (DECISIONS "Đồ sát: gỡ kẹt khi chốt trận lỗi"): "Lượt của đối thủ" quá giờ 15 giây mà không có gì đổi →
+  // hỏi server trận còn không (mất ở server thì nhân vật thoát trận, không mất gì); mỗi 10 giây tối đa một lần
+  let slayWait = { id: null, since: 0 }, slayChecked = 0;
+  setInterval(() => {
+    const b = P && P.battle, e = b && !b.over && b.encounter;
+    if (!e || e.slay == null || e.mine) { slayWait = { id: null, since: 0 }; return; }
+    const key = `${e.slay}:${e.until || ''}`;
+    if (slayWait.id !== key) slayWait = { id: key, since: Date.now() };
+    const due = (e.until ? e.until : slayWait.since + 30000) + 15000;
+    if (Date.now() > due && Date.now() - slayChecked > 10000) { slayChecked = Date.now(); sendCommand({ act: 'slay_check' }).catch(() => {}); }
+  }, 3000);
 
   // ---------- Xử lý thao tác ----------
   // Ghi lại trạng thái trước một lượt đánh để tính hiệu ứng (số sát thương bay lên, rung).

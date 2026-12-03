@@ -3964,3 +3964,15 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   chạy cả khi đang trận (`Session.effigy_force/1`); người chơi nhận thông báo. Lệnh `effigy_list`, `effigy_fix {uid | all |
   stale}` (ghi nhật ký quản trị).
 
+## Đồ sát: gỡ kẹt khi chốt trận lỗi (2026-12-03, anh báo "bị treo, không làm được gì": máu đối thủ 0, "Lượt của đối thủ · 0s")
+- Nguyên nhân: lỗi em gây ra cùng ngày: lúc thêm mượn sức hình nhân em chặn `Session.hold` với người đang mượn (để chặn
+  giao dịch), nhưng `hold` còn dùng để chốt trận đồ sát / đấu trực tiếp (giữ hai nhân vật ghi kết quả) và trả vàng sòng
+  bài. Đối thủ (bot chủ cực đang mượn sức) không giữ được → `Slay.settle` bỏ dở: trận đã xóa khỏi `Slay` nhưng hai nhân
+  vật vẫn "đang trận", giao diện khóa nút trong lượt đối thủ → kẹt.
+- Sửa: bỏ chặn `hold`; chặn đúng chỗ giao dịch trực tiếp (`Trade.settle`: "Có người đang mượn sức hình nhân").
+- Chốt trận không xong vì bất kỳ lý do gì (không giữ được ai, lỗi giữa chừng): `Slay.unstick/1` → `Session.slay_unstick/1`
+  cho cả hai: trận kết thúc như bỏ chạy, không mất gì (cả đồ sát lẫn đấu trực tiếp), ghi lỗi.
+- Lớp an toàn phía người chơi: "Lượt của đối thủ" quá giờ 15 giây (không có giờ thì 45 giây) mà không có gì đổi → client
+  gửi `slay_check` (mỗi 10 giây tối đa một lần); trận không còn ở `Slay` thì thoát trận. Gỡ được cả các ca kẹt cũ.
+- Gỡ ngay một ca đang kẹt: Quản trị → tìm người → 🏠 Về Làng (như trước).
+

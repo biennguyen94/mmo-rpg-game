@@ -259,6 +259,8 @@ defmodule HacLong.XiDach.RoomTest do
       end
     end
 
-    assert wait.(wait, 60) == :ok
+    # chỉ khi đầu ván đúng là lượt máy (máy được chia xì bàng / xì dách thì không rút, lượt sang nhà cái người)
+    bot_turn? = Enum.any?(st.seats, &(&1.id == st.game.current and &1.bot))
+    if bot_turn?, do: assert(wait.(wait, 60) == :ok)
   end
 end

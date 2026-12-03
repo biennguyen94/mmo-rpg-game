@@ -208,6 +208,17 @@ defmodule HacLong.Game.Session do
     _, _ -> nil
   end
 
+  @doc """
+  Gỡ kẹt đồ sát (anh báo "bị treo, không làm được gì"): trận đồ sát của người này không còn ở `HacLong.Slay` (chốt trận
+  lỗi giữa chừng) mà nhân vật vẫn đang trận: kết thúc trận như bỏ chạy, không mất gì. Chỉ khi Session đang chạy.
+  """
+  def slay_unstick(user_id) do
+    case Registry.lookup(HacLong.Game.Registry, user_id) do
+      [_ | _] -> call(user_id, :slay_unstick)
+      _ -> :ok
+    end
+  end
+
   @doc "Quản trị: buộc trả sức hình nhân (cả khi đang trận). `:ok` | `:none` (không mượn)."
   def effigy_force(user_id) do
     case Registry.lookup(HacLong.Game.Registry, user_id) do
@@ -858,9 +869,6 @@ defmodule HacLong.Game.Session do
   defp handle({:hold, _ref}, _from, %{player: nil} = s),
     do: reply({:error, "Chưa có nhân vật."}, s)
 
-  defp handle({:hold, _ref}, _from, %{player: %{effigy_swap: %{}}} = s),
-    do: reply({:error, "Người này đang mượn sức hình nhân, chưa giao dịch được."}, s)
-
   # hết Tiên nhân (Poles gọi): trả sức hình nhân; đang trong trận thì để lệnh kế tiếp sau trận trả (`effigy_check/1`)
   defp handle(:effigy_end, _from, %{player: %{effigy_swap: %{}} = p} = s) do
     if p.battle == nil do
@@ -885,6 +893,29 @@ defmodule HacLong.Game.Session do
   end
 
   defp handle(:effigy_force, _from, s), do: reply(:none, s)
+
+  defp handle(
+         :slay_unstick,
+         _from,
+         %{player: %{battle: %{over: false, encounter: %{slay: _}} = b} = p} = s
+       ) do
+    if Slay.peek(s.user_id) == nil do
+      log =
+        Enum.take(
+          b.log ++ [%{text: "Trận đồ sát đã kết thúc (gỡ kẹt, không mất gì).", kind: "info"}],
+          -60
+        )
+
+      p2 = %{p | battle: Map.merge(b, %{over: true, result: "fled", log: log}), hp: max(p.hp, 1)}
+      s = save(s, p2)
+      broadcast(s, p2, nil)
+      reply(:ok, s)
+    else
+      reply(:ok, s)
+    end
+  end
+
+  defp handle(:slay_unstick, _from, s), do: reply(:ok, s)
 
   defp handle({:hold, ref}, _from, s) do
     timer = Process.send_after(self(), {:hold_expired, ref}, @hold_ms)
@@ -1607,6 +1638,24 @@ defmodule HacLong.Game.Session do
         pole_reply(HacLong.Poles.reinforce(s.user_id, p), p)
     end
   end
+
+  # client chờ "Lượt của đối thủ" quá lâu: hỏi trận đồ sát còn không; mất ở Slay thì thoát trận (gỡ kẹt, không mất gì)
+  defp run(s, %{battle: %{over: false, encounter: %{slay: _}} = b} = p, %{"act" => "slay_check"}) do
+    if Slay.peek(s.user_id) == nil do
+      log =
+        Enum.take(
+          b.log ++ [%{text: "Trận đồ sát đã kết thúc (gỡ kẹt, không mất gì).", kind: "info"}],
+          -60
+        )
+
+      {%{ok: true},
+       %{p | battle: Map.merge(b, %{over: true, result: "fled", log: log}), hp: max(p.hp, 1)}}
+    else
+      {%{ok: true}, p}
+    end
+  end
+
+  defp run(_s, p, %{"act" => "slay_check"}), do: {%{ok: true}, p}
 
   # mượn sức hình nhân cực mình (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân"): lúc Tiên nhân xâm chiếm, ở bản đồ cực
   # bất kỳ (Sứ Giả), chủ cực tạm dùng toàn bộ chỉ số hình nhân; hết Tiên nhân / rời bản đồ cực thì tự trả

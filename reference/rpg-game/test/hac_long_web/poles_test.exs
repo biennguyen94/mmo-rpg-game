@@ -316,14 +316,17 @@ defmodule HacLongWeb.PolesTest do
 
     # DECISIONS "Tứ Cực: Tiên Tôn mạnh theo CS": người CS 99 đánh thì Tiên Tôn vẫn mạnh hơn hẳn lính (trước đây trùm chỉ
     # tăng theo chuyển sinh tới mốc 10, lính tăng mãi)
+    # quái trên bản đồ đi lại: ô nhắm có thể vừa có con khác bước vào (lính thay Tiên Tôn) → thử lại tới khi đúng loại
     fight = fn kind ->
-      m = Enum.find(tien.("dong_cuc"), &(&1.kind == kind))
-      hero = %{p | rebirths: 99, battle: nil, pos: %{map: "dong_cuc", x: m.x - 1, y: m.y}}
-      {r, h} = HacLong.World.engage(hero, user.id, m.x, m.y, true)
-      assert r.ok, inspect(r)
-      mon = h.battle.monster
-      HacLong.World.MapServer.release("dong_cuc", user.id, h.battle.encounter.mid)
-      mon
+      Enum.reduce_while(1..10, nil, fn _, _ ->
+        m = Enum.find(tien.("dong_cuc"), &(&1.kind == kind))
+        hero = %{p | rebirths: 99, battle: nil, pos: %{map: "dong_cuc", x: m.x - 1, y: m.y}}
+        {r, h} = HacLong.World.engage(hero, user.id, m.x, m.y, true)
+        assert r.ok, inspect(r)
+        mon = h.battle.monster
+        HacLong.World.MapServer.release("dong_cuc", user.id, h.battle.encounter.mid)
+        if mon.id == kind, do: {:halt, mon}, else: {:cont, mon}
+      end)
     end
 
     minion = fight.("tien_earth")
@@ -805,5 +808,51 @@ defmodule HacLongWeb.PolesTest do
     assert p.level == 50 and p.rebirths == 4 and p[:effigy_swap] == nil
     assert Session.effigy_force(user.id) == :none
     :sys.replace_state(pid, fn st -> put_in(st.player.battle, nil) end)
+  end
+
+  test "đồ sát kẹt (trận đã mất ở Slay mà nhân vật vẫn đang trận): hỏi lại / gỡ kẹt thì thoát trận, không mất gì; mượn sức không chặn chốt trận" do
+    alias HacLong.Game.Session
+    user = create_user()
+    p0 = player(user, %{level: 60, gold: 5000, pos: %{map: "nam_cuc", x: 10, y: 10}})
+    socket = join(user)
+    [{pid, _}] = Registry.lookup(HacLong.Game.Registry, user.id)
+
+    stuck = fn ->
+      :sys.replace_state(pid, fn st ->
+        b = %{
+          over: false,
+          log: [],
+          monster: %{name: "Thu Hà", hp: 0, maxHp: 100, pvp: true},
+          encounter: %{slay: 987_654, foe: 900_099, mine: false, until: nil}
+        }
+
+        put_in(st.player.battle, b)
+      end)
+    end
+
+    # client hỏi lại: thoát trận, vàng giữ nguyên
+    stuck.()
+    r = cmd(socket, %{"act" => "slay_check"})
+    assert r.player.battle.over and r.player.gold == p0.gold
+
+    # Slay gọi gỡ kẹt khi chốt trận lỗi
+    stuck.()
+    assert Session.slay_unstick(user.id) == :ok
+    assert :sys.get_state(pid).player.battle.over
+
+    # đang mượn sức hình nhân: vẫn giữ (hold) được để chốt đồ sát / trả vàng sòng bài
+    :sys.replace_state(pid, fn st -> put_in(st.player.battle, nil) end)
+
+    Poles.put_holder("dong", who(user.id, p0.name, %{rebirths: 6}), %{
+      p0
+      | level: 100,
+        rebirths: 6
+    })
+
+    Poles.start_invasion()
+    assert cmd(socket, %{"act" => "pole_borrow"}).ok
+    assert {:ok, ref, held} = Session.hold(user.id)
+    assert held[:effigy_swap] != nil
+    Session.release(user.id, ref, nil)
   end
 end
