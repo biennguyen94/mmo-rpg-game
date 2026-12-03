@@ -776,4 +776,34 @@ defmodule HacLongWeb.PolesTest do
     # hết Tiên nhân mà còn mượn (lúc đó đang trận): tự trả
     assert Brain.decide(on, nil, %{opts | tien: []}) == %{"act" => "pole_unborrow"}
   end
+
+  test "quản trị kiểm tra mượn sức hình nhân: danh sách người đang mượn (sức đang dùng / thật), buộc trả sức kể cả đang trận" do
+    alias HacLong.Game.Session
+    user = create_user()
+    weak = player(user, %{level: 50, rebirths: 4, wing: 3, pos: %{map: "nam_cuc", x: 10, y: 10}})
+
+    Poles.put_holder("dong", who(user.id, weak.name, %{rebirths: 6}), %{
+      weak
+      | level: 100,
+        rebirths: 6
+    })
+
+    socket = join(user)
+    Poles.start_invasion()
+    assert cmd(socket, %{"act" => "pole_borrow"}).ok
+
+    assert [row] = Enum.filter(Session.effigy_list(), &(&1.uid == user.id))
+    assert row.dir == "dong" and row.level == 100 and row.rebirths == 6
+    assert row.real_level == 50 and row.real_rebirths == 4 and row.stale == nil and not row.bot
+
+    # đang trận vẫn trả được (ca kẹt)
+    [{pid, _}] = Registry.lookup(HacLong.Game.Registry, user.id)
+    :sys.replace_state(pid, fn st -> put_in(st.player.battle, %{over: false}) end)
+    assert Session.effigy_force(user.id) == :ok
+    assert Enum.all?(Session.effigy_list(), &(&1.uid != user.id))
+    p = :sys.get_state(pid).player
+    assert p.level == 50 and p.rebirths == 4 and p[:effigy_swap] == nil
+    assert Session.effigy_force(user.id) == :none
+    :sys.replace_state(pid, fn st -> put_in(st.player.battle, nil) end)
+  end
 end

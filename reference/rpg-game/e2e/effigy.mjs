@@ -40,10 +40,28 @@ R.check('dùng sức hình nhân: cấp 100, CS theo hình nhân Đông Cực', 
 await p.waitForSelector('[data-act="pole-unborrow"]', { timeout: 5000 }).catch(() => null);
 await shot(p, 'effigy-on.png');
 
+// quản trị: thẻ Tứ Cực thấy người đang mượn (sức đang dùng / thật), bấm trả sức thay
+await adm.waitForSelector('#adm-poles [data-adm="effigy_list"]', { timeout: 10000 });
+await adm.click('#adm-poles [data-adm="effigy_list"]');
+await adm.waitForFunction((n) => (document.querySelector('#adm-poles') || {}).innerText.includes(n), X.name, { timeout: 8000 }).catch(() => null);
+const card = await adm.textContent('#adm-poles');
+R.check('quản trị: danh sách mượn sức có người chơi, sức đang dùng và sức thật', card.includes(X.name) && /Cấp 100 · CS/.test(card) && /thật: Cấp/.test(card));
+const row = adm.locator('#adm-poles .item', { hasText: X.name }).locator('[data-adm="effigy_fix"]');
+await row.click();
+await p.waitForFunction(() => !window.__hl.player().effigy_swap, null, { timeout: 8000 }).catch(() => null);
+const off = await p.evaluate(() => { const q = window.__hl.player(); return { level: q.level, rebirths: q.rebirths }; });
+R.check('quản trị trả sức: người chơi về như cũ', off.level === before.level && off.rebirths === before.rebirths, JSON.stringify([before, off]));
+await adm.waitForFunction((n) => !(document.querySelector('#adm-poles') || {}).innerText.includes(n + ' ·'), X.name, { timeout: 5000 }).catch(() => null);
+await shot(adm, 'effigy-admin.png');
+
+// tự trả ở Sứ Giả (mượn lại rồi bấm trả)
+await act(p, 'pole-borrow');
+await p.waitForFunction(() => !!window.__hl.player().effigy_swap, null, { timeout: 5000 }).catch(() => null);
+await p.waitForSelector('[data-act="pole-unborrow"]', { timeout: 5000 }).catch(() => null);
 await act(p, 'pole-unborrow');
 await p.waitForFunction(() => !window.__hl.player().effigy_swap, null, { timeout: 5000 }).catch(() => null);
-const off = await p.evaluate(() => { const q = window.__hl.player(); return { level: q.level, rebirths: q.rebirths }; });
-R.check('trả sức: về như cũ', off.level === before.level && off.rebirths === before.rebirths, JSON.stringify([before, off]));
+const off2 = await p.evaluate(() => { const q = window.__hl.player(); return { level: q.level, rebirths: q.rebirths }; });
+R.check('trả sức ở Sứ Giả: về như cũ', off2.level === before.level && off2.rebirths === before.rebirths, JSON.stringify([before, off2]));
 
 await adm.evaluate(() => window.Net.admin('tien_end').catch(() => null));
 await adm.evaluate(() => window.Net.admin('pole_reset', { dir: 'dong' }).catch(() => null));

@@ -733,4 +733,6 @@ Chi tiết: DECISIONS "Kiểu đánh chung". Mặc định ở `priv/game_data/r
     `fight_styles_state`), giữ qua khởi động lại. Xem nhanh: lệnh `fight_styles`.
 - Lưu ý: thông số "Phòng sự kiện" áp cho cả phòng Quảng Trường Quỷ / Lâu Đài Máu / Kalima lẫn quái đặt kiểu phòng trên bản
   đồ (Tiên Tôn).
+- **💪 Mượn sức hình nhân** (trong thẻ ✦ Tứ Cực): xem ai đang dùng sức hình nhân lúc Tiên nhân, ⚠ ca bất thường; trả sức từng
+  người / ca bất thường / tất cả (cả khi đang trận). Database luôn lưu nhân vật thật nên trả sức không mất gì.
 

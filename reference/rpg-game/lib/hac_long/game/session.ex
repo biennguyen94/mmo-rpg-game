@@ -154,6 +154,68 @@ defmodule HacLong.Game.Session do
   """
   def to_village(user_id, why \\ "ADMIN"), do: call(user_id, {:to_village, why})
 
+  @doc """
+  Quản trị (DECISIONS "Tứ Cực: quản trị kiểm tra mượn sức hình nhân"): mọi người đang mượn sức hình nhân (Session đang
+  chạy, cả bot): `[%{uid, name, dir, map, battle, level, rebirths, real_level, real_rebirths, xp, stale}]`. `stale`: lý do
+  bất thường (hết Tiên nhân / không ở bản đồ cực) hoặc nil.
+  """
+  def effigy_list do
+    tien? = HacLong.Poles.tien_maps() != []
+
+    for {uid, _pid, _} <-
+          Registry.select(HacLong.Game.Registry, [
+            {{:"$1", :"$2", :"$3"}, [], [{{:"$1", :"$2", :"$3"}}]}
+          ]),
+        is_integer(uid),
+        row = effigy_row(uid, tien?),
+        row != nil,
+        do: row
+  end
+
+  defp effigy_row(uid, tien?) do
+    case Registry.lookup(HacLong.Game.Registry, uid) do
+      [{pid, _}] ->
+        p = :sys.get_state(pid, 2000).player
+
+        if HacLong.Game.Effigy.on?(p) do
+          orig = p.effigy_swap.orig
+
+          %{
+            uid: uid,
+            name: p.name,
+            bot: HacLong.Bots.bot?(uid),
+            dir: p.effigy_swap.dir,
+            map: p.pos.map,
+            battle: p.battle != nil,
+            level: p.level,
+            rebirths: p.rebirths,
+            real_level: orig.level,
+            real_rebirths: orig.rebirths,
+            xp: p.effigy_swap[:xp] || 0,
+            stale:
+              cond do
+                not tien? -> "Đã hết Tiên nhân"
+                HacLong.Poles.dir_of_map(p.pos.map) == nil -> "Không ở bản đồ cực"
+                true -> nil
+              end
+          }
+        end
+
+      _ ->
+        nil
+    end
+  catch
+    _, _ -> nil
+  end
+
+  @doc "Quản trị: buộc trả sức hình nhân (cả khi đang trận). `:ok` | `:none` (không mượn)."
+  def effigy_force(user_id) do
+    case Registry.lookup(HacLong.Game.Registry, user_id) do
+      [_ | _] -> call(user_id, :effigy_force)
+      _ -> :none
+    end
+  end
+
   @doc "Hết Tiên nhân: trả sức hình nhân nếu người chơi đang mượn (chỉ khi Session đang chạy)."
   def effigy_end(user_id) do
     case Registry.lookup(HacLong.Game.Registry, user_id) do
@@ -813,6 +875,16 @@ defmodule HacLong.Game.Session do
   end
 
   defp handle(:effigy_end, _from, s), do: reply(:ok, s)
+
+  defp handle(:effigy_force, _from, %{player: %{effigy_swap: %{}} = p} = s) do
+    p2 = HacLong.Game.Effigy.real(p)
+    s = save(s, p2)
+    broadcast(s, p2, nil)
+    notify(s, "✦ Quản trị đã trả sức hình nhân cho bạn, nhân vật về như cũ.")
+    reply(:ok, s)
+  end
+
+  defp handle(:effigy_force, _from, s), do: reply(:none, s)
 
   defp handle({:hold, ref}, _from, s) do
     timer = Process.send_after(self(), {:hold_expired, ref}, @hold_ms)

@@ -1349,6 +1349,30 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # Tứ Cực: kiểm tra / sửa mượn sức hình nhân (DECISIONS "Tứ Cực: quản trị kiểm tra mượn sức hình nhân")
+  defp admin("effigy_list", _p, _s),
+    do: {:ok, %{effigy: HacLong.Game.Session.effigy_list()}}
+
+  defp admin("effigy_fix", p, s) do
+    uids =
+      case p do
+        %{"uid" => uid} when is_integer(uid) -> [uid]
+        %{"all" => true} -> Enum.map(HacLong.Game.Session.effigy_list(), & &1.uid)
+        %{"stale" => true} -> for r <- HacLong.Game.Session.effigy_list(), r.stale, do: r.uid
+        _ -> []
+      end
+
+    n = Enum.count(uids, &(HacLong.Game.Session.effigy_force(&1) == :ok))
+    HacLong.Admin.log!(admin_of(s), "effigy_fix", nil, %{"uids" => uids, "n" => n}, nil)
+
+    {:ok,
+     %{
+       msg:
+         if(n == 0, do: "Không có ai cần trả sức.", else: "Đã trả sức hình nhân cho #{n} người."),
+       effigy: HacLong.Game.Session.effigy_list()
+     }}
+  end
+
   defp admin("loto_settings", _p, _s), do: {:ok, %{settings: HacLong.Loto.Settings.view()}}
 
   defp admin("loto_set", p, s) do

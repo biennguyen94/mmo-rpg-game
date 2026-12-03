@@ -3956,3 +3956,11 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   trận nên Session chưa trả được) thì gửi `pole_unborrow`. Chạy thử 16 bot: 2 chủ cực vào cực là mượn (cấp 21 · CS 20 →
   cấp 100 · CS 22), gục về Làng thì tự trả, quay lại mượn tiếp, hết sự kiện cả hai về như cũ.
 
+## Tứ Cực: quản trị kiểm tra mượn sức hình nhân (2026-12-03, anh yêu cầu)
+- Thẻ ✦ Tứ Cực (Quản trị) thêm mục **💪 Mượn sức hình nhân**: mọi người đang mượn (Session đang chạy, cả bot), mỗi dòng:
+  tên, hình nhân cực nào, sức đang dùng (cấp / CS) và sức thật, đang ở bản đồ nào, có đang trận không, kinh nghiệm chờ
+  cộng; ⚠ ca bất thường (đã hết Tiên nhân / không ở bản đồ cực mà còn mượn).
+- Nút: **↩ Trả sức** từng người, **🩹 Sửa ca bất thường**, **↩ Trả sức tất cả** (hỏi lại), **🔄 Kiểm tra lại**. Trả sức
+  chạy cả khi đang trận (`Session.effigy_force/1`); người chơi nhận thông báo. Lệnh `effigy_list`, `effigy_fix {uid | all |
+  stale}` (ghi nhật ký quản trị).
+

@@ -1003,6 +1003,20 @@
       <div class="btn-row"><button class="btn primary" data-adm="fight_styles_set">💾 Lưu</button><button class="btn" data-adm="fight_styles_set" data-reset="1">↺ Về mặc định</button></div>
       <p class="small muted">Có hiệu lực ngay với trận mở sau khi lưu; giữ qua khởi động lại (nhật ký quản trị).</p></div>`;
   }
+  // Tứ Cực: kiểm tra / sửa mượn sức hình nhân (DECISIONS "Tứ Cực: quản trị kiểm tra mượn sức hình nhân")
+  let effigySt = null, effigyLoading = false;
+  function admEffigyHtml() {
+    if (!effigySt && !effigyLoading) { effigyLoading = true; Net.admin('effigy_list').then((r) => { effigySt = r.effigy || []; render(); }, () => {}).finally(() => { effigyLoading = false; }); }
+    const list = effigySt || [], stale = list.filter((x) => x.stale).length;
+    const rows = list.map((x) => `<div class="item"><div class="grow"><div class="name">${esc(x.name)}${x.bot ? ' 🤖' : ''} <span class="small muted">· hình nhân ${esc(((poleState && poleState.seats.find((st) => st.dir === x.dir)) || {}).name || x.dir)}</span></div>
+        <div class="small muted">Đang dùng: Cấp ${x.level} · CS ${x.rebirths} · thật: Cấp ${x.real_level} · CS ${x.real_rebirths} · ở ${esc((WORLD.maps[x.map] || {}).name || x.map)}${x.battle ? ' · ⚔ đang trận' : ''}${x.xp ? ` · kinh nghiệm chờ cộng ${fmt(x.xp)}` : ''}</div>
+        ${x.stale ? `<div class="small" style="color:var(--bad)">⚠ ${esc(x.stale)}</div>` : ''}</div>
+        <button class="btn small-btn ${x.stale ? 'primary' : ''}" data-adm="effigy_fix" data-uid="${x.uid}">↩ Trả sức</button></div>`).join('');
+    return `<h4 class="set-sec">💪 Mượn sức hình nhân</h4>
+      <p class="small muted">Người (cả bot) đang dùng chỉ số hình nhân lúc Tiên nhân. Bình thường tự trả khi hết Tiên nhân / rời bản đồ cực; ⚠ là ca còn giữ sức mượn bất thường. Trả sức: về nhân vật thật ngay (kể cả đang trận), kinh nghiệm chờ cộng vào nhân vật thật; database luôn là nhân vật thật.</p>
+      ${effigySt == null ? '<p class="small muted">Đang tải…</p>' : list.length ? `<div class="list">${rows}</div>` : '<p class="small muted">Không ai đang mượn sức hình nhân.</p>'}
+      <div class="btn-row"><button class="btn" data-adm="effigy_list">🔄 Kiểm tra lại</button><button class="btn" data-adm="effigy_fix" data-stale="1" ${stale ? '' : 'disabled'}>🩹 Sửa ca bất thường (${stale})</button><button class="btn danger" data-adm="effigy_fix" data-all="1" ${list.length ? '' : 'disabled'}>↩ Trả sức tất cả</button></div>`;
+  }
   function viewAdmPoles() {
     if (!isAdminRole()) return '';
     loadPoles();
@@ -1012,7 +1026,8 @@
     return `<div class="card" id="adm-poles"><h3>✦ Tứ Cực</h3>
       <p class="small muted">Tiên nhân chỉ đánh các cực đang có chủ (hiện ${held}/4). Tranh Bá cần ít nhất 2 cực có chủ. Đưa về thần thú: chủ cực mất ghế, vẫn nhận lộc truyền thừa như khi rời cực. Bỏ miễn: người vừa đoạt cực hết thời gian miễn khiêu chiến, ai cũng đánh được ngay.</p>
       <div class="btn-row"><button class="btn" data-adm="tien_start" ${iv && iv.active ? 'disabled' : ''}>🌫 Tiên nhân xâm chiếm</button><button class="btn" data-adm="tien_end" ${iv && iv.active ? '' : 'disabled'}>🛑 Kết thúc Tiên nhân</button><button class="btn" data-adm="tranh_ba_run" ${held >= 2 ? '' : 'disabled'}>🏆 Chạy Tranh Bá</button><button class="btn" data-adm="pole_bot_wave" title="Bot có cánh cấp 3, đã chuyển sinh lên đài khiêu chiến liền một chuỗi (như giờ tranh cực ${esc((((RULES.poles || {}).bot_waves || {}).times || []).join(', '))})">⚔ Giờ tranh cực (bot)</button></div>
-      <div class="list">${seats.map((st) => `<div class="item"><div class="grow"><div class="name">${esc(st.name)}</div><div class="small muted">${st.holder ? `Chủ cực: ${esc(st.holder.name)}` : `Thần thú giữ: ${esc(st.beast.name)}`}</div></div><button class="btn small-btn" data-adm="pole_unshield" data-dir="${st.dir}" ${st.holder && st.holder.shield_s > 0 ? '' : 'disabled'} title="Bỏ thời gian miễn khiêu chiến sau khi đoạt cực: khiêu chiến được ngay">🛡 Bỏ miễn${st.holder && st.holder.shield_s > 0 ? ` (${Math.ceil(st.holder.shield_s / 60)} phút)` : ''}</button><button class="btn small-btn" data-adm="pole_reset" data-dir="${st.dir}" data-name="${esc(st.name)}" ${st.holder ? '' : 'disabled'}>Về thần thú</button></div>`).join('')}</div></div>`;
+      <div class="list">${seats.map((st) => `<div class="item"><div class="grow"><div class="name">${esc(st.name)}</div><div class="small muted">${st.holder ? `Chủ cực: ${esc(st.holder.name)}` : `Thần thú giữ: ${esc(st.beast.name)}`}</div></div><button class="btn small-btn" data-adm="pole_unshield" data-dir="${st.dir}" ${st.holder && st.holder.shield_s > 0 ? '' : 'disabled'} title="Bỏ thời gian miễn khiêu chiến sau khi đoạt cực: khiêu chiến được ngay">🛡 Bỏ miễn${st.holder && st.holder.shield_s > 0 ? ` (${Math.ceil(st.holder.shield_s / 60)} phút)` : ''}</button><button class="btn small-btn" data-adm="pole_reset" data-dir="${st.dir}" data-name="${esc(st.name)}" ${st.holder ? '' : 'disabled'}>Về thần thú</button></div>`).join('')}</div>
+      ${admEffigyHtml()}</div>`;
   }
   function viewAdmBloodMoon() {
     const R = RULES.bloodMoon, st = bm || { open: false, top: [], players: 0, bots: 0, drops: 0 };
@@ -1357,7 +1372,10 @@
     if (op === 'pole_reset' && !confirm(`Đưa ${d.name || 'cực này'} về thần thú? Chủ cực hiện tại mất ghế.`)) return;
     if (op === 'blood_moon_close' && !confirm('Đóng Huyết Nguyệt ngay? Bảng xếp hạng chốt luôn, top 3 nhận quà.')) return;
     if (op === 'clear_bag' && !confirm('Hủy MỌI trang bị trong túi của nhân vật này (cả món đang khóa)? Đồ đang mặc và đồ trong Tủ Đồ giữ nguyên. Không hoàn tác được.')) return;
+    if (op === 'effigy_fix' && d.all && !confirm('Trả sức hình nhân cho mọi người đang mượn (kể cả đang trận)?')) return;
     const payload = {};
+    if (op === 'effigy_fix' && d.all) payload.all = true;
+    if (op === 'effigy_fix' && d.stale) payload.stale = true;
     if (d.id) payload.id = +d.id;
     if (d.uid) payload.uid = +d.uid;
     if (d.action) payload.action = d.action;
@@ -1419,6 +1437,7 @@
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
+      if (r.effigy) { effigySt = r.effigy; if (op !== 'effigy_list') toast(r.msg || 'Đã xong.'); return render(); }
       if (r.fight_styles) { fightSt = r.fight_styles; freshInputs = true; toast(r.msg || 'Đã lưu.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
       if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset' || op === 'pole_unshield' || op === 'pole_bot_wave') loadPoles(true);
