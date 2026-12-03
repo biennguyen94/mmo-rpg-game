@@ -321,7 +321,8 @@ defmodule HacLong.Game.Session do
       user_id: user_id,
       # tài khoản của nhân vật (thùng đồ chung, DECISIONS "Nhiều nhân vật")
       account: acct,
-      player: with_guild(Characters.load(user_id), user_id),
+      # trận đồ sát đã lưu mà không còn ở Slay (server vừa khởi động lại / chốt trận lỗi): thoát trận ngay lúc vào game
+      player: user_id |> Characters.load() |> stale_slay(user_id) |> with_guild(user_id),
       # tài khoản bot: không báo cả server khi bot ép / ghép thành công, nhặt đồ Thần (tránh loãng dải thông báo)
       bot: HacLong.Bots.bot?(user_id),
       tabs: %{},
@@ -2444,6 +2445,27 @@ defmodule HacLong.Game.Session do
 
   # Bị đồ sát giữa trận đánh quái: trận đó kết thúc như bỏ chạy (quái nhả ra, giữ máu; đồng đội đánh tiếp),
   # không mất gì. Đang ở bảng kết quả (trận đã xong) thì chỉ đóng bảng.
+  # DECISIONS "Đồ sát: gỡ kẹt khi chốt trận lỗi": lúc nạp nhân vật, trận đồ sát / đấu trực tiếp không còn ở Slay → kết thúc
+  # như bỏ chạy, không mất gì
+  defp stale_slay(%{battle: %{over: false, encounter: %{slay: _}} = b} = p, uid) do
+    if Slay.peek(uid) == nil do
+      log =
+        Enum.take(
+          (b[:log] || []) ++
+            [%{text: "Trận đồ sát đã kết thúc (gỡ kẹt, không mất gì).", kind: "info"}],
+          -60
+        )
+
+      %{p | battle: Map.merge(b, %{over: true, result: "fled", log: log}), hp: max(p.hp, 1)}
+    else
+      p
+    end
+  catch
+    :exit, _ -> p
+  end
+
+  defp stale_slay(p, _uid), do: p
+
   defp interrupt_battle(%{battle: %{over: false} = b} = p, uid) do
     p
     |> Map.put(:battle, %{b | over: true, result: "fled"})

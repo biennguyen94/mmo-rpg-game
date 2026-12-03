@@ -855,4 +855,22 @@ defmodule HacLongWeb.PolesTest do
     assert held[:effigy_swap] != nil
     Session.release(user.id, ref, nil)
   end
+
+  test "đồ sát kẹt đã lưu (server khởi động lại / chốt trận lỗi): vào game là thoát trận ngay, không mất gì" do
+    user = create_user()
+
+    b = %{
+      over: false,
+      result: nil,
+      log: [],
+      turn: 3,
+      monster: %{name: "Thu Hà", hp: 0, maxHp: 100, pvp: true},
+      encounter: %{slay: 123_456, foe: 900_099, mine: false, until: nil}
+    }
+
+    p0 = player(user, %{level: 60, gold: 7000, battle: b, pos: %{map: "nam_cuc", x: 10, y: 10}})
+    Characters.save!(user.id, p0, "TEST")
+    r = cmd(join(user), %{"act" => "pole_view"})
+    assert r.player.battle.over and r.player.gold == 7000
+  end
 end

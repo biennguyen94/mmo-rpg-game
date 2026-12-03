@@ -3974,5 +3974,7 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   cho cả hai: trận kết thúc như bỏ chạy, không mất gì (cả đồ sát lẫn đấu trực tiếp), ghi lỗi.
 - Lớp an toàn phía người chơi: "Lượt của đối thủ" quá giờ 15 giây (không có giờ thì 45 giây) mà không có gì đổi → client
   gửi `slay_check` (mỗi 10 giây tối đa một lần); trận không còn ở `Slay` thì thoát trận. Gỡ được cả các ca kẹt cũ.
+- Lúc nạp nhân vật (`Session.init`, `stale_slay/2`): trận đồ sát / đấu trực tiếp đã lưu mà không còn ở `Slay` (server
+  vừa khởi động lại sau deploy, chốt trận lỗi) → kết thúc ngay như bỏ chạy, không mất gì; vào game (F5) là hết kẹt.
 - Gỡ ngay một ca đang kẹt: Quản trị → tìm người → 🏠 Về Làng (như trước).
 
