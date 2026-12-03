@@ -3151,6 +3151,10 @@ defmodule HacLong.Game.Engine do
   def leave_battle(%{battle: nil} = p), do: {ok(), p}
   def leave_battle(p), do: {err("Trận đấu chưa kết thúc."), p}
 
+  # đang mượn sức hình nhân (`HacLong.Game.Effigy`): kinh nghiệm cộng dồn riêng, trả sức thì cộng vào nhân vật thật
+  def gain_xp(%{effigy_swap: %{} = sw} = p, xp) when is_number(xp),
+    do: {0, %{p | effigy_swap: %{sw | xp: (sw[:xp] || 0) + xp}}}
+
   def gain_xp(p, xp), do: level_up(%{p | xp: p.xp + xp}, 0)
 
   defp level_up(p, levels) do

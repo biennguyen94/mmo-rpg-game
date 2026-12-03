@@ -1951,3 +1951,7 @@ button.lt-cell { cursor: pointer; }
 /* Xì Dách, quản trị 👁: ô người chơi đè lên hàng lá sắp bốc thì mờ đi để thấy lá bên dưới (bấm vẫn được) */
 .xd-pod.peek-veil { opacity: 0.3; }
 .xd-pod.peek-veil:hover, .xd-pod.peek-veil:focus-within { opacity: 1; }
+
+/* Tứ Cực: chủ cực mượn sức hình nhân lúc Tiên nhân xâm chiếm */
+.pole-borrow { margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #ffd24a14; }
+.pole-borrow.on { border-style: solid; background: #ffd24a26; }

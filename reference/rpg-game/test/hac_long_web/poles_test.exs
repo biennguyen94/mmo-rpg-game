@@ -9,6 +9,8 @@ defmodule HacLongWeb.PolesTest do
   setup do
     # ghế về thần thú, bỏ chiếm đóng (test kết thúc Tiên nhân để lại cực bị chiếm đóng 24 giờ)
     clean = fn ->
+      Poles.end_invasion()
+
       for d <- Poles.dirs() do
         Poles.admin_reset(d)
         Poles.update_seat(d, fn s -> %{s | occupied_until: nil} end)
@@ -650,5 +652,93 @@ defmodule HacLongWeb.PolesTest do
              %{"act" => "travel", "to" => "tay_cuc"},
              Brain.decide(p, nil, %{opts | tien: []})
            )
+  end
+
+  test "chủ cực mượn sức hình nhân lúc Tiên nhân (ở cực bất kỳ): chỉ số hình nhân, khóa đổi đồ, lưu bản thật; rời cực / hết Tiên nhân thì trả" do
+    alias HacLong.Game.Effigy
+    user = create_user()
+
+    # hình nhân Đông Cực dựng lúc cấp 100, CS 3; giờ chủ cực đã chuyển sinh, cấp thấp (50: mặc được cánh)
+    weak =
+      player(user, %{
+        level: 5,
+        rebirths: 4,
+        gold: 1000,
+        stats: %{str: 30, agi: 20, vit: 25, ene: 10},
+        wing: 3,
+        pos: %{map: "tay_cuc", x: 10, y: 10}
+      })
+
+    strong = %{weak | level: 100, rebirths: 3, stats: %{str: 900, agi: 300, vit: 600, ene: 50}}
+    Poles.put_holder("dong", who(user.id, weak.name, %{rebirths: 3}), strong)
+    socket = join(user)
+
+    # chưa có Tiên nhân: chưa mượn được
+    r = cmd(socket, %{"act" => "pole_borrow"})
+    refute r.ok and r.msg =~ "Tiên nhân"
+
+    Poles.start_invasion()
+
+    # ở Tây Cực (không phải cực mình) vẫn mượn được sức hình nhân Đông Cực
+    r = cmd(socket, %{"act" => "pole_borrow"})
+    assert r.ok, inspect(r)
+    assert r.player.level == 100 and r.player.rebirths == 3 and r.player.effigy_swap.dir == "dong"
+
+    assert HacLong.Game.Engine.derived(r.player).maxHp >
+             HacLong.Game.Engine.derived(weak).maxHp * 3
+
+    # khóa đổi đồ / chuyển sinh / cập nhật hình nhân; database vẫn là bản thật
+    for act <- ~w(unequip rebirth pole_refresh alloc) do
+      r2 = cmd(socket, %{"act" => act, "slot" => "weapon"})
+      refute r2.ok
+      assert r2.msg =~ "mượn sức hình nhân"
+    end
+
+    saved = Characters.load(user.id)
+    assert saved.level == weak.level and saved.rebirths == 4
+
+    # kinh nghiệm kiếm được lúc mượn: cộng cho nhân vật thật khi trả
+    gained = HacLong.Game.Engine.gain_xp(r.player, 50) |> elem(1)
+    back = Effigy.real(gained)
+    assert back.level == weak.level and back.rebirths == 4 and back.stats == weak.stats
+    assert back.xp + back.level * 0 >= weak.xp
+
+    # trả sức tay ở Sứ Giả
+    r = cmd(socket, %{"act" => "pole_unborrow"})
+    assert r.ok and r.player.level == weak.level and r.player[:effigy_swap] == nil
+
+    # mượn lại rồi hết Tiên nhân: tự trả
+    assert cmd(socket, %{"act" => "pole_borrow"}).ok
+    Poles.end_invasion()
+    Process.sleep(150)
+    r = cmd(socket, %{"act" => "pole_view"})
+    assert r.player.level == weak.level and r.player[:effigy_swap] == nil
+    # người không giữ cực: không mượn được
+    other = create_user()
+    player(other, %{level: 50, wing: 3, pos: %{map: "dong_cuc", x: 10, y: 10}})
+    Poles.start_invasion()
+    r = cmd(join(other), %{"act" => "pole_borrow"})
+    refute r.ok and r.msg =~ "chủ cực"
+    Poles.end_invasion()
+  end
+
+  test "mượn / trả sức hình nhân (hàm thuần): đồ đang mặc đổi theo hình nhân, đồ nhặt thêm giữ lại, máu giữ tỉ lệ" do
+    alias HacLong.Game.{Effigy, Engine}
+    {_, a} = Commands.run(nil, %{"act" => "create", "name" => "Mượn Sức", "cls" => "dk"})
+    a = with_wing(a, 3)
+    snap = %{a | level: 100, rebirths: 2, stats: %{str: 800, agi: 200, vit: 500, ene: 40}}
+    me = %{a | level: 3, rebirths: 3}
+    me = %{me | hp: div(Engine.derived(me).maxHp, 2)}
+    b = Effigy.borrow(me, snap, "nam")
+    assert b.level == 100 and Effigy.dir(b) == "nam"
+    assert_in_delta b.hp / Engine.derived(b).maxHp, 0.5, 0.02
+
+    # nhặt thêm một món trong lúc mượn: trả sức vẫn còn
+    extra = %{uid: "#NEWDROP1", base: "item_1_0", bonus: %{}, rarity: 0}
+    back = Effigy.real(%{b | gear: b.gear ++ [extra]})
+    assert back.level == 3 and back.rebirths == 3 and back.equip == me.equip
+    assert Enum.any?(back.gear, &(&1.uid == "#NEWDROP1"))
+    assert length(back.gear) == length(me.gear) + 1
+    assert_in_delta back.hp / Engine.derived(back).maxHp, 0.5, 0.02
   end
 end

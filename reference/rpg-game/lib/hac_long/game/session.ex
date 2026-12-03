@@ -154,6 +154,14 @@ defmodule HacLong.Game.Session do
   """
   def to_village(user_id, why \\ "ADMIN"), do: call(user_id, {:to_village, why})
 
+  @doc "Hết Tiên nhân: trả sức hình nhân nếu người chơi đang mượn (chỉ khi Session đang chạy)."
+  def effigy_end(user_id) do
+    case Registry.lookup(HacLong.Game.Registry, user_id) do
+      [_ | _] -> call(user_id, :effigy_end)
+      _ -> :ok
+    end
+  end
+
   @doc """
   Quản trị dịch chuyển nhân vật của mình tới ô `pos` (`%{map, x, y}`, bản đồ chung) — tới chỗ người chơi khác.
   Như `to_village/2`: đang trong trận thì kết thúc như bỏ chạy, rời tháp / phòng sự kiện.
@@ -299,6 +307,39 @@ defmodule HacLong.Game.Session do
   end
 
   @storage_acts ~w(store unstore gold_store gold_take storage_expand)
+
+  # lệnh bị khóa lúc mượn sức hình nhân (đồ, điểm, kỹ năng, thú, chuyển sinh, hình nhân, sự kiện / trận khác)
+  @effigy_locked ~w(equip unequip lock chaos smith sell upgrade hac_combine chaos_upgrade life discard store unstore
+    gold_store gold_take storage_expand rebirth alloc respec skill_set skill_break pet_buy pet_tame pet_feed pet_seal
+    pet_unseal pet_choose egg_hatch title_set pole_refresh pole_reinforce pole_challenge pole_charm pvp_challenge
+    train_enter train_start ds_enter ds_buy bc_enter bc_buy kal_enter tower_enter cc_buy cs_register)
+
+  @doc false
+  def effigy_locked, do: @effigy_locked
+
+  # mượn sức hình nhân còn hợp lệ không: hết Tiên nhân / không ở bản đồ cực (và không đang trận) thì trả sức
+  defp effigy_due(%{effigy_swap: %{}, battle: nil} = p) do
+    if HacLong.Poles.tien_maps() == [] or HacLong.Poles.dir_of_map(p.pos.map) == nil,
+      do: {HacLong.Game.Effigy.real(p), "✦ Đã trả sức hình nhân, nhân vật về như cũ."},
+      else: {p, nil}
+  end
+
+  defp effigy_due(p), do: {p, nil}
+
+  defp effigy_check(%{player: %{effigy_swap: %{}} = p} = s) do
+    case effigy_due(p) do
+      {^p, nil} ->
+        s
+
+      {p2, note} ->
+        s = save(s, p2)
+        broadcast(s, p2, nil)
+        notify(s, note)
+        s
+    end
+  end
+
+  defp effigy_check(s), do: s
 
   # trước lệnh Thủ Kho / lúc vào game: lấy bản mới nhất của thùng chung (nhân vật khác vừa cất / lấy)
   defp fresh_storage(%{player: nil} = s), do: s
@@ -570,7 +611,10 @@ defmodule HacLong.Game.Session do
        when act in ["move", "engage", "travel", "cc_enter", "cs_enter"] do
     case take(s, :steps, @step_ms, @step_burst) do
       {:ok, s} ->
-        {result, player} = run_move(s, cmd)
+        {result, player} = run_move(effigy_check(s), cmd)
+        # rời bản đồ cực khi đang mượn sức hình nhân: trả sức ngay
+        {player, back} = effigy_due(player)
+        if back, do: notify(s, back)
 
         # bước ra / lên cầu thang có thể kết thúc lượt Quảng Trường Quỷ; gặp quái: ghi thời tiết vào trận
         player = player |> ds_record(s) |> weather_battle(s.user_id)
@@ -624,7 +668,7 @@ defmodule HacLong.Game.Session do
 
   defp handle({:command, cmd, origin}, _from, s) do
     case take(s, :acts, @act_ms, @act_burst) do
-      {:ok, s} -> run_command(s, cmd, origin)
+      {:ok, s} -> s |> effigy_check() |> run_command(cmd, origin)
       :too_fast -> reply({%{ok: false, msg: "Thao tác quá nhanh."}, s.player}, s)
     end
   end
@@ -751,6 +795,24 @@ defmodule HacLong.Game.Session do
 
   defp handle({:hold, _ref}, _from, %{player: nil} = s),
     do: reply({:error, "Chưa có nhân vật."}, s)
+
+  defp handle({:hold, _ref}, _from, %{player: %{effigy_swap: %{}}} = s),
+    do: reply({:error, "Người này đang mượn sức hình nhân, chưa giao dịch được."}, s)
+
+  # hết Tiên nhân (Poles gọi): trả sức hình nhân; đang trong trận thì để lệnh kế tiếp sau trận trả (`effigy_check/1`)
+  defp handle(:effigy_end, _from, %{player: %{effigy_swap: %{}} = p} = s) do
+    if p.battle == nil do
+      p2 = HacLong.Game.Effigy.real(p)
+      s = save(s, p2)
+      broadcast(s, p2, nil)
+      notify(s, "✦ Tiên nhân đã rút: trả sức hình nhân, nhân vật về như cũ.")
+      reply(:ok, s)
+    else
+      reply(:ok, s)
+    end
+  end
+
+  defp handle(:effigy_end, _from, s), do: reply(:ok, s)
 
   defp handle({:hold, ref}, _from, s) do
     timer = Process.send_after(self(), {:hold_expired, ref}, @hold_ms)
@@ -894,6 +956,19 @@ defmodule HacLong.Game.Session do
   rescue
     # hai người cùng lấy một tên đúng lúc: ràng buộc duy nhất trong database chặn người sau
     Ecto.ConstraintError -> reply({%{ok: false, msg: "Tên này đã có người dùng."}, nil}, s)
+  end
+
+  # đang mượn sức hình nhân (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân"): khóa lệnh đổi đồ / điểm / kỹ năng / thú /
+  # chuyển sinh / hình nhân / sự kiện khác (sức mượn chỉ để đánh Tiên nhân)
+  defp run_command(%{player: %{effigy_swap: %{}} = p} = s, %{"act" => act}, _origin)
+       when act in @effigy_locked do
+    reply(
+      {%{
+         ok: false,
+         msg: "Đang mượn sức hình nhân: trả sức ở Sứ Giả trước (hoặc đợi hết Tiên nhân)."
+       }, p},
+      s
+    )
   end
 
   # Mở thư: đánh dấu thư đã nhận và ghi nhân vật trong cùng một transaction.
@@ -1458,6 +1533,50 @@ defmodule HacLong.Game.Session do
 
       true ->
         pole_reply(HacLong.Poles.reinforce(s.user_id, p), p)
+    end
+  end
+
+  # mượn sức hình nhân cực mình (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân"): lúc Tiên nhân xâm chiếm, ở bản đồ cực
+  # bất kỳ (Sứ Giả), chủ cực tạm dùng toàn bộ chỉ số hình nhân; hết Tiên nhân / rời bản đồ cực thì tự trả
+  defp run(s, p, %{"act" => "pole_borrow"}) do
+    cond do
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận."}, p}
+
+      HacLong.Poles.dir_of_map(p.pos.map) == nil ->
+        {%{ok: false, msg: "Tới bản đồ cực để mượn sức hình nhân."}, p}
+
+      HacLong.Poles.tien_maps() == [] ->
+        {%{ok: false, msg: "Chỉ mượn được sức hình nhân lúc Tiên nhân xâm chiếm."}, p}
+
+      true ->
+        case HacLong.Poles.snapshot_of(s.user_id) do
+          {dir, %{} = snap} ->
+            p2 = HacLong.Game.Effigy.borrow(p, snap, dir)
+
+            {%{
+               ok: true,
+               msg:
+                 "✦ Đang mượn sức hình nhân #{HacLong.Poles.info(dir).name} (cấp #{p2.level}, CS #{p2.rebirths}). Hết Tiên nhân hoặc rời bản đồ cực thì tự trả."
+             }, p2}
+
+          _ ->
+            {%{ok: false, msg: "Chỉ chủ cực mới mượn được sức hình nhân cực mình."}, p}
+        end
+    end
+  end
+
+  defp run(_s, p, %{"act" => "pole_unborrow"}) do
+    cond do
+      not HacLong.Game.Effigy.on?(p) ->
+        {%{ok: false, msg: "Bạn không mượn sức hình nhân."}, p}
+
+      p.battle != nil ->
+        {%{ok: false, msg: "Đang trong trận."}, p}
+
+      true ->
+        {%{ok: true, msg: "✦ Đã trả sức hình nhân, nhân vật về như cũ."},
+         HacLong.Game.Effigy.real(p)}
     end
   end
 

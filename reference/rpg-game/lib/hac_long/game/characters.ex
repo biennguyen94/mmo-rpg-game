@@ -27,6 +27,9 @@ defmodule HacLong.Game.Characters do
   bỏ trống thì lấy lý do `Session` đặt cho lệnh đang chạy (`put_reason/2`), không có thì `"OTHER"`.
   """
   def save!(user_id, player, reason \\ nil, ref \\ nil) do
+    # đang mượn sức hình nhân: lưu nhân vật thật (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân")
+    player = HacLong.Game.Effigy.real(player)
+
     attrs =
       player
       |> Map.merge(%{

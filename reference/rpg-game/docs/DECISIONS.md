@@ -3935,3 +3935,20 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Cực. Bot chủ Nam (cấp 16, 20 lần chuyển sinh) yếu so với Tiên nhân (mạnh theo số lần chuyển sinh), gục nhiều lần, hồi
   sinh ở Làng rồi quay lại.
 
+## Tứ Cực: chủ cực mượn sức hình nhân lúc Tiên nhân (2026-12-03, anh yêu cầu)
+- Lúc Tiên nhân đang xâm chiếm, chủ cực đứng ở bản đồ cực **bất kỳ** (không cần cực mình) gặp Sứ Giả thấy thêm lựa chọn:
+  **💪 Dùng sức hình nhân** (toàn bộ chỉ số hình nhân cực mình: bản dựng lúc gia cố / cập nhật hình nhân) hoặc **Giữ sức
+  hiện tại**. Đang mượn thì Sứ Giả có nút **↩ Trả sức**.
+- `HacLong.Game.Effigy` (hàm thuần): thay cấp, số lần chuyển sinh, điểm chỉ số, đồ đang mặc, kỹ năng (bộ, thông thạo), thú,
+  ban phước / món ăn / đồ uống, Long Khí bằng của hình nhân; đồ đang mặc của mình cất đi, đồ của hình nhân thay vào
+  (`gear`); máu / MP giữ tỉ lệ. Lệnh `pole_borrow` / `pole_unborrow` (Session).
+- **Tự trả**: hết Tiên nhân (Poles gọi `Session.effigy_end/1` cho các chủ cực; đang trận thì trả ngay sau trận), rời khỏi
+  4 bản đồ cực, hoặc bấm Trả sức.
+- **An toàn dữ liệu**: lưu database luôn lưu nhân vật thật (`Characters.save!` gọi `Effigy.real/1`), server khởi động lại
+  giữa chừng nhân vật vẫn nguyên; kinh nghiệm kiếm được lúc mượn cộng dồn riêng (`effigy_swap.xp`) rồi cộng vào nhân vật
+  thật khi trả; đồ nhặt / nhận thêm lúc mượn giữ lại.
+- Lúc mượn **khóa**: mặc / tháo / khóa đồ, ép / pha / rèn / bán / hủy đồ, Thủ Kho, chuyển sinh, cộng / đặt lại điểm, bộ kỹ
+  năng, thú, danh hiệu, cập nhật / gia cố hình nhân, khiêu chiến Đài Canh, đồ sát / thách đấu, Võ Đường, vào Tháp / sự kiện;
+  giao dịch trực tiếp cũng chặn (`Session.hold`). Sức mượn chỉ để đánh Tiên nhân.
+- Bot chưa dùng tính năng này.
+

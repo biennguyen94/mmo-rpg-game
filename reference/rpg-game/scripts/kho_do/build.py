@@ -1342,6 +1342,8 @@ POLES_HTML = (
     f"{PTB['rounds']} trận mỗi bên ra đòn trước (mô phỏng luật đồ sát thật). Thắng nhiều nhất là <b>“{E(PTB['title'])}”</b> {PTB['days']} ngày (hiện trên tên), "
     f"người thật nhận {_rw(PTB['reward'])}. Hòa: ai thắng đối đầu, rồi ai giữ cực lâu hơn.</p>"
     f"<h3>Bang Tứ Tượng</h3><p>Bang có thành viên giữ từ {PGU['min_poles']} cực trở lên: cả bang “Tứ Tượng hội tụ”, +{pct(PGU['xp'])} kinh nghiệm khi đánh quái.</p>"
+    "<h3>Mượn sức hình nhân</h3><p>Lúc Tiên nhân xâm chiếm, chủ cực đứng ở bản đồ cực bất kỳ gặp Sứ Giả chọn <b>💪 Dùng sức hình nhân</b> (toàn bộ chỉ số hình nhân cực mình: cấp, chuyển sinh, điểm, đồ đang mặc, kỹ năng, thú) hoặc giữ sức hiện tại. "
+    "Hết Tiên nhân hoặc rời bản đồ cực thì tự trả; trong lúc mượn không đổi đồ, cộng điểm, chuyển sinh, giao dịch được; kinh nghiệm kiếm được cộng cho nhân vật thật.</p>"
     "<h3>Quản trị</h3><p>Thẻ ✦ Tứ Cực (cạnh thẻ Sự kiện): 🌫 Tiên nhân xâm chiếm / 🛑 Kết thúc, 🏆 Chạy Tranh Bá (cần 2 cực có chủ), từng cực “🛡 Bỏ miễn” (khiêu chiến ngay, không chờ hết miễn) và “Về thần thú” "
     "(chủ cũ vẫn nhận lộc truyền thừa). Lịch sự kiện có sẵn 2 dòng Tranh Bá, Tiên nhân.</p>"
 )

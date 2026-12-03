@@ -4942,7 +4942,7 @@
     const shop = `<h4>Đổi ${esc(cname)} <span class="small muted">(✦ đang có ${fmt(cuc)}; chỉ dùng ở ${esc(st.name)})</span></h4>
       ${oldCuc ? `<div class="item">${itemIcon(ITEMS.cuc_an || {})}<div class="grow"><div class="name">${esc((ITEMS.cuc_an || {}).name || 'Cực Ấn Cũ')} ×${fmt(oldCuc)}</div><div class="small muted">Cực Ấn chung trước đây: đổi 1:1 sang ${esc(cname)}.</div></div><button class="btn primary" data-act="pole-convert">Đổi hết</button></div>` : ''}
       <div class="list">${rows.map(shopRow).join('')}</div>`;
-    return `<div class="card pole-card">${head}${who}${acts}${rules}</div>${poleTbHtml()}<div class="card">${shop}</div>`;
+    return `<div class="card pole-card">${head}${who}${poleBorrowHtml()}${acts}${rules}</div>${poleTbHtml()}<div class="card">${shop}</div>`;
   }
   // Tranh Bá (DECISIONS "Tứ Cực: Tranh Bá") và Bang Tứ Tượng: vô địch, bảng tuần trước, lần tới; bang giữ nhiều cực
   function poleTbHtml() {
@@ -4954,6 +4954,19 @@
     return `<div class="card"><h3>🏆 Tứ Cực Tranh Bá</h3><p class="small muted">Hình nhân các chủ cực tự đánh vòng tròn mỗi tuần; thắng nhiều nhất là Thiên Hạ Đệ Nhất.</p>${poleState.tb_next ? `<p class="small muted"><span>Lần tới:</span> ${poleWhen(poleState.tb_next)}</p>` : ''}${champ}${table}${gs}</div>`;
   }
   // Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân"): đợt, số con còn, giờ còn, người góp sức nhiều nhất
+  // chủ cực mượn sức hình nhân cực mình lúc Tiên nhân xâm chiếm (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân"): Sứ Giả ở
+  // cực nào cũng chọn được; hết Tiên nhân / rời bản đồ cực thì server tự trả
+  function poleBorrowHtml() {
+    const iv = poleState && poleState.inv, mine = poleState && poleState.held && poleState.seats.find((x) => x.dir === poleState.held);
+    const on = P.effigy_swap;
+    if (!on && !(iv && iv.active && mine && mine.holder)) return '';
+    const name = esc((poleState.seats.find((x) => x.dir === (on ? on.dir : poleState.held)) || {}).name || '');
+    if (on) return `<div class="pole-borrow on"><p class="small"><b>💪 Đang mượn sức hình nhân ${name}</b> · Cấp ${P.level} · CS ${P.rebirths}. Hết Tiên nhân hoặc rời bản đồ cực thì tự trả; trong lúc mượn không đổi đồ, cộng điểm, chuyển sinh được.</p>
+      <div class="btn-row"><button class="btn" data-act="pole-unborrow">↩ Trả sức, về như cũ</button></div></div>`;
+    const h = mine.holder;
+    return `<div class="pole-borrow"><p class="small">🌫 Tiên nhân đang xâm chiếm. Bạn có thể đánh bằng <b>toàn bộ chỉ số hình nhân ${name}</b> (Cấp ${h.level} · CS ${h.rebirths}) thay cho sức hiện tại (Cấp ${P.level} · CS ${P.rebirths || 0}).</p>
+      <div class="btn-row"><button class="btn primary" data-act="pole-borrow">💪 Dùng sức hình nhân</button><button class="btn" data-act="npc-close">Giữ sức hiện tại</button></div></div>`;
+  }
   function poleInvHtml(st) {
     const iv = poleState && poleState.inv;
     const d = iv && iv.active && iv.dirs[st.dir];
@@ -6172,6 +6185,7 @@
     // Tứ Cực
     if (act === 'pole-again') { sendCommand({ act: 'leave' }).then(() => sendCommand({ act: 'pole_challenge' })).then(() => loadPoles(true)); return; }
     if (act === 'pole-charm') { sendCommand({ act: 'pole_charm' }); return; }
+    if (act === 'pole-borrow' || act === 'pole-unborrow') { sendCommand({ act: act.replace('-', '_') }).then(() => loadPoles(true)); return; }
     if (act === 'pole-reinforce' || act === 'pole-refresh' || act === 'pole-leave') { sendCommand({ act: act.replace('-', '_') }).then(() => loadPoles(true)); return; }
     if (act === 'pole-shop') { sendCommand(t.dataset.n ? { act: 'pole_shop', id: t.dataset.id, n: +t.dataset.n } : { act: 'pole_shop', id: t.dataset.id }); return; }
     if (act === 'pole-convert') { sendCommand({ act: 'pole_convert' }); return; }

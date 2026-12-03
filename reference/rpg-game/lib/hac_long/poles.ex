@@ -139,6 +139,9 @@ defmodule HacLong.Poles do
   @doc "Chủ cực gia cố cực mình (ở cực): xóa chuỗi mọi người, cập nhật hình nhân."
   def reinforce(uid, p), do: call({:reinforce, uid, p})
 
+  @doc "Cực và bản hình nhân của chủ cực `uid` (`{dir, snapshot}`), nil nếu không giữ cực / chưa có hình nhân."
+  def snapshot_of(uid), do: call({:snapshot_of, uid})
+
   @doc "Chủ cực cập nhật hình nhân theo nhân vật hiện tại."
   def refresh(uid, p), do: call({:refresh, uid, p})
 
@@ -368,6 +371,13 @@ defmodule HacLong.Poles do
               "✦ Gia cố #{info(dir).name}: chuỗi thắng của mọi người xóa sạch, hình nhân theo bạn hiện tại."},
              s}
         end
+    end
+  end
+
+  def handle_call({:snapshot_of, uid}, _from, s) do
+    case mine(s, uid) do
+      {dir, %{snapshot: %{} = snap}} -> {:reply, {dir, snap}, s}
+      _ -> {:reply, nil, s}
     end
   end
 
@@ -1358,10 +1368,20 @@ defmodule HacLong.Poles do
         end
       end)
 
-    publish(Map.put(s, :inv, nil))
+    s = publish(Map.put(s, :inv, nil))
+    effigy_end(s)
+    s
   end
 
   defp finish_invasion(s), do: s
+
+  # hết Tiên nhân: chủ cực đang mượn sức hình nhân tự trả (gọi Session ở tiến trình riêng, tránh chờ vòng với Session)
+  defp effigy_end(s) do
+    uids = for {_d, seat} <- s.seats, seat.holder, do: seat.holder.uid
+
+    spawn(fn -> Enum.each(uids, &safe(fn -> HacLong.Game.Session.effigy_end(&1) end)) end)
+    :ok
+  end
 
   defp inv_view(s) do
     inv = s[:inv]
