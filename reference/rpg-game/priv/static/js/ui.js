@@ -1437,7 +1437,14 @@
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
       if (r.blood_moon) { if (op === 'blood_moon_rewards' || op === 'blood_moon_daily') freshInputs = true; onBloodMoon(r.blood_moon); toast(r.msg || 'Đã xong.'); return render(); }
-      if (r.effigy) { effigySt = r.effigy; if (op !== 'effigy_list') toast(r.msg || 'Đã xong.'); return render(); }
+      if (r.effigy) {
+        effigySt = r.effigy;
+        const bad = r.effigy.filter((x) => x.stale).length;
+        // Kiểm tra lại: luôn báo kết quả (danh sách không đổi thì trước đây trông như bấm không ăn)
+        if (op === 'effigy_list') toast(r.effigy.length ? `Đã kiểm tra: ${r.effigy.length} người đang mượn sức hình nhân, ${bad} ca bất thường.` : 'Đã kiểm tra: không ai đang mượn sức hình nhân.');
+        else toast(r.msg || 'Đã xong.');
+        return render();
+      }
       if (r.fight_styles) { fightSt = r.fight_styles; freshInputs = true; toast(r.msg || 'Đã lưu.'); return render(); }
       if (op === 'pw_dismiss') { adm.pw = (adm.pw || []).filter((x) => x.id !== payload.id); return render(); }
       if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset' || op === 'pole_unshield' || op === 'pole_bot_wave') loadPoles(true);
