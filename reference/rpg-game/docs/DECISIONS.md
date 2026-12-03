@@ -3917,3 +3917,21 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   `own_pole_only`): bot đang giữ cực chỉ tới cực của mình khi cực đó đang bị đánh; cực mình đẩy lùi xong thì sang giúp các
   cực khác đang bị đánh (anh chỉnh lại cùng ngày). Bot không giữ cực vẫn chia đi giúp các cực như trước.
 
+## Tứ Cực: Tiên nhân được ưu tiên (2026-12-03, anh báo "quản trị gọi Tiên nhân mà bot chủ cực vẫn treo ở Làng")
+- Nguyên nhân (rà mọi nhánh): việc đánh Tiên nhân (`Brain.tien_job`) đứng sau rèn đồ, ghép cánh / pha dòng, mua bình (có
+  khi đi Thủ Kho rút vàng), chuyển sinh, câu cá đuổi Long Vương, Cổ Long; tiến trình bot còn **đứng nghỉ sau khi gục** và
+  **treo máy** (đứng yên vài phút) trước cả khi hỏi Brain; ngưỡng máu của Tiên nhân (50 %) khác ngưỡng hồi máu (45 %) nên
+  máu 45–50 % bot đi làm việc khác.
+- Sửa (`Brain.invasion_for?/2`: có cực đang bị đánh, bot đã chuyển sinh, vào được bản đồ cực):
+  - không treo máy, không đứng nghỉ sau khi gục khi đang có Tiên nhân (`bot.ex invading?/0`);
+  - không tháo cánh ra ghép / tháo đồ pha dòng (tháo cánh thì không vào được cực);
+  - đang ở Tháp Vô Tận thì ra cổng đi giữ cực (như săn Long Vương; Quảng Trường Quỷ / Lâu Đài Máu / Kalima đang dở thì
+    đánh nốt);
+  - đi đánh Tiên nhân ngay sau uống bình / xử lý tháp, trước mua bình (chỉ mua khi hết sạch bình), rèn đồ, chuyển sinh,
+    tranh cực, câu cá, Cổ Long; máu dưới 45 % thì hồi trước rồi mới đi (cùng ngưỡng);
+  - vẫn trước Tiên nhân: trận đang đánh dở (đánh xong), Huyết Nguyệt khi bot bị gọi vào Pháp Trường, phòng sự kiện đang dở.
+- Bot offline: vào game trong vòng 1 phút (kiểm mỗi phút, `Poles.bots_call?/0`).
+- Chạy thử 16 bot, 2 bot chủ cực: cả hai tới cực mình ngay, đánh liên tục; Tây Cực đẩy lùi xong thì chủ Tây sang giúp Nam
+  Cực. Bot chủ Nam (cấp 16, 20 lần chuyển sinh) yếu so với Tiên nhân (mạnh theo số lần chuyển sinh), gục nhiều lần, hồi
+  sinh ở Làng rồi quay lại.
+

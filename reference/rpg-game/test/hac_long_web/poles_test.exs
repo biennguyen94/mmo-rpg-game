@@ -621,4 +621,34 @@ defmodule HacLongWeb.PolesTest do
 
     assert to in ~w(dong_cuc tay_cuc)
   end
+
+  test "Tiên nhân được ưu tiên: bot chủ cực ở Làng (có vàng, ngọc để rèn, cấp tối đa sắp chuyển sinh) đi thẳng tới cực" do
+    alias HacLong.Bots.Brain
+    alias HacLong.Game.Engine
+    {_, b} = Commands.run(nil, %{"act" => "create", "name" => "Bot Chủ Tây", "cls" => "dk"})
+
+    p =
+      with_wing(%{b | level: Engine.max_level(), rebirths: 2, gold: 5_000_000}, 3)
+      |> Engine.add_item("jewel_bless", 30)
+      |> Engine.add_item("jewel_soul", 30)
+      |> Engine.add_item("potion_l", 5)
+
+    d = Engine.derived(p)
+    p = %{p | hp: d.maxHp, pos: %{map: "village", x: 15, y: 14}}
+    Poles.put_holder("tay", who(900_081, p.name, %{bot: true}), p)
+
+    opts = %{uid: 900_081, tien: ~w(dong_cuc tay_cuc), pole_wave: %{}}
+    assert Brain.invasion_for?(p, opts)
+    assert %{"act" => "travel", "to" => "tay_cuc"} = Brain.decide(p, nil, opts)
+
+    # máu thấp: hồi trước rồi mới đi (không lao vào chết)
+    low = %{p | hp: round(d.maxHp * 0.2)}
+    refute match?(%{"act" => "travel", "to" => "tay_cuc"}, Brain.decide(low, nil, opts))
+
+    # không có Tiên nhân: làm việc thường (không đi cực)
+    refute match?(
+             %{"act" => "travel", "to" => "tay_cuc"},
+             Brain.decide(p, nil, %{opts | tien: []})
+           )
+  end
 end

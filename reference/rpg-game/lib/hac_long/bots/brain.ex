@@ -101,6 +101,9 @@ defmodule HacLong.Bots.Brain do
   def decide(p, snap, opts) do
     d = Engine.derived(p)
 
+    # Tiên nhân đang xâm chiếm và bot này đánh được (DECISIONS "Tứ Cực: Tiên nhân được ưu tiên"): việc khác nhường
+    inv? = invasion_for?(p, opts)
+
     cond do
       p.points > 0 ->
         alloc(p)
@@ -111,11 +114,12 @@ defmodule HacLong.Bots.Brain do
 
       # cánh đã tháo ra túi để ghép lên cấp: ghép trước (không thì bước mặc đồ lại mặc vào)
       # (đang nghỉ rèn `opts.no_forge`: bỏ qua, bước mặc đồ mặc lại)
-      job = opts[:no_forge] != true && wing_combine(p, spare_gold(p)) ->
+      # (Tiên nhân: không tháo cánh ra ghép, không thì không vào được bản đồ cực)
+      job = not inv? && opts[:no_forge] != true && wing_combine(p, spare_gold(p)) ->
         with_cash(p, job, snap)
 
       # món vừa tháo ra để pha dòng Excellent / May mắn: pha trước (không thì bước mặc đồ lại mặc vào)
-      job = opts[:no_forge] != true && line_combine(p, spare_gold(p)) ->
+      job = not inv? && opts[:no_forge] != true && line_combine(p, spare_gold(p)) ->
         with_cash(p, job, snap)
 
       g = better_gear(p) ->
@@ -134,11 +138,17 @@ defmodule HacLong.Bots.Brain do
         tower_walk(p, [List.to_tuple(p.tower.exit)]) || idle_step(p)
 
       # Long Vương nổi: bot săn rồng bỏ dở Tháp Vô Tận (không bỏ Quảng Trường / Lâu Đài / Kalima) ra hồ
-      p.pos.map == "tower" and plain_tower?(p) and chasing?(p, opts) ->
+      # Tiên nhân xâm chiếm: cũng bỏ dở Tháp Vô Tận ra đi giữ cực
+      p.pos.map == "tower" and plain_tower?(p) and (chasing?(p, opts) or inv?) ->
         tower_walk(p, [List.to_tuple(p.tower.exit)]) || idle_step(p)
 
       p.pos.map == "tower" ->
         tower_play(p, d, opts)
+
+      # Tiên nhân xâm chiếm: đi đánh ngay (máu dưới 45 % thì tien_job nhường cho hồi máu bên dưới); chỉ đi mua bình khi
+      # hết sạch bình
+      cmd = inv? && Engine.best_potion(p, d.maxHp) != nil && tien_job(p, d, snap, opts) ->
+        cmd
 
       # mua bình bằng cả vàng trong Thủ Kho: thiếu thì rút đúng số thiếu trước
       (need = restock(%{p | gold: p.gold + bank(p)})) != [] ->
@@ -150,6 +160,10 @@ defmodule HacLong.Bots.Brain do
 
       p.hp < d.maxHp * 0.45 ->
         heal(p, d, snap)
+
+      # vừa mua bình xong / hết bình: Tiên nhân vẫn trước rèn đồ, chuyển sinh, sự kiện khác
+      cmd = inv? && tien_job(p, d, snap, opts) ->
+        cmd
 
       # rèn đồ đi trước chuyển sinh, sự kiện (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long"): có ngọc, dư vàng là ép
       job = opts[:no_forge] != true && forge_job(p, opts) ->
@@ -322,7 +336,7 @@ defmodule HacLong.Bots.Brain do
     maps = own_pole_only(opts[:tien] || [], opts[:uid])
 
     cond do
-      maps == [] or (p.rebirths || 0) < 1 or p.hp < d.maxHp * 0.5 ->
+      maps == [] or (p.rebirths || 0) < 1 or p.hp < d.maxHp * 0.45 ->
         nil
 
       not HacLong.Poles.enter_ok?(p, Maps.get(hd(maps))) ->
@@ -353,6 +367,16 @@ defmodule HacLong.Bots.Brain do
       p.pos.map == HacLong.Poles.info(dir).map -> %{"act" => "pole_refresh"}
       true -> go_to(p, HacLong.Poles.info(dir).map)
     end
+  end
+
+  @doc """
+  Tiên nhân đang xâm chiếm (`opts.tien`) và bot này đánh được: đã chuyển sinh, vào được bản đồ cực (cánh cấp 3).
+  """
+  def invasion_for?(p, opts) do
+    maps = opts[:tien] || []
+
+    maps != [] and (Map.get(p, :rebirths) || 0) >= 1 and
+      HacLong.Poles.enter_ok?(p, Maps.get(hd(maps)))
   end
 
   # bot đang giữ cực giữ cực của mình trước (DECISIONS "Tứ Cực: chủ cực bot giữ cực mình trước"): cực mình đang bị đánh thì

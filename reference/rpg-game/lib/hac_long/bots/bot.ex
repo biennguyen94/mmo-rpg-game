@@ -238,11 +238,13 @@ defmodule HacLong.Bots.Bot do
             )
           )
 
-        Brain.resting?(p, s.rest_until, now) ->
+        # Tiên nhân đang xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân được ưu tiên"): không đứng nghỉ sau khi gục, không treo
+        # máy (máu thấp thì Brain tự hồi trước khi đi)
+        Brain.resting?(p, s.rest_until, now) and not invading?() ->
           nil
 
         # đang treo máy (đứng yên, không trận)
-        now < s.afk_until ->
+        now < s.afk_until and not invading?() ->
           nil
 
         true ->
@@ -315,7 +317,12 @@ defmodule HacLong.Bots.Bot do
         tower_from: if(in_tower, do: s.tower_from || floor)
     }
 
-    unstick(s, p, Brain.resting?(p, s.rest_until, now) or now < s.afk_until, now)
+    unstick(
+      s,
+      p,
+      (Brain.resting?(p, s.rest_until, now) or now < s.afk_until) and not invading?(),
+      now
+    )
   end
 
   # ---------- Phiên chơi (DECISIONS "Bot chơi theo phiên") ----------
@@ -384,10 +391,13 @@ defmodule HacLong.Bots.Bot do
     end
   end
 
-  # treo máy: tới lượt mà đang rảnh ở bản đồ thường thì đứng `afk_min` phút
+  # có cực đang bị Tiên nhân đánh (`Poles.tien_maps/0`, đọc nhanh)
+  defp invading?, do: HacLong.Poles.tien_maps() != []
+
+  # treo máy: tới lượt mà đang rảnh ở bản đồ thường thì đứng `afk_min` phút (Tiên nhân đang xâm chiếm: không treo)
   defp afk_turn(s, p, now) do
     cond do
-      now < s.afk_until or now < s.next_afk ->
+      now < s.afk_until or now < s.next_afk or invading?() ->
         s
 
       p != nil and p.battle == nil and p.pos.map != "tower" ->
