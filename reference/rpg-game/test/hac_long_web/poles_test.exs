@@ -741,4 +741,39 @@ defmodule HacLongWeb.PolesTest do
     assert length(back.gear) == length(me.gear) + 1
     assert_in_delta back.hp / Engine.derived(back).maxHp, 0.5, 0.02
   end
+
+  test "bot chủ cực lúc Tiên nhân: ở bản đồ cực mà hình nhân mạnh hơn thì mượn sức; đang mượn chỉ hồi máu / đánh Tiên nhân" do
+    alias HacLong.Bots.Brain
+    alias HacLong.Game.{Effigy, Engine}
+    {_, b} = Commands.run(nil, %{"act" => "create", "name" => "Bot Mượn Sức", "cls" => "dk"})
+
+    p =
+      with_wing(%{b | level: 60, rebirths: 2, gold: 100_000}, 3) |> Engine.add_item("potion_l", 5)
+
+    snap = %{p | level: 100, rebirths: 4}
+    Poles.put_holder("bac", who(900_091, p.name, %{bot: true, rebirths: 4}), snap)
+    d = Engine.derived(p)
+    here = %{p | hp: d.maxHp, pos: %{map: "bac_cuc", x: 10, y: 10}}
+    opts = %{uid: 900_091, tien: ~w(bac_cuc), pole_wave: %{}}
+
+    # ở cực mình, hình nhân mạnh hơn: mượn sức
+    assert Brain.decide(here, nil, opts) == %{"act" => "pole_borrow"}
+    # chưa ở cực: đi tới trước
+    assert %{"act" => "travel", "to" => "bac_cuc"} =
+             Brain.decide(%{here | pos: %{map: "village", x: 15, y: 14}}, nil, opts)
+
+    # hình nhân không mạnh hơn: không mượn
+    Poles.put_holder("bac", who(900_091, p.name, %{bot: true}), %{p | level: 50, rebirths: 1})
+    refute Brain.decide(here, nil, opts) == %{"act" => "pole_borrow"}
+
+    # đang mượn: có điểm chưa cộng / đồ tốt hơn trong túi cũng không làm (lệnh bị khóa), chỉ đánh Tiên nhân / hồi máu
+    on = Effigy.borrow(%{here | points: 10}, snap, "bac")
+    cmd = Brain.decide(on, nil, opts)
+    refute cmd && cmd["act"] in HacLong.Game.Session.effigy_locked()
+    refute match?(%{"act" => "alloc"}, cmd)
+    low = %{on | hp: 1}
+    assert %{"act" => "use"} = Brain.decide(low, nil, opts)
+    # hết Tiên nhân mà còn mượn (lúc đó đang trận): tự trả
+    assert Brain.decide(on, nil, %{opts | tien: []}) == %{"act" => "pole_unborrow"}
+  end
 end

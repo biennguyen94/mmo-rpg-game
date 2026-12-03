@@ -3950,5 +3950,9 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Lúc mượn **khóa**: mặc / tháo / khóa đồ, ép / pha / rèn / bán / hủy đồ, Thủ Kho, chuyển sinh, cộng / đặt lại điểm, bộ kỹ
   năng, thú, danh hiệu, cập nhật / gia cố hình nhân, khiêu chiến Đài Canh, đồ sát / thách đấu, Võ Đường, vào Tháp / sự kiện;
   giao dịch trực tiếp cũng chặn (`Session.hold`). Sức mượn chỉ để đánh Tiên nhân.
-- Bot chưa dùng tính năng này.
+- **Bot** (anh yêu cầu cùng ngày, `Brain.borrow_job/2`): bot chủ cực lúc Tiên nhân, đứng ở bản đồ cực, hình nhân mạnh hơn
+  mình (cấp hoặc số lần chuyển sinh cao hơn) thì gửi `pole_borrow` trước khi đánh. Đang mượn thì Brain chỉ hồi máu và đánh
+  Tiên nhân (không làm việc có lệnh bị khóa, không thì lặp lỗi mãi); hết Tiên nhân / rời bản đồ cực mà còn mượn (lúc đó đang
+  trận nên Session chưa trả được) thì gửi `pole_unborrow`. Chạy thử 16 bot: 2 chủ cực vào cực là mượn (cấp 21 · CS 20 →
+  cấp 100 · CS 22), gục về Làng thì tự trả, quay lại mượn tiếp, hết sự kiện cả hai về như cũ.
 

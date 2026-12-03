@@ -105,6 +105,11 @@ defmodule HacLong.Bots.Brain do
     inv? = invasion_for?(p, opts)
 
     cond do
+      # đang mượn sức hình nhân (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân"): lệnh đồ / điểm / kỹ năng bị khóa, chỉ
+      # hồi máu và đánh Tiên nhân; hết Tiên nhân thì Session tự trả sức ở lệnh kế tiếp
+      HacLong.Game.Effigy.on?(p) ->
+        borrowed(p, d, snap, opts)
+
       p.points > 0 ->
         alloc(p)
 
@@ -342,6 +347,10 @@ defmodule HacLong.Bots.Brain do
       not HacLong.Poles.enter_ok?(p, Maps.get(hd(maps))) ->
         nil
 
+      # chủ cực ở bản đồ cực mà hình nhân mạnh hơn mình: mượn sức hình nhân trước khi đánh
+      cmd = p.pos.map in maps && borrow_job(p, opts) ->
+        cmd
+
       # Tiên Tôn đã xuống: vào đánh chung luôn (kể cả đang có người đánh) khi kiểu đánh chung cho phép (DECISIONS "Kiểu
       # đánh chung"); không thì săn lính
       p.pos.map in maps ->
@@ -367,6 +376,40 @@ defmodule HacLong.Bots.Brain do
       p.pos.map == HacLong.Poles.info(dir).map -> %{"act" => "pole_refresh"}
       true -> go_to(p, HacLong.Poles.info(dir).map)
     end
+  end
+
+  defp borrowed(p, d, snap, opts) do
+    cond do
+      # hết Tiên nhân / không ở bản đồ cực: trả sức (Session chưa trả được vì lúc đó đang trận)
+      (opts[:tien] || []) == [] or HacLong.Poles.dir_of_map(p.pos.map) == nil ->
+        %{"act" => "pole_unborrow"}
+
+      p.hp < d.maxHp * 0.45 and Engine.best_potion(p, d.maxHp - p.hp) ->
+        %{"act" => "use", "id" => Engine.best_potion(p, d.maxHp - p.hp)}
+
+      p.hp < d.maxHp * 0.45 ->
+        heal(p, d, snap)
+
+      cmd = tien_job(p, d, snap, opts) ->
+        cmd
+
+      true ->
+        nil
+    end
+  end
+
+  @doc """
+  Bot giữ cực, đang ở bản đồ cực lúc Tiên nhân xâm chiếm, hình nhân mạnh hơn mình (cấp hoặc số lần chuyển sinh cao hơn):
+  mượn sức hình nhân (`pole_borrow`, như người chơi bấm ở Sứ Giả).
+  """
+  def borrow_job(p, opts) do
+    uid = opts[:uid]
+    e = uid && HacLong.Poles.effigy_of(uid)
+
+    if e && (opts[:tien] || []) != [] and not HacLong.Game.Effigy.on?(p) and p.battle == nil and
+         HacLong.Poles.dir_of_map(p.pos.map) != nil and
+         (e.level > p.level or e.rebirths > (Map.get(p, :rebirths) || 0)),
+       do: %{"act" => "pole_borrow"}
   end
 
   @doc """
