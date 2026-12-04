@@ -39,7 +39,7 @@
   chữ hoa / thường) và đặt mật khẩu mới là vào game luôn; các thiết bị khác bị đăng xuất. Trả lời sai 5 lần thì phải đợi một
   giờ. Tài khoản cũ chưa có câu hỏi (hoặc quên câu trả lời) thì gửi yêu cầu cho quản trị như trước. Đổi / đặt câu hỏi ở
   Menu → Cài đặt → Câu hỏi bảo mật (cần mật khẩu hiện tại).
-- Bạn bắt đầu ở **Làng** (cạnh Đá Dịch Chuyển). Lần đầu chơi có **hướng dẫn tân thủ** (khung vàng phía trên bản
+- Bạn bắt đầu ở **Làng** (giữa làng, gục ngã cũng về đây). Lần đầu chơi có **hướng dẫn tân thủ** (khung vàng phía trên bản
   đồ) dẫn từng bước và tặng quà khi xong; bấm "Bỏ qua" nếu không cần.
 - Chạm (hoặc bấm) vào một ô trên bản đồ để đi tới; bước vào quái để đánh; bước vào NPC để nói chuyện.
 - Thanh trên cùng (HUD): tên, cấp, vàng, máu (đỏ), MP (xanh), kinh nghiệm; nút 👥 bạn bè, 🔔 thông báo, ✉ hộp thư.

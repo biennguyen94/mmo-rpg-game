@@ -200,7 +200,7 @@ defmodule HacLong.WorldTest do
 
       assert main.(one) == Enum.sort(["village", two.id])
       assert main.(two) == [one.id]
-      assert two.waystone
+      assert two.entry
       level = fn m -> Enum.find(z.monsters, &(&1.id == m.monster)).level end
       assert Enum.max(Enum.map(two.spawns, level)) >= Enum.max(Enum.map(one.spawns, level))
     end
@@ -261,26 +261,35 @@ defmodule HacLong.WorldTest do
     assert Enum.all?(Maps.get("lair_1").gather, &(&1.item in ~w(herb_rare ore_rare)))
   end
 
-  test "Đá Dịch Chuyển (Đài Phúc Lành đã bỏ): chạm thì ghi nhận, không phúc lành, gục thì về Làng",
-       %{
-         uid: uid,
-         p: p
-       } do
+  # DECISIONS "Bỏ hẳn Đài Phúc Lành": không còn ô W, chỗ đá cũ đi qua được; gục ngã thì về Làng
+  test "Đài Phúc Lành đã bỏ hẳn: không còn ô W, chỗ đá cũ đi được, gục thì về Làng", %{
+    uid: uid,
+    p: p
+  } do
+    for id <- Maps.ids(), row <- Maps.get(id).tiles, do: refute(row =~ "W", id)
+    refute Map.has_key?(Maps.legend(), "W")
+
     two = Maps.get("forest_2")
-    {wx, wy} = two.waystone.at
-    {sx, sy} = two.waystone.spawn
+    {sx, sy} = two.entry
     p = at(p, "forest_2", sx, sy)
     World.enter(p, uid)
 
-    dir = if sy > wy, do: "up", else: "down"
-    assert sx == wx
-    {%{ok: true, msg: msg}, p} = World.move(p, uid, dir)
-    assert msg =~ "Đá Dịch Chuyển"
-    assert p.waystones == ["forest_2"]
-    assert p[:blessing] == nil
+    {%{ok: true} = r, p} = World.move(p, uid, "up")
+    refute r[:msg]
+    assert {p.pos.x, p.pos.y} == {sx, sy - 1}
 
     lost = %{p | battle: %{over: true, result: "lose"}}
     assert World.finish_encounter(lost, uid).pos.map == "village"
+  end
+
+  test "thành tựu Lữ Khách: ghé mọi bản đồ phụ (trừ bí mật), đếm theo visited" do
+    ids = Maps.travel_ids()
+    assert "realm_01" in ids and "dong_cuc" in ids
+    refute "vn_dong_bi_an" in ids or "village" in ids
+    a = HacLong.Game.Achievements.get("traveler")
+    assert a.goal == length(ids)
+    assert HacLong.Game.Achievements.value(%{visited: ["realm_01", "village", "x"]}, :travel) == 1
+    assert HacLong.Game.Achievements.value(%{visited: ids}, :travel) == a.goal
   end
 
   # Phase 13: máu quái đang bị đánh phát cho cả bản đồ; nhả ra thì giữ máu, hồi dần (B-25)

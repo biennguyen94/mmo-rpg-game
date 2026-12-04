@@ -13,7 +13,7 @@ defmodule HacLong.Game.Effigy do
   """
   alias HacLong.Game.Engine
 
-  @fields ~w(level rebirths stats equip skill_set skill_mastery pet pets pet_xp blessing food drink upgrades long_khi)a
+  @fields ~w(level rebirths stats equip skill_set skill_mastery pet pets pet_xp food drink upgrades long_khi)a
 
   @doc "Đang mượn sức hình nhân không."
   def on?(p), do: is_map(p) and is_map(p[:effigy_swap])

@@ -118,7 +118,7 @@ def pole_tiles(wall, deco):
         g[y][x] = 'G'
     for (x, y) in [(13, 8), (21, 8), (6, 14), (28, 14), (6, 17), (28, 17)]:
         g[y][x] = 'J'
-    g[WAY[1]][WAY[0]] = 'W'
+    g[WAY[1]][WAY[0]] = '.'  # chỗ Đài Phúc Lành cũ (đã bỏ), chỗ xuất hiện ngay dưới
     # vật cảnh theo cực: cụm R (băng / dung nham / đá) và T (cây) ở rìa, chừa lối đi
     for (x, y) in [(2, 9), (3, 10), (2, 20), (3, 21), (10, 21), (11, 20), (23, 21), (24, 20), (30, 9), (31, 10),
                    (30, 20), (31, 21), (11, 7), (23, 7), (4, 18), (29, 12)]:
@@ -183,7 +183,7 @@ for d, (zone2, chain, pid, name, floor_src, wall, deco) in POLES.items():
             {'id': pid + '_stele', 'name': 'Bia Ghi Danh', 'sprite': 'bia_da', 'at': list(STELE),
              'role': 'pole_stele', 'lines': ['Đá khắc tên những người từng giữ ' + name + '.']},
         ],
-        'waystone': {'at': list(WAY), 'spawn': [WAY[0], WAY[1] + 1]},
+        'entry': [WAY[0], WAY[1] + 1],
         'sourceType': 'DESIGN', 'version': 1, 'verified': False,
     }
     # kiểm tra đi được: từ cổng vào tới đài phúc lành, cạnh đài canh, cạnh bia, cạnh Sứ Giả, mép phải

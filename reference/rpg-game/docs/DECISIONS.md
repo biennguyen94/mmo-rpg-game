@@ -3985,3 +3985,13 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - `HacLong.Bots.chat_on?/0` (`persistent_term`), lưu ở nhật ký quản trị (op `bots_chat`, dòng mới nhất), giữ qua khởi động
   lại; chưa đặt bao giờ: bật. Lệnh `bots_chat {on}`; `flags` trả `bots_chat`.
 
+
+## Bỏ hẳn Đài Phúc Lành / Đá Dịch Chuyển (2026-12-04, anh chọn phương án A)
+- Đài Phúc Lành đã bỏ phúc lành từ trước, ô `W` chỉ còn "ghi nhận" cho thành tựu, đi lại đã có Chọn bản đồ. Bỏ hẳn: xóa
+  ô `W` trên 21 bản đồ (thay bằng ô nền của chỗ đứng cạnh đó), bỏ ký tự `W` khỏi bảng ô, bỏ `HacLong.Game.Blessing`,
+  `RULES.blessing`, cột `waystones` / `blessing` khỏi schema (cột trong database giữ nguyên, không đọc nữa).
+- Chỗ đứng cạnh đài cũ thành trường `entry: [x, y]` của bản đồ: Làng dùng làm chỗ xuất hiện / về Làng / gục ngã;
+  bản đồ khác dùng khi vị trí lưu không còn đi được (`Maps.entry/1`). Tết: lân múa quanh ô trên `entry` như cũ.
+- Sửa lỗi sót: gục ngã ở bản đồ thường trước đây còn hồi sinh cạnh đài đã chạm (`Blessing.respawn`); nay luôn về Làng.
+- Thành tựu "Lữ Khách": "Ghé mọi bản đồ phụ (trừ bản đồ bí mật)" (`Maps.travel_ids/0`: bản đồ phụ, không bí mật, không
+  sự kiện; đếm theo `visited` có sẵn). Ai đã nhận thành tựu cũ vẫn giữ (danh sách `achievements` không bị thu lại).

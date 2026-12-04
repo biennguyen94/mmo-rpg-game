@@ -26,7 +26,7 @@ defmodule HacLong.RealmsTest do
 
     assert Enum.all?(
              maps,
-             &(&1 && &1.side and &1.realm == nil and &1.min_rebirths == nil and &1.waystone)
+             &(&1 && &1.side and &1.realm == nil and &1.min_rebirths == nil and &1.entry)
            )
 
     assert Enum.map(maps, & &1.endgame) == Enum.to_list(1..10)
@@ -72,7 +72,7 @@ defmodule HacLong.RealmsTest do
       end
 
       pole = Maps.get(List.last(ids))
-      assert pole.pole == dir and pole.spawns == [] and pole.waystone
+      assert pole.pole == dir and pole.spawns == [] and pole.entry
 
       # chỉ một cổng (về vùng tự do cuối hướng), không còn Thiên Môn / Trung Cực
       assert Enum.map(pole.portals, & &1.to) == [Enum.at(ids, -2)]

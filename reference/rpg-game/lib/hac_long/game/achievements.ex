@@ -88,9 +88,9 @@ defmodule HacLong.Game.Achievements do
     %{
       id: "traveler",
       name: "Lữ Khách",
-      desc: "Ghé mọi Đài Phúc Lành.",
-      stat: :waystones,
-      goal: :all_waystones,
+      desc: "Ghé mọi bản đồ phụ (trừ bản đồ bí mật).",
+      stat: :travel,
+      goal: :all_maps,
       title: "Lữ Khách"
     },
     %{
@@ -373,7 +373,7 @@ defmodule HacLong.Game.Achievements do
   defp goal(%{goal: :all_pets}), do: Enum.count(Data.pets(), &(!&1[:rare]))
   defp goal(%{goal: :max_pet_level}), do: Pets.max_level()
   defp goal(%{goal: :max_craft_level}), do: HacLong.Game.Crafting.max_level()
-  defp goal(%{goal: :all_waystones}), do: length(Maps.waystone_ids())
+  defp goal(%{goal: :all_maps}), do: length(Maps.travel_ids())
   defp goal(%{goal: :night_walker}), do: HacLong.World.Secret.rules().night_walker
   defp goal(%{goal: g}), do: g
 
@@ -386,7 +386,7 @@ defmodule HacLong.Game.Achievements do
   def value(p, :victory), do: if(p.victory, do: 1, else: 0)
   def value(p, :level), do: p.level
   def value(p, :quests), do: length((Map.get(p, :quests) || %{done: []}).done)
-  def value(p, :waystones), do: length(Map.get(p, :waystones) || [])
+  def value(p, :travel), do: Enum.count(Maps.travel_ids(), &(&1 in (Map.get(p, :visited) || [])))
   def value(p, :tower), do: Map.get(p, :tower_best) || 0
   def value(p, :fish), do: Map.get(p, :fish_caught) || 0
   def value(p, :gold_fish), do: min(1, Map.get(p.inv, "fish_gold", 0))

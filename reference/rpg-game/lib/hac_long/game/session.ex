@@ -701,7 +701,7 @@ defmodule HacLong.Game.Session do
               s
 
             old.pos.map != player.pos.map or player.battle != nil or
-              player.waystones != old.waystones or player[:tower] != old[:tower] or
+              player[:visited] != old[:visited] or player[:tower] != old[:tower] or
               player[:tutorial] != old[:tutorial] or
                 player[:achievements] != old[:achievements] ->
               save(s, player)

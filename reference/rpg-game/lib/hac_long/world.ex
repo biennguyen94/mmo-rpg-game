@@ -47,7 +47,7 @@ defmodule HacLong.World do
 
   @doc "Chỗ đứng ở Làng khi bị đưa về (bị loại khỏi sự kiện, sự kiện kết thúc)."
   def village_spawn do
-    {x, y} = Maps.get("village").waystone.spawn
+    {x, y} = Maps.get("village").entry
     %{map: "village", x: x, y: y}
   end
 
@@ -135,8 +135,7 @@ defmodule HacLong.World do
   Đi một bước theo hướng `dir`. Trả về `{kết_quả, nhân_vật}` như các lệnh khác.
 
   Bước vào trùm thì lần đầu chỉ nhận `%{confirm: "boss", boss: ...}`; gửi lại với
-  `confirm: true` mới vào trận. Bước vào Đài Phúc Lành (ô `W`) thì nhận phúc lành của bản đồ và
-  ghi điểm hồi sinh (`%{blessing: true}`). Bước vào NPC thì nhận `%{npc: id}`
+  `confirm: true` mới vào trận. Bước vào NPC thì nhận `%{npc: id}`
   để mở hội thoại. Bước vào điểm thu thập thì nhận nguyên liệu.
   """
   def move(p, uid, dir, confirm? \\ false) do
@@ -151,7 +150,6 @@ defmodule HacLong.World do
         portal = Maps.portal_at(map, tx, ty) -> use_portal(p, uid, portal)
         npc = Maps.npc_at(map, tx, ty) -> {%{ok: true, npc: npc.id}, p}
         Maps.tile(map, tx, ty) == "F" -> drink_fountain(p)
-        Maps.tile(map, tx, ty) == "W" -> touch_waystone(p, map)
         map.world_boss == {tx, ty} and WorldBoss.hp() != nil -> world_boss(p, uid, confirm?)
         not Maps.walkable?(map, tx, ty) -> {%{ok: false}, p}
         map.private -> {%{ok: true}, put_pos(p, map_id, tx, ty)}
@@ -1130,24 +1128,9 @@ defmodule HacLong.World do
     |> Map.merge(%{name: "#{spec.name} Bóng Đêm", night: true})
   end
 
-  # ---------- Đài Phúc Lành (thay đá dịch chuyển, Phase 2 B-26) ----------
-
-  # chạm đài: phúc lành của bản đồ + điểm hồi sinh; vẫn ghi đài đã ghé (thành tựu ghé đủ đài)
-  defp touch_waystone(p, map) do
-    known = Map.get(p, :waystones, [])
-
-    p =
-      if map.id in known or map.id == "village",
-        do: p,
-        else: Map.put(p, :waystones, known ++ [map.id])
-
-    # Đài Phúc Lành đã bỏ (DECISIONS "Bỏ Rương Gia Truyền, Đài Phúc Lành"): ô W là Đá Dịch Chuyển, chạm thì ghi nhận
-    {%{ok: true, msg: "🗿 Đá Dịch Chuyển ở #{map.name} đã ghi nhận bạn."}, p}
-  end
-
   @doc """
   Gọi khi trận vừa kết thúc: thắng thì quái biến mất khỏi bản đồ, thua hoặc chạy thì
-  nhả quái ra. Gục ngã thì được đưa về Nhà.
+  nhả quái ra. Gục ngã thì được đưa về Làng.
   """
   def finish_encounter(%{battle: %{over: true} = b} = p, uid) do
     case b[:encounter] do
@@ -1185,12 +1168,10 @@ defmodule HacLong.World do
     if b.result == "lose" and not duel? do
       leave(p, uid)
       # gục trong bản đồ sự kiện (Hỗn Chiến Thành): bị loại, về Làng
-      # gục ở bản đồ thường: hồi sinh cạnh Đài Phúc Lành đã chạm, chưa chạm đài nào thì về Làng
-      cond do
-        Maps.get(p.pos.map)[:event] -> %{p | pos: village_spawn()}
-        pos = HacLong.Game.Blessing.respawn(p) -> %{p | pos: pos}
-        true -> %{p | pos: Maps.home_spawn()}
-      end
+      # gục ở bản đồ thường: về Làng (Đài Phúc Lành đã bỏ, DECISIONS "Bỏ hẳn Đài Phúc Lành")
+      if Maps.get(p.pos.map)[:event],
+        do: %{p | pos: village_spawn()},
+        else: %{p | pos: Maps.home_spawn()}
     else
       p
     end

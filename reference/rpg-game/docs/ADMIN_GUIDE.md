@@ -529,7 +529,6 @@ Từ Phase 1, dữ liệu game nằm ở thư mục `priv/game_data/` (mỗi lo�
 | Từ cấm khi đặt tên nhân vật / bang | `names` |
 | Ngọc Sinh Mệnh; sức chứa Tủ Đồ và giá mở rộng; trần vàng / EXP mỗi thư quản trị | `upgrade.life`, `storage`, `mail` |
 | PK cược vàng, chiến bang, tổ đội (chia thưởng, hạn mời), giao dịch tự hủy, hộp thư (giữ / hết hạn), xếp hạng (top, cache), phó bang tối đa, hạn đơn xin vào | `pk`, `guild_war`, `party`, `trade`, `mail`, `leaderboard`, `guild.max_officers`, `guild.request_days` |
-| Đài Phúc Lành (số trận phúc lành, % cộng thêm) | `blessing` |
 | Nguyên tố (vòng khắc, % mạnh / yếu, nguyên tố quái theo cấp) | `elements` |
 | Kỹ năng Tháp Thử Thách (số kỹ năng mang vào trận, kháng choáng của trùm); số từng kỹ năng ở `classes.json` → `tower_skills` | `tower_skills` |
 | Vùng đất chuyển sinh (cấp vào, hệ số sức mạnh quái, rơi đồ / ngọc thêm); quái từng vùng ở `realms.json` | `realms` |
@@ -628,7 +627,7 @@ Chi tiết từng quyết định ở `docs/DECISIONS.md` B-25 … B-33; bảng 
 ### Đưa về Làng (gỡ kẹt)
 
 - Nút 🏠 ở danh sách người đang online và **Về Làng** ở thẻ tra cứu: đang đánh thì trận kết thúc như bỏ chạy (không mất
-  gì), rời tháp / sự kiện, về Đá Dịch Chuyển ở Làng. Thẻ **Bản đồ**: **Đưa mọi bot về Làng**. Chỉ quản trị viên; ghi `admin_log`
+  gì), rời tháp / sự kiện, về chỗ xuất hiện ở Làng. Thẻ **Bản đồ**: **Đưa mọi bot về Làng**. Chỉ quản trị viên; ghi `admin_log`
   (op `to_village` / `bots_to_village`).
 - Bot tự về Làng khi đứng yên (vị trí, máu, kinh nghiệm, vàng, lượt trận không đổi) quá `bots.play.stuck_min` phút (10);
   log server: `bot <id> kẹt ở <bản đồ> (x, y) quá lâu: về Làng`.

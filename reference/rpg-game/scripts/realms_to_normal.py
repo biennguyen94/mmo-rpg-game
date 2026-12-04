@@ -45,9 +45,9 @@ def main():
                 keep.append(p)
         m["portals"] = keep
         m["tiles"] = ["".join(r) for r in rows]
-        # chúa tể vùng k đứng trên bản đồ (DECISIONS "Chúa tể ở vùng tự do"): ô đi được xa cổng / Đài Phúc Lành nhất
+        # chúa tể vùng k đứng trên bản đồ (DECISIONS "Chúa tể ở vùng tự do"): ô đi được xa cổng / chỗ xuất hiện nhất
         lord = next(x for x in data["REALM_MONSTERS"] if x["id"].startswith(f"r{k}_") and x.get("lord"))
-        marks = [tuple(p["at"]) for p in m["portals"]] + ([tuple(m["waystone"]["at"])] if m.get("waystone") else [])
+        marks = [tuple(p["at"]) for p in m["portals"]] + ([tuple(m["entry"])] if m.get("entry") else [])
         open_ = [(x, y) for y in range(1, len(rows) - 1) for x in range(1, len(rows[0]) - 1)
                  if rows[y][x] in ".,:*" and all(rows[y + dy][x + dx] in ".,:*" for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
         at = max(open_, key=lambda t: (min(abs(t[0] - a) + abs(t[1] - b) for a, b in marks), -t[1], -t[0]))

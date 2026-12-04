@@ -11,7 +11,6 @@ defmodule HacLong.Game.Engine do
   alias HacLong.Game.{
     BattleText,
     Bestiary,
-    Blessing,
     Crafting,
     Elements,
     Data,
@@ -147,7 +146,6 @@ defmodule HacLong.Game.Engine do
           boss_top: 0,
           food: nil,
           drink: nil,
-          blessing: nil,
           skill_set: nil,
           # thông thạo kỹ năng (`HacLong.Game.Mastery`): nhân vật mới luyện từ cấp 1
           skill_mastery: %{},
@@ -266,7 +264,7 @@ defmodule HacLong.Game.Engine do
 
     # thú cưng đang dắt theo và món đang ăn cộng phần trăm
     pet = fn key ->
-      1 + Pets.bonus(p, key) + Crafting.food_bonus(p, key) + Blessing.bonus(p, key)
+      1 + Pets.bonus(p, key) + Crafting.food_bonus(p, key)
     end
 
     %{
@@ -452,9 +450,9 @@ defmodule HacLong.Game.Engine do
       respecFree: free_respec?(p),
       # Phase 13: phần cộng thêm cho tab Nhân vật: % từ thú cưng + món ăn (đồ không cộng chỉ số, B-15)
       extra: %{
-        hp: Pets.bonus(p, :hp) + Crafting.food_bonus(p, :hp) + Blessing.bonus(p, :hp),
-        atk: Pets.bonus(p, :atk) + Crafting.food_bonus(p, :atk) + Blessing.bonus(p, :atk),
-        def: Pets.bonus(p, :def) + Crafting.food_bonus(p, :def) + Blessing.bonus(p, :def),
+        hp: Pets.bonus(p, :hp) + Crafting.food_bonus(p, :hp),
+        atk: Pets.bonus(p, :atk) + Crafting.food_bonus(p, :atk),
+        def: Pets.bonus(p, :def) + Crafting.food_bonus(p, :def),
         # thú cưng: máu / MP cộng số
         hpFlat: Pets.flat(p, :hp),
         mpFlat: Pets.flat(p, :mp)
@@ -501,7 +499,6 @@ defmodule HacLong.Game.Engine do
       # cài đặt tự đánh đã lưu (lần bật gần nhất), để bảng cài đặt mở lại đúng như cũ
       autoCfg: Map.get(p, :auto_cfg),
       # Phase 2: Đài Phúc Lành đang có (phúc lành + điểm hồi sinh)
-      blessing: Blessing.view(p),
       # thú cưng đã có (cấp, cắn, kỹ năng, giá cho ăn) và loài thuần được / đang hạ dở
       pets: Pets.view(p),
       tameable: Pets.tameable(p),
@@ -2744,8 +2741,7 @@ defmodule HacLong.Game.Engine do
     gold =
       round(
         m.gold *
-          (1 + Pets.bonus(p, :gold) + Crafting.food_bonus(p, :gold) + Blessing.bonus(p, :gold) +
-             exc.gold_pct)
+          (1 + Pets.bonus(p, :gold) + Crafting.food_bonus(p, :gold) + exc.gold_pct)
       )
 
     # quái thường thấp hơn mình quá nhiều cấp thì bớt EXP (không áp trùm, tháp, trùm thế giới, đấu trường)
@@ -2756,7 +2752,6 @@ defmodule HacLong.Game.Engine do
       round(
         m.xp * xf *
           (1 + Pets.bonus(p, :xp) + Crafting.food_bonus(p, :xp) +
-             Blessing.bonus(p, :xp) +
              Events.xp_bonus(event) + (p.battle[:px] || 0))
       )
 
@@ -3142,7 +3137,6 @@ defmodule HacLong.Game.Engine do
     p =
       update_in(p.battle, &%{&1 | over: true, result: result})
       |> Crafting.tick()
-      |> Blessing.tick()
 
     {%{ok: true, result: result}, p}
   end

@@ -103,8 +103,8 @@ def make_map(k, r, mons, n, last):
         grid[MID][dx] = "."
         grid[MID][W - 1 - dx] = "."
     if n == 1:
-        # Đài Phúc Lành gần cổng vào, chỗ đứng ngay dưới
-        grid[MID - 2][3] = "W"
+        # chỗ xuất hiện gần cổng vào (Đài Phúc Lành cũ đã bỏ)
+        grid[MID - 2][3] = "."
         grid[MID - 1][3] = "."
         portals = [{"at": [0, MID], "to": rid(k - 1) if k > 1 else "village",
                     "spawn": [W - 2, MID] if k > 1 else None}]
@@ -126,7 +126,7 @@ def make_map(k, r, mons, n, last):
     ok = bfs(grid, (1, MID))
     for yy in range(1, H - 1):
         for xx in range(1, W - 1):
-            if grid[yy][xx] in WALK and (xx, yy) not in ok and grid[yy][xx] != "W":
+            if grid[yy][xx] in WALK and (xx, yy) not in ok:
                 grid[yy][xx] = obst[0][0]
     spawns = [{"monster": m["id"], "max": 4, "respawn": 25} for m in mons[:3]]
     if len(mons) > 3:
@@ -138,7 +138,7 @@ def make_map(k, r, mons, n, last):
         "gather": [{"item": it, "max": 2, "respawn": 60} for it in gather], "npcs": [],
     }
     if n == 1:
-        m["waystone"] = {"at": [3, MID - 2], "spawn": [3, MID - 1]}
+        m["entry"] = [3, MID - 1]
     return m
 
 

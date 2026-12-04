@@ -19,7 +19,7 @@
     "R..RS.....SR.......SRR...R",
     "R....S...SS......RRSRRR..R",
     "R.................RRSRR..R",
-    "R...............WR.RRR...R",
+    "R................R.RRR...R",
     "R......R...........RR....R",
     "RRRRRRRRRRRRRARRRRRRRRRRRR"
   ],
@@ -76,16 +76,10 @@
       "respawn": 90
     }
   ],
-  "waystone": {
-    "at": [
-      16,
-      15
-    ],
-    "spawn": [
-      16,
-      16
-    ]
-  },
+  "entry": [
+    16,
+    16
+  ],
   "boss": {
     "at": [
       13,

@@ -10,9 +10,8 @@ defmodule HacLong.World.Maps do
     bản đồ `to`, đứng ở `spawn`. Cổng vào vùng chưa mở (chưa hạ trùm vùng trước) bị khóa.
   - `spawns`: `{monster, max, respawn}`: loại quái, số con tối đa, số giây hồi lại.
   - `boss`: `{at, respawn}`: chỗ trùm của vùng đứng (trùm không đi lang thang).
-  - `waystone`: `{at, spawn}`: Đài Phúc Lành (ô `W`, trước là đá dịch chuyển) và chỗ đứng / chỗ hồi sinh cạnh đài.
-    Chạm vào đá lần đầu thì ghi nhớ nó; đứng cạnh bất kỳ đá nào đều dịch chuyển được tới
-    các đá đã ghi nhớ (Làng luôn có sẵn).
+  - `entry`: `[x, y]`: chỗ đứng khi vào bản đồ mà vị trí lưu không còn đi được (Làng: chỗ xuất hiện / hồi sinh).
+    Trước là chỗ đứng cạnh Đài Phúc Lành (ô `W`), đài đã bỏ (DECISIONS "Bỏ hẳn Đài Phúc Lành").
   - `private: true`: bản đồ riêng của mỗi người (Nhà), không có ai khác.
   - `world_boss`: `{at}`: chỗ trùm thế giới đứng khi xuất hiện (xem `HacLong.WorldBoss`).
   - `npcs`: `{id, name, sprite, at, role, lines, stock?}`. NPC đứng yên, chặn đường; bước vào
@@ -42,7 +41,6 @@ defmodule HacLong.World.Maps do
     "S" => "stone",
     "I" => "column",
     "F" => "fountain",
-    "W" => "waystone",
     "D" => "door",
     "A" => "arch",
     "O" => "portal",
@@ -145,12 +143,7 @@ defmodule HacLong.World.Maps do
                    monster: m["boss"]["monster"]
                  },
              world_boss: m["world_boss"] && List.to_tuple(m["world_boss"]["at"]),
-             waystone:
-               m["waystone"] &&
-                 %{
-                   at: List.to_tuple(m["waystone"]["at"]),
-                   spawn: List.to_tuple(m["waystone"]["spawn"])
-                 }
+             entry: m["entry"] && List.to_tuple(m["entry"])
            }
 
            {map.id, map}
@@ -161,15 +154,22 @@ defmodule HacLong.World.Maps do
   def get(id), do: Map.get(@maps, id)
   def ids, do: Map.keys(@maps)
   def shared_ids, do: for({id, m} <- @maps, not m.private, do: id)
-  def waystone_ids, do: for({id, m} <- @maps, m.waystone, do: id)
   def legend, do: @legend
 
   @doc """
-  Chỗ đứng mặc định (nhân vật mới, gục ngã chưa chạm Đài Phúc Lành nào): cạnh Đài Phúc Lành ở Làng. Trước đây là
-  Nhà riêng (đã bỏ, DECISIONS "Bỏ Nhà: Thủ Kho ở Làng").
+  Bản đồ tính cho thành tựu "Lữ Khách" (ghé mọi bản đồ): bản đồ phụ (ghé rồi thì ghi vào `visited`), trừ bản đồ bí mật
+  và bản đồ sự kiện.
+  """
+  def travel_ids,
+    do:
+      for({id, m} <- @maps, m.side and m.secret == nil and m.event == nil, do: id) |> Enum.sort()
+
+  @doc """
+  Chỗ đứng mặc định (nhân vật mới, gục ngã): `entry` của Làng. Trước đây là Nhà riêng (đã bỏ, DECISIONS
+  "Bỏ Nhà: Thủ Kho ở Làng").
   """
   def home_spawn do
-    {x, y} = get("village").waystone.spawn
+    {x, y} = get("village").entry
     %{map: "village", x: x, y: y}
   end
 
@@ -180,14 +180,14 @@ defmodule HacLong.World.Maps do
   def tile(_, _, _), do: nil
 
   @doc """
-  Điểm vào bản đồ `id` (dùng khi vị trí lưu không còn đi được): chỗ đứng cạnh đá dịch chuyển, nếu
+  Điểm vào bản đồ `id` (dùng khi vị trí lưu không còn đi được): `entry` của bản đồ, nếu
   không có thì chỗ đứng khi đi qua cổng từ bản đồ khác vào. nil nếu không tìm được ô đi được.
   """
   def entry(id) do
     map = get(id)
 
     spots =
-      if(map.waystone, do: [map.waystone.spawn], else: []) ++
+      if(map.entry, do: [map.entry], else: []) ++
         for({_, m} <- Enum.sort(@maps), p <- m.portals, p.to == id, do: p.spawn)
 
     case Enum.find(spots, fn {x, y} -> walkable?(map, x, y) end) do
@@ -233,7 +233,7 @@ defmodule HacLong.World.Maps do
            floor: m.floor,
            tiles: m.tiles,
            portals: Enum.map(m.portals, &%{at: Tuple.to_list(&1.at), to: &1.to}),
-           waystone: m.waystone != nil,
+           entry: m.entry && Tuple.to_list(m.entry),
            worldBoss: m.world_boss && Tuple.to_list(m.world_boss),
            npcs: Enum.map(m.npcs, &client_npc/1)
          }}

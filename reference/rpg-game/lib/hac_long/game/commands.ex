@@ -34,7 +34,6 @@ defmodule HacLong.Game.Commands do
         {%{ok: true, msg: "Chào mừng #{p.name}!"},
          p
          |> Map.put(:pos, Maps.home_spawn())
-         |> Map.put(:waystones, [])
          |> Map.put(:quests, Quests.empty())
          |> Map.put(:victory_at, nil)
          |> Map.put(:daily, nil)

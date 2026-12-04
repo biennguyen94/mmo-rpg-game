@@ -3,7 +3,7 @@ defmodule HacLong.Phase2UiTest do
   use HacLong.DataCase, async: false
 
   alias HacLong.{Accounts, Mailbox, Profile}
-  alias HacLong.Game.{Blessing, Characters, Commands, Engine, Gear}
+  alias HacLong.Game.{Characters, Commands, Engine, Gear}
 
   defp user(name) do
     {:ok, u} = Accounts.register(%{"username" => name, "password" => "matkhau1"})
@@ -57,15 +57,6 @@ defmodule HacLong.Phase2UiTest do
 
     assert [%{subject: "Quà"}] = Mailbox.list(b.id)
     assert Mailbox.list(a.id) == []
-  end
-
-  test "Đài Phúc Lành lưu và nạp lại từ database" do
-    u = user("phuc")
-    map = HacLong.World.Maps.get("forest_2")
-    {_, p} = Blessing.touch(player("Phuc"), map)
-    Characters.save!(u.id, p)
-    assert Characters.load(u.id).blessing == p.blessing
-    assert Blessing.load(%{"map" => "khong_co"}) == nil
   end
 
   test "người khác trên bản đồ thấy số lần chuyển sinh (Quanh đây)" do

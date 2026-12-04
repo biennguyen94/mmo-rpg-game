@@ -19,7 +19,7 @@
     "YYYRRYY..YYR....::Y.R....Y",
     "YY#RRY...YYRR..:::YY.....Y",
     "Y#RRRR#..Y...::.:.Y....#.Y",
-    "Y#Y#####Y.Y..::.W.......#Y",
+    "Y#Y#####Y.Y..::.........#Y",
     "YYYYRY##.....::........#RY",
     "YYYYYYYYYYYYYAYYYYYYYYYYYY"
   ],
@@ -87,16 +87,10 @@
       "respawn": 90
     }
   ],
-  "waystone": {
-    "at": [
-      16,
-      15
-    ],
-    "spawn": [
-      16,
-      16
-    ]
-  },
+  "entry": [
+    16,
+    16
+  ],
   "boss": {
     "at": [
       13,

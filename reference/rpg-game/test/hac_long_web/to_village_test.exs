@@ -31,7 +31,7 @@ defmodule HacLongWeb.ToVillageTest do
     {status, r}
   end
 
-  test "đưa về Làng: đang đánh thì trận kết thúc như bỏ chạy, về Đá Dịch Chuyển; người thường không làm được" do
+  test "đưa về Làng: đang đánh thì trận kết thúc như bỏ chạy, về chỗ xuất hiện ở Làng; người thường không làm được" do
     a = create_user()
     {:ok, _} = Moderation.set_admin(a.username, true)
     player(a, %{pos: %{map: "village", x: 12, y: 14}})

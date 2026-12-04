@@ -64,9 +64,8 @@
     ctx.strokeStyle = '#ffd35a'; ctx.beginPath(); ctx.moveTo(0, s * 0.62); ctx.lineTo(0, s * 0.95); ctx.stroke();
     ctx.restore();
   }
-  // chỗ treo đèn lồng / câu đối: hai bên mỗi cổng và Đá Dịch Chuyển
-  // Đá Dịch Chuyển: bản đồ phía trình duyệt lưu [x, y], file bản đồ lưu { at: [x, y] }
-  const wsAt = (m) => { const w = m.waystone; return Array.isArray(w) ? w : w && Array.isArray(w.at) ? w.at : null; };
+  // chỗ treo đèn lồng / câu đối: hai bên mỗi cổng và ô trên chỗ xuất hiện (`entry`, chỗ Đá Dịch Chuyển cũ)
+  const wsAt = (m) => (Array.isArray(m.entry) ? [m.entry[0], m.entry[1] - 1] : null);
   const spots = (m) => [...(m.portals || []).map((p) => p.at).filter(Array.isArray), ...(wsAt(m) ? [wsAt(m)] : [])];
 
   // câu đối: hai dải đỏ dọc, chữ vàng (4 chữ mỗi bên)

@@ -5,7 +5,7 @@ defmodule HacLong.Game.FormulaAuditTest do
   """
   use ExUnit.Case, async: true
 
-  alias HacLong.Game.{Blessing, Commands, Data, Engine, Gear, Rng}
+  alias HacLong.Game.{Commands, Data, Engine, Gear, Rng}
 
   @r Data.rules()
   @per_line @r.upgrade.life.per_line
@@ -227,17 +227,9 @@ defmodule HacLong.Game.FormulaAuditTest do
     assert ig.ignoreDef == Gear.wopt_value(w.tier, "ignore_def")
   end
 
-  test "nhẫn máu cộng máu tối đa; Đài Phúc Lành cộng % đúng chỉ số" do
+  test "nhẫn máu cộng máu tối đa" do
     ring = hero() |> wear(:ring1, Gear.new("item_13_23"))
     assert d(ring).maxHp - d(hero()).maxHp == Data.item("item_13_23").hp
-
-    b = d(hero())
-
-    for k <- ~w(hp atk def) do
-      p = Map.put(hero(), :blessing, %{map: "x", kind: k, left: 3})
-      key = %{"hp" => :maxHp, "atk" => :atk, "def" => :def}[k]
-      assert_in_delta Map.fetch!(d(p), key), Map.fetch!(b, key) * (1 + Blessing.rules().pct), 1
-    end
   end
 
   test "né trong trận: buff né cộng thêm nhưng không vượt trần max_with_buff" do

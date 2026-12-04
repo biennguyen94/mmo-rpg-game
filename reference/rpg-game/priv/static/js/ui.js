@@ -3592,7 +3592,6 @@
         ${kvh('hp', 'Máu', `${fmt(P.hp)} / ${fmt(d.maxHp)}${pc(ex.hp)}${fl(ex.hpFlat)}`)}
         ${kvh('mp', 'MP', `${fmt(P.mp || 0)} / ${fmt(d.maxMp)}${fl(ex.mpFlat)}`)}
         ${kvh('pvp', 'Đánh quái và đánh người khác nhau thế nào?', '')}
-        ${P.view.blessing ? kv('✨ Đài Phúc Lành', `${esc(P.view.blessing.name)}${P.view.blessing.left ? ` · +${Math.round(P.view.blessing.pct * 100)}% ${P.view.blessing.label}, còn ${P.view.blessing.left} trận` : ''} · hồi sinh ở đây`) : ''}
         ${P.food ? kv('Món ăn', `${esc(ITEMS[P.food.id].name)} · còn ${P.food.left} trận`) : ''}
         ${P.drink ? kv('Đồ uống', `${esc(ITEMS[P.drink.id].name)} · còn ${P.drink.left} trận`) : ''}
       </div>`;
