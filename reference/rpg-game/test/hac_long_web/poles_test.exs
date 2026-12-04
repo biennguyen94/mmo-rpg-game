@@ -441,7 +441,10 @@ defmodule HacLongWeb.PolesTest do
     res = Poles.run_tranh_ba()
     assert length(res.table) == 3 and length(res.matches) == 3
     r = Poles.rules().tranh_ba
-    assert Enum.all?(res.matches, &(&1.wa + &1.wb <= 2 * r.rounds))
+    assert Enum.all?(res.matches, &(&1.wa + &1.wb + &1.dr == 2 * r.rounds))
+
+    # mỗi hình nhân đấu 2 người, mỗi cặp 2 × rounds trận: thắng + thua + hòa = 4 × rounds
+    assert Enum.all?(res.table, &(&1.wins + &1.losses + &1.draws == 4 * r.rounds))
     c = res.champion
     assert Poles.champion?(c.uid) and c.until > Poles.now_s()
     assert hd(res.table).wins >= List.last(res.table).wins

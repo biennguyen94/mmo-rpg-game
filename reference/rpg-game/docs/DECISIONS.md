@@ -4035,3 +4035,10 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Nay đầu trang Hồ sơ (của mình và của người khác) và bảng người chơi bấm trên bản đồ cùng hiện 3 thẻ, chung một hàm
   `honorTags` (`ui.js`): 👑 Thiên Hạ Đệ Nhất (`champ`), ✦ danh hiệu cực đang giữ (`pole`, màu theo `GAME_DATA.POLES`),
   danh hiệu thành tựu (`title`). Server vốn đã gửi `pole`/`champ` trong trả lời "profile"; chỉ đổi giao diện.
+
+## Tranh Bá: ghi số trận hòa (2026-12-04, anh chọn cách 1)
+
+- Mỗi cặp vẫn đánh 2 × `rounds` trận. Trận quá 200 lượt (SlayDuel `:draw`) hoặc lỗi thì không bên nào thắng; trước đây
+  thông báo chỉ ghi số trận thắng nên "4–0" trông như chỉ đánh 4 trận.
+- Nay mỗi trận đấu có thêm `dr` (số trận hòa), thông báo ghi "Nam Cực 4–0 Bắc Cực (2 hòa)"; bảng xếp hạng thêm `draws`,
+  giao diện hiện "· N hòa". Luật thắng/thua, xếp hạng không đổi.

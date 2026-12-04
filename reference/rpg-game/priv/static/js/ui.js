@@ -4981,7 +4981,7 @@
     const t = poleState && poleState.tranh, R = poleState.rules;
     const name = (d) => esc((poleState.seats.find((x) => x.dir === d) || {}).name || d);
     const champ = t && t.champion && t.champion.until * 1000 > Date.now() ? `<p>👑 <b>${esc(t.champion.name)}</b> <span>(${name(t.champion.dir)}) là Thiên Hạ Đệ Nhất tới</span> ${poleDay(t.champion.until * 1000)}</p>` : '';
-    const table = t ? `<div class="list">${t.table.map((r, i) => `<div class="item"><span>${i === 0 ? '🏆' : i + 1}</span><div class="grow">${esc(r.name)} <span class="small muted">${name(r.dir)}</span></div><span class="num">${r.wins} thắng · ${r.losses} thua</span></div>`).join('')}</div>` : '';
+    const table = t ? `<div class="list">${t.table.map((r, i) => `<div class="item"><span>${i === 0 ? '🏆' : i + 1}</span><div class="grow">${esc(r.name)} <span class="small muted">${name(r.dir)}</span></div><span class="num">${r.wins} thắng · ${r.losses} thua${r.draws ? ` · ${r.draws} hòa` : ''}</span></div>`).join('')}</div>` : '';
     const gs = (poleState.guilds || []).map((g) => `<p class="small">${g.on ? '🐉' : '·'} Bang <b>[${esc(g.tag)}]</b> giữ ${g.n} cực${g.on ? `: Tứ Tượng hội tụ, cả bang +${Math.round(R.guild_xp * 100)}% kinh nghiệm` : ''}</p>`).join('');
     return `<div class="card"><h3>🏆 Tứ Cực Tranh Bá</h3><p class="small muted">Hình nhân các chủ cực tự đánh vòng tròn mỗi tuần; thắng nhiều nhất là Thiên Hạ Đệ Nhất.</p>${poleState.tb_next ? `<p class="small muted"><span>Lần tới:</span> ${poleWhen(poleState.tb_next)}</p>` : ''}${champ}${table}${gs}</div>`;
   }

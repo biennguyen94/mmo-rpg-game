@@ -982,7 +982,10 @@ defmodule HacLong.Poles do
             end
             |> List.flatten()
 
-          %{a: da, b: db, wa: Enum.count(res, &(&1 == :a)), wb: Enum.count(res, &(&1 == :b))}
+          # dr: trận hòa (quá số lượt SlayDuel) hoặc lỗi, không cộng cho bên nào
+          wa = Enum.count(res, &(&1 == :a))
+          wb = Enum.count(res, &(&1 == :b))
+          %{a: da, b: db, wa: wa, wb: wb, dr: length(res) - wa - wb}
         end)
 
       table =
@@ -1005,7 +1008,8 @@ defmodule HacLong.Poles do
             bot: seat.holder.bot,
             since: seat.holder.since,
             wins: w,
-            losses: l
+            losses: l,
+            draws: Enum.sum(for m <- matches, d in [m.a, m.b], do: m.dr)
           }
         end)
         |> Enum.sort_by(&{-&1.wins, &1.since})
@@ -1044,7 +1048,8 @@ defmodule HacLong.Poles do
 
       lines =
         Enum.map_join(matches, "; ", fn m ->
-          "#{info(m.a).name} #{m.wa}–#{m.wb} #{info(m.b).name}"
+          "#{info(m.a).name} #{m.wa}–#{m.wb} #{info(m.b).name}" <>
+            if(m.dr > 0, do: " (#{m.dr} hòa)", else: "")
         end)
 
       safe(fn ->
