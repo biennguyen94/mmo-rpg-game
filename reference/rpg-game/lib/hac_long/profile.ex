@@ -9,7 +9,7 @@ defmodule HacLong.Profile do
   """
   import Ecto.Query
 
-  alias HacLong.{Accounts, Arena, Leaderboard, Repo}
+  alias HacLong.{Accounts, Leaderboard, Repo}
   alias HacLong.Game.{Character, Crafting, Engine, Gear, Pets}
   alias HacLong.World.Maps
 
@@ -72,12 +72,10 @@ defmodule HacLong.Profile do
         quests: length(Map.get(q, :done) || []),
         kills: p.kills || 0,
         deaths: p.deaths || 0,
-        bosses: length(Map.get(p, :bosses) || []),
         pk_wins: pk(uid, :win),
         pk_losses: pk(uid, :loss),
         tower: Map.get(p, :tower_best) || 0
-      },
-      arena: Arena.stats(uid)
+      }
     }
   end
 

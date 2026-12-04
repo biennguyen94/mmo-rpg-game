@@ -91,7 +91,7 @@ defmodule HacLong.Game.AutoHuntCfgTest do
              AutoHunt.decide(fight(p, false), nil)
   end
 
-  test "lọc đồ theo loại tích chọn; ngọc, nhẫn, cánh luôn giữ" do
+  test "lọc đồ theo loại tích chọn; nhẫn theo ô Nhẫn; cánh luôn giữ" do
     p = player()
     plain = Gear.resolve(Gear.new("item_1_0"))
     refute AutoHunt.good?(p, %{plain | exc: ["dmg"]}, ["luck"])
@@ -100,6 +100,8 @@ defmodule HacLong.Game.AutoHuntCfgTest do
     assert AutoHunt.good?(p, %{plain | skill: true}, ["luck"])
     assert AutoHunt.good?(p, plain, ["cls"])
     refute AutoHunt.good?(p, plain, [])
-    assert AutoHunt.good?(p, %{plain | slot: "ring"}, [])
+    refute AutoHunt.good?(p, %{plain | slot: "ring"}, [])
+    assert AutoHunt.good?(p, %{plain | slot: "ring"}, ["ring"])
+    assert AutoHunt.good?(p, %{plain | slot: "wing"}, [])
   end
 end

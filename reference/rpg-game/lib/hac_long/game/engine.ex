@@ -2714,8 +2714,7 @@ defmodule HacLong.Game.Engine do
 
     if n > 0 do
       name = Data.item(event.token).name
-      p = p |> add_item(event.token, n) |> log("#{event.icon} Nhặt được #{name} ×#{n}.", "good")
-      {p, %{reward | items: reward.items ++ [event.token]}}
+      loot_item(p, event.token, n, reward, "#{event.icon} Nhặt được #{name} ×#{n}.", "good")
     else
       {p, reward}
     end
@@ -2840,6 +2839,21 @@ defmodule HacLong.Game.Engine do
     finish(p, "win")
   end
 
+  # Vật phẩm rơi (không phải trang bị) vào túi; nguyên liệu người chơi bỏ chọn "Nguyên liệu" (Tự hủy đồ rơi / Tự đánh lọc
+  # đồ, `AutoHunt.trash_item?/2`) thì hủy luôn (DECISIONS "Lọc đồ: nhẫn, dây chuyền, nguyên liệu")
+  defp loot_item(p, id, n, reward, text, kind) do
+    if HacLong.Game.AutoHunt.trash_item?(p, id) do
+      {log(
+         p,
+         "🗑 Tự hủy #{Data.item(id).name}#{if n > 1, do: " ×#{n}", else: ""} (không giữ nguyên liệu).",
+         "info"
+       ), Map.update(reward, :trashed, 1, &(&1 + 1))}
+    else
+      {p |> add_item(id, n) |> log(text, kind),
+       %{reward | items: reward.items ++ List.duplicate(id, n)}}
+    end
+  end
+
   # Ngọc ép đồ (bảng `JEWELS`): quái cấp cao hiếm khi rơi, trùm vùng hay rơi. Trùm trong tháp tính
   # như quái thường (leo lại tháp được nên không cho cày ngọc ở đó).
   defp jewel_drop(p, m, reward) do
@@ -2874,8 +2888,7 @@ defmodule HacLong.Game.Engine do
 
     if c > 0 and chance(c) do
       id = HacLong.Game.DevilSquare.ticket_part()
-      p = p |> add_item(id) |> log("🎟 Nhặt được #{Data.item(id).name}!", "win")
-      {p, %{reward | items: reward.items ++ [id]}}
+      loot_item(p, id, 1, reward, "🎟 Nhặt được #{Data.item(id).name}!", "win")
     else
       {p, reward}
     end
@@ -2887,8 +2900,7 @@ defmodule HacLong.Game.Engine do
 
     if c > 0 and chance(c) do
       id = HacLong.Game.BloodCastle.ticket_part()
-      p = p |> add_item(id) |> log("🎟 Nhặt được #{Data.item(id).name}!", "win")
-      {p, %{reward | items: reward.items ++ [id]}}
+      loot_item(p, id, 1, reward, "🎟 Nhặt được #{Data.item(id).name}!", "win")
     else
       {p, reward}
     end
@@ -2900,8 +2912,7 @@ defmodule HacLong.Game.Engine do
 
     if c > 0 and chance(c) do
       id = HacLong.ChaosCastle.ticket()
-      p = p |> add_item(id) |> log("🎟 Nhặt được #{Data.item(id).name}!", "win")
-      {p, %{reward | items: reward.items ++ [id]}}
+      loot_item(p, id, 1, reward, "🎟 Nhặt được #{Data.item(id).name}!", "win")
     else
       {p, reward}
     end
@@ -2938,12 +2949,14 @@ defmodule HacLong.Game.Engine do
     if n > 0 do
       id = Mastery.rules().item
 
-      p =
-        p
-        |> add_item(id, n)
-        |> log("📕 Nhặt được #{Data.item(id).name}#{if n > 1, do: " ×#{n}", else: ""}!", "win")
-
-      {p, %{reward | items: reward.items ++ List.duplicate(id, n)}}
+      loot_item(
+        p,
+        id,
+        n,
+        reward,
+        "📕 Nhặt được #{Data.item(id).name}#{if n > 1, do: " ×#{n}", else: ""}!",
+        "win"
+      )
     else
       {p, reward}
     end
@@ -2954,8 +2967,7 @@ defmodule HacLong.Game.Engine do
 
     if c > 0 and chance(c) do
       id = HacLong.Game.Kalima.mark()
-      p = p |> add_item(id) |> log("🎟 Nhặt được #{Data.item(id).name}!", "win")
-      {p, %{reward | items: reward.items ++ [id]}}
+      loot_item(p, id, 1, reward, "🎟 Nhặt được #{Data.item(id).name}!", "win")
     else
       {p, reward}
     end
@@ -2967,8 +2979,7 @@ defmodule HacLong.Game.Engine do
   defp raid_drop(p, %{raid: key, boss: true}, reward) when is_binary(key) do
     Enum.reduce(HacLong.Raids.drops(key), {p, reward}, fn {id, c}, {p, reward} ->
       if chance(c) do
-        {p |> add_item(id) |> log("💎 Nhặt được #{Data.item(id).name}!", "win"),
-         %{reward | items: reward.items ++ [id]}}
+        loot_item(p, id, 1, reward, "💎 Nhặt được #{Data.item(id).name}!", "win")
       else
         {p, reward}
       end

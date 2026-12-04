@@ -1978,7 +1978,7 @@
   // lần đầu có dữ liệu nhân vật: lấy cài đặt server đã lưu
   const syncAutoUi = () => { if (autoUi.synced || !P || !P.view) return; autoUi.synced = true; if (P.view.autoCfg) { Object.assign(autoUi, autoFrom(P.view.autoCfg)); saveAutoUi(); } };
   const AUTO_SKILLS = { all: 'Dùng bộ kỹ năng (buff trước)', basic: 'Chỉ đòn thường (đỡ tốn mana)', boss: 'Kỹ năng chỉ với trùm, tinh anh' };
-  const AUTO_KEEP = { exc: 'Excellent', anc: 'Đồ Thần', luck: 'May mắn / Kỹ năng', opt: 'Có dòng cộng thêm', better: 'Tốt hơn đồ đang mặc', cls: 'Mặc được (đúng lớp)' };
+  const AUTO_KEEP = { exc: 'Excellent', anc: 'Đồ Thần', luck: 'May mắn / Kỹ năng', opt: 'Có dòng cộng thêm', better: 'Tốt hơn đồ đang mặc', cls: 'Mặc được (đúng lớp)', ring: 'Nhẫn', pendant: 'Dây chuyền', mat: 'Nguyên liệu (vé, mảnh vé, Dấu Ấn, Bí Kíp, đồ lễ hội)' };
   const autoRangeLabel = (r) => (r ? `Quanh chỗ đứng ${r} ô` : 'Cả bản đồ');
   const autoKills = () => (P.auto ? Math.max(0, P.kills - P.auto.kills) : 0);
   const autoTargetName = (a) => a.target === 'all' ? 'tất cả quái' : a.target === 'level' ? 'quái không cao hơn mình' : ((P.view.autoMap.kinds.find((k) => k.id === a.target) || {}).name || a.target);
@@ -2373,7 +2373,7 @@
     const pcts = (lo, hi, cur) => { const o = []; for (let v = lo; v <= hi; v += 10) o.push(opt(v, cur, `${v}%`)); return o.join(''); };
     const keepLabel = (k) => (k === 'opt' ? `Từ ${AUTO.keep_opt_min || 2} dòng cộng thêm` : AUTO_KEEP[k] || k);
     const keeps = autoUi.loot === 'pick' ? `<fieldset class="auto-keep"><legend class="small">Giữ lại</legend>${(AUTO.keep || []).map((k) => `<label class="small"><input type="checkbox" data-auto-keep="${k}" ${autoUi.keep.includes(k) ? 'checked' : ''}> ${esc(keepLabel(k))}</label>`).join('')}
-        <p class="small muted">Ngọc, nguyên liệu, cánh, nhẫn, dây chuyền luôn giữ. Món khác bị hủy ngay sau trận.</p></fieldset>` : '';
+        <p class="small muted">Ngọc luôn giữ. Trang bị không thuộc loại nào được chọn bị hủy ngay sau trận; bỏ chọn Nguyên liệu thì nguyên liệu bị hủy ngay lúc rơi.</p></fieldset>` : '';
     const steps = comboEdit || comboSteps();
     return `<div class="auto-set" role="dialog" aria-label="Cài đặt tự đánh và đánh nhanh">
         <div class="auto-set-head"><b>⚙ Tự đánh &amp; Đánh nhanh</b><button class="btn small-btn" data-act="auto-set">Đóng</button></div>
@@ -2564,9 +2564,7 @@
       <div class="card">
         ${kv('Nhiệm vụ đã xong', fmt(pr.counts.quests))}
         ${kv('Quái đã hạ', fmt(pr.counts.kills))}
-        ${kv('Trùm đã hạ', fmt(pr.counts.bosses))}
         ${kv('Tháp cao nhất', `Tầng ${pr.counts.tower}`)}
-        ${kv('Đấu trường thắng / thua', `${pr.arena.wins} / ${pr.arena.losses}`)}
         ${kv('Đồ sát thắng / thua', `${pr.counts.pk_wins} / ${pr.counts.pk_losses}`)}
         ${kv('Gục ngã', fmt(pr.counts.deaths))}
       </div>
@@ -3240,7 +3238,7 @@
     const keepLabel = (k) => (k === 'opt' ? `Từ ${AUTO.keep_opt_min || 2} dòng cộng thêm` : AUTO_KEEP[k] || k);
     return `<div class="card set" id="loot-filter-card"><div class="row"><h3 class="grow">Tự hủy đồ rơi</h3>
         <button class="btn ${on ? 'primary' : ''}" data-act="loot-filter" aria-pressed="${on}">${on ? 'Đang bật' : 'Đang tắt'}</button></div>
-      <p class="small muted">Bật thì món trang bị rơi ra không thuộc loại nào được chọn dưới đây sẽ bị hủy ngay, không vào túi (cả khi đánh tay lẫn tự đánh). Nhẫn, dây chuyền, cánh, ngọc, nguyên liệu và đồ trùm rơi lần đầu luôn giữ.</p>
+      <p class="small muted">Bật thì món rơi ra không thuộc loại nào được chọn dưới đây sẽ bị hủy ngay, không vào túi (cả khi đánh tay lẫn tự đánh). Ngọc và đồ trùm rơi lần đầu luôn giữ.</p>
       <fieldset class="auto-keep"><legend class="small">Giữ lại</legend>${(AUTO.keep || []).map((k) => `<label class="small"><input type="checkbox" data-loot-keep="${k}" ${keep.includes(k) ? 'checked' : ''}> ${esc(keepLabel(k))}</label>`).join('')}</fieldset></div>`;
   }
 

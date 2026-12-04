@@ -4069,3 +4069,23 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   đang dở trận lúc kết thúc thì đánh xong tự về Làng.
 - Thử thật 16 bot: Hỗn Chiến Thành 4 bot vào trong 90 giây, hạ 74/76 quái, có bot đồ sát bot khác; Công Thành Chiến 2 bang bot
   tự đăng ký, 6–9 bot đánh trong thành, Long Hổ Môn hạ Vương Miện sau ~1 phút và thành Chủ Thành.
+
+## Lọc đồ: nhẫn, dây chuyền, nguyên liệu (2026-12-04, anh yêu cầu)
+
+- Trước: Tự đánh (lọc đồ) và Tự hủy đồ rơi luôn giữ nhẫn, dây chuyền, cánh, ngọc, nguyên liệu. Nay thêm 3 ô "Giữ lại":
+  **Nhẫn** (`ring`), **Dây chuyền** (`pendant`), **Nguyên liệu** (`mat`) trong `RULES.auto.keep`, mặc định đã tích
+  (`keep_default`).
+- Nhẫn / dây chuyền: giữ khi tích ô của nó, hoặc khớp ô khác (vd nhẫn Excellent khi tích Excellent). Bỏ hết thì hủy như
+  trang bị khác.
+- Nguyên liệu = vật phẩm `slot: "material"` rơi từ quái (mảnh vé / vé Quảng Trường, Lâu Đài, Hỗn Chiến Thành, Dấu Ấn
+  Kundun, Bí Kíp, đồ lễ hội, đồ xâm lăng), **trừ ngọc** (luôn giữ). Không tích thì hủy ngay lúc rơi (`Engine.loot_item/6`,
+  `AutoHunt.trash_item?/2`), đếm vào "đã hủy" của Đánh nhanh, ghi "🗑 Tự hủy …". Áp khi Tự hủy đồ rơi đang bật, hoặc Tự đánh
+  đang chạy kiểu lọc đồ.
+- Cài đặt lưu trước đó (`auto_cfg` không có `keep_v`): lúc nạp nhân vật thêm 3 ô mới vào danh sách giữ (tự đánh lẫn tự hủy)
+  để không ai bị hủy nhẫn bất ngờ (`AutoHunt.migrate/1`); lưu mới đánh dấu `keep_v: 2`.
+- Cánh không rơi từ quái (chỉ ghép ở Máy Hỗn Nguyên, `chaos.json`), nên bỏ chữ "cánh" khỏi ghi chú; trong mã cánh vẫn luôn giữ.
+  Đồ trùm rơi lần đầu vẫn luôn giữ khi Tự hủy đồ rơi.
+
+## Hồ sơ: bỏ Trùm đã hạ, Đấu trường thắng / thua (2026-12-04, anh yêu cầu)
+
+- Bỏ 2 dòng trong hồ sơ và 2 trường `counts.bosses`, `arena` ở server (`HacLong.Profile`). Số liệu vẫn lưu như cũ.

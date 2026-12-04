@@ -1249,8 +1249,10 @@
       "range_options": [0, 4, 8, 12],
       "range_default": 0,
       "skills": ["all", "basic", "boss"],
-      "keep": ["exc", "anc", "luck", "opt", "better", "cls"],
-      "keep_default": ["exc", "anc", "luck", "opt", "better"],
+      "keep": ["exc", "anc", "luck", "opt", "better", "cls", "ring", "pendant", "mat"],
+      "keep_default": ["exc", "anc", "luck", "opt", "better", "ring", "pendant", "mat"],
+      "_keep_doc": "DECISIONS \"Lọc đồ: nhẫn, dây chuyền, nguyên liệu\" (anh yêu cầu 2026-12-04): ring / pendant giữ mọi nhẫn / dây chuyền rơi ra, mat giữ nguyên liệu rơi ra (vé, mảnh vé, Dấu Ấn, Bí Kíp, vật phẩm lễ hội…; ngọc luôn giữ). Trước đây ba loại này luôn giữ: cài đặt lưu trước đó được thêm ba ô này lúc nạp nhân vật (keep_new, AutoHunt.migrate/1).",
+      "keep_new": ["ring", "pendant", "mat"],
       "sourceType": "DESIGN",
       "version": 2,
       "verified": false

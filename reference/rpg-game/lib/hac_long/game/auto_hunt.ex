@@ -10,7 +10,8 @@ defmodule HacLong.Game.AutoHunt do
     như vậy, vd vùng chuyển sinh, thì mọi quái) hoặc mã một loại quái có trên bản đồ.
   - `hp`, `mp`: % máu / MP dưới mức này thì uống bình (`RULES.auto.hp_pct`, `mp_pct`).
   - `loot`: `"all"` giữ mọi đồ rơi; `"pick"` hủy món đồ vừa nhặt không thuộc loại nào trong `keep`
-    (`RULES.auto.keep`: exc, anc, luck, opt, better, cls; cánh / nhẫn / dây chuyền / ngọc / nguyên liệu luôn giữ).
+    (`RULES.auto.keep`: exc, anc, luck, opt, better, cls, ring, pendant, mat; cánh / ngọc / vật phẩm khác luôn giữ;
+    nguyên liệu bỏ ngay lúc rơi, `trash_item?/2`).
     `"good"` cũ đọc như `"pick"` với `RULES.auto.keep_default`.
   - `range`: 0 săn cả bản đồ; N chỉ đánh quái trong N ô (Manhattan) quanh `origin` (chỗ bật), hết quái thì về `origin`.
   - `skills`: `"all"` dùng bộ kỹ năng (buff trước), `"basic"` chỉ đòn thường, `"boss"` chỉ dùng kỹ năng với trùm /
@@ -73,6 +74,8 @@ defmodule HacLong.Game.AutoHunt do
         "mp" => pct(c["mp"] || old["mp"], @r.mp_pct),
         "loot" => loot,
         "keep" => keep,
+        # danh sách giữ lại đã có ô nhẫn / dây chuyền / nguyên liệu (`migrate/1`)
+        "keep_v" => 2,
         "range" =>
           if(c["range"] in @r.range_options,
             do: c["range"],
@@ -146,6 +149,7 @@ defmodule HacLong.Game.AutoHunt do
           |> Map.new(fn {k, v} -> {to_string(k), v} end)
           # giữ cài đặt tự hủy đồ rơi (`loot_filter/2`) đã lưu cùng chỗ
           |> Map.merge(Map.take(Map.get(p, :auto_cfg) || %{}, ["filter", "quick", "combo"]))
+          |> Map.put("keep_v", 2)
 
         {%{ok: true, msg: "Bắt đầu tự đánh."},
          p |> Map.put(:auto, auto) |> Map.put(:auto_cfg, cfg)}
@@ -235,7 +239,10 @@ defmodule HacLong.Game.AutoHunt do
     keep =
       if is_list(c["keep"]), do: Enum.filter(@r.keep, &(&1 in c["keep"])), else: @r.keep_default
 
-    cfg = Map.put(Map.get(p, :auto_cfg) || %{}, "filter", %{"on" => on, "keep" => keep})
+    cfg =
+      (Map.get(p, :auto_cfg) || %{})
+      |> migrate()
+      |> Map.put("filter", %{"on" => on, "keep" => keep})
 
     {%{
        ok: true,
@@ -253,9 +260,44 @@ defmodule HacLong.Game.AutoHunt do
 
   @doc "Món đáng giữ khi lọc `\"pick\"` theo các loại `keep` (xem moduledoc)."
   def good?(p, it, keep \\ @r.keep_default) do
-    it.slot not in Engine.gear_slots() or it.slot in ["ring", "pendant"] or
-      Enum.any?(keep, &keep?(&1, p, it))
+    it.slot not in Engine.gear_slots() or Enum.any?(keep, &keep?(&1, p, it))
   end
+
+  @doc """
+  Vật phẩm `id` vừa rơi (không phải trang bị) bị hủy luôn không: là nguyên liệu (`slot: "material"`, trừ ngọc) và người
+  chơi bỏ chọn "Nguyên liệu" ở Tự hủy đồ rơi (đang bật) hoặc ở Tự đánh đang chạy kiểu lọc đồ.
+  """
+  def trash_item?(p, id) do
+    it = Data.item(id)
+
+    it != nil and it.slot == "material" and not String.starts_with?(id, "jewel_") and
+      Enum.any?([filter_keep(p), auto_keep(p)], &(is_list(&1) and "mat" not in &1))
+  end
+
+  defp auto_keep(%{auto: %{loot: "pick", keep: keep}}), do: keep
+  defp auto_keep(_), do: nil
+
+  @doc """
+  Cài đặt lưu trước khi có ô nhẫn / dây chuyền / nguyên liệu (ba loại này luôn giữ): thêm `RULES.auto.keep_new` vào danh
+  sách giữ lại (tự đánh, tự hủy đồ rơi) để không hủy bất ngờ; đánh dấu `"keep_v" => 2`. Gọi lúc nạp nhân vật.
+  """
+  def migrate(%{"keep_v" => 2} = cfg), do: cfg
+
+  def migrate(cfg) when is_map(cfg) do
+    add = fn keep -> if is_list(keep), do: Enum.uniq(keep ++ @r.keep_new), else: keep end
+
+    cfg
+    |> Map.update("keep", nil, add)
+    |> then(fn c ->
+      case c["filter"] do
+        %{} = f -> Map.put(c, "filter", Map.update(f, "keep", nil, add))
+        _ -> c
+      end
+    end)
+    |> Map.put("keep_v", 2)
+  end
+
+  def migrate(cfg), do: cfg
 
   defp keep?("exc", _p, it), do: it.exc != []
   defp keep?("anc", _p, it), do: it.anc == true
@@ -263,6 +305,8 @@ defmodule HacLong.Game.AutoHunt do
   defp keep?("opt", _p, it), do: it.opt >= @r.keep_opt_min
   defp keep?("better", p, it), do: better?(p, it)
   defp keep?("cls", p, it), do: Engine.can_wear?(p, it)
+  defp keep?("ring", _p, it), do: it.slot == "ring"
+  defp keep?("pendant", _p, it), do: it.slot == "pendant"
   defp keep?(_, _p, _it), do: false
 
   # đồ đang mặc tính cả cấp ép (+N), như so sánh trên bảng chi tiết của client (`view.bonus`); món mới rơi luôn +0

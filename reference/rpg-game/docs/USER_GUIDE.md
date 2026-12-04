@@ -194,7 +194,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   ![Nhật ký trận](screenshots/battle-log.png)
 - Thắng nhận kinh nghiệm, vàng, có khi rơi đồ hoặc ngọc. Gục ngã thì về Làng, mất 10 % vàng đang mang.
 - **Hiệu ứng**: "LÊN CẤP" giữa màn hình khi lên cấp; số xanh khi hồi máu / MP; chữ lớn khi ép đồ thành công hay vỡ đồ.
-- **Tự hủy đồ rơi** (Menu → Cài đặt): bật thì trang bị rơi ra không thuộc loại được chọn "Giữ lại" (Excellent, Thần, May mắn / Kỹ năng, nhiều dòng, tốt hơn đồ đang mặc, mặc được) bị hủy ngay, cả khi đánh tay lẫn tự đánh; nhẫn, dây chuyền, cánh, ngọc, nguyên liệu luôn giữ.
+- **Tự hủy đồ rơi** (Menu → Cài đặt): bật thì trang bị rơi ra không thuộc loại được chọn "Giữ lại" (Excellent, Thần, May mắn / Kỹ năng, nhiều dòng, tốt hơn đồ đang mặc, mặc được, nhẫn, dây chuyền) bị hủy ngay, cả khi đánh tay lẫn tự đánh; bỏ chọn **Nguyên liệu** thì vé, mảnh vé, Dấu Ấn, Bí Kíp, đồ lễ hội rơi ra cũng bị hủy. Ngọc và đồ trùm rơi lần đầu luôn giữ. Cánh không rơi từ quái, chỉ có khi ghép ở Máy Hỗn Nguyên.
 - **Tự đánh** (thanh 🤖 dưới bản đồ, chỉ khi đang mở game):
   - Bấm ⚙ (cài đặt kiểu MU Helper):
     - **Đánh**: tất cả quái (mặc định), quái không cao hơn mình (cấp ≤ cấp mình + 1), hoặc một loại trên bản đồ.
@@ -203,7 +203,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
       trùm / tinh anh / quái vàng / quái Bóng Đêm.
     - **Uống máu / mana** khi dưới bao nhiêu %.
     - **Đồ rơi**: giữ hết, hoặc chỉ giữ loại đã tích (Excellent, Đồ Thần, May mắn / Kỹ năng, từ 2 dòng cộng thêm, tốt hơn đồ
-      đang mặc, mặc được); món khác bị hủy ngay sau trận. Ngọc, nguyên liệu, cánh, nhẫn, dây chuyền luôn giữ.
+      đang mặc, mặc được, nhẫn, dây chuyền, nguyên liệu); món khác bị hủy ngay sau trận (nguyên liệu: ngay lúc rơi). Ngọc luôn
+      giữ. Ba ô nhẫn, dây chuyền, nguyên liệu mới thêm, mặc định đã tích (trước đây ba loại này luôn giữ).
     - **Về mặc định** đưa mọi ô về như ban đầu. Cài đặt lưu theo nhân vật khi bấm bắt đầu (đổi máy vẫn giữ).
   - Nút **🤖** trên thanh là công tắc: bấm để bật (nút sáng lên) theo cài đặt đã lưu, bấm lại để tắt (nút tối đi). Server tự
     đi tới quái, đánh, uống bình, rời bảng kết quả. Bảng **⚙** có cài đặt của cả 🤖 Tự đánh và ⚡ Đánh nhanh, mỗi phần một
