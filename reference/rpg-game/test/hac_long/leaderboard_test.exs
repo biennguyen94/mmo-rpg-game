@@ -28,8 +28,6 @@ defmodule HacLong.LeaderboardTest do
     d = hero("dung", %{level: 3, xp: 0, kills: 900})
 
     assert Enum.map(Leaderboard.top(:level), & &1.name) == ~w(chi_ binh anna dung)
-    assert Enum.map(Leaderboard.top(:kills), & &1.name) == ~w(dung anna binh chi_)
-    assert Enum.map(Leaderboard.top(:dragon), & &1.name) == ~w(chi_ binh)
     assert Leaderboard.top(:tower) == []
     hero("thapcao", %{tower_best: 42})
     hero("thapthap", %{tower_best: 7})
@@ -61,7 +59,7 @@ defmodule HacLong.LeaderboardTest do
     b = Leaderboard.boards()
     assert Map.keys(b.class) |> Enum.sort() == ~w(dk dw elf mg)
     assert Enum.map(b.class["dk"], & &1.name) == ~w(kiem2 kiem1)
-    assert Enum.all?(~w(level kills dragon tower guild guild_boss arena)a, &Map.has_key?(b, &1))
+    assert Enum.sort(Map.keys(b)) == Enum.sort(~w(level tower class guild)a)
   end
 
   test "cache: trong chu kỳ trả bảng cũ, hết chu kỳ thì đọc lại" do
@@ -93,7 +91,6 @@ defmodule HacLong.LeaderboardTest do
     names = Leaderboard.top(:level) |> Enum.map(& &1.name)
     assert "nguoi" in names
     refute "maymoc" in names
-    refute "maymoc" in Enum.map(Leaderboard.top(:kills), & &1.name)
     assert Leaderboard.level_rank(human.id) == 1
     assert HacLong.Bots.bot?(bot.id)
     refute HacLong.Bots.bot?(human.id)

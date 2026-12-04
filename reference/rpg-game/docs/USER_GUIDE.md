@@ -104,7 +104,7 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
 - **Vùng mở theo cấp**: cấp nhân vật ≥ cấp quái thấp nhất của vùng là vào và đánh được, không cần hạ trùm trước.
 - **Trùm vùng là thử thách có thưởng**: hạ lần đầu chắc chắn rơi một món đồ **đúng lớp có dòng cộng thêm +8 / +12** và nhận danh hiệu
   **Diệt <tên trùm>** (chọn ở tab Thành tựu); mỗi ngày lần đầu hạ một trùm được thêm ngọc (vùng 1–3: Ngọc Ước Nguyện,
-  vùng 4–6: Ngọc Tâm Linh). Hạ Hắc Long vẫn là đích cuối, lên bảng **Diệt rồng**.
+  vùng 4–6: Ngọc Tâm Linh). Hạ Hắc Long vẫn là đích cuối.
 - Chạm vào **đá dịch chuyển** để ghi nhớ, sau đó dịch chuyển nhanh từ đó.
 - Gặp trùm là vào trận ngay như quái thường.
 - **20 bản đồ phụ** (cấp quái 1–50, mỗi nhóm gọn trong một dải 5 cấp, 10 nhóm: Đồng Cỏ Xanh, Rừng Thưa, Gò Kiến Đỏ, Đầm Sương, Cao Nguyên Tuyết, Thung Lũng U Linh, Mộ Cổ Hoang, Lò Nguyên Tố, Đỉnh Khổng Lồ, Vực Quỷ): vào bằng cổng xanh ở mép phải Rừng Mê 1, Rừng Mê 2, Trại Goblin 1–2, Nghĩa Địa Cổ 2, Núi Khổng Lồ 1–2, Đầm Lầy Rồng 2, Hang Hắc Long 1–2; mỗi nhóm 2 bản đồ nối tiếp nhau (bản 1 ba mức cấp thấp, bản 2 ba mức cấp cao). Chọn bản đồ (phím M) chia theo dải 5 cấp,
@@ -528,8 +528,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   hệ thống. Số đỏ là tin chưa xem; "Xóa hết" để dọn. Danh sách lưu trên trình duyệt đang dùng (tối đa 50 tin).
 - **Bảo trì**: trước khi server bảo trì, kênh hệ thống báo trước 10, 5, 3, 1 phút — hãy về chỗ an toàn. Trong lúc bảo trì không
   vào game được (màn đăng nhập hiện lời nhắn); mở lại có thể có quà đền bù trong Hộp thư.
-- **Bảng xếp hạng** (tab Khác): Cấp cao (chọn được từng lớp, có hạng của bạn trong lớp), Săn nhiều, Tháp, Diệt rồng, Bang, Bang
-  diệt Cổ Long, Đấu trường. Bảng làm mới mỗi phút.
+- **Bảng xếp hạng** (tab Khác): Cấp cao (chọn được từng lớp, có hạng của bạn trong lớp), Tháp, Bang. Bảng làm mới mỗi
+  phút.
 
 ## 14. Phím tắt, điện thoại
 

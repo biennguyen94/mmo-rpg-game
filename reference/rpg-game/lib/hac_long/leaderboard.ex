@@ -4,12 +4,13 @@ defmodule HacLong.Leaderboard do
 
   - `:level`: nhiều lần chuyển sinh nhất, rồi cấp cao nhất (bằng cấp thì ai nhiều kinh nghiệm
     hơn xếp trên).
-  - `:kills`: hạ nhiều quái nhất.
-  - `:dragon`: những người đã hạ Hắc Long, ai hạ trước xếp trên.
   - `:tower`: tầng cao nhất đã vượt ở Tháp Vô Tận.
   - `{:class, lớp}` (Phase 5, H14): như `:level` nhưng chỉ một lớp, top `RULES.leaderboard.class_top`.
 
-  `boards/0` gom mọi bảng (cả bang, đấu trường) và giữ trong ETS `RULES.leaderboard.refresh_s` giây
+  Đã bỏ (DECISIONS "Bảng xếp hạng gọn lại"): Săn nhiều (`kills`), Diệt rồng (`dragon`), Bang diệt Cổ Long
+  (`guild_boss`), Đấu trường (`arena`).
+
+  `boards/0` gom mọi bảng (cả bang) và giữ trong ETS `RULES.leaderboard.refresh_s` giây
   (tắt khi `config :hac_long, :leaderboard_cache, false`, như trong test): đông người mở bảng thì
   database vẫn chỉ bị hỏi một lần mỗi chu kỳ. Hạng của mình (`me/1`) không cache.
   """
@@ -18,7 +19,7 @@ defmodule HacLong.Leaderboard do
   alias HacLong.Repo
   alias HacLong.Game.{Achievements, Character, Data}
 
-  @kinds [:level, :kills, :dragon, :tower]
+  @kinds [:level, :tower]
   @rules Data.rules().leaderboard
   @classes Map.keys(Data.classes())
   @table __MODULE__
@@ -37,8 +38,7 @@ defmodule HacLong.Leaderboard do
   def clear, do: :ets.whereis(@table) != :undefined && :ets.delete_all_objects(@table)
 
   @doc """
-  Mọi bảng: `level`, `kills`, `dragon`, `tower`, `class` (`%{"dk" => [...], ...}`), `guild`,
-  `guild_boss`, `arena`. Lấy từ cache nếu còn mới.
+  Mọi bảng: `level`, `tower`, `class` (`%{"dk" => [...], ...}`), `guild`. Lấy từ cache nếu còn mới.
   """
   def boards(now \\ System.monotonic_time(:second)) do
     cache? = Application.get_env(:hac_long, :leaderboard_cache, true)
@@ -62,8 +62,6 @@ defmodule HacLong.Leaderboard do
     |> Map.new(&{&1, top(&1, @rules.top)})
     |> Map.put(:class, Map.new(@classes, &{&1, top({:class, &1}, @rules.class_top)}))
     |> Map.put(:guild, HacLong.Guilds.top())
-    |> Map.put(:guild_boss, HacLong.GuildQuests.boss_top())
-    |> Map.put(:arena, HacLong.Arena.top())
   end
 
   @doc "Hạng của mình: `%{level: hạng chung, class: hạng trong lớp, cls}` (nil nếu chưa có nhân vật)."
@@ -109,17 +107,8 @@ defmodule HacLong.Leaderboard do
         order_by: [desc: c.rebirths, desc: c.level, desc: c.xp, asc: c.id]
       )
 
-  defp query(:kills), do: from(c in humans(), order_by: [desc: c.kills, asc: c.id])
-
   defp query(:tower),
     do: from(c in humans(), where: c.tower_best > 0, order_by: [desc: c.tower_best, asc: c.id])
-
-  defp query(:dragon),
-    do:
-      from(c in humans(),
-        where: not is_nil(c.victory_at),
-        order_by: [asc: c.victory_at, asc: c.id]
-      )
 
   # Phase 16: người chơi AI không lên bảng xếp hạng
   defp humans,

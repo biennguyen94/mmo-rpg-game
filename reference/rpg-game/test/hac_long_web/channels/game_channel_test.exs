@@ -219,17 +219,19 @@ defmodule HacLongWeb.GameChannelTest do
     assert_reply ref, :error, %{msg: "Hãy tạo nhân vật trước."}
 
     ref = push(socket, "leaderboard", %{})
-    assert_reply ref, :ok, %{level: level, kills: _, dragon: _, me: nil}
+    assert_reply ref, :ok, %{level: level, tower: _, guild: _, me: nil} = r
     assert is_list(level)
+    # DECISIONS "Bảng xếp hạng gọn lại"
+    refute Enum.any?(~w(kills dragon guild_boss arena)a, &Map.has_key?(r, &1))
   end
 
-  test "hạ Hắc Long lần đầu thì ghi thời điểm cho bảng Diệt rồng" do
+  test "hạ Hắc Long lần đầu thì ghi thời điểm (victory_at)" do
     MapServer.clear_monsters("lair_2")
     {bx, by} = HacLong.World.Maps.get("lair_2").boss.at
     user = create_user()
     bosses = ~w(wolf orc_warrior lich hill_giant golden_dragon)
 
-    p =
+    _p =
       player_at(user, %{map: "lair_2", x: bx, y: by + 1}, %{
         level: 50,
         bosses: bosses,
@@ -252,8 +254,6 @@ defmodule HacLongWeb.GameChannelTest do
 
     assert r.player.battle.result == "win" and r.player.victory
     assert %DateTime{} = Characters.load(user.id).victory_at
-    assert [%{name: name} | _] = HacLong.Leaderboard.top(:dragon)
-    assert name == p.name
   end
 
   describe "trùm thế giới" do
@@ -458,8 +458,8 @@ defmodule HacLongWeb.GameChannelTest do
       assert_push "chat", %{text: "chào", title: "Thợ Săn"}
 
       ref = push(socket, "leaderboard", %{})
-      assert_reply ref, :ok, %{kills: kills}
-      assert Enum.find(kills, &(&1.user_id == u.id)).title == "Thợ Săn"
+      assert_reply ref, :ok, %{level: rows}
+      assert Enum.find(rows, &(&1.user_id == u.id)).title == "Thợ Săn"
     end
 
     test "người thường không gọi được lệnh quản trị" do
@@ -1062,10 +1062,9 @@ defmodule HacLongWeb.GameChannelTest do
       wait_for(fn -> HacLong.GuildQuests.current(gid) end, & &1.done)
       assert [%{subject: "Nhiệm vụ bang hoàn thành"}] = HacLong.Mailbox.list(u.id)
 
+      # sát thương bang lên Cổ Long vẫn ghi (bảng "Bang diệt Cổ Long" đã bỏ khỏi Bảng xếp hạng)
       HacLong.GuildQuests.add_boss_damage(%{u.id => 1234})
-      ref = push(s, "leaderboard", %{})
-      assert_reply ref, :ok, %{guild_boss: rows}
-      assert %{boss_damage: 1234, rank: _} = Enum.find(rows, &(&1.id == gid))
+      assert %{boss_damage: 1234} = Enum.find(HacLong.GuildQuests.boss_top(), &(&1.id == gid))
     end
 
     test "lập bang, vào bang, chat bang, góp quỹ lên cấp" do

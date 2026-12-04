@@ -4013,3 +4013,9 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   Golden Invasion: bot hợp cấp sang bản đồ đó, đánh lính xâm lăng trước; con đầu đàn chỉ đánh khi cấp ≤ cấp bot +
   `RULES.bots.events.raids.leader_over` (3). Bỏ `raids` khỏi `RULES.bots.events` thì tắt.
 - Chưa làm (cần anh chọn): bot vào Hỗn Chiến Thành (mua vé, vào lúc mở cửa, hỗn chiến), bot dự Công Thành Chiến (theo bang).
+
+## Bảng xếp hạng gọn lại (2026-12-04, anh chọn)
+- Bỏ 4 bảng cũ: Săn nhiều (tổng quái hạ, gần trùng Cấp cao), Diệt rồng (ai hạ Hắc Long trước, từ khi có cấp 100 + chuyển
+  sinh ai cũng qua), Bang diệt Cổ Long (sát thương cộng dồn mãi), Đấu trường (Elo). Còn: Cấp cao (lọc theo lớp), Tháp, Bang.
+- Chỉ bỏ bảng: số liệu vẫn ghi như cũ (`kills`, `victory_at`, `guilds.boss_damage`, điểm đấu trường trong hồ sơ), thành
+  tựu dùng các số đó không đổi.
