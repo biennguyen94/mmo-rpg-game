@@ -1543,7 +1543,7 @@
       const canInvite = !inParty && (!party || party.leader === Net.userId) && (!party || party.members.length < party.max);
       return `<div class="map-dialog card">
         <div class="row"><img class="sprite" ${window.Doll.src(o.look)} alt=""><div class="grow">
-          ${o.champ ? '<span class="title-tag champ-tag">👑 Thiên Hạ Đệ Nhất</span> ' : ''}${o.pole && (window.GAME_DATA.POLES || {})[o.pole] ? `<span class="title-tag" style="color:${esc(window.GAME_DATA.POLES[o.pole].color || '#f0cf7a')}">✦ ${esc(window.GAME_DATA.POLES[o.pole].title)}</span> ` : ''}${o.title ? `<span class="title-tag">${esc(o.title)}</span>` : ''}<h3>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h3>
+          ${honorTags(o)}<h3>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h3>
           <p class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `CS${o.rebirths} · ` : ''}Cấp ${o.level} · Đấu trường ${o.arena.rating} (${o.arena.wins}T/${o.arena.losses}B)</p></div></div>
         <p class="small">${[o.gear.weapon, o.gear.armor, o.gear.shield, o.gear.wing].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="btn-row">
@@ -2491,6 +2491,11 @@
   }
 
   // ---------- Hồ sơ (Phase 13, theo mẫu anh gửi) ----------
+  // danh hiệu cạnh tên: 👑 Thiên Hạ Đệ Nhất, ✦ chủ cực (Tứ Cực), danh hiệu thành tựu (bảng người chơi trên bản đồ, hồ sơ)
+  function honorTags(o) {
+    const pole = o.pole && (window.GAME_DATA.POLES || {})[o.pole];
+    return `${o.champ ? '<span class="title-tag champ-tag">👑 Thiên Hạ Đệ Nhất</span> ' : ''}${pole ? `<span class="title-tag" style="color:${esc(pole.color || '#f0cf7a')}">✦ ${esc(pole.title)}</span> ` : ''}${o.title ? `<span class="title-tag">${esc(o.title)}</span>` : ''}`;
+  }
   function viewProfile() {
     const o = profileUi.info;
     const head = `<div class="row menu-head"><button class="btn" data-act="profile-close">‹ Quay lại</button><span class="grow"></span></div>`;
@@ -2517,7 +2522,7 @@
     return `${head}
       ${actions}
       <div class="card prof-head">
-        ${o.title ? `<span class="title-tag">${esc(o.title)}</span>` : ''}
+        <div class="prof-tags">${honorTags(o)}</div>
         <h2 class="display" ${pr.red_s ? 'style="color:#ff3b3b"' : ''}>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h2>
         ${pr.red_s ? `<div class="small" style="color:#ff3b3b">🔴 Tên đỏ (đồ sát) · còn ${Math.ceil(pr.red_s / 60)} phút · gục mất vàng gấp ${RULES.slay.redMult} lần</div>` : ''}
         ${pr.protect_s ? `<div class="small" style="color:var(--good)">🛡 Được bảo vệ sau khi gục · còn ${pr.protect_s} giây</div>` : ''}

@@ -705,6 +705,8 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 .people-row { width: 100%; text-align: left; background: none; border: 0; color: inherit; cursor: pointer; }
 .sprite.sm { width: 40px; height: 40px; }
 .prof-head { text-align: center; display: grid; justify-items: center; gap: 2px; }
+.prof-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.prof-tags:empty { display: none; }
 .prof-lv { color: var(--gold); font-weight: 700; }
 .prof-doll { width: 48px; height: 48px; image-rendering: pixelated; } /* kích thước thực của hình nhân vật (48×48, LPC), không phóng to cho khỏi nhòe */
 .prof-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }

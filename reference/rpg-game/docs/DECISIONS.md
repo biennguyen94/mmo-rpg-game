@@ -4028,3 +4028,10 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   - Lì Đòn.
 - Nhân vật nạp từ database: id thành tựu không còn thì bỏ (`Achievements.known/1`); danh hiệu đang đeo không còn thì về
   không danh hiệu (`known_title/1`). Số liệu (số quái hạ, trùm đã hạ, lần hạ Hắc Long…) vẫn ghi như cũ.
+
+## Hồ sơ: hiện danh hiệu Tứ Cực (2026-12-04, anh yêu cầu)
+
+- Trước: 👑 Thiên Hạ Đệ Nhất và ✦ <Cực> Chủ chỉ hiện trên đầu nhân vật ở bản đồ.
+- Nay đầu trang Hồ sơ (của mình và của người khác) và bảng người chơi bấm trên bản đồ cùng hiện 3 thẻ, chung một hàm
+  `honorTags` (`ui.js`): 👑 Thiên Hạ Đệ Nhất (`champ`), ✦ danh hiệu cực đang giữ (`pole`, màu theo `GAME_DATA.POLES`),
+  danh hiệu thành tựu (`title`). Server vốn đã gửi `pole`/`champ` trong trả lời "profile"; chỉ đổi giao diện.
