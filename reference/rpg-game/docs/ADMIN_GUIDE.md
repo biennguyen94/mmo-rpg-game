@@ -567,6 +567,13 @@ Từ Phase 1, dữ liệu game nằm ở thư mục `priv/game_data/` (mỗi lo�
 - Đổi số bot: biến môi trường `HL_BOTS` khi khởi động (deploy: ghi `HL_BOTS=5` vào `.env` rồi `docker compose up -d`; `HL_BOTS=0` để tắt). Mặc định `RULES.bots.count` = 0 (không có bot).
 - Tài khoản bot có trong tab Quản trị như người chơi thường (tra cứu, chỉnh nhân vật, khóa…). Xóa hẳn: tắt bot (`HL_BOTS=0`)
   rồi xóa tài khoản trong database.
+- **Bang của bot** (DECISIONS "Bang của bot"): khởi động bot thì có sẵn các bang trong `RULES.bots.guilds.list` (mặc định
+  Long Hổ Môn [LHM], Thiên Ưng Bảo [TUB]); bot chưa ở bang nào được chia đều vào, bot đầu tiên làm bang chủ. Ký hiệu / tên đã có
+  bang người thật thì bỏ bang đó. Đổi tên / thêm bang: sửa `list` rồi khởi động lại (bang cũ vẫn còn, bot đã ở bang giữ nguyên).
+- **Bot đi Hỗn Chiến Thành / Công Thành Chiến** (`RULES.bots.events.chaos_castle.join`, `castle_siege`): mỗi lượt Hỗn Chiến
+  Thành khoảng 60% bot đủ cấp mua vé vào; bang bot tự đăng ký Công Thành Chiến (bang chủ / phó bang đủ vàng dư), lúc đánh bot
+  offline của bang cũng vào game, gục thì vào lại. Thử: **⚔ Mở Hỗn Chiến Thành** / **🏰 Mở Công Thành Chiến** trong Quản trị →
+  Sự kiện. Không muốn bot dự: `chaos_castle` bỏ khỏi `bots.events` / `castle_siege: false`.
 
 ## Quảng Trường Quỷ (Phase 18)
 

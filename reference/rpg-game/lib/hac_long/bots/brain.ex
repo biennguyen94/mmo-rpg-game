@@ -40,6 +40,8 @@ defmodule HacLong.Bots.Brain do
   17. Săn Hắc Long (`hac_seeker?/1`, `RULES.bots.hac`): từ `min_rebirths` lần chuyển sinh, chưa có Hắc Long → Long Vương nổi
       hay Chim Lạc lượn đều đi săn; có con nào chưa cấp tối đa thì dắt con đó (`hac_lead/1`), cho ăn khi vàng dư >
       `hac.feed_mult` × giá; đủ hai con cấp tối đa thì về Lão Hỗn Nguyên ghép (`hac_job/1`).
+  18. Hỗn Chiến Thành, Công Thành Chiến (`arena_job/1`, `arena_play/4`, DECISIONS "Bot vào Hỗn Chiến Thành, Công Thành
+      Chiến"): mua vé / đăng ký / vào ở Người Gác Tháp; trong thành không rời bản đồ, đánh Vương Miện, đồ sát, đánh quái.
 
   Vừa gục (số lần chết tăng) thì nghỉ ngẫu nhiên `RULES.bots.rest_after_death_s` giây ([ít nhất, nhiều nhất]) trước
   khi đi luyện tiếp (`rest_until/4`, `resting?/3`); không thì bot dịch chuyển về chỗ cũ ngay sau vài giây, trông như
@@ -113,6 +115,11 @@ defmodule HacLong.Bots.Brain do
       p.points > 0 ->
         alloc(p)
 
+      # trong Hỗn Chiến Thành / Công Thành Chiến (DECISIONS "Bot vào Hỗn Chiến Thành, Công Thành Chiến"): không rời bản
+      # đồ (rời là bị loại), chỉ uống bình và đánh
+      p[:pos] != nil and arena_map?(p.pos.map) ->
+        arena_play(p, d, snap, opts[:uid])
+
       # đã thả câu, tiến trình bot hẹn giờ giật cần (`opts.reeling`): đứng yên chờ
       opts[:reeling] == true and (p[:fishing] != nil or p[:kite] != nil) ->
         nil
@@ -169,6 +176,14 @@ defmodule HacLong.Bots.Brain do
       # vừa mua bình xong / hết bình: Tiên nhân vẫn trước rèn đồ, chuyển sinh, sự kiện khác
       cmd = inv? && tien_job(p, d, snap, opts) ->
         cmd
+
+      # Hỗn Chiến Thành chỉ cho vào vài phút, Công Thành Chiến theo giờ: trước rèn đồ, chuyển sinh
+      job = arena_job(p) ->
+        {_, %{"act" => act}} = job
+
+        if String.ends_with?(act, "_enter") and p.hp < d.maxHp * Data.rules().bots.play.event_hp,
+          do: heal(p, d, snap),
+          else: with_cash(p, job, snap, arena_cost(act))
 
       # rèn đồ đi trước chuyển sinh, sự kiện (DECISIONS "Bot ưu tiên rèn đồ, săn Hắc Long"): có ngọc, dư vàng là ép
       job = opts[:no_forge] != true && forge_job(p, opts) ->
@@ -1253,7 +1268,7 @@ defmodule HacLong.Bots.Brain do
 
     case job do
       {_, %{"act" => act}} = job ->
-        if String.ends_with?(act, "_enter") and p.hp < d.maxHp * @play.event_hp,
+        if String.ends_with?(act, "_enter") and p.hp < d.maxHp * Data.rules().bots.play.event_hp,
           do: :heal,
           else: job
 
@@ -1283,6 +1298,152 @@ defmodule HacLong.Bots.Brain do
       v.maps > 0 -> {"tower", %{"act" => "kal_enter"}}
       r.gold <= spare and has?(p, r.items) -> {"chaos", %{"act" => "chaos", "id" => "lost_map"}}
       true -> nil
+    end
+  end
+
+  # ---------- Hỗn Chiến Thành, Công Thành Chiến (DECISIONS "Bot vào Hỗn Chiến Thành, Công Thành Chiến") ----------
+
+  @doc "Bản đồ `id` là Hỗn Chiến Thành (phòng nào cũng được) hoặc Thành Hắc Long (Công Thành Chiến)."
+  def arena_map?(id), do: HacLong.ChaosCastle.map?(id) or id == HacLong.CastleSiege.map_id()
+
+  @doc """
+  Việc ở Người Gác Tháp cho Hỗn Chiến Thành / Công Thành Chiến (`{"tower", lệnh}` hoặc nil):
+
+  - Hỗn Chiến Thành đang cho vào, bot đủ cấp, được chọn lượt này (`cc_pick?/2`): có vé thì vào, không thì mua (vàng dư);
+  - Công Thành Chiến đang đánh, bang bot được vào, đủ cấp: vào thành; chưa đánh, bot là bang chủ / phó bang, bang chưa
+    đăng ký, không giữ thành, vàng dư đủ: đăng ký.
+  """
+  def arena_job(p) do
+    spare = spare_gold(p)
+    cc_job(p, spare) || siege_job(p, spare)
+  end
+
+  defp arena_cost("cc_buy"), do: HacLong.ChaosCastle.rules().ticket_price
+  defp arena_cost("cs_register"), do: HacLong.CastleSiege.rules().register_gold
+  defp arena_cost(_), do: 0
+
+  defp cc_job(p, spare) do
+    v = @ev[:chaos_castle] && HacLong.ChaosCastle.view(p)
+
+    cond do
+      v == nil or v.phase != "entry" or v.inside or p.level < v.min_level -> nil
+      not cc_pick?(p.name, v.starts_at) -> nil
+      v.tickets > 0 -> {"tower", %{"act" => "cc_enter"}}
+      v.price <= spare -> {"tower", %{"act" => "cc_buy"}}
+      true -> nil
+    end
+  end
+
+  @doc "Bot tên `name` có vào Hỗn Chiến Thành lượt bắt đầu lúc `starts_at` không (khoảng `events.chaos_castle.join` phần bot)."
+  def cc_pick?(name, starts_at),
+    do: :erlang.phash2({name, starts_at}, 1000) < round(@ev.chaos_castle.join * 1000)
+
+  defp siege_job(p, spare) do
+    g = p[:guild]
+    v = @ev[:castle_siege] == true && g != nil && HacLong.CastleSiege.view(p)
+
+    cond do
+      !v ->
+        nil
+
+      v.phase == "fight" ->
+        if v.can_enter and not v.inside and p.level >= v.min_level,
+          do: {"tower", %{"act" => "cs_enter"}}
+
+      v.staff and not v.mine_registered and not (v.owner != nil and v.owner.id == g.id) and
+          v.register_gold <= spare ->
+        {"tower", %{"act" => "cs_register"}}
+
+      true ->
+        nil
+    end
+  end
+
+  @doc """
+  Trong thành (`arena_map?/1`): chưa tới lúc đánh thì đứng chờ; máu thấp thì uống bình. Đang đánh:
+
+  - Công Thành Chiến: Vương Miện trong tầm, chưa ai đánh, bang mình không giữ → đánh nó trước;
+  - người đánh được (không phải mình, không được bảo vệ, không đang đồ sát, đủ cấp đồ sát; Công Thành Chiến: khác bang) trong tầm →
+    `{:slay, uid}`;
+  - Công Thành Chiến: Vương Miện còn đó, bang mình không giữ → đánh / đi tới nó; bang mình giữ → đi về phía người bang
+    khác gần nhất (đứng giữ);
+  - Hỗn Chiến Thành: đánh quái gần nhất, hết quái thì đi về phía người gần nhất.
+  """
+  def arena_play(p, d, snap, me) do
+    cc? = HacLong.ChaosCastle.map?(p.pos.map)
+    on? = if cc?, do: HacLong.ChaosCastle.fighting?(), else: HacLong.CastleSiege.fighting?()
+    pot = p.hp < d.maxHp * 0.45 && Engine.best_potion(p, d.maxHp - p.hp)
+
+    cond do
+      pot -> %{"act" => "use", "id" => pot}
+      not on? or snap == nil -> nil
+      true -> arena_fight(p, snap, me, cc?)
+    end
+  end
+
+  @doc "Đang đánh trong thành (`cc?`: Hỗn Chiến Thành, không thì Công Thành Chiến): xem `arena_play/4`."
+  def arena_fight(p, snap, me, cc?) do
+    min = Data.rules().slay.min_level
+    at = fn o -> max(abs(o.x - p.pos.x), abs(o.y - p.pos.y)) end
+    tag = p[:guild] && p.guild[:tag]
+    map = Maps.get(p.pos.map)
+
+    foes =
+      snap.players
+      |> Enum.reject(
+        &(&1.id == me or &1.safe or &1.level < min or &1[:duel] != nil or
+            (not cc? and (tag == nil or &1[:tag] == tag)))
+      )
+      |> Enum.sort_by(at)
+
+    near = Enum.map(Enum.take(foes, 3), &{&1.x, &1.y})
+    crown = not cc? && crown_in_reach(p, snap)
+
+    case foes do
+      # Công Thành Chiến: Vương Miện trong tầm, bang mình chưa giữ → đánh nó trước (đồ sát nhau mãi thì không ai giữ)
+      _ when is_tuple(crown) ->
+        engage_cmd(crown)
+
+      [o | _] when p.level >= min ->
+        if at.(o) <= Gear.reach(p), do: {:slay, o.id}, else: arena_move(p, snap, map, near, cc?)
+
+      _ ->
+        arena_move(p, snap, map, near, cc?)
+    end
+  end
+
+  # Vương Miện (chưa ai đánh, bang mình không giữ) trong tầm đánh: `{x, y}`, không thì nil
+  defp crown_in_reach(p, snap) do
+    s = HacLong.CastleSiege.status()
+    mine? = s.holder != nil and p[:guild] != nil and s.holder.id == p.guild.id
+
+    c =
+      not mine? &&
+        Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind() and not &1.busy))
+
+    if c && max(abs(c.x - p.pos.x), abs(c.y - p.pos.y)) <= Gear.reach(p), do: {c.x, c.y}
+  end
+
+  # không ai trong tầm: Hỗn Chiến Thành đánh quái, Công Thành Chiến đánh Vương Miện (bang khác giữ / chưa ai giữ)
+  defp arena_move(p, snap, map, near, true) do
+    hunt(p, snap, fn _m, _map -> true end, false) ||
+      (near != [] && walk(p, map, near, snap)) || wander(p)
+  end
+
+  defp arena_move(p, snap, map, near, false) do
+    s = HacLong.CastleSiege.status()
+    mine? = s.holder != nil and p[:guild] != nil and s.holder.id == p.guild.id
+    crown = Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind()))
+
+    cond do
+      crown && not mine? ->
+        walk(p, map, [{crown.x, crown.y}], snap) || wander(p)
+
+      near != [] ->
+        walk(p, map, near, snap) || wander(p)
+
+      true ->
+        wander(p)
     end
   end
 

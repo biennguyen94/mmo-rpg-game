@@ -149,8 +149,10 @@ defmodule HacLong.Bots.Bot do
   def handle_info(:wake, %{online: false} = s) do
     now = System.monotonic_time(:millisecond)
 
-    # tới giờ chơi, bị gọi vào Huyết Nguyệt, hoặc Tiên nhân sắp / đang xâm chiếm (DECISIONS "Tứ Cực: bot online cho Tiên nhân")
-    if now >= s.next_switch or HacLong.BloodMoon.bot_on?(s.uid) or HacLong.Poles.bots_call?() do
+    # tới giờ chơi, bị gọi vào Huyết Nguyệt, Tiên nhân sắp / đang xâm chiếm (DECISIONS "Tứ Cực: bot online cho Tiên nhân"),
+    # hoặc Công Thành Chiến đang đánh mà bot ở trong bang (DECISIONS "Bot vào Hỗn Chiến Thành, Công Thành Chiến")
+    if now >= s.next_switch or HacLong.BloodMoon.bot_on?(s.uid) or HacLong.Poles.bots_call?() or
+         siege_call?(s.uid) do
       send(self(), :tick)
       {:noreply, go_online(s, now)}
     else
@@ -224,6 +226,12 @@ defmodule HacLong.Bots.Bot do
          not HacLong.Slay.slaying?(p) and (p.battle == nil or p.battle.over),
        do: Session.to_village(s.uid, "BLOOD_MOON")
 
+    # Hỗn Chiến Thành đã xong / bot đã bị loại, Công Thành Chiến đã hết giờ mà bot còn đứng trong thành (đang dở trận lúc
+    # kết thúc nên chưa được đưa về): về Làng
+    if p != nil and arena_over?(p, s.uid) and not HacLong.Slay.slaying?(p) and
+         (p.battle == nil or p.battle.over),
+       do: Session.to_village(s.uid, "ARENA_OVER")
+
     cmd =
       cond do
         blood ->
@@ -240,39 +248,44 @@ defmodule HacLong.Bots.Bot do
 
         # Tiên nhân đang xâm chiếm (DECISIONS "Tứ Cực: Tiên nhân được ưu tiên"): không đứng nghỉ sau khi gục, không treo
         # máy (máu thấp thì Brain tự hồi trước khi đi)
-        Brain.resting?(p, s.rest_until, now) and not invading?() ->
+        # Công Thành Chiến (bot bang đang đánh): vào lại ngay sau khi gục, không nghỉ / treo máy
+        Brain.resting?(p, s.rest_until, now) and not invading?() and not sieging?(p) ->
           nil
 
         # đang treo máy (đứng yên, không trận)
-        now < s.afk_until and not invading?() ->
+        now < s.afk_until and not invading?() and not sieging?(p) ->
           nil
 
+        # Hỗn Chiến Thành / Công Thành Chiến: đồ sát người trong tầm làm ngay như Huyết Nguyệt (`blood_step/2`)
         true ->
-          Brain.decide(p, snap, %{
-            uid: s.uid,
-            no_forge: now < s.no_forge_until,
-            name: name,
-            cls: s.cls,
-            seed: s.uid,
-            tower_due: now >= s.next_tower,
-            feed_due: now >= s.next_feed,
-            tower_stuck: s.tower_since != nil and now - s.tower_since > @tower_max,
-            tower_from: s.tower_from,
-            fishing: now < s.fish_until,
-            dragon: dragon,
-            school: school,
-            bird: bird,
-            flock: flock,
-            world_boss: HacLong.WorldBoss.hp() != nil,
-            stars: if(hill?, do: HacLong.SkyEvent.public().stars, else: []),
-            # Golden Invasion + xâm lăng Rồng Đỏ / Phù Thủy Trắng (DECISIONS "Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng")
-            invasion: Map.merge(raid_maps(), if(inv.active, do: inv.maps, else: %{})),
-            tien: HacLong.Poles.tien_maps(),
-            pole_wave: HacLong.Poles.wave_visits(),
-            reeling: s.reeling,
-            avoid: Brain.avoiding(s.deaths_at, now),
-            struggle: Brain.struggling?(s.deaths_at, now)
-          })
+          blood_step(
+            s.uid,
+            Brain.decide(p, snap, %{
+              uid: s.uid,
+              no_forge: now < s.no_forge_until,
+              name: name,
+              cls: s.cls,
+              seed: s.uid,
+              tower_due: now >= s.next_tower,
+              feed_due: now >= s.next_feed,
+              tower_stuck: s.tower_since != nil and now - s.tower_since > @tower_max,
+              tower_from: s.tower_from,
+              fishing: now < s.fish_until,
+              dragon: dragon,
+              school: school,
+              bird: bird,
+              flock: flock,
+              world_boss: HacLong.WorldBoss.hp() != nil,
+              stars: if(hill?, do: HacLong.SkyEvent.public().stars, else: []),
+              # Golden Invasion + xâm lăng Rồng Đỏ / Phù Thủy Trắng (DECISIONS "Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng")
+              invasion: Map.merge(raid_maps(), if(inv.active, do: inv.maps, else: %{})),
+              tien: HacLong.Poles.tien_maps(),
+              pole_wave: HacLong.Poles.wave_visits(),
+              reeling: s.reeling,
+              avoid: Brain.avoiding(s.deaths_at, now),
+              struggle: Brain.struggling?(s.deaths_at, now)
+            })
+          )
       end
 
     s =
@@ -359,13 +372,14 @@ defmodule HacLong.Bots.Bot do
 
   @doc false
   # thoát được lúc này: đang rảnh (không trận / trận đã xong, không ở tháp / phòng sự kiện, không đồ sát, không bị gọi vào
-  # Huyết Nguyệt)
+  # Huyết Nguyệt, không ở Hỗn Chiến Thành / Thành Hắc Long, bang không đang Công Thành)
   def leave_ok?(nil, _uid), do: true
 
   def leave_ok?(p, uid) do
     (p.battle == nil or p.battle.over) and p.pos.map != "tower" and
       p.pos.map != HacLong.BloodMoon.map_id() and not HacLong.Slay.slaying?(p) and
-      not HacLong.BloodMoon.bot_on?(uid) and not HacLong.Poles.bots_call?()
+      not HacLong.BloodMoon.bot_on?(uid) and not HacLong.Poles.bots_call?() and
+      not Brain.arena_map?(p.pos.map) and not sieging?(p)
   end
 
   # rèn liên tục quá `forge.session_max_min` phút: nghỉ rèn `forge.cooldown_min` phút (đi luyện, sự kiện, chuyển sinh…)
@@ -392,6 +406,27 @@ defmodule HacLong.Bots.Bot do
     end
   end
 
+  defp arena_over?(%{pos: %{map: m}}, uid) do
+    cond do
+      HacLong.ChaosCastle.map?(m) ->
+        HacLong.ChaosCastle.status().phase == "idle" or
+          (HacLong.ChaosCastle.fighting?() and not HacLong.ChaosCastle.alive?(uid))
+
+      m == HacLong.CastleSiege.map_id() ->
+        not HacLong.CastleSiege.fighting?()
+
+      true ->
+        false
+    end
+  end
+
+  # Công Thành Chiến đang đánh và bot ở trong bang (bang bot, DECISIONS "Bang của bot")
+  defp sieging?(p), do: p != nil and p[:guild] != nil and HacLong.CastleSiege.fighting?()
+
+  # bot offline: Công Thành Chiến đang đánh và bot ở trong bang (đọc database chỉ lúc đang đánh)
+  defp siege_call?(uid),
+    do: HacLong.CastleSiege.fighting?() and HacLong.Guilds.member_of(uid) != nil
+
   # có cực đang bị Tiên nhân đánh (`Poles.tien_maps/0`, đọc nhanh)
   defp invading?, do: HacLong.Poles.tien_maps() != []
 
@@ -401,7 +436,8 @@ defmodule HacLong.Bots.Bot do
       now < s.afk_until or now < s.next_afk or invading?() ->
         s
 
-      p != nil and p.battle == nil and p.pos.map != "tower" ->
+      p != nil and p.battle == nil and p.pos.map != "tower" and not Brain.arena_map?(p.pos.map) and
+          not sieging?(p) ->
         until = now + round(min_between(@sched.afk_min) * 60_000)
         %{s | afk_until: until, next_afk: next_in(until, @sched.afk_every_min)}
 
@@ -474,7 +510,8 @@ defmodule HacLong.Bots.Bot do
 
   defp lake_tiles(_), do: {nil, nil}
 
-  # Huyết Nguyệt: dịch chuyển vào Pháp Trường / đồ sát người trong tầm làm ngay (không phải lệnh Session); còn lại
+  # Huyết Nguyệt (cả Hỗn Chiến Thành, Công Thành Chiến: `{:slay, uid}`): dịch chuyển vào Pháp Trường / đồ sát người trong
+  # tầm làm ngay (không phải lệnh Session); còn lại
   # (đi tới, uống bình) trả lệnh cho Session như thường
   defp blood_step(uid, {:teleport, {x, y}}) do
     Session.teleport(uid, %{map: HacLong.BloodMoon.map_id(), x: x, y: y})

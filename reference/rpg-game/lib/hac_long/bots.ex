@@ -44,8 +44,12 @@ defmodule HacLong.Bots do
 
   defp start_bots do
     if on?() do
-      for i <- 1..count()//1, count() > 0 do
-        uid = ensure_account(i)
+      uids = for i <- 1..count()//1, count() > 0, do: ensure_account(i)
+
+      # bang của bot (DECISIONS "Bang của bot"): có sẵn trước khi bot vào game, Công Thành Chiến đăng ký được
+      if uids != [], do: HacLong.Bots.Guilds.ensure(uids)
+
+      for {uid, i} <- Enum.with_index(uids, 1) do
         name = @names |> Enum.at(rem(i - 1, length(@names))) |> String.replace("_", " ")
         cls = Enum.at(@classes, rem(i - 1, 4))
 

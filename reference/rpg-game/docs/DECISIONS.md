@@ -4042,3 +4042,30 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   thông báo chỉ ghi số trận thắng nên "4–0" trông như chỉ đánh 4 trận.
 - Nay mỗi trận đấu có thêm `dr` (số trận hòa), thông báo ghi "Nam Cực 4–0 Bắc Cực (2 hòa)"; bảng xếp hạng thêm `draws`,
   giao diện hiện "· N hòa". Luật thắng/thua, xếp hạng không đổi.
+
+## Bang của bot (2026-12-04, anh chọn "Bang riêng của bot")
+
+- Công Thành Chiến chỉ cho bang đã đăng ký vào, bot trước đây không ở bang nào. Nay khởi động bot (`HacLong.Bots.Guilds.ensure/1`)
+  thì có sẵn các bang `RULES.bots.guilds.list` (Long Hổ Môn [LHM], Thiên Ưng Bảo [TUB]): chưa có thì lập, **không tốn vàng**
+  (người thật lập bang tốn `guild.create_cost`); bang chủ là bot đầu tiên chưa có bang.
+- Bot chưa ở bang nào được chia đều (vào bang bot đang ít người nhất còn chỗ, sức chứa theo cấp bang như người thật). Bot đã ở bang
+  giữ nguyên; không đụng tới bang người thật. Tên / ký hiệu trùng bang người thật (bang chủ không phải bot) thì bỏ bang đó.
+- Bang bot hiện như bang thường (danh sách bang, tag trên tên, bảng Bang, Chủ Thành). Quỹ 0 nên cấp 1, không ai góp.
+
+## Bot vào Hỗn Chiến Thành, Công Thành Chiến (2026-12-04, anh đồng ý)
+
+- **Hỗn Chiến Thành:** lúc cho vào, bot đủ cấp được chọn (`bots.events.chaos_castle.join` = 0.6, chọn theo tên + giờ mở nên mỗi
+  lượt một nhóm khác, `Brain.cc_pick?/2`) tới Người Gác Tháp: có vé thì vào, không thì mua (vàng dư). Việc này đứng trước rèn
+  đồ / chuyển sinh vì chỉ cho vào 5 phút.
+- **Công Thành Chiến** (`bots.events.castle_siege`): bot bang chủ / phó bang đăng ký lúc chưa đánh khi vàng dư đủ
+  `register_gold` (rút Thủ Kho nếu thiếu); lúc đánh, bot trong bang đủ cấp vào thành; gục thì vào lại ngay (không nghỉ sau khi
+  gục, không treo máy); bot đang offline của bang được gọi online (như Tiên nhân).
+- **Trong thành** (`Brain.arena_play/4`, đứng trước mọi việc khác vì rời bản đồ là bị loại): chỉ uống bình và đánh. Chưa tới
+  lúc hỗn chiến thì đứng chờ. Công Thành Chiến: Vương Miện trong tầm, chưa ai đánh, bang mình không giữ thì đánh nó trước
+  (thử thật: không ưu tiên thì bot đồ sát nhau mãi, 5 phút không bang nào giữ được); rồi đồ sát người trong tầm (khác bang;
+  bỏ người đang được bảo vệ / đang đồ sát / dưới cấp đồ sát); không ai trong tầm thì đi tới Vương Miện (bang mình giữ: đi về
+  phía người bang khác). Hỗn Chiến Thành: đồ sát người trong tầm, không thì đánh quái gần nhất, hết quái thì đi tới người.
+- Bot không thoát game khi đang trong thành / bang đang Công Thành. Lượt xong (hoặc bot bị loại) mà bot còn đứng trong thành vì
+  đang dở trận lúc kết thúc thì đánh xong tự về Làng.
+- Thử thật 16 bot: Hỗn Chiến Thành 4 bot vào trong 90 giây, hạ 74/76 quái, có bot đồ sát bot khác; Công Thành Chiến 2 bang bot
+  tự đăng ký, 6–9 bot đánh trong thành, Long Hổ Môn hạ Vương Miện sau ~1 phút và thành Chủ Thành.
