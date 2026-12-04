@@ -283,6 +283,28 @@ defmodule HacLong.TienLen.Tet do
   def fireworks_now(seconds \\ 12),
     do: Phoenix.PubSub.broadcast(HacLong.PubSub, HacLong.Chat.topic(), {:tet_fireworks, seconds})
 
+  # múa lân ở Làng: một buổi dài 4 phút (bằng `LION_MIN` trong tetmap.js, chỉ là hình)
+  @lion_ms 4 * 60_000
+
+  @doc """
+  Quản trị mở múa lân ngay (không chờ lịch mỗi 2 giờ): mọi người đang online ở Làng thấy một buổi 4 phút; người vào
+  game giữa buổi nhận phần còn lại qua `client/0` (`lion_left`). Chỉ là hình, vẫn cần đang Tết và mục `map_fx` bật
+  (hoặc máy đang xem trước Tết). Trả về số mili giây của buổi múa.
+  """
+  def lion_now do
+    :persistent_term.put({__MODULE__, :lion_until}, System.system_time(:millisecond) + @lion_ms)
+    Phoenix.PubSub.broadcast(HacLong.PubSub, HacLong.Chat.topic(), {:tet_lion, @lion_ms})
+    @lion_ms
+  end
+
+  @doc "Số mili giây còn lại của buổi múa lân quản trị mở (0: không có)."
+  def lion_left,
+    do:
+      max(
+        0,
+        :persistent_term.get({__MODULE__, :lion_until}, 0) - System.system_time(:millisecond)
+      )
+
   @doc "Câu thoại Tết của máy chơi cho `trigger` (chỉ khi mục `bots` đang chạy)."
   def bot_lines(trigger, game \\ :tl) do
     key = %{tl: :bot_lines, xd: :bot_lines_xd, bc: :bot_lines_bc, lt: :bot_lines_lt}[game]
@@ -317,6 +339,7 @@ defmodule HacLong.TienLen.Tet do
       village_decor: c.village_decor,
       npc_greetings: c.npc_greetings,
       server_now: System.system_time(:millisecond),
+      lion_left: lion_left(),
       on: on?(),
       mode: mode(),
       from: range().from,

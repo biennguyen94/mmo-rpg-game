@@ -105,4 +105,16 @@ defmodule HacLong.TienLen.TetTest do
     HacLong.RateLimit.reset()
     assert {:error, _} = Lixi.give(c, b, 10_000)
   end
+
+  # DECISIONS "Tết: quản trị mở múa lân ngay"
+  test "múa lân ngay: phát tet_lion cho mọi người, người vào giữa buổi nhận phần còn lại" do
+    Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.Chat.topic())
+    ms = Tet.lion_now()
+    assert ms == 4 * 60_000
+    assert_receive {:tet_lion, ^ms}
+    left = Tet.client().lion_left
+    assert left > ms - 5_000 and left <= ms
+  after
+    :persistent_term.erase({Tet, :lion_until})
+  end
 end

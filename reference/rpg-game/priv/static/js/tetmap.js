@@ -4,7 +4,8 @@
  *   TetMap.sky(ctx, o)     — trên cùng: hoa đào / mai rơi theo vùng, mưa xuân buổi sáng
  *   TetMap.night(ctx, o)   — sau lớp tối: đèn lồng tỏa sáng
  * o = { t, m, id, cx, cy, vw, vh, tile, fx, dark }. Hạt tính thẳng từ thời gian (không giữ trạng thái), giờ theo giờ Việt Nam.
- * Múa lân: Làng, mỗi 2 giờ (8h → 22h) đi một vòng quanh giếng 4 phút; ai ở Làng cũng thấy cùng lúc (theo giờ, không cần server). */
+ * Múa lân: Làng, mỗi 2 giờ (8h → 22h) đi một vòng quanh giếng 4 phút; ai ở Làng cũng thấy cùng lúc (theo giờ, không cần server).
+ * Quản trị bấm 🦁 Múa lân ngay: server phát `tet_lion` (TetFx.lion), buổi múa chạy ngay 4 phút. */
 (function () {
   'use strict';
   const on = () => !!(window.TetFx && window.TetFx.feature('map_fx'));
@@ -89,6 +90,9 @@
   // múa lân: con lân đỏ vàng (đầu to, mắt, sừng, thân vải lượn), người đánh trống đi sau
   const LION_EVERY_H = 2, LION_FROM = 8, LION_TO = 22, LION_MIN = 4;
   function lionPhase() {
+    // quản trị mở múa lân ngay: chạy hết buổi rồi về lịch thường
+    const until = (window.TetFx && window.TetFx.lionUntil) || 0, left = until - Date.now();
+    if (left > 0) return Math.min(1, Math.max(0, 1 - left / (LION_MIN * 60000)));
     const h = vnHour(), hh = Math.floor(h), min = (h - hh) * 60;
     if (hh < LION_FROM || hh > LION_TO || (hh - LION_FROM) % LION_EVERY_H !== 0 || min >= LION_MIN) return null;
     return min / LION_MIN; // 0..1 trong buổi múa

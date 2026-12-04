@@ -3995,3 +3995,9 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 - Sửa lỗi sót: gục ngã ở bản đồ thường trước đây còn hồi sinh cạnh đài đã chạm (`Blessing.respawn`); nay luôn về Làng.
 - Thành tựu "Lữ Khách": "Ghé mọi bản đồ phụ (trừ bản đồ bí mật)" (`Maps.travel_ids/0`: bản đồ phụ, không bí mật, không
   sự kiện; đếm theo `visited` có sẵn). Ai đã nhận thành tựu cũ vẫn giữ (danh sách `achievements` không bị thu lại).
+
+## Tết: quản trị mở múa lân ngay (2026-12-04, anh yêu cầu)
+- Thẻ 🧧 Tết có nút 🦁 Múa lân ngay (lệnh `tet_lion`): `Tet.lion_now/0` ghi giờ hết buổi (`persistent_term`, 4 phút, bằng
+  `LION_MIN` trong tetmap.js) và phát `tet_lion` cho mọi người đang online; người vào game giữa buổi nhận phần còn lại
+  qua `Tet.client().lion_left`. Client (`TetFx.lion`, `TetMap` `lionPhase`) chạy hết buổi rồi về lịch thường mỗi 2 giờ.
+- Chỉ là hình: vẫn cần đang Tết và mục `map_fx` bật (hoặc máy đang xem trước Tết); không thì quản trị được báo.

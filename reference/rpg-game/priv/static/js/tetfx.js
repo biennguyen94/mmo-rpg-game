@@ -271,15 +271,19 @@
     set(info) {
       T.info = info || null; T.on = !!(info && (info.on || preview()));
       if (info && info.server_now) skew = info.server_now - Date.now();
+      if (info && info.lion_left > 0) T.lionUntil = Date.now() + info.lion_left;
       tickCountdown();
     },
     feature, giaoThua, decorate, banner, petalBtn, togglePetals,
+    // quản trị mở múa lân ngay (`tet_lion`): buổi múa ms mili giây tính từ bây giờ
+    lion(ms) { T.lionUntil = Date.now() + (ms || 0); },
   });
   // on / info đọc trực tiếp trạng thái (Object.assign chỉ chép giá trị lúc gán, nên dùng defineProperty)
   // hiệu ứng thô, không phụ thuộc chế độ Tết (Bầu Cua dùng quanh năm khi mở)
   fx.raw = { burst, text, confetti, fireworks, centreOf };
   Object.defineProperty(fx, 'on', { get: () => T.on });
   Object.defineProperty(fx, 'info', { get: () => T.info });
+  Object.defineProperty(fx, 'lionUntil', { get: () => T.lionUntil || 0 });
   window.TetFx = fx;
   // trang tải sẵn chế độ Tết (NPC chào Tết)
   try { const t = window.GAME_DATA && window.GAME_DATA.RULES && window.GAME_DATA.RULES.tet; if (t) window.TetFx.set(t); } catch (e) { /* bỏ qua */ }

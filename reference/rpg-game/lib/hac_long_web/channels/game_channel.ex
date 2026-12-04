@@ -1431,6 +1431,17 @@ defmodule HacLongWeb.GameChannel do
     {:ok, %{msg: "Đã bắn pháo hoa cho mọi người đang online."}}
   end
 
+  defp admin("tet_lion", _p, _s) do
+    ms = HacLong.TienLen.Tet.lion_now()
+
+    note =
+      if HacLong.TienLen.Tet.feature?(:map_fx),
+        do: "",
+        else: " Đang không Tết hoặc mục bản đồ Tết tắt: chỉ máy đang bật xem trước Tết thấy."
+
+    {:ok, %{msg: "Đã mở múa lân ở Làng (#{div(ms, 60_000)} phút).#{note}", ms: ms}}
+  end
+
   defp admin("tienlen_table", %{"id" => id}, _s) do
     case HacLong.TienLen.Shop.set_table(id) do
       {:ok, t} -> {:ok, %{msg: "Đã đổi mặt bàn (Tiến Lên, Xì Dách).", tienlen_table: t}}
@@ -1926,6 +1937,11 @@ defmodule HacLongWeb.GameChannel do
   # chế độ Tết đổi (quản trị) / pháo hoa thử: đẩy xuống mọi người đang online
   def handle_info({:tet, info}, socket) do
     push(socket, "tet", info)
+    {:noreply, socket}
+  end
+
+  def handle_info({:tet_lion, ms}, socket) do
+    push(socket, "tet_lion", %{ms: ms})
     {:noreply, socket}
   end
 

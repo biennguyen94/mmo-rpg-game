@@ -576,7 +576,8 @@
           ['player_fx', '🎉 Nhân vật: pháo giấy + chữ Phúc / Lộc khi lên cấp, chuyển sinh, hạ trùm; tên viền đỏ vàng; lì xì lướt qua khi qua cổng; danh hiệu Đón Xuân'],
           ['screens', '🐐 Màn đăng nhập Tết, lời chúc khi vào game, biểu tượng Tết trong chat'], ['cards', '💌 Thiệp chúc Tết gửi bạn bè qua Hộp thư'],
           ['music', '🎵 Nhạc Tết ở Làng, nhạc + pháo tép lúc giao thừa']].map(([k, l]) => `<label><input type="checkbox" name="tetf" value="${k}" ${(T.features || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>
-        <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button></div></div>`; })() : ''}
+        <div class="adm-btns"><button class="btn" data-adm="tet_features">💾 Lưu các mục</button><button class="btn" data-adm="tet_fireworks">🎆 Bắn pháo hoa thử</button><button class="btn" data-adm="tet_lion">🦁 Múa lân ngay</button></div>
+        <p class="small muted">Múa lân: thường mỗi 2 giờ (8h → 22h) một buổi 4 phút ở Làng. Bấm 🦁 để mở ngay một buổi cho mọi người đang ở Làng (cần đang Tết và bật mục bản đồ, hoặc máy đang xem trước Tết).</p></div>`; })() : ''}
       ${isAdminRole() && (RULES.tet || RULES.tlTables) ? `<div class="card" id="adm-casino"><h3>🎴 Sòng bài</h3>
         ${RULES.tet ? `<h4>Nút Sòng bài trong Menu</h4>
         <p class="small muted">Hiện: <b>${RULES.tet.casino ? 'đang mở' : 'đang đóng'}</b>. Đóng thì người chơi không thấy nút Sòng bài, không vào sảnh / mở bàn mới; bàn đang chơi vẫn chơi tiếp.</p>
@@ -1434,7 +1435,7 @@
       if (op === 'reset_password') { adm.temp = { username: r.username, temp: r.temp }; if (adm.pw) adm.pw = adm.pw.filter((x) => x.uid !== payload.uid); toast(`Đã đặt lại mật khẩu @${r.username}.`); return render(); }
       if (op === 'tienlen_table') { RULES.tlTable = r.tienlen_table; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'tet_mode' || op === 'tet_features' || op === 'baucua_mode' || op === 'loto_mode' || op === 'casino_mode') { RULES.tet = r.tet; if (window.TetFx) window.TetFx.set(r.tet); freshInputs = true; toast(r.msg); return render(); }
-      if (op === 'tet_fireworks') { toast(r.msg); return; }
+      if (op === 'tet_fireworks' || op === 'tet_lion') { toast(r.msg); return; }
       if (op === 'pet_skill_set') { RULES.petSkill = { ...RULES.petSkill, mult: r.mult }; freshInputs = true; toast(r.msg); return render(); }
       if (op === 'training_cfg') { RULES.training = { ...TR(), maxK: r.max_k }; freshInputs = true; toast(r.msg); return render(); }
       if (r.adaptive) { adaptSt = r.adaptive; freshInputs = true; toast(r.msg || 'Đã xong.'); return render(); }
@@ -6770,6 +6771,8 @@
     // chế độ Tết đổi (quản trị): Làng, giao thừa, sòng đổi ngay; pháo hoa thử
     Net.onTet((info) => { RULES.tet = info; if (window.TetFx) window.TetFx.set(info); if (tab === 'menu' && !menuSec) render(); });
     Net.onTetFw((m) => { if (window.TetFx) window.TetFx.giaoThua((m && m.seconds) || 12); });
+    // quản trị mở múa lân ngay: map.js tự vẽ lại khi đang ở Làng
+    Net.onTetLion((m) => { if (window.TetFx) window.TetFx.lion((m && m.ms) || 0); if (window.MapView) try { window.MapView.draw(); } catch (e) { /* chưa có bản đồ */ } });
     Net.onDuelInvite((m) => {
       Sound.play('mail');
       dialog = { type: 'duel', from: m.from, name: m.name, level: m.level };

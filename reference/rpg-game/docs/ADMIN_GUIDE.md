@@ -430,6 +430,8 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   giờ Việt Nam) / Bật ngay / Tắt. Chọn **Từ ngày / Tới ngày** (cho chế độ Tự động) và **Mùng 1 Tết** (giờ giao thừa) rồi bấm Lưu
   chế độ, ngày. Các mục (chạy khi đang Tết, bật / tắt riêng): 🎋 Làng trang trí + NPC chào Tết, 🧨 đếm ngược + pháo hoa giao
   thừa (`RULES.tet.giao_thua`). Nút 🎆 Bắn pháo hoa thử: mọi người đang online thấy ngay.
+  Nút 🦁 Múa lân ngay: mở ngay một buổi múa lân 4 phút ở Làng (không chờ lịch mỗi 2 giờ), ai đang ở Làng hoặc vào
+  Làng trong 4 phút đó đều thấy; cần đang Tết và bật mục bản đồ (hoặc máy đang xem trước Tết).
   Thêm các mục: 🌸 bản đồ (hoa đào / mai rơi, đèn lồng ở cổng, mưa xuân, câu đối, bánh chưng, múa lân ở Làng), 🎉 nhân vật
   (pháo giấy khi lên cấp / chuyển sinh / hạ trùm, tên viền đỏ vàng, lì xì lướt qua cổng, danh hiệu Đón Xuân), 🐐 màn đăng nhập
   Tết + lời chúc + biểu tượng Tết trong chat, 💌 thiệp chúc Tết cho bạn bè qua Hộp thư (`rules.json` `tet.cards`,

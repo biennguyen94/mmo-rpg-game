@@ -177,6 +177,7 @@
         ch.on('lt_fx', (m) => cb.ltFx && cb.ltFx(m));
         ch.on('lt_lobby', () => cb.ltLobby && cb.ltLobby());
         ch.on('tet_fw', (m) => cb.tetFw && cb.tetFw(m));
+        ch.on('tet_lion', (m) => cb.tetLion && cb.tetLion(m));
         ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
         ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
         ch.onError(() => { if (channel === ch) lost(); });
@@ -484,6 +485,7 @@
     onLtFx(f) { cb.ltFx = f; },
     onLtLobby(f) { cb.ltLobby = f; },
     onTetFw(f) { cb.tetFw = f; },
+    onTetLion(f) { cb.tetLion = f; },
     onXdFx(f) { cb.xdFx = f; },
     onXdChat(f) { cb.xdChat = f; },
     // Danh sách bạn đổi (msg: thông báo hoặc null) / có tin riêng mới (của mình hoặc gửi cho mình).
