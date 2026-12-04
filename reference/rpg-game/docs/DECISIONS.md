@@ -3978,3 +3978,10 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   vừa khởi động lại sau deploy, chốt trận lỗi) → kết thúc ngay như bỏ chạy, không mất gì; vào game (F5) là hết kẹt.
 - Gỡ ngay một ca đang kẹt: Quản trị → tìm người → 🏠 Về Làng (như trước).
 
+## Quản trị: bật / tắt bot chat (2026-12-04, anh yêu cầu)
+- Quản trị → khung Bot (cạnh "Bật / tắt bot") thêm công tắc **Bot chat**: tắt thì bot không nói trên kênh chat bản đồ
+  (`Bot.say`) và máy chơi không nói trong sòng bài (Tiến Lên `BotTalk` qua `RoomServer.bot_talk`; Xì Dách, Bầu Cua, Lô tô qua
+  `Tet.bot_lines`). Bot vẫn chạy, chơi bình thường; chỉ im lặng.
+- `HacLong.Bots.chat_on?/0` (`persistent_term`), lưu ở nhật ký quản trị (op `bots_chat`, dòng mới nhất), giữ qua khởi động
+  lại; chưa đặt bao giờ: bật. Lệnh `bots_chat {on}`; `flags` trả `bots_chat`.
+

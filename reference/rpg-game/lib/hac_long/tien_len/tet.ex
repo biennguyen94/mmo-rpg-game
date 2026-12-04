@@ -286,7 +286,10 @@ defmodule HacLong.TienLen.Tet do
   @doc "Câu thoại Tết của máy chơi cho `trigger` (chỉ khi mục `bots` đang chạy)."
   def bot_lines(trigger, game \\ :tl) do
     key = %{tl: :bot_lines, xd: :bot_lines_xd, bc: :bot_lines_bc, lt: :bot_lines_lt}[game]
-    if feature?(:bots), do: Map.get(Map.get(cfg(), key, %{}), trigger, []), else: []
+    # quản trị tắt bot chat: máy chơi không nói
+    if feature?(:bots) and HacLong.Bots.chat_on?(),
+      do: Map.get(Map.get(cfg(), key, %{}), trigger, []),
+      else: []
   end
 
   @doc "Một câu Tết ngẫu nhiên cho máy chơi (`nil` nếu mục tắt / không có câu)."

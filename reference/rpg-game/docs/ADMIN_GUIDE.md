@@ -736,3 +736,7 @@ Chi tiết: DECISIONS "Kiểu đánh chung". Mặc định ở `priv/game_data/r
 - **💪 Mượn sức hình nhân** (trong thẻ ✦ Tứ Cực): xem ai đang dùng sức hình nhân lúc Tiên nhân, ⚠ ca bất thường; trả sức từng
   người / ca bất thường / tất cả (cả khi đang trận). Database luôn lưu nhân vật thật nên trả sức không mất gì.
 
+## Bot chat (2026-12-04)
+- Quản trị → khung Bot → **Tắt bot chat / Bật bot chat**: bot không nói trên kênh chat và trong sòng bài (bot vẫn chạy). Giữ
+  qua khởi động lại.
+

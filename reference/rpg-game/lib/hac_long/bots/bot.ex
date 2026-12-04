@@ -505,7 +505,9 @@ defmodule HacLong.Bots.Bot do
   defp delay(_p, %{"act" => "move"}), do: 280 + :rand.uniform(220)
   defp delay(_p, _), do: 600 + :rand.uniform(600)
 
+  # quản trị tắt bot chat (`HacLong.Bots.chat_on?/0`): không nói
   defp say(s, p) do
-    Chat.post(%{uid: s.uid, name: p.name, map: p.pos.map}, Enum.random(@lines))
+    if HacLong.Bots.chat_on?(),
+      do: Chat.post(%{uid: s.uid, name: p.name, map: p.pos.map}, Enum.random(@lines))
   end
 end

@@ -987,6 +987,7 @@ defmodule HacLongWeb.GameChannel do
        %{
          mob_move: HacLong.World.MobMove.on?(),
          bots_on: HacLong.Bots.on?(),
+         bots_chat: HacLong.Bots.chat_on?(),
          bots_running: HacLong.Bots.running(),
          name_pack: HacLong.NamePack.get(),
          secret: secret_flags()
@@ -1034,6 +1035,21 @@ defmodule HacLongWeb.GameChannel do
   end
 
   # bật / tắt bot (DECISIONS "Bật / tắt bot"): dòng admin_log này (params.on) là trạng thái lưu lại
+  # bật / tắt bot chat (chat bản đồ + câu máy chơi trong sòng bài); dòng admin_log op "bots_chat" là trạng thái lưu
+  defp admin("bots_chat", %{"on" => on}, _s) when is_boolean(on) do
+    HacLong.Bots.set_chat(on)
+
+    {:ok,
+     %{
+       bots_chat: on,
+       msg:
+         if(on,
+           do: "Đã bật bot chat.",
+           else: "Đã tắt bot chat: bot không nói trên kênh chat và trong sòng bài."
+         )
+     }}
+  end
+
   defp admin("bots_on", %{"on" => on}, _s) when is_boolean(on) do
     n = HacLong.Bots.set(on)
 

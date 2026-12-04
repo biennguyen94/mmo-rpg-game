@@ -60,6 +60,36 @@ defmodule HacLong.Bots do
   end
 
   @key {__MODULE__, :on}
+  @chat_key {__MODULE__, :chat}
+
+  @doc """
+  Bot có được chat không (quản trị bật / tắt, DECISIONS "Quản trị: bật / tắt bot chat"): câu bot nói trên kênh chat bản đồ
+  và câu máy chơi nói trong sòng bài (Tiến Lên, Xì Dách, Bầu Cua, Lô tô). Lưu ở `admin_log` (op `bots_chat`, dòng mới nhất),
+  giữ qua khởi động lại; chưa đặt bao giờ / DB lỗi: bật.
+  """
+  def chat_on? do
+    case :persistent_term.get(@chat_key, :unset) do
+      :unset ->
+        v =
+          try do
+            case HacLong.Admin.recent_op("bots_chat", 1) do
+              [%{params: %{"on" => v}}] when is_boolean(v) -> v
+              _ -> true
+            end
+          rescue
+            _ -> true
+          end
+
+        :persistent_term.put(@chat_key, v)
+        v
+
+      v ->
+        v
+    end
+  end
+
+  @doc "Bật / tắt bot chat (người gọi đã ghi `admin_log` với `params.on`)."
+  def set_chat(on) when is_boolean(on), do: :persistent_term.put(@chat_key, on)
 
   @doc "Bot đang được phép chạy không (quản trị bật / tắt; chưa đặt bao giờ hoặc DB lỗi: bật)."
   def on? do

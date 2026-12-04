@@ -754,7 +754,12 @@ defmodule HacLong.TienLen.RoomServer do
   end
 
   # BP3: bots of the room say something (as themselves, with their seat for a speech bubble)
+  # admin switched bot chat off (`HacLong.Bots.chat_on?/0`): bots stay silent
   defp bot_talk(state, old_room, events) do
+    if HacLong.Bots.chat_on?(), do: bot_talk_(state, old_room, events), else: state
+  end
+
+  defp bot_talk_(state, old_room, events) do
     old_room
     |> HacLong.TienLen.BotTalk.lines(state.room, events, state.talk_rng)
     |> Enum.reduce(state, fn {seat, text}, st ->
