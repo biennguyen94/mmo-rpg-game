@@ -318,19 +318,21 @@ defmodule HacLongWeb.PolesTest do
     # tăng theo chuyển sinh tới mốc 10, lính tăng mãi)
     # quái trên bản đồ đi lại: ô nhắm có thể vừa có con khác bước vào (lính thay Tiên Tôn) → thử lại tới khi đúng loại
     fight = fn kind ->
-      Enum.reduce_while(1..10, nil, fn _, _ ->
+      # (quái tinh anh được cộng chỉ số: bỏ qua, thử con / lần khác)
+      Enum.reduce_while(1..40, nil, fn _, _ ->
         m = Enum.find(tien.("dong_cuc"), &(&1.kind == kind))
         hero = %{p | rebirths: 99, battle: nil, pos: %{map: "dong_cuc", x: m.x - 1, y: m.y}}
         {r, h} = HacLong.World.engage(hero, user.id, m.x, m.y, true)
         assert r.ok, inspect(r)
         mon = h.battle.monster
         HacLong.World.MapServer.release("dong_cuc", user.id, h.battle.encounter.mid)
-        if mon.id == kind, do: {:halt, mon}, else: {:cont, mon}
+        if mon.id == kind and mon[:elite] != true, do: {:halt, mon}, else: {:cont, mon}
       end)
     end
 
     minion = fight.("tien_earth")
     boss = fight.("tien_ton_earth")
+    assert minion.id == "tien_earth" and boss.id == "tien_ton_earth"
 
     assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk,
            inspect(

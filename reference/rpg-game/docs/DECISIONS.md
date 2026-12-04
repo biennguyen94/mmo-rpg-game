@@ -4001,3 +4001,15 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   `LION_MIN` trong tetmap.js) và phát `tet_lion` cho mọi người đang online; người vào game giữa buổi nhận phần còn lại
   qua `Tet.client().lion_left`. Client (`TetFx.lion`, `TetMap` `lionPhase`) chạy hết buổi rồi về lịch thường mỗi 2 giờ.
 - Chỉ là hình: vẫn cần đang Tết và mục `map_fx` bật (hoặc máy đang xem trước Tết); không thì quản trị được báo.
+
+## Huyết Nguyệt: bot tự vào (2026-12-04, anh báo "không thấy bot đi sự kiện Pháp Trường")
+- Trước đây bot chỉ vào Pháp Trường khi quản trị bấm Gọi bot, và chỉ gọi bot đang online (bot đang nghỉ không bao giờ
+  tới, trái với ghi chú cũ "bot offline vào lại ngay"). Nay trăng mọc (quản trị mở hay lịch hằng ngày) là mọi bot được
+  gọi (`RULES.blood_moon.bots_auto`, mặc định true); bot đang offline thấy mình được gọi thì vào lại (kiểm mỗi phút).
+  Nút Gọi bot vẫn còn (gọi lại cả bot đang offline), Cho bot về vẫn như cũ.
+
+## Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng (2026-12-04, rà soát cùng lúc)
+- Xâm lăng (`HacLong.Raids`) trước đây bot không đi. Nay bản đồ còn quái xâm lăng được gộp vào `opts.invasion` như
+  Golden Invasion: bot hợp cấp sang bản đồ đó, đánh lính xâm lăng trước; con đầu đàn chỉ đánh khi cấp ≤ cấp bot +
+  `RULES.bots.events.raids.leader_over` (3). Bỏ `raids` khỏi `RULES.bots.events` thì tắt.
+- Chưa làm (cần anh chọn): bot vào Hỗn Chiến Thành (mua vé, vào lúc mở cửa, hỗn chiến), bot dự Công Thành Chiến (theo bang).

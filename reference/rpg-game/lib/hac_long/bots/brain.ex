@@ -554,6 +554,19 @@ defmodule HacLong.Bots.Brain do
 
   def invasion_map(_p, _inv), do: nil
 
+  @doc "Bot đi đánh xâm lăng Rồng Đỏ / Phù Thủy Trắng không (`RULES.bots.events.raids`)."
+  def raids?, do: is_map(@ev[:raids])
+
+  @doc "Quái sự kiện bot đánh trước: quái vàng Golden Invasion, lính xâm lăng; đầu đàn xâm lăng khi không quá cấp mình + `leader_over`."
+  def event_mob?(m, p) do
+    cond do
+      m[:gold] == true -> true
+      m[:raid] == nil -> false
+      not m.boss -> true
+      true -> (m[:level] || 0) <= p.level + @ev.raids.leader_over
+    end
+  end
+
   # ---------- Câu cá, săn Long Vương (DECISIONS "Bot câu cá, bot try hard") ----------
   @fish Data.rules().bots.fish
   @tryhard Data.rules().bots.tryhard
@@ -1989,9 +2002,9 @@ defmodule HacLong.Bots.Brain do
       boss || realm ->
         hunt_boss(p, snap) || hunt(p, snap)
 
-      # Golden Invasion: quái vàng trước
+      # Golden Invasion: quái vàng trước; xâm lăng Rồng Đỏ / Phù Thủy Trắng: quái xâm lăng trước
       inv == here ->
-        hunt(p, snap, fn m, _map -> m[:gold] == true end, false) || hunt(p, snap)
+        hunt(p, snap, fn m, _map -> event_mob?(m, p) end, false) || hunt(p, snap)
 
       true ->
         hunt(p, snap)
@@ -2093,8 +2106,12 @@ defmodule HacLong.Bots.Brain do
 
     targets =
       snap.monsters
-      # trùm vàng Golden Invasion (`gold`) thì đánh, trùm thường của bản đồ có quái hồi sinh thì bỏ qua
-      |> Enum.reject(&(&1.busy or (&1.boss and map.spawns != [] and &1[:gold] != true)))
+      # trùm vàng Golden Invasion (`gold`), đầu đàn xâm lăng không quá mạnh thì đánh, trùm thường của bản đồ có quái hồi sinh thì bỏ qua
+      |> Enum.reject(
+        &(&1.busy or
+            (&1.boss and map.spawns != [] and &1[:gold] != true and
+               not (&1[:raid] != nil and event_mob?(&1, p))))
+      )
       |> Enum.filter(&keep.(&1, map))
       |> Enum.sort_by(&dist(me, {&1.x, &1.y}))
       |> Enum.map(&{&1.x, &1.y})

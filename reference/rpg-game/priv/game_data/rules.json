@@ -1257,7 +1257,8 @@
     },
     "bots": {
       "_events_doc": "DECISIONS \"Bot đi sự kiện\": Cổ Long còn sống thì bot từ min_level, máu ≥ hp_pct về Tế Đàn (map) chạm trùm đánh; ở Đồi Sáo Diều có Mảnh Sao thì nhặt (star); Golden Invasion đang chạy thì bot hợp cấp (bản đồ có quái không quá cấp mình + 1) sang bản đồ còn quái vàng, đánh quái vàng trước.",
-      "events": {"world_boss": {"map": "altar", "min_level": 25, "hp_pct": 0.6}, "star": true, "invasion": true},
+      "events": {"world_boss": {"map": "altar", "min_level": 25, "hp_pct": 0.6}, "star": true, "invasion": true, "raids": {"leader_over": 3}},
+      "_raids_doc": "DECISIONS \"Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng\": xâm lăng đang chạy thì bot sang bản đồ còn quái xâm lăng hợp cấp (như Golden Invasion), đánh lính trước; con đầu đàn chỉ đánh khi cấp ≤ cấp bot + leader_over.",
       "max_rebirths": 100,
       "_max_rebirths_doc": "DECISIONS \"Bot chuyển sinh quá 10, chọn vùng theo thang\": bot chuyển sinh tới max_rebirths (quá character.max_rebirths thì như người: hạ lại chúa tể vùng cuối đủ số lần, tối đa rebirth_per_day lần / ngày). Ở cấp tối đa mà chưa chuyển sinh được (đủ trần, hết lượt trong ngày): luyện ở vùng chuyển sinh hợp sức theo thang vùng co giãn (vùng cao nhất đã mở có mức ≤ CS + ladder_margin).",
       "ladder_margin": 1, "_schedule_doc": "DECISIONS \"Bot chơi theo phiên\": mỗi phiên online online_h giờ (ngẫu nhiên trong khoảng) rồi thoát hẳn offline_h giờ; khởi động server thì start_offline phần bot đang offline; trong phiên mỗi afk_every_min phút đứng treo afk_min phút ở chỗ không có trận.", "schedule": {"online_h": [2, 6], "offline_h": [1, 4], "start_offline": 0.3, "afk_every_min": [20, 60], "afk_min": [2, 6]}, "_fit_doc": "DECISIONS \"Bot chọn bãi theo sức thật\": bot chỉ luyện ở bản đồ vùng chuyển sinh mà với con quái mạnh nhất (chỉ số sau thang vùng) số đòn quái cần để hạ bot ≥ margin × số đòn bot cần để hạ quái (đòn bot × skill_mult vì có kỹ năng); không thì lùi bản đồ / vùng thấp hơn, tới bản đồ thường. Gục avoid.deaths lần trong window_min phút ở cùng một vùng (khác bản đồ cũng tính) thì tránh cả vùng.", "fit": {"margin": 3, "skill_mult": 1.5},
@@ -1417,6 +1418,8 @@
       "points": {"_doc": "DECISIONS \"Huyết Nguyệt: săn người, điểm, bàn thờ\": điểm mỗi mạng = base + step × (chuyển sinh người gục − người hạ), chặn [min, max]; xếp hạng theo điểm (bằng điểm ai đạt trước đứng trên).", "base": 1, "step": 0.5, "min": 0.5, "max": 3},
       "streak": {"_doc": "Hạ liên tiếp min người không gục thì thành Huyết Sát (cả bản đồ thấy hào quang đỏ, báo kênh thế giới); ai hạ được Huyết Sát: cơ hội rơi ngọc × bounty_drop_mult, + bounty_points điểm. Gục thì chuỗi về 0.", "min": 3, "bounty_drop_mult": 2, "bounty_points": 1},
       "altar": {"_doc": "Bàn thờ Huyết Ngọc giữa sân (các ô đi được quanh cột giữa trong bán kính radius): mỗi every_s giây sáng lên window_s giây; một người (không đang đánh) đứng trên đó một mình đủ hold_s giây liền thì nhận 1 ngọc ngẫu nhiên trong jewels (bot giữ được thì bàn thờ tắt, không có ngọc); có người thứ hai lên thì tạm dừng, rời bàn thờ / vào trận thì đếm lại.", "center": [30, 19], "radius": 1, "every_s": 120, "window_s": 40, "hold_s": 10},
+      "bots_auto": true,
+      "_bots_auto_doc": "DECISIONS \"Huyết Nguyệt: bot tự vào\": true = trăng mọc (quản trị mở hay lịch hằng ngày) thì mọi bot (đang bật) được gọi vào Pháp Trường, bot đang offline vào lại trong vòng 1 phút; false = chỉ khi quản trị bấm Gọi bot.",
       "daily_at": null,
       "sourceType": "DESIGN",
       "version": 1,

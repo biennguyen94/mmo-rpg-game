@@ -343,6 +343,29 @@ defmodule HacLongWeb.BloodMoonTest do
     assert_reply ref, :error, _
   end
 
+  # DECISIONS "Huyết Nguyệt: bot tự vào": trăng mọc thì mọi bot (kể cả đang offline) được gọi, không cần bấm Gọi bot
+  test "trăng mọc: bot tự được gọi vào (cả bot đang offline); trăng lặn thì hết" do
+    key = {HacLong.Bots, :on}
+    old = :persistent_term.get(key, :unset)
+    :persistent_term.put(key, true)
+
+    on_exit(fn ->
+      if old == :unset, do: :persistent_term.erase(key), else: :persistent_term.put(key, old)
+    end)
+
+    bot =
+      Repo.get!(Accounts.User, create_user().id)
+      |> Ecto.Changeset.change(role: "bot")
+      |> Repo.update!()
+
+    refute BloodMoon.bot_on?(bot.id)
+    {:ok, _} = BloodMoon.open_now(3)
+    assert BloodMoon.bot_on?(bot.id)
+    assert BloodMoon.public().bots >= 1
+    BloodMoon.close_now()
+    refute BloodMoon.bot_on?(bot.id)
+  end
+
   test "bot được gọi: bị khóa thì chờ, ngoài Pháp Trường thì vào, trong tầm thì đồ sát, xa thì đi tới" do
     alias HacLong.Bots.Brain
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Bot", "cls" => "dk"})

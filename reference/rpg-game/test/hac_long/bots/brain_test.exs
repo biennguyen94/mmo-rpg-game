@@ -244,6 +244,29 @@ defmodule HacLong.Bots.BrainTest do
     assert Brain.invasion_map(lv1, %{}) == nil
   end
 
+  # DECISIONS "Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng"
+  test "xâm lăng: bot đánh lính xâm lăng trước, đầu đàn chỉ khi không quá mạnh; quái thường thì bỏ qua" do
+    p = Map.merge(player(), %{level: 30, pos: %{map: "forest_1", x: 5, y: 5}})
+    over = HacLong.Game.Data.rules().bots.events.raids.leader_over
+    mob = %{kind: "x", boss: false, busy: false, gold: false, raid: nil, level: 20, x: 6, y: 5}
+    assert Brain.raids?()
+    refute Brain.event_mob?(mob, p)
+    assert Brain.event_mob?(%{mob | raid: "red_dragon"}, p)
+    assert Brain.event_mob?(%{mob | gold: true}, p)
+    leader = %{mob | raid: "red_dragon", boss: true}
+    assert Brain.event_mob?(%{leader | level: 30 + over}, p)
+    refute Brain.event_mob?(%{leader | level: 31 + over}, p)
+
+    # quái thường sát bên, lính xâm lăng xa hơn: đi về phía lính xâm lăng (sang phải)
+    snap = %{
+      monsters: [%{mob | x: 5, y: 6}, %{mob | raid: "red_dragon", x: 9, y: 5}],
+      players: []
+    }
+
+    cmd = Brain.hunt(p, snap, fn m, _ -> Brain.event_mob?(m, p) end, false)
+    assert match?(%{"act" => "move", "dir" => "right"}, cmd) or match?(%{"act" => "engage"}, cmd)
+  end
+
   # DECISIONS "Tứ Cực: bot đi Tiên nhân"
   test "Tiên nhân xâm chiếm: bot có cánh cấp 3, đã chuyển sinh tới cực bị đánh; không cánh thì không đi" do
     p =

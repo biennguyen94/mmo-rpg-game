@@ -287,7 +287,7 @@ defmodule HacLong.BloodMoon do
     do: {:reply, {:error, "Mở Huyết Nguyệt trước rồi mới gọi bot."}, s}
 
   def handle_call(:summon_bots, _from, s) do
-    ids = Bots.user_ids() |> Enum.filter(&Session.online?/1)
+    ids = bot_ids()
     s = %{s | bots: MapSet.union(s.bots, MapSet.new(ids))}
     broadcast(s)
     {:reply, {:ok, length(ids)}, s}
@@ -469,6 +469,10 @@ defmodule HacLong.BloodMoon do
         altar_ref: schedule_altar(rules().altar.every_s)
     }
 
+    # bot tự vào khi trăng mọc (quản trị mở hay lịch hằng ngày; `RULES.blood_moon.bots_auto`; DECISIONS "Huyết Nguyệt:
+    # bot tự vào"), không cần bấm Gọi bot
+    s = if rules()[:bots_auto] == false, do: s, else: %{s | bots: MapSet.new(bot_ids())}
+
     Chat.system(
       "🩸 Huyết Nguyệt đã mọc! Pháp Trường (cổng phía nam Làng) đồ sát tự do trong #{mins} phút. Gục không mất vàng, hạ người có cơ hội rơi ngọc quý; top 3 được ban ngọc."
     )
@@ -523,6 +527,14 @@ defmodule HacLong.BloodMoon do
       Logger.error("Huyết Nguyệt đóng lỗi: " <> Exception.message(e))
       :persistent_term.put(@open_key, false)
       %{s | open: false, until: nil, ends: nil, bots: MapSet.new()}
+  end
+
+  # mọi bot khi bot đang bật: bot đang offline thấy mình được gọi thì vào lại (kiểm mỗi phút, `HacLong.Bots.Bot`);
+  # trước đây chỉ lấy bot đang online nên bot đang nghỉ không bao giờ tới
+  defp bot_ids do
+    if Bots.on?(), do: Bots.user_ids(), else: []
+  catch
+    _, _ -> []
   end
 
   # bot đang đồ sát dở thì để đánh xong (bot tự về Làng sau đó, `HacLong.Bots.Bot`)

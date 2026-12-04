@@ -265,7 +265,8 @@ defmodule HacLong.Bots.Bot do
             flock: flock,
             world_boss: HacLong.WorldBoss.hp() != nil,
             stars: if(hill?, do: HacLong.SkyEvent.public().stars, else: []),
-            invasion: if(inv.active, do: inv.maps, else: %{}),
+            # Golden Invasion + xâm lăng Rồng Đỏ / Phù Thủy Trắng (DECISIONS "Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng")
+            invasion: Map.merge(raid_maps(), if(inv.active, do: inv.maps, else: %{})),
             tien: HacLong.Poles.tien_maps(),
             pole_wave: HacLong.Poles.wave_visits(),
             reeling: s.reeling,
@@ -496,6 +497,21 @@ defmodule HacLong.Bots.Bot do
   end
 
   defp snapshot(_), do: nil
+
+  # bản đồ còn quái xâm lăng (`HacLong.Raids`): `%{id => "run"}`
+  defp raid_maps do
+    if Brain.raids?() do
+      for {_k, %{active: true, maps: ms}} <- HacLong.Raids.status(),
+          {id, left} <- ms,
+          left > 0,
+          into: %{},
+          do: {id, "run"}
+    else
+      %{}
+    end
+  catch
+    _, _ -> %{}
+  end
 
   # trong trận (kể cả đang chờ lượt đồ sát) thì hỏi lại nhanh
   defp delay(%{battle: %{}}, _), do: 700 + :rand.uniform(700)
