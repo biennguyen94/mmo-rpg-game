@@ -4019,3 +4019,12 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
   sinh ai cũng qua), Bang diệt Cổ Long (sát thương cộng dồn mãi), Đấu trường (Elo). Còn: Cấp cao (lọc theo lớp), Tháp, Bang.
 - Chỉ bỏ bảng: số liệu vẫn ghi như cũ (`kills`, `victory_at`, `guilds.boss_damage`, điểm đấu trường trong hồ sơ), thành
   tựu dùng các số đó không đổi.
+
+## Thành tựu gọn lại (2026-12-04, anh chọn)
+- Bỏ 16 thành tựu (49 → 33):
+  - quá dễ từ khi có cấp 100 + chuyển sinh: Chiến Công Đầu, Có Nghề, Lão Luyện, Trùm Đầu Tiên, Đại Gia, Thần Binh,
+    Buông Cần, Chăm Chỉ, Thầy Dạy Thú;
+  - trùm vùng cũ: 5 "Diệt <trùm vùng>" + Diệt Rồng;
+  - Lì Đòn.
+- Nhân vật nạp từ database: id thành tựu không còn thì bỏ (`Achievements.known/1`); danh hiệu đang đeo không còn thì về
+  không danh hiệu (`known_title/1`). Số liệu (số quái hạ, trùm đã hạ, lần hạ Hắc Long…) vẫn ghi như cũ.

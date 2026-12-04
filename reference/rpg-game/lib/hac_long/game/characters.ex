@@ -235,8 +235,8 @@ defmodule HacLong.Game.Characters do
       long_khi: c.long_khi || 0,
       # Đồi Sáo Diều / Hắc Long: Phong Khí, Bọc Trăm Trứng đang ấp, hội đã hưởng lộc (`HacLong.Game.Kite.load/1`)
       sky: HacLong.Game.Kite.load(c.sky),
-      achievements: c.achievements || [],
-      title: c.title,
+      achievements: HacLong.Game.Achievements.known(c.achievements),
+      title: HacLong.Game.Achievements.known_title(c.title),
       gear: HacLong.Game.Gear.load(c.gear),
       bestiary: c.bestiary || %{},
       rebirths: c.rebirths || 0,

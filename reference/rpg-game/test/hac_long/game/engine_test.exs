@@ -173,8 +173,6 @@ defmodule HacLong.Game.EngineTest do
     assert g[:opt] in [2, 3] and Data.item(g.base)[:cls] in [nil, "dk"]
     assert won.inv["jewel_bless"] == 1 and won.daily.bosses == ["wolf"]
     assert Enum.any?(won.battle.log, &(&1.text =~ "Lần đầu hạ"))
-    {won, _} = HacLong.Game.Achievements.check(won)
-    assert "boss_wolf" in won.achievements
 
     # hạ lại cùng ngày: không thêm ngọc, không thêm đồ chắc chắn
     {_, again} = Engine.leave_battle(won)

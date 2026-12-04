@@ -182,7 +182,7 @@ defmodule HacLong.Game.HomePetsTest do
 
     {p, _} = Achievements.check(p)
     got = p.achievements
-    assert Enum.all?(~w(daily_10 boss_top tamer pet_skill), &(&1 in got))
+    assert Enum.all?(~w(boss_top tamer), &(&1 in got))
     refute Enum.any?(~w(daily_100 boss_top_10 pet_master), &(&1 in got))
   end
 

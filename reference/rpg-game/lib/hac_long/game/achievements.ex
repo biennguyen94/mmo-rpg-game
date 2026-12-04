@@ -15,13 +15,6 @@ defmodule HacLong.Game.Achievements do
 
   @list [
     %{
-      id: "first_blood",
-      name: "Chiến Công Đầu",
-      desc: "Hạ con quái đầu tiên.",
-      stat: :kills,
-      goal: 1
-    },
-    %{
       id: "hunter",
       name: "Thợ Săn",
       desc: "Hạ 100 quái.",
@@ -44,30 +37,6 @@ defmodule HacLong.Game.Achievements do
       stat: :kills,
       goal: 5000,
       title: "Thợ Săn Huyền Thoại"
-    },
-    %{
-      id: "first_boss",
-      name: "Trùm Đầu Tiên",
-      desc: "Hạ một trùm canh giữ vùng đất.",
-      stat: :bosses,
-      goal: 1
-    },
-    %{
-      id: "dragon",
-      name: "Diệt Rồng",
-      desc: "Hạ Hắc Long.",
-      stat: :victory,
-      goal: 1,
-      title: "Kẻ Diệt Rồng"
-    },
-    %{id: "level_10", name: "Có Nghề", desc: "Đạt cấp 10.", stat: :level, goal: 10},
-    %{
-      id: "level_25",
-      name: "Lão Luyện",
-      desc: "Đạt cấp 25.",
-      stat: :level,
-      goal: 25,
-      title: "Lão Luyện"
     },
     %{
       id: "level_max",
@@ -116,7 +85,6 @@ defmodule HacLong.Game.Achievements do
       goal: 50,
       title: "Chúa Tể Tháp"
     },
-    %{id: "fisher", name: "Buông Cần", desc: "Câu được 10 con cá.", stat: :fish, goal: 10},
     %{
       id: "angler",
       name: "Cần Thủ",
@@ -140,14 +108,6 @@ defmodule HacLong.Game.Achievements do
       stat: :long_vuong,
       goal: 1,
       title: "Long Vương Chủ"
-    },
-    %{
-      id: "forged",
-      name: "Thần Binh",
-      desc: "Rèn một món đồ lên +5.",
-      stat: :forge,
-      goal: 5,
-      title: "Thần Binh"
     },
     %{
       id: "pet_lover",
@@ -190,14 +150,6 @@ defmodule HacLong.Game.Achievements do
       title: "Săn Cổ Long"
     },
     %{
-      id: "rich",
-      name: "Đại Gia",
-      desc: "Có 20.000 vàng trong túi.",
-      stat: :gold,
-      goal: 20_000,
-      title: "Đại Gia"
-    },
-    %{
       id: "boss_top",
       name: "Kình Địch Cổ Long",
       desc: "Lọt top 3 sát thương khi hạ trùm thế giới.",
@@ -211,13 +163,6 @@ defmodule HacLong.Game.Achievements do
       stat: :boss_top,
       goal: 10,
       title: "Khắc Tinh Cổ Long"
-    },
-    %{
-      id: "daily_10",
-      name: "Chăm Chỉ",
-      desc: "Làm xong 10 việc hằng ngày.",
-      stat: :daily_done,
-      goal: 10
     },
     %{
       id: "daily_100",
@@ -234,13 +179,6 @@ defmodule HacLong.Game.Achievements do
       stat: :tamed,
       goal: 1,
       title: "Người Thuần Thú"
-    },
-    %{
-      id: "pet_skill",
-      name: "Thầy Dạy Thú",
-      desc: "Nuôi một con thú lên cấp 5.",
-      stat: :pet_level,
-      goal: 5
     },
     %{
       id: "pet_master",
@@ -300,14 +238,6 @@ defmodule HacLong.Game.Achievements do
       goal: 1,
       title: "Đón " <> ((Data.rules()[:tet] || %{})[:year_name] || "Xuân")
     },
-    %{
-      id: "stubborn",
-      name: "Lì Đòn",
-      desc: "Gục ngã 10 lần mà vẫn chiến.",
-      stat: :deaths,
-      goal: 10,
-      title: "Kẻ Lì Đòn"
-    },
     # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): Ấn Tứ Tượng đổi bằng Cực Ấn ở Đài Canh; có ấn trong túi là đạt
     %{
       id: "an_thanh_long",
@@ -351,19 +281,17 @@ defmodule HacLong.Game.Achievements do
     }
   ]
 
-  # mỗi trùm vùng (trừ Hắc Long, đã có "Diệt Rồng") một thành tựu + danh hiệu "Diệt <trùm>" (B-4)
-  @boss_list (for z <- Data.zones(), !z.boss[:final] do
-                %{
-                  id: "boss_" <> z.boss.id,
-                  name: "Diệt #{z.boss.name}",
-                  desc: "Hạ #{z.boss.name} (#{z.name}).",
-                  stat: {:boss, z.boss.id},
-                  goal: 1,
-                  title: "Diệt #{z.boss.name}"
-                }
-              end)
+  # Đã bỏ (DECISIONS "Thành tựu gọn lại"): thành tựu quá dễ (Chiến Công Đầu, Có Nghề, Lão Luyện, Trùm Đầu Tiên, Đại Gia,
+  # Thần Binh, Buông Cần, Chăm Chỉ, Thầy Dạy Thú), trùm vùng cũ ("Diệt <trùm>" mỗi vùng, Diệt Rồng) và Lì Đòn. Nhân vật
+  # nạp từ database bỏ id không còn (`known/1`), danh hiệu không còn thì về không danh hiệu.
 
-  def all, do: Enum.map(@list ++ @boss_list, &Map.put(&1, :goal, goal(&1)))
+  def all, do: Enum.map(@list, &Map.put(&1, :goal, goal(&1)))
+
+  @doc "Chỉ giữ thành tựu còn có (`ids` đọc từ database)."
+  def known(ids), do: Enum.filter(ids || [], &get/1)
+
+  @doc "Danh hiệu còn dùng được (id thành tựu còn có và cho danh hiệu), không thì nil."
+  def known_title(id), do: if(id && get(id)[:title], do: id)
   def get(id), do: Enum.find(all(), &(&1.id == id))
 
   defp goal(%{goal: :max_level}), do: Engine.max_level()
