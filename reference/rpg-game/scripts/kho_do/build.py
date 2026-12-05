@@ -717,7 +717,7 @@ TOOLS_HTML = f"""<h3>Thanh dưới bản đồ (một hàng)</h3>
   <p>Tab Quản trị → tra cứu người chơi → chọn cấp, số lần chuyển sinh (0–999; điểm tiềm năng tự tính theo cấp / chuyển sinh rồi tự cộng hết, đủ chỉ số yêu cầu của đồ trước), Excellent / Đồ Thần, tay trái vũ khí / khiên, mặc luôn (túi đầy thì món bị thay ra gửi Hộp thư giữ +N), vàng {n(AMB['gold'])}, vật phẩm (cả đồ thả diều), thần thú {E(', '.join(next((x['name'] for x in D['pets'] if x.get('id') == i), i) for i in AMB['pets']))} cấp tối đa (dắt con cuối), đầy Long Khí / Phong Khí; chọn nhẫn / dây chuyền (có món kháng hệ). Đồ tốt nhất của lớp +{AMB['up']}, {AMB['opt']} dòng, May mắn; kỷ lục tháp {AMB['tower_floor']}, thông thạo kỹ năng {AMB['mastery']}.</p>
 """
 
-# ---------- Sự kiện, Võ Đường, Chiến Trường trực quan (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan") ----------
+# ---------- Sự kiện, Võ Đường, Chiến Trường trực quan (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan"; Đấu trường đã bỏ) ----------
 CSR = R["castle_siege"]
 EVVIZ_HTML = f"""<h3>Thanh sự kiện (mép trên bản đồ)</h3>
   <p>Một dòng mỗi việc, có thanh tiến độ và đồng hồ đếm ngược; bản đồ nhỏ tự dời xuống dưới thanh.</p>
@@ -1120,7 +1120,7 @@ TRAINING_HTML = (f"<p>Võ Sư ở Làng → <b>Vào Võ Đường</b> (từ cấ
   f"<b>Tối đa</b>: mọi món +11 đủ 6 dòng Excellent và dòng cộng thêm tối đa, May mắn (vũ khí, giáp, 2 nhẫn, dây chuyền, cánh 3), thú {_pet_name} cấp tối đa, tháp 100, thông thạo tối đa. Quá CS 10: đồ như mốc 10, điểm cộng theo số lần chuyển sinh.</li>"
   "<li><b>Luật đồ sát</b>: hệ số lớp theo chuyển sinh như đánh người, đòn mở màn giảm; hình nhân dùng kỹ năng, buff, thú, bình như người.</li>"
   "<li><b>Không mất, không được</b>: vào trận đầy máu; xong trận mọi thứ trở lại như trước (máu, MP, bình, vàng), không chết, không có kinh nghiệm / vàng / đồ. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ lệ trúng, chí mạng, sát thương nhận.</li>"
-  "<li>Bao cát không đánh lại, máu rất nhiều (thủ theo mốc). Võ Sư trong phòng còn có Bản sao mình. Ra Làng bằng cổng phía nam.</li></ul>")
+  "<li>Bao cát không đánh lại, máu rất nhiều (thủ theo mốc). Võ Sư trong phòng còn có <b>Bản sao mình</b> và <b>Bản sao người khác</b>: gõ tên tìm nhân vật bất kỳ (họ không cần online), 🥋 Đánh là đánh bản sao người đó (đồ, kỹ năng, thú, bình như họ), không thưởng, không tính điểm. Hồ sơ người chơi có nút 🥋 Đánh bản sao. Ra Làng bằng cổng phía nam.</li></ul>")
 # Tiến Lên (DECISIONS "Tiến Lên: cóng, chặt heo người đã tới, bỏ chạy, cửa hàng", "Tiến Lên: mặt bàn do quản trị đặt")
 TLR = R['tienlen']
 _back_rows = "".join(f"<tr><td>{b['icon']} {b['name']}</td><td class=\"num\">{('Có sẵn, mặc định' if b.get('default') else 'Có sẵn') if b['price'] == 0 else n(b['price']) + ' vàng'}</td></tr>" for b in D['tl_backs'])
@@ -1389,7 +1389,7 @@ for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jro
                  RMIN=str(rl['min_level']), MAXLV=str(R['character']['max_level']),
                  # loài quái cao nhất (vùng tự do: free_mid + free_spread) và cấp yêu cầu cao nhất của đồ mặc được
                  MONLV=str(R['cs_scale']['free_mid'] + R['cs_scale']['free_spread']), ITEMLV=str(max((i.get('level') or 0) for i in IT.values() if i.get('slot') in GEAR_SLOTS)), REBIRTH=f"Tối đa {R['character']['rebirth_per_day']} lần chuyển sinh mỗi ngày. Trùm vùng và trùm đêm Động Bí Ẩn mạnh lên theo số lần chuyển sinh của người đánh (như quái sự kiện). Chuyển sinh lần n: +{R['character']['rebirth_points']} × n điểm tiềm năng, máu tối đa × (1 + {pct(R['character']['rebirth_hp_pct'])} × n) (quá {R['character']['max_rebirths']} lần mỗi lần thêm {pct(R['character']['endless_hp_pct'])}), kinh nghiệm lên cấp × (1 + {pct(R['character']['rebirth_xp_pct'])} × n); từ lần {R['character']['rebirth_lord_from'] + 1}, muốn chuyển sinh lần k + 1 phải từng hạ chúa tể vùng k. Không giới hạn: quá {R['character']['max_rebirths']} lần mỗi lần chỉ +{R['character']['endless_points']} điểm, kinh nghiệm như lần {R['character']['max_rebirths']}, phải hạ lại chúa tể vùng {R['character']['max_rebirths']} (tổng n − {R['character']['max_rebirths'] - 1} lần).", RSTAT=str(rl['stat_level']), RMULT=n(rl['mult_per_realm']), RXP=n(rl['xp_mult_per_realm']), RBOSS=n(rl['boss_mult']), RATK=n(rl['atk_mult_per_realm']), RLATK=n(rl['lord_atk_mult']), RMAPS=str(rl['maps_per_realm']), RSTEP=n(rl['depth_step']),
-                 SELL=pct(R['shop']['sell_ratio']), NAMESALT=names_alt, SETSALT=sets_alt, WORLD=WORLD_HTML, NAMESN=str(len(json.loads(names_alt)))).items():
+                 SELL=pct(R['shop']['sell_ratio']), NAMESALT=names_alt, SETSALT=sets_alt, WORLD=WORLD_HTML, NAMESN=str(len(json.loads(names_alt))), TURNS=str(R["slay"]["turn_s"])).items():
     page = page.replace("{{" + k + "}}", v)
 assert "{{" not in page, page[page.index("{{"):page.index("{{") + 40]
 open(OUT, "w", encoding="utf-8").write(page)
