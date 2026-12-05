@@ -1965,9 +1965,11 @@ details.skill-tower > summary h4 { display: inline; }
 .set-group:not([open]) > summary::after { content: '▸'; }
 
 /* C1 báo trước sự kiện, C2 Đi tới, E1 đếm ngược HUD (DECISIONS "Tính năng C1–C6") */
-.ev-alert { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 24px)); padding: 8px 10px; border-radius: 10px; background: var(--ink-2); border: 1px solid var(--gold); box-shadow: 0 6px 20px rgba(0,0,0,.45); animation: ev-in .35s ease-out; }
-.ev-alert .grow { flex: 1; min-width: 0; font-size: 14px; }
-@keyframes ev-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* canh giữa bằng left/right + margin auto (left:50% + translateX làm khung chỉ rộng nửa màn hình, chữ rớt từng từ trên điện thoại) */
+.ev-alert { position: fixed; left: 12px; right: 12px; margin: 0 auto; width: fit-content; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: 520px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; background: var(--ink-2); border: 1px solid var(--gold); box-shadow: 0 6px 20px rgba(0,0,0,.45); animation: ev-in .35s ease-out; }
+.ev-alert .grow { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.35; }
+.ev-alert .btn { flex: none; white-space: nowrap; }
+@keyframes ev-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 #hud-ev:empty { display: none; }
 #hud-ev { margin-top: 6px; }
 .hud-ev { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--ink-3); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
