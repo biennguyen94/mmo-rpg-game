@@ -43,7 +43,7 @@
   đồ) dẫn từng bước và tặng quà khi xong; bấm "Bỏ qua" nếu không cần.
 - Chạm (hoặc bấm) vào một ô trên bản đồ để đi tới; bước vào quái để đánh; bước vào NPC để nói chuyện.
 - Thanh trên cùng (HUD): tên, cấp, vàng, máu (đỏ), MP (xanh), kinh nghiệm; nút 👥 bạn bè, 🔔 thông báo, ✉ hộp thư.
-- Thanh dưới cùng (dock): **Bản đồ**, **Nhân vật**, **Túi đồ**, **Chọn map** (sắp có), **Menu** (Nhiệm vụ — có thẻ "Mục tiêu kế tiếp" và giờ trùm thế giới, 🗡 Đồ sát,
+- Thanh dưới cùng (dock): **Bản đồ**, **Nhân vật**, **Túi đồ**, **Chọn map** (sắp có), **Menu** (Nhiệm vụ — có thẻ "Mục tiêu kế tiếp" và giờ trùm thế giới,
   Xếp hạng, Bang hội, Thành tựu, Thú cưng, Kỹ năng, Sổ quái, **Cài đặt**: âm thanh, nhạc, đăng xuất, đổi mật khẩu…). Phím **Tab** mở Menu.
   Menu chia 4 nhóm **Chiến đấu / Xã hội / Sưu tầm / Hệ thống** (máy tính: mỗi ô có mô tả ngắn). **Cài đặt** chia 4 thẻ
   **🖥 Hiển thị** (ngôn ngữ, bản đồ, hình đồ), **🔊 Âm thanh**, **⚔ Đánh quái** (Tự hủy đồ rơi), **👤 Tài khoản** (đổi nhân
@@ -399,7 +399,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   trước**, không ai mất vàng, không tên đỏ; bỏ chạy tính thua. **Giao hữu**: không tính điểm, không giới hạn số trận.
 - **🗡 Đồ sát** (PK): chạm tên người đang online **cùng bản đồ** → **🗡 Đồ sát**. Không cần người kia đồng ý: cả hai vào trận ngay,
   luân phiên lượt (người tấn công đi trước), mỗi lượt 5 giây, quá giờ thì server ra đòn thay bằng kỹ năng mạnh nhất đang dùng được (hết MP / đang hồi chiêu thì đánh thường). Hết máu hoặc **bỏ chạy** là gục ngã:
-  mất 10% vàng, về Làng; số vàng đó về tay người thắng. Không đánh được ở Làng và với người dưới cấp 10. Luật và lịch sử ở **Menu → 🗡 Đồ sát**.
+  mất 10% vàng, về Làng; số vàng đó về tay người thắng. Không đánh được ở Làng và với người dưới cấp 10. Lịch sử ở **Menu → Thành tựu**.
   - Người đang **đánh quái** vẫn bị đồ sát ngay: trận đánh quái bị cắt ngang (quái giữ nguyên máu, không mất gì). Chỉ không đánh
     được người đang trong một trận đồ sát khác. Bản thân mình phải rảnh tay (không đang trong trận) mới đồ sát được.
   - Người vừa gục được **bảo vệ 30 giây**; không giới hạn số lần đồ sát.

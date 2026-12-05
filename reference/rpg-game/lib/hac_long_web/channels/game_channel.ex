@@ -329,7 +329,7 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
-  # lịch sử đồ sát (tab Khác → Đấu trường)
+  # lịch sử đồ sát (Menu → Thành tựu)
   def handle_in("slay_history", _p, socket),
     do: {:reply, {:ok, %{history: HacLong.Slay.history(socket.assigns.user_id)}}, socket}
 

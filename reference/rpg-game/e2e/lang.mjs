@@ -41,7 +41,7 @@ const viRatio = () => page.evaluate(() => {
   return { ratio: vi.length / Math.max(1, words.length), sample: left.join(' | ') };
 });
 for (const [label, go] of [['bản đồ', () => window.__hl.tab('map')], ['nhân vật', () => window.__hl.tab('hero')], ['túi đồ', () => window.__hl.tab('bag')], ['menu', () => window.__hl.menu(null)], ['cài đặt', () => window.__hl.menu('settings')], ['nhiệm vụ', () => window.__hl.menu('quests')],
-  ['đồ sát', () => window.__hl.menu('pk')], ['thú cưng', () => window.__hl.menu('pets')], ['kỹ năng', () => window.__hl.menu('skills')],
+  ['thú cưng', () => window.__hl.menu('pets')], ['kỹ năng', () => window.__hl.menu('skills')],
   ['thành tựu', () => window.__hl.menu('stats')], ['thư viện', () => window.__hl.menu('library')], ['chọn map', () => window.__hl.tab('travel')],
   ['quanh đây', () => window.__hl.tab('people')]]) {
   await page.evaluate(go);

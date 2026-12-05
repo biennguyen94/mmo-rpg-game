@@ -4332,4 +4332,10 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
   không gồm mình), bấm 🥋 Đánh → `train_start {foe: "player", uid}`; bản sao đủ đồ / kỹ năng / thú / bình như người đó, đầy máu;
   luật Võ Đường (không thưởng, xong trận trả lại như cũ). Hồ sơ / danh sách người chơi: nút "Thách đấu" đổi thành
   **🥋 Đánh bản sao** (đang ở Võ Đường thì đánh luôn, chưa thì nhớ người đó cho Võ Sư).
-- **Menu:** mục "Đấu trường" thay bằng **🗡 Đồ sát** (luật + lịch sử đồ sát, trước nằm trong thẻ Đấu trường).
+- **Menu:** bỏ mục "Đấu trường"; lịch sử đồ sát chuyển về Menu → Thành tựu (dưới Thành tích).
+
+## Bỏ mục Đồ sát khỏi Menu (2026-12-05, anh: "nút đồ sát trong menu có vẻ ko cần thiết")
+
+- Mục **🗡 Đồ sát** (vừa tách từ thẻ Đấu trường) chỉ có 2 câu luật + lịch sử: luật đã có ở menu chạm người chơi (nút Đồ sát có
+  lý do khi bị khóa) và Hướng dẫn; còn lịch sử đồ sát chuyển xuống **Menu → Thành tựu**, ngay dưới thẻ Thành tích (`#pk-history`).
+- Lịch sử tải tối đa một lần / 30 giây (trước đây gọi `slay_history` mỗi lần vẽ lại khi đang mở mục).

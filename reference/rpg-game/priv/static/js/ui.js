@@ -37,7 +37,7 @@
   let chatTo = 'world';  // 'world' | 'guild' | 'party'
   let party = null;      // tổ đội: { id, leader, members: [{ id, name, level, hp, maxHp, map }], max }
   let trainFind = { q: '', found: null }; // Võ Đường: ô tìm nhân vật theo tên để đánh bản sao
-  let slayHist = null; // lịch sử đồ sát (Menu → Đồ sát)
+  let slayHist = null; // lịch sử đồ sát (Menu → Thành tựu)
   let market = { tab: 'buy', data: null, q: '', loading: false, kind: 'all', sort: 'new' }; // chợ ở Chủ Chợ
   let fishing = null;
   let sharedN = 1;       // số người trong trận đánh chung đang đánh
@@ -454,7 +454,7 @@
       const log = $('#chat-log');
       if (log) log.scrollTop = log.scrollHeight;
     }
-    if (onMenu('pk')) loadSlayHist();
+    if (onMenu('stats')) loadSlayHist();
     if (onMenu('board')) loadBoard();
     if (onMenu('events')) loadEventsMenu();
     if (onMenu('admin') && adm.reports == null && !adm.loading) A.loadReports();
@@ -1698,16 +1698,17 @@
     return `<div class="card"><div class="row"><h3 class="grow">Chợ</h3><button class="btn small-btn" data-act="market-reload">Tải lại</button></div>${tabs}${body}</div>`;
   }
 
-  // ---------- Đồ sát: luật + lịch sử (trước nằm trong thẻ Đấu trường; DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao người khác") ----------
+  // ---------- Lịch sử đồ sát (Menu → Thành tựu) ----------
+  let slayHistAt = 0; // vẽ lại mỗi giây: tối đa một lần tải / 30 giây
   async function loadSlayHist() {
+    if (Date.now() - slayHistAt < 30000) return;
+    slayHistAt = Date.now();
     try { slayHist = (await Net.slayHistory()).history; } catch (e) { /* thử lại lần sau */ }
-    if (onMenu('pk')) { const el = $('#pk'); if (el) el.outerHTML = viewSlayMenu(); }
+    if (onMenu('stats')) { const el = $('#pk'); if (el) el.outerHTML = viewSlayHist(); }
   }
-  function viewSlayMenu() {
-    return `<div class="card" id="pk"><div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>🗡 Đồ sát</h3>
-        <p class="small muted">Chạm tên người chơi cùng bản đồ (từ cấp ${RULES.slay.minLevel}, ngoài Làng) rồi bấm Đồ sát: hai bên vào trận ngay, luân phiên lượt ${RULES.slay.turnS} giây. Thua hoặc bỏ chạy là gục ngã; vàng mất chuyển cho người thắng.</p>
-        <p class="small muted">Muốn thử sức không mất gì: <b>⚔ Đấu trực tiếp</b> (giao hữu, người kia nhận lời) hoặc <b>🥋 Võ Đường</b> (gặp Võ Sư ở Làng: hình nhân, bản sao mình, bản sao người khác).</p></div></div>
-      <h4 class="small muted">Lịch sử đồ sát</h4>
+  // lịch sử đồ sát nằm ở Menu → Thành tựu, dưới Thành tích (DECISIONS "Bỏ mục Đồ sát khỏi Menu")
+  function viewSlayHist() {
+    return `<div class="card" id="pk"><h3>🗡 Lịch sử đồ sát</h3>
       ${slayHist == null ? '<p class="small muted">Đang tải…</p>' : `<div class="list" id="pk-history">${slayHist.map((h) => {
         const mine = h.a_id === Net.userId, foe = mine ? h.b_name : h.a_name;
         const res = h.winner_id == null ? '<span class="tag num">Hòa</span>' : h.winner_id === Net.userId ? `<span class="tag good num">+${fmt(h.wager)}</span>` : `<span class="tag bad num">−${fmt(h.wager)}</span>`;
@@ -1715,6 +1716,7 @@
       }).join('') || '<p class="small muted">Chưa có trận nào.</p>'}</div>`}
     </div>`;
   }
+
 
   // Chat kiểu MU Web (Phase 9, U4): đè lên góc dưới trái bản đồ, tin cũ mờ dần; ô nhập ẩn tới khi bấm Enter / 💬
   // (nút 💬 ở góc dưới phải, chấm đỏ khi có tin mới lúc ô nhập đang đóng).
@@ -2259,7 +2261,7 @@
           <div class="stat"><span class="small muted">Số lần gục ngã</span><b>${fmt(P.deaths)}</b></div>
         </div>
       </div>
-
+      ${viewSlayHist()}
       ${viewAchievements()}`;
   }
 
@@ -3002,7 +3004,6 @@
   // ---------- Menu ----------
   const MENU = [
     ['quests', 'scroll-unfurled', 'Nhiệm vụ'],
-    ['pk', 'crossed-swords', 'Đồ sát'],
     ['board', 'laurels', 'Xếp hạng'],
     ['events', 'campfire', 'Sự kiện'],
     ['guild', 'hill-fort', 'Bang hội'],
@@ -3015,14 +3016,14 @@
     ['settings', 'gear', 'Cài đặt'],
   ];
   const MENU_GROUPS = [
-    ['Chiến đấu', ['quests', 'pk', 'events', 'skills']],
+    ['Chiến đấu', ['quests', 'events', 'skills']],
     ['Xã hội', ['guild', 'board', 'tienlen']],
     ['Sưu tầm', ['stats', 'pets', 'bestiary', 'library']],
     ['Hệ thống', ['settings', 'admin']],
   ];
   const MENU_DESC = {
-    quests: 'Việc làng, nhận thưởng', pk: 'Luật, lịch sử đồ sát', events: 'Lịch, giờ vào, phần thưởng', skills: 'Học, nâng, bộ kỹ năng',
-    guild: 'Bang, Chiến Trường', board: 'Bảng xếp hạng', tienlen: 'Bài, Bầu Cua, Lô tô', stats: 'Thành tựu, danh hiệu',
+    quests: 'Việc làng, nhận thưởng', events: 'Lịch, giờ vào, phần thưởng', skills: 'Học, nâng, bộ kỹ năng',
+    guild: 'Bang, Chiến Trường', board: 'Bảng xếp hạng', tienlen: 'Bài, Bầu Cua, Lô tô', stats: 'Thành tựu, danh hiệu, lịch sử đồ sát',
     pets: 'Thú cưng, dắt theo', bestiary: 'Quái đã gặp', library: 'Đồ, quái, bản đồ', settings: 'Hiển thị, âm thanh, tài khoản', admin: 'Công cụ quản trị',
   };
   // chấm đỏ cảnh báo quản trị (D4); rỗng khi không có
@@ -3030,7 +3031,7 @@
   const adminDot = () => { const a = A.admAlert.data; return a && a.n ? `<span class="points-dot" title="Cảnh báo quản trị">${a.n}</span>` : ''; };
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
-  const MENU_VIEW = { quests: () => viewQuests(), pk: () => viewSlayMenu(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => A.viewAdmin() };
+  const MENU_VIEW = { quests: () => viewQuests(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => A.viewAdmin() };
   function viewMenu() {
     // Sòng bài chỉ hiện khi quản trị mở (anh yêu cầu 2026-11-21)
     const casino = !!(window.TetFx && window.TetFx.info && window.TetFx.info.casino);

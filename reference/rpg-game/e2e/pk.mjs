@@ -58,11 +58,11 @@ await W.page.waitForFunction(() => window.__hl.chats().some((c) => c.text.includ
 R.check('kênh thế giới báo "đã đồ sát"', await W.page.evaluate(() => window.__hl.chats().some((c) => c.text.includes('đã đồ sát'))));
 for (const X of [A, B]) await X.page.click('#tabs [data-tab="map"]').catch(() => null);
 
-// ---------- Lịch sử trận ở tab Khác ----------
+// ---------- Lịch sử đồ sát ở Menu → Thành tựu ----------
 await A.page.click('#tabs [data-tab="menu"]');
-await A.page.click('[data-menu="pk"]');
+await A.page.click('[data-menu="stats"]');
 await A.page.waitForSelector('#pk-history .item', { timeout: 8000 }).catch(() => null);
-R.check('Menu → 🗡 Đồ sát hiện lịch sử đồ sát', (await A.page.$$('#pk-history .item')).length === 1);
+R.check('Menu → Thành tựu hiện lịch sử đồ sát', (await A.page.$$('#pk-history .item')).length === 1);
 
 // ---------- Bảng xếp hạng theo lớp ----------
 await A.page.click('[data-act="menu-back"]');
