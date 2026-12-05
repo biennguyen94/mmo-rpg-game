@@ -451,7 +451,19 @@ defmodule HacLong.AdminTools do
     |> Enum.map(fn f -> safe(f) end)
     |> Enum.reject(&is_nil/1)
     |> Enum.map(fn {id, name, at, state, until} ->
-      %{id: id, name: name, at: at, state: state, until: until, guide: id != nil}
+      # D3: quản trị tắt lần mở theo lịch (`HacLong.EventSwitch`)
+      off = HacLong.EventSwitch.off?(id)
+
+      %{
+        id: id,
+        name: name,
+        at: if(off and state == "", do: nil, else: at),
+        state: if(off and state == "", do: "tạm nghỉ", else: state),
+        until: until,
+        guide: id != nil,
+        off: off,
+        can_off: id in HacLong.EventSwitch.ids()
+      }
     end)
     |> Enum.sort_by(&{&1.state == "", &1.at || 9_999_999_999})
   end
@@ -508,7 +520,23 @@ defmodule HacLong.AdminTools do
         {j, n}
       end
 
-    limit = Map.get(HacLong.Game.Data.rules()[:admin_tools] || %{}, :anomaly_gold_day, 20_000_000)
+    {limit, anomalies} = gold_anomalies(bots)
+
+    %{
+      carried: carried,
+      banked: banked,
+      jewels: jewels,
+      flow: HacLong.Audit.stats(days),
+      anomaly_limit: limit,
+      anomalies: anomalies
+    }
+  end
+
+  defp tools_rule(k, d), do: Map.get(HacLong.Game.Data.rules()[:admin_tools] || %{}, k, d)
+
+  # nhân vật người chơi tăng ròng hơn `anomaly_gold_day` vàng trong 24 giờ
+  defp gold_anomalies(bots) do
+    limit = tools_rule(:anomaly_gold_day, 20_000_000)
     since = DateTime.add(DateTime.utc_now(), -86_400, :second)
 
     anomalies =
@@ -526,14 +554,56 @@ defmodule HacLong.AdminTools do
           select: %{user_id: l.user_id, name: c.name, net: type(sum(l.delta), :integer)}
       )
 
-    %{
-      carried: carried,
-      banked: banked,
-      jewels: jewels,
-      flow: HacLong.Audit.stats(days),
-      anomaly_limit: limit,
-      anomalies: anomalies
-    }
+    {limit, anomalies}
+  end
+
+  # ---------- 🔴 Cảnh báo tự động (D4) ----------
+
+  @doc """
+  D4 (DECISIONS "Quản trị D1–D4"): cảnh báo cho chấm đỏ Menu → Quản trị: báo cáo chưa xử lý, nhân vật tăng vàng bất
+  thường (như thẻ 📊 Kinh tế), lỗi server trong 60 phút qua ≥ `admin_tools.alert_errors_hour`. Đệm `alert_cache_s` giây.
+  Trả `%{n, items: [%{kind, text}]}`.
+  """
+  def alerts do
+    key = {__MODULE__, :alerts}
+    now = System.monotonic_time(:second)
+    ttl = tools_rule(:alert_cache_s, 60)
+
+    case :persistent_term.get(key, nil) do
+      {t, v} when now - t < ttl ->
+        v
+
+      _ ->
+        v = build_alerts()
+        :persistent_term.put(key, {now, v})
+        v
+    end
+  end
+
+  defp build_alerts do
+    reports = safe(fn -> length(HacLong.Moderation.open_reports()) end) || 0
+    {limit, gold} = safe(fn -> gold_anomalies(HacLong.Bots.user_ids()) end) || {0, []}
+    hour_ago = System.os_time(:millisecond) - 3_600_000
+    errs = Enum.count(HacLong.ErrorLog.recent(), &(&1.at >= hour_ago))
+    err_limit = tools_rule(:alert_errors_hour, 5)
+
+    items =
+      if(reports > 0, do: [%{kind: "reports", text: "#{reports} báo cáo chưa xử lý"}], else: []) ++
+        Enum.map(gold, fn a ->
+          %{
+            kind: "gold",
+            text:
+              "#{a.name || "#" <> to_string(a.user_id)} tăng #{a.net} vàng / 24 giờ (ngưỡng #{limit})"
+          }
+        end) ++
+        if(errs >= err_limit,
+          do: [
+            %{kind: "errors", text: "#{errs} lỗi server trong 60 phút qua (ngưỡng #{err_limit})"}
+          ],
+          else: []
+        )
+
+    %{n: length(items), items: items}
   end
 
   # ---------- 📈 Thống kê thật từ người chơi ----------

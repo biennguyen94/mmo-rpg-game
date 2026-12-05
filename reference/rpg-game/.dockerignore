@@ -13,3 +13,5 @@ deploy
 assets_src
 priv/static/assets/mu_items
 priv/static/assets/item_icons.json
+# bản nén sinh lúc build (mix hac_long.gzip_static), không lấy bản cũ ở máy
+priv/static/**/*.gz

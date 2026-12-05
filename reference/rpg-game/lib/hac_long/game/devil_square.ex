@@ -37,7 +37,9 @@ defmodule HacLong.Game.DevilSquare do
     slot = div(local, step)
     start = slot * step
 
-    if always_open?() or local - start < @rules.entry_minutes * 60 do
+    # D3: quản trị tắt sự kiện thì bỏ lần mở theo lịch (mở tay `open_now/1` vẫn được)
+    if not HacLong.EventSwitch.off?("ds") and
+         (always_open?() or local - start < @rules.entry_minutes * 60) do
       opens = start - @utc_offset + @rules.offset_hours * 3600
       %{slot: slot, opens_at: opens, closes_at: opens + @rules.entry_minutes * 60}
     end

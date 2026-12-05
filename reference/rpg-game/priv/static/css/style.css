@@ -1980,3 +1980,11 @@ details.skill-tower > summary h4 { display: inline; }
 /* C5 hồ sơ: Nổi bật */
 .hl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 .hl-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-size: 12px; }
+
+/* Quản trị D1–D4 */
+.adm-tabs { flex-wrap: wrap; position: sticky; top: 0; z-index: 3; background: var(--ink); padding: 6px 0; }
+.adm-tabs .btn { position: relative; }
+.adm-alerts { border-color: var(--bad); }
+.adm-alog-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-bottom: 6px; }
+.adm-alog-f input { width: 100%; }
+.adm-table tr.ev-off td { opacity: .6; }

@@ -98,7 +98,14 @@ defmodule HacLong.Invasion do
   @impl true
   def handle_info(:tick, s) do
     s = %{s | timer: nil}
-    s = if s.active, do: finish(s, "timeout"), else: begin(s, pick_maps())
+    # D3: quản trị tắt sự kiện thì bỏ lần mở theo lịch, hẹn lần sau
+    s =
+      cond do
+        s.active -> finish(s, "timeout")
+        HacLong.EventSwitch.off?("invasion") -> schedule(s)
+        true -> begin(s, pick_maps())
+      end
+
     {:noreply, s}
   end
 

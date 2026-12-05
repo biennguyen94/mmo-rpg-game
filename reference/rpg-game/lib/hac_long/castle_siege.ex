@@ -287,7 +287,19 @@ defmodule HacLong.CastleSiege do
 
   @impl true
   def handle_info(:load, s), do: {:noreply, s |> load() |> publish() |> schedule()}
-  def handle_info(:start, s), do: {:noreply, begin(%{s | timer: nil}, false)}
+
+  def handle_info(:start, s) do
+    # D3: quản trị tắt sự kiện: bỏ lần này, hẹn lần sau
+    if HacLong.EventSwitch.off?("cs") do
+      Chat.system("🏰 Công Thành Chiến tuần này tạm nghỉ.")
+
+      {:noreply,
+       arm(%{s | timer: nil}, next_start(DateTime.add(DateTime.utc_now(), 120)), :start)}
+    else
+      {:noreply, begin(%{s | timer: nil}, false)}
+    end
+  end
+
   def handle_info(:finish, s), do: {:noreply, finish(%{s | timer: nil})}
 
   def handle_info(:crown, %{phase: :fight} = s), do: {:noreply, publish(spawn_crown(s))}

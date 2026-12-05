@@ -4174,3 +4174,36 @@ Theo đợt rà soát (anh duyệt). Số liệu ở `rules.json` `ui_prefs`, `e
   hoàn hảo); âm thanh riêng `drop_anc` / `drop_exc` thay tiếng `rare` chung.
 - **E3 Lên cấp / chuyển sinh:** cột vàng cũ thêm 2 vòng sáng lan; chuyển sinh: cột tím cao + 3 vòng, âm `rebirth` riêng (hợp âm đi
   lên + cồng). Tắt Hiệu ứng động thì không vẽ.
+
+## Quản trị D1–D4 (2026-12-05)
+
+Theo đợt rà soát (anh duyệt). Số liệu ở `rules.json` `admin_tools` (`alert_*`, `log_search_max`). Không đổi gameplay.
+
+- **D1 Tab quản trị:** tab Quản trị chia thẻ theo nhóm 👤 Người chơi / 🖥 Server / 📅 Sự kiện / 💰 Kinh tế / 🧩 Nội dung / 📜 Nhật
+  ký / 📋 Tất cả (`T_GROUP` cho thẻ công cụ, `admSec` cho thẻ cũ). Điều hành viên (mod) chỉ thấy Người chơi, Server, Tất cả. Tab
+  đang chọn nhớ ở máy (`hl-admtab`). Ô 🔍 tìm mục quản trị gõ chữ thì tìm trên mọi tab. Thẻ "Cờ" cũ tách 3: Bản đồ (Nội dung),
+  Bật / tắt bot (Server), Bộ tên (Nội dung).
+- **D2 Lọc nhật ký:** tab Nhật ký lọc theo quản trị, lệnh, từ ngày, đến ngày (giờ Việt Nam), tối đa `log_search_max` (500) dòng,
+  xuất CSV (UTF-8 có BOM, mở được bằng Excel). Lệnh `admin_log_search` (chỉ đọc, không ghi nhật ký). Tên khóa lệnh là `cmd` vì
+  `op` đã là tên lệnh quản trị. Chuỗi lọc thoát `%`, `_`, `\` (LIKE).
+- **D3 Tắt / bật sự kiện:** Lịch sự kiện có cột ⏸ Tắt / ▶ Bật cho 6 sự kiện tự chạy (`HacLong.EventSwitch.ids`: Quảng Trường Quỷ,
+  Lâu Đài Máu, Hỗn Chiến Thành, Công Thành Chiến, Golden Invasion, Trùm thế giới). Tắt: không mở lượt mới (trận đang chạy vẫn chạy
+  hết), lịch ghi "tạm nghỉ"; bật lại thì vào lượt kế tiếp theo lịch. Lưu như bảo trì (dòng `event_switch_state` trong nhật ký quản
+  trị), giữ qua khởi động lại. Các sự kiện khác (Huyết Nguyệt, Tứ Cực, Tết…) đã có công tắc riêng nên không gộp.
+- **D4 Cảnh báo:** chấm đỏ Menu → Quản trị hiện số cảnh báo: báo cáo chưa xử lý, người tăng vàng bất thường (như thẻ Kinh tế), lỗi
+  server trong giờ qua ≥ `alert_errors_hour` (5). Server tính và giữ `alert_cache_s` (60 giây); client hỏi mỗi `alert_poll_s`
+  (300 giây) và khi vào game. Khung 🔴 Cảnh báo ở đầu tab Quản trị liệt kê từng dòng và chỉ thẻ cần xem.
+
+## Kỹ thuật F1–F3 (2026-12-05)
+
+- **F1 Phiên bản file:** js / css đã có `?v=` (FEATURE_CATALOG I3). Thêm: từ điển `i18n/en.json`, `i18n/names_alt.json` và
+  `assets/lpc/parts.json` tải kèm `?v=CLIENT_VERSION` (mã phiên bản tính cả các file này); `/vendor/phoenix.js` kèm phiên bản gói
+  phoenix.
+- **F2 Nén sẵn:** `mix hac_long.gzip_static` ghi `.gz` cho js / css / từ điển / parts.json (~2,1 MB → ~0,6 MB); Plug.Static gửi bản
+  nén khi `config :hac_long, :static_gzip, true` (chỉ `prod.exs`). Dockerfile chạy lệnh sau `mix compile`. `.gz` bị git / Docker
+  bỏ qua nên không có bản nén cũ lệch file gốc; dev không bật.
+- **F3 Tách admin.js:** khối Quản trị (~1.060 dòng) chuyển từ `ui.js` sang `js/admin.js` (nạp trước `ui.js`), dạng
+  `window.HLAdmin = function (C) {…}`. `C` là đối tượng getter (và setter cho `freshInputs`) tới biến / hàm của ui.js, đọc trễ nên
+  không vướng thứ tự khai báo; ui.js dùng hàm admin qua `A = window.HLAdmin(C)` (`A.viewAdmin`, `A.onAdmin`, `A.admQ` có setter…).
+  Tách bằng script phân tích phạm vi (eslint-scope): chỉ đổi tên tham chiếu, không đổi logic. Vài hàm dùng chung còn nằm ở
+  admin.js (`itName`, `wmName`, `atkSlot`, `isAdminRole`, `evRows`, `evCells`) vì nằm trong khối cũ; ui.js gọi qua `A.`.

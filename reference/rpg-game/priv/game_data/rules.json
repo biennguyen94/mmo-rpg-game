@@ -22,6 +22,11 @@
     },
     "admin_tools": {
       "anomaly_gold_day": 20000000,
+      "alert_errors_hour": 5,
+      "alert_cache_s": 60,
+      "alert_poll_s": 300,
+      "log_search_max": 500,
+      "_alert_doc": "DECISIONS \"Quản trị D1–D4\" (D4): chấm đỏ Menu → Quản trị khi có báo cáo chưa xử lý, nhân vật tăng vàng quá anomaly_gold_day / 24 giờ, hoặc ≥ alert_errors_hour lỗi server trong 60 phút. Server đệm alert_cache_s giây, client hỏi lại mỗi alert_poll_s giây. log_search_max: số dòng tối đa khi lọc nhật ký quản trị (D2).",
       "_anomaly_gold_day_doc": "DECISIONS \"Quản trị: 13 tính năng\": thẻ 📊 Kinh tế cảnh báo nhân vật người chơi (không tính bot) tăng ròng hơn số vàng này trong 24 giờ (gold_log)."
     },
     "character": {

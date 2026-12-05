@@ -137,7 +137,14 @@ defmodule HacLong.WorldBoss do
   def handle_call({:hit, _uid, _name, _dmg}, _from, s), do: {:reply, {:alive, s.boss.hp}, s}
 
   @impl true
-  def handle_info(:spawn, s), do: {:noreply, if(s.boss, do: s, else: spawn_boss(s, []))}
+  def handle_info(:spawn, s) do
+    cond do
+      s.boss -> {:noreply, s}
+      # D3: quản trị tắt sự kiện: không gọi trùm theo lịch, hẹn lần sau
+      HacLong.EventSwitch.off?("world_boss") -> {:noreply, schedule(s, conf(:every_minutes))}
+      true -> {:noreply, spawn_boss(s, [])}
+    end
+  end
 
   def handle_info({:escape, id}, %{boss: %{id: id}} = s), do: {:noreply, finish(s, :escaped)}
   def handle_info({:escape, _}, s), do: {:noreply, s}

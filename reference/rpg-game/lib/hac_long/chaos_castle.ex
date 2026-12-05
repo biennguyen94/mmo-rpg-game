@@ -310,7 +310,23 @@ defmodule HacLong.ChaosCastle do
     s = %{s | timer: nil}
 
     case phase_at() do
-      {:entry, _o, starts, ends} when s.phase == :idle ->
+      # D3: quản trị tắt sự kiện: bỏ đợt này, hẹn kiểm tra lại sau giờ kết thúc
+      {:entry, _o, _starts, ends} when s.phase == :idle ->
+        if HacLong.EventSwitch.off?("cc"),
+          do: {:noreply, arm(s, ends + 1, :tick)},
+          else: open_entry(s)
+
+      _ ->
+        {:noreply, schedule(s)}
+    end
+  end
+
+  def handle_info(:fight, s), do: {:noreply, begin_fight(%{s | timer: nil})}
+  def handle_info(:finish, s), do: {:noreply, finish(%{s | timer: nil}, :time)}
+
+  defp open_entry(s) do
+    case phase_at() do
+      {:entry, _o, starts, ends} ->
         s = %{
           s
           | phase: :entry,
@@ -328,9 +344,6 @@ defmodule HacLong.ChaosCastle do
         {:noreply, schedule(s)}
     end
   end
-
-  def handle_info(:fight, s), do: {:noreply, begin_fight(%{s | timer: nil})}
-  def handle_info(:finish, s), do: {:noreply, finish(%{s | timer: nil}, :time)}
 
   # ---------- Diễn biến ----------
 

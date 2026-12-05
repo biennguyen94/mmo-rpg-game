@@ -709,6 +709,19 @@ kê các thẻ, bấm để cuộn tới. Mỗi thẻ công cụ bấm **Xem** �
   như trong dữ liệu game. Ví dụ sự kiện nhân đôi ngọc: tăng "Quái thường cấp ≥ 12 rơi 1 viên ngọc" từ 1,5 % lên 3 %, xong thì về
   mặc định.
 
+
+## Tab quản trị, cảnh báo, lọc nhật ký, tắt sự kiện (2026-12-05)
+
+- **Tab:** đầu trang Quản trị có hàng tab 👤 Người chơi / 🖥 Server / 📅 Sự kiện / 💰 Kinh tế / 🧩 Nội dung / 📜 Nhật ký / 📋 Tất
+  cả. Máy nhớ tab đang chọn. Gõ vào ô 🔍 tìm mục quản trị thì tìm trên mọi tab. Điều hành viên chỉ thấy Người chơi, Server, Tất cả.
+- **Cảnh báo:** chấm đỏ ở Menu → Quản trị là số cảnh báo (báo cáo chưa xử lý, tăng vàng bất thường, nhiều lỗi server trong giờ
+  qua). Khung 🔴 Cảnh báo ở đầu trang liệt kê từng dòng (vàng: xem thẻ 📊 Kinh tế; lỗi: thẻ 🩺 Sức khỏe server); ↻ để tải lại. Tự cập nhật mỗi 5 phút (`admin_tools.alert_poll_s`).
+- **Nhật ký:** tab 📜 Nhật ký → lọc theo tên quản trị, lệnh (vd `gift`, `ban`), từ ngày / đến ngày → **🔎 Lọc**. **⬇ Xuất CSV** tải về
+  file mở bằng Excel.
+- **Tắt / bật sự kiện:** tab 📅 Sự kiện → Lịch sự kiện → cột cuối **⏸ Tắt** / **▶ Bật** (Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến
+  Thành, Công Thành Chiến, Golden Invasion, Trùm thế giới). Tắt thì không mở lượt mới, trận đang diễn ra vẫn chạy hết; lịch ghi
+  "tạm nghỉ". Giữ qua khởi động lại.
+
 ## Tứ Cực (2026-11-29)
 Chi tiết luật: DECISIONS "Tứ Cực: …". Số ở `priv/game_data/rules.json → poles` (khiêu chiến, thưởng, `invasion` Tiên nhân,
 `tranh_ba`, `guild`), cực ở `priv/game_data/poles.json`. Bản đồ cực sinh bằng `python3 scripts/four_poles.py` (chạy lại được).

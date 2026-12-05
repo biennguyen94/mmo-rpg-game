@@ -79,7 +79,7 @@ defmodule HacLongWeb.GameChannel do
   # chỉ đọc: không ghi admin_log
   @read_ops ~w(reports lookup accounts audit gold_log admin_log online gift_count gift_log pw_requests flags blood_moon adaptive
                bots_status health maintenance_get economy stats events_today ip_groups history notes announce_list
-               drop_rates loto_settings poles)
+               drop_rates loto_settings poles admin_log_search admin_alerts)
 
   @impl true
   # Giao diện mở từ trước khi cập nhật server (mã phiên bản khác): từ chối, client tự tải lại trang.
@@ -850,6 +850,34 @@ defmodule HacLongWeb.GameChannel do
   defp admin("admin_log", p, _s) do
     uid = if is_integer(p["uid"]), do: p["uid"]
     {:ok, %{log: HacLong.Admin.recent(50, uid)}}
+  end
+
+  # D2: lọc nhật ký quản trị (người, lệnh, ngày); client tự xuất CSV
+  defp admin("admin_log_search", p, _s) do
+    max = Map.get(HacLong.Game.Data.rules().admin_tools, :log_search_max, 500)
+    {:ok, %{log: HacLong.Admin.search(p, max)}}
+  end
+
+  # D4: cảnh báo cho chấm đỏ Menu → Quản trị
+  defp admin("admin_alerts", _p, _s), do: {:ok, %{alerts: HacLong.AdminTools.alerts()}}
+
+  # D3: bật / tắt lần mở theo lịch của một sự kiện; dòng admin_log event_switch_state giữ trạng thái qua khởi động lại
+  defp admin("event_switch", %{"id" => id, "on" => on}, s)
+       when is_binary(id) and is_boolean(on) do
+    with {:ok, off} <- HacLong.EventSwitch.set(id, on) do
+      HacLong.Admin.log!(admin_of(s), "event_switch_state", nil, %{"off" => off}, nil)
+
+      {:ok,
+       %{
+         off: off,
+         events: HacLong.AdminTools.events(),
+         msg:
+           if(on,
+             do: "Đã bật lại sự kiện theo lịch.",
+             else: "Đã tắt sự kiện theo lịch (mở tay vẫn được)."
+           )
+       }}
+    end
   end
 
   defp admin("reports", _p, _s), do: {:ok, %{reports: Moderation.open_reports()}}

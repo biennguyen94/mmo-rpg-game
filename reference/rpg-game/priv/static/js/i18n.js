@@ -198,11 +198,13 @@
     root.prompt = (msg, d) => p.call(root, tr(msg), d);
   }
 
+  // `?v=phiên_bản` (DECISIONS "Kỹ thuật F1–F3"): đổi từ điển thì trình duyệt tải bản mới, không dùng bản cũ trong cache
+  const vq = typeof window !== 'undefined' && window.CLIENT_VERSION ? '?v=' + window.CLIENT_VERSION : '';
   // Tiếng Anh: nạp từ điển đồng bộ trước khi giao diện vẽ (một lần, ~100 KB, được trình duyệt lưu đệm).
   if (lang === 'en' && typeof XMLHttpRequest !== 'undefined') {
     try {
       const x = new XMLHttpRequest();
-      x.open('GET', 'i18n/en.json', false);
+      x.open('GET', 'i18n/en.json' + vq, false);
       x.send();
       if (x.status === 200) load(JSON.parse(x.responseText));
     } catch (e) { lang = 'vi'; }
@@ -233,7 +235,7 @@
       x.send();
       if (x.status === 200 && JSON.parse(x.responseText).pack === 'alt') {
         const y = new XMLHttpRequest();
-        y.open('GET', 'i18n/names_alt.json', false);
+        y.open('GET', 'i18n/names_alt.json' + vq, false);
         y.send();
         if (y.status === 200) loadAlt(JSON.parse(y.responseText));
       }

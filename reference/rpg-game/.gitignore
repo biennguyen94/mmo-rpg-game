@@ -15,3 +15,6 @@ node_modules/
 /priv/static/assets/mu_items/
 /priv/static/assets/item_icons.json
 __pycache__/
+
+# bản nén sinh lúc build (mix hac_long.gzip_static)
+/priv/static/**/*.gz

@@ -19,7 +19,8 @@ defmodule HacLongWeb.Endpoint do
   plug Plug.Static,
     at: "/",
     from: :hac_long,
-    gzip: false,
+    # bản release: gửi file .gz nén sẵn (`mix hac_long.gzip_static`, DECISIONS "Kỹ thuật F1–F3")
+    gzip: Application.compile_env(:hac_long, :static_gzip, false),
     only: HacLongWeb.static_paths()
 
   # Thư viện client của Phoenix Channels.

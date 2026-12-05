@@ -23,6 +23,11 @@ defmodule HacLongWeb.PageController do
       # js/…, css/… kèm `?v=phiên_bản`: deploy bản mới thì trình duyệt tải file mới, không dùng bản
       # cũ còn trong cache (Plug.Static không đặt max-age nên trình duyệt có thể tự giữ file khá lâu)
       |> String.replace(~r/(src|href)="((?:js|css)\/[^"?]+)"/, "\\1=\"\\2?v=#{version}\"")
+      # thư viện Phoenix: theo phiên bản gói phoenix (nâng gói thì trình duyệt tải bản mới)
+      |> String.replace(
+        "/vendor/phoenix.js\"",
+        "/vendor/phoenix.js?v=#{Application.spec(:phoenix, :vsn)}\""
+      )
 
     # không cache trang chủ: sau khi cập nhật server, tải lại là có ngay mã phiên bản mới
     conn
@@ -105,6 +110,8 @@ defmodule HacLongWeb.PageController do
         bloodMoon: blood_moon_info(),
         # nút Đi tới / báo trước sự kiện (DECISIONS "Tính năng C1–C6")
         eventNav: Map.delete(Data.rules().event_nav, :_doc),
+        # D4: client hỏi cảnh báo quản trị mỗi chừng này giây
+        adminAlertPoll: Data.rules().admin_tools.alert_poll_s,
         # thang vùng co giãn (thẻ quản trị)
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
         # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị

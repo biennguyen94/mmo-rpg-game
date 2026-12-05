@@ -538,4 +538,67 @@ defmodule HacLong.Admin do
     q = if target_id, do: where(q, [l], l.target_id == ^target_id), else: q
     Repo.all(q)
   end
+
+  @doc """
+  D2 (DECISIONS "Quản trị D1–D4"): lọc nhật ký quản trị. `f`: `"admin"` (tên quản trị, chứa), `"cmd"` (lệnh, chứa; không dùng khóa `op` vì trùng tên lệnh quản trị),
+  `"from"` / `"to"` (ngày `YYYY-MM-DD` giờ Việt Nam, gồm cả hai đầu), `"limit"` (tối đa `max`). Mới nhất trước.
+  """
+  def search(f, max \\ 500) when is_map(f) do
+    limit = f["limit"] |> then(&if(is_integer(&1) and &1 > 0, do: min(&1, max), else: max))
+    # ký tự đặc biệt của LIKE (`%`, `_`, `\`) tìm đúng chữ
+    like = fn v -> "%" <> String.replace(String.trim(v), ~r/[%_\\]/, "\\\\\\0") <> "%" end
+
+    q =
+      from l in "admin_log",
+        order_by: [desc: l.id],
+        limit: ^limit,
+        select: %{
+          id: l.id,
+          admin: l.admin_name,
+          op: l.op,
+          target_id: l.target_id,
+          params: l.params,
+          result: l.result,
+          at: l.inserted_at
+        }
+
+    q =
+      case f["admin"] do
+        a when is_binary(a) and a != "" -> where(q, [l], ilike(l.admin_name, ^like.(a)))
+        _ -> q
+      end
+
+    q =
+      case f["cmd"] do
+        o when is_binary(o) and o != "" -> where(q, [l], ilike(l.op, ^like.(o)))
+        _ -> q
+      end
+
+    q =
+      case vn_day(f["from"], 0) do
+        nil -> q
+        t -> where(q, [l], l.inserted_at >= ^t)
+      end
+
+    q =
+      case vn_day(f["to"], 1) do
+        nil -> q
+        t -> where(q, [l], l.inserted_at < ^t)
+      end
+
+    Repo.all(q)
+  end
+
+  # đầu ngày `YYYY-MM-DD` (giờ Việt Nam) + `plus` ngày, theo giờ UTC không múi (cột inserted_at)
+  defp vn_day(s, plus) when is_binary(s) do
+    case Date.from_iso8601(s) do
+      {:ok, d} ->
+        d |> Date.add(plus) |> NaiveDateTime.new!(~T[00:00:00]) |> NaiveDateTime.add(-7 * 3600)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp vn_day(_, _), do: nil
 end

@@ -90,6 +90,8 @@ const ADMIN_STATE = path.join(os.tmpdir(), `hl-e2e-admin-${Buffer.from(BASE).toS
 export async function adminSession(browser) {
   const saved = fs.existsSync(ADMIN_STATE) && Date.now() - fs.statSync(ADMIN_STATE).mtimeMs < 3600e3 ? ADMIN_STATE : undefined;
   const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': ip() }, storageState: saved });
+  // Quản trị chia tab (DECISIONS "Quản trị D1–D4"): các script cũ tìm thẻ trên cả trang, nên mở tab 📋 Tất cả
+  await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('hl-e2e-tab')) { localStorage.setItem('hl-admtab', 'all'); sessionStorage.setItem('hl-e2e-tab', '1'); } } catch (e) { /* bỏ qua */ } });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?test=1`);
   await page.waitForFunction(() => (window.__hl && window.__hl.ui().logged && !window.__hl.ui().loading) || (document.querySelector('#auth') && !document.querySelector('#auth').hidden && document.querySelector('#auth').offsetParent), null, { timeout: 30000 });

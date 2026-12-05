@@ -27,6 +27,8 @@ RUN mix deps.compile
 COPY priv priv
 COPY lib lib
 RUN mix compile
+# nén sẵn js / css / từ điển (Plug.Static gửi bản .gz, config :static_gzip)
+RUN mix hac_long.gzip_static
 
 COPY config/runtime.exs config/
 COPY rel rel

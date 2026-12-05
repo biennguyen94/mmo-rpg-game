@@ -17,7 +17,7 @@
   const listeners = [];
   let notifyTimer = null, data = null;
   const notify = () => { if (!notifyTimer) notifyTimer = setTimeout(() => { notifyTimer = null; listeners.forEach((f) => f()); }, 30); };
-  fetch('assets/lpc/parts.json').then((r) => r.json()).then((d) => { data = d; notify(); }).catch(() => {});
+  fetch('assets/lpc/parts.json' + (window.CLIENT_VERSION ? '?v=' + window.CLIENT_VERSION : '')).then((r) => r.json()).then((d) => { data = d; notify(); }).catch(() => {});
 
   const pref = (k, def) => { try { const v = localStorage.getItem(k); return v == null ? def : v; } catch (e) { return def; } };
   const gearOn = () => pref('hl-doll-gear', '1') !== '0';
