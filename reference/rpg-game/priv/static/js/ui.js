@@ -2144,7 +2144,7 @@
 
   // ---------- Đăng nhập ----------
   function viewLoading() {
-    return `<div class="intro">${heroArt()}<h1>Hắc Long</h1><p>Đang kết nối máy chủ...</p></div>`;
+    return `<div class="intro boot">${heroArt()}<h1>Hắc Long</h1><p>Đang kết nối máy chủ...</p><div class="boot-bar" aria-hidden="true"><i></i></div></div>`;
   }
 
   // Câu hỏi bảo mật (RULES.account)
@@ -2973,7 +2973,7 @@
     const b = evNext();
     if (!b) return '';
     const s = Math.max(0, Math.round(b.t - evNow() / 1000)), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0');
-    return `<button class="hud-ev${b.open ? ' open' : ''}" data-act="ev-open" aria-label="Lịch sự kiện">⏰ <span class="nm">${esc(b.x.name.replace(/^\S+\s/, ''))}</span> <span class="num">${b.open ? 'đóng sau ' : ''}${mm}:${ss}</span></button>`;
+    return `<button class="hud-ev${b.open ? ' open' : ''}" data-act="ev-open" aria-label="Lịch sự kiện">⏰ <span class="nm">${esc((window.I18N ? window.I18N.tr(b.x.name) : b.x.name).replace(/^\S+\s/, ''))}</span> <span class="num">${b.open ? 'đóng sau ' : ''}${mm}:${ss}</span></button>`;
   }
   function evHudTick() { const h = $('#hud-ev'); if (h) { const v = evHudHtml(); if (h.innerHTML !== v) h.innerHTML = v; } }
   setInterval(evHudTick, 1000);
@@ -3555,7 +3555,7 @@
     if (!b) return '';
     const ext = b.max - b.base, nx = b.next;
     const have = ext > 0 ? `<span class="small muted">Túi chính ${b.base} + 🎒 Túi mở rộng ${ext}</span>` : '';
-    const btn = nx ? `<button class="btn small-btn" data-act="bag_expand" data-gold="${nx.gold}" ${P.gold < nx.gold ? 'disabled' : ''} title="Thêm ${nx.gear} chỗ trang bị cho nhân vật này (dùng mãi, không mất)">🎒 ${ext ? 'Nới thêm' : 'Mở túi mở rộng'} +${nx.gear} · ${icon('two-coins')}${fmt(nx.gold)}</button>` : '';
+    const btn = nx ? `<button class="btn small-btn" data-act="bag_expand" data-gold="${nx.gold}" ${P.gold < nx.gold ? 'disabled' : ''} title="Thêm ${nx.gear} chỗ trang bị cho nhân vật này (dùng mãi, không mất)">🎒 <span>${ext ? 'Nới thêm' : 'Mở túi mở rộng'}</span> +${nx.gear} · ${icon('two-coins')}${fmt(nx.gold)}</button>` : '';
     return have || btn ? `<div class="row bag-expand">${have || '<span></span>'}${btn}</div>` : '';
   }
   function viewBag() {
@@ -5697,7 +5697,18 @@
     // điền lại theo bộ kỹ năng (ô 1 → ô 5) để sửa; bấm Lưu combo mới lưu
     if (act === 'combo-reset') { comboEdit = setSteps(); render(); return; }
     if (act === 'combo-save') { const steps = comboEdit || []; comboEdit = null; sendCommand({ act: 'combo_set', steps }); return; }
-    if (act === 'lang') { if (window.I18N && t.dataset.lang !== window.I18N.lang) window.I18N.set(t.dataset.lang); return; }
+    if (act === 'lang') {
+      // gửi cài đặt lên server rồi mới tải lại trang: không thì vào lại game server chép ngôn ngữ cũ đè lên (C3)
+      const l = t.dataset.lang;
+      if (!window.I18N || l === window.I18N.lang) return;
+      try { localStorage.setItem('hl-lang', l); } catch (e) { /* bị chặn: chỉ đổi lần này */ }
+      const done = () => window.I18N.set(l);
+      if (Net.prefsKeys && Net.prefsKeys.includes('hl-lang')) {
+        Net.savePrefs(prefsSnap()).then(done, done);
+        setTimeout(done, 3000);
+      } else done();
+      return;
+    }
     if (act === 'logout') return logout();
     if (act === 'char-enter') return charGo(Net.enterChar(+t.dataset.cid));
     if (act === 'char-new') return charGo(Net.newChar());

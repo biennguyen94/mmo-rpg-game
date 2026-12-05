@@ -15,11 +15,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="image" href="assets/art/hac_long.webp" type="image/webp">
 </head>
 <body>
 <div id="app">
   <header id="hud" hidden></header>
-  <main id="view" tabindex="-1"></main>
+  <main id="view" tabindex="-1">
+    <!-- màn chờ hiện ngay khi mở trang (trước khi tải xong JS); ui.js vẽ đè lên ở lần render đầu -->
+    <div class="intro boot"><img class="hero-art" src="assets/art/hac_long.webp" width="458" height="291" alt="Hắc Long" fetchpriority="high"><h1>Hắc Long</h1><p>Đang tải…</p><div class="boot-bar" aria-hidden="true"><i></i></div></div>
+  </main>
   <nav id="tabs" hidden></nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>

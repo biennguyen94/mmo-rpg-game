@@ -966,7 +966,7 @@
     const m = cur(P);
     return `
       ${top(P)}
-      <div class="map-wrap"><canvas id="map-canvas" aria-label="Bản đồ ${m.name}"></canvas>${miniOn() && !m.tower ? '<canvas class="mini-map" id="mini-map" role="button" tabindex="0" data-act="world-map" title="Bấm: bản đồ thế giới · giữ và kéo: dời chỗ" aria-label="Bản đồ thu nhỏ, bấm để mở bản đồ thế giới, giữ và kéo để dời chỗ"></canvas>' : ''}<button class="zoom-btn ${zoomOn() ? 'on' : ''}" data-act="map-zoom" aria-pressed="${zoomOn()}" title="Vừa màn hình" aria-label="Vừa màn hình">⤢</button>${overlay || ''}</div>
+      <div class="map-wrap"><canvas id="map-canvas" aria-label="Bản đồ ${m.name}"></canvas>${miniOn() && !m.tower ? '<canvas class="mini-map" id="mini-map" role="button" tabindex="0" data-act="world-map" title="Bấm: bản đồ thế giới · giữ và kéo: dời chỗ · kéo góc dưới phải: đổi cỡ" aria-label="Bản đồ thu nhỏ, bấm để mở bản đồ thế giới, giữ và kéo để dời chỗ, kéo góc dưới phải để đổi cỡ"></canvas>' : ''}<button class="zoom-btn ${zoomOn() ? 'on' : ''}" data-act="map-zoom" aria-pressed="${zoomOn()}" title="Vừa màn hình" aria-label="Vừa màn hình">⤢</button>${overlay || ''}</div>
       <p class="small muted map-hint">Chạm vào ô để đi tới, bước vào quái để đánh.</p>`;
   }
 
@@ -1871,18 +1871,51 @@
     if (el.style.left !== l) el.style.left = l;
     if (el.style.top !== t) el.style.top = t;
   }
+  // giữ và kéo góc dưới phải (dấu kéo) để phóng to / thu nhỏ: tỉ lệ so với cỡ gốc lưu ở `hl-minimap-scale`
+  // (0,6 lần đến vừa khung bản đồ), góc trên trái đứng yên
+  const MINI_GRIP = 24, MINI_MIN = 0.6, MINI_MAX = 4;
+  let miniScale = (() => { try { const v = parseFloat(localStorage.getItem('hl-minimap-scale')); return v >= MINI_MIN && v <= MINI_MAX ? v : 1; } catch (e) { return 1; } })();
+  const miniOnGrip = (el, x, y) => { const r = el.getBoundingClientRect(); return r.right - x <= MINI_GRIP && r.bottom - y <= MINI_GRIP; };
   let miniDrag = null, miniNoClick = false;
   document.addEventListener('pointerdown', (e) => {
     const el = e.target.closest && e.target.closest('#mini-map');
     if (!el || e.button > 0) return;
     const r = el.getBoundingClientRect();
-    miniDrag = { el, id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false };
+    miniDrag = { el, id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false,
+      resize: miniOnGrip(el, e.clientX, e.clientY), w0: el.offsetWidth, h0: el.offsetHeight, k0: miniScale };
+    if (miniDrag.resize) e.preventDefault();
   });
+  // chuột: đổi con trỏ khi ở góc kéo
+  document.addEventListener('pointermove', (e) => {
+    if (miniDrag || e.pointerType !== 'mouse') return;
+    const el = e.target.closest && e.target.closest('#mini-map');
+    if (el) el.style.cursor = miniOnGrip(el, e.clientX, e.clientY) ? 'nwse-resize' : '';
+  });
+  // đổi cỡ: giữ góc trên trái, tính lại vị trí tương đối theo cỡ mới
+  function miniResize(d, e) {
+    const wrap = d.el.parentElement;
+    if (!wrap) return;
+    const grow = Math.max((d.w0 + e.clientX - d.sx) / d.w0, (d.h0 + e.clientY - d.sy) / d.h0);
+    const fit = Math.min((wrap.clientWidth - MINI_PAD * 2) / d.w0, (wrap.clientHeight - MINI_PAD - (MINI_PAD + hudPx)) / d.h0) * d.k0;
+    const k = Math.max(MINI_MIN, Math.min(MINI_MAX, fit, d.k0 * grow));
+    if (Math.abs(k - miniScale) < 0.005) return;
+    const left = d.el.offsetLeft, top = d.el.offsetTop;
+    miniScale = k;
+    const nw = Math.round(d.w0 / d.k0 * k), nh = Math.round(d.h0 / d.k0 * k);
+    d.el.style.width = nw + 'px'; d.el.style.height = nh + 'px';
+    const top0 = MINI_PAD + hudPx;
+    const fw = wrap.clientWidth - nw - MINI_PAD * 2, fh = wrap.clientHeight - nh - MINI_PAD - top0;
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    miniPos = { x: fw > 0 ? clamp01((left - MINI_PAD) / fw) : 0, y: fh > 0 ? clamp01((top - top0) / fh) : 0 };
+    miniPlace(d.el);
+    draw();
+  }
   document.addEventListener('pointermove', (e) => {
     const d = miniDrag;
     if (!d || e.pointerId !== d.id) return;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
     if (!d.moved) { d.moved = true; d.el.classList.add('dragging'); try { d.el.setPointerCapture(d.id); } catch (err) { /* bỏ qua */ } }
+    if (d.resize) { miniResize(d, e); e.preventDefault(); return; }
     const wrap = d.el.parentElement;
     if (!wrap) return;
     const wr = wrap.getBoundingClientRect();
@@ -1902,6 +1935,7 @@
     miniNoClick = true;
     setTimeout(() => { miniNoClick = false; }, 300);
     try { localStorage.setItem('hl-minimap-pos', JSON.stringify({ x: +miniPos.x.toFixed(3), y: +miniPos.y.toFixed(3) })); } catch (err) { /* bỏ qua */ }
+    if (d.resize) { try { localStorage.setItem('hl-minimap-scale', miniScale.toFixed(2)); } catch (err) { /* bỏ qua */ } }
   };
   document.addEventListener('pointerup', miniEnd);
   document.addEventListener('pointercancel', miniEnd);
@@ -1914,11 +1948,12 @@
     const el = document.getElementById('mini-map');
     if (!el) return;
     const w = m.tiles[0].length, h = m.tiles.length, s = Math.max(2, Math.min(4, Math.floor(96 / Math.max(w, h * 1.4))));
-    const dpr = DPR();
-    if (el.width !== w * s * dpr) { el.width = w * s * dpr; el.height = h * s * dpr; el.style.width = w * s + 'px'; el.style.height = h * s + 'px'; }
+    const dpr = DPR(), cw = Math.round(w * s * miniScale), ch = Math.round(h * s * miniScale);
+    if (el.width !== Math.round(cw * dpr) || el.height !== Math.round(ch * dpr)) { el.width = Math.round(cw * dpr); el.height = Math.round(ch * dpr); }
+    if (el.style.width !== cw + 'px') { el.style.width = cw + 'px'; el.style.height = ch + 'px'; }
     if (!miniDrag) miniPlace(el);
     const g = el.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
+    g.setTransform(dpr * cw / (w * s), 0, 0, dpr * ch / (h * s), 0, 0); g.imageSmoothingEnabled = false;
     g.drawImage(miniBase(m, P.pos.map), 0, 0, w * s, h * s);
     const dot = (x, y, col, r) => { g.fillStyle = col; g.fillRect(x * s + s / 2 - r, y * s + s / 2 - r, r * 2, r * 2); };
     for (const n of m.npcs || []) dot(n.at[0], n.at[1], '#8fe08a', Math.max(1, s / 2));
@@ -1953,6 +1988,14 @@
     dot(P.pos.x, P.pos.y, `rgba(255, 255, 255, ${blink})`, Math.max(1.5, s * 0.7));
     g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 1;
     g.strokeRect(cx / TILE * s + 0.5, cy / TILE * s + 0.5, VW() / TILE * s, VH() / TILE * s);
+    // dấu kéo đổi cỡ ở góc dưới phải (vẽ theo px màn hình, không theo tỉ lệ)
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = 'rgba(12, 9, 16, 0.55)';
+    g.beginPath(); g.moveTo(cw, ch - 16); g.lineTo(cw, ch); g.lineTo(cw - 16, ch); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(240, 207, 122, 0.9)'; g.lineWidth = 1.5;
+    g.beginPath();
+    for (const o of [4, 8, 12]) { g.moveTo(cw - o, ch - 2); g.lineTo(cw - 2, ch - o); }
+    g.stroke();
   }
 
   // Động Bí Ẩn (D8): khe đá phát sáng tím — vết nứt sáng, hào quang nhấp nháy, hạt sáng bay ra

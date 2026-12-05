@@ -160,6 +160,15 @@ p { margin: 0; }
 .intro .hero-art { width: min(340px, 82vw); height: auto; filter: drop-shadow(0 0 22px rgba(170, 30, 50, 0.45)) drop-shadow(0 10px 16px #000); }
 .intro h1 { font-family: var(--display); font-size: 3rem; line-height: 1; color: var(--gold); font-weight: 800; letter-spacing: 0.02em; }
 .intro p { max-width: 34ch; color: var(--dim); }
+/* Màn chờ (index.html + viewLoading): rồng giữa màn, hào quang đỏ thở nhẹ, thanh tải vàng chạy qua lại */
+.intro.boot { flex: 1 0 auto; align-content: center; gap: 10px; padding: 0 0 8vh; }
+.intro.boot .hero-art { width: min(420px, 88vw); animation: boot-breathe 3.2s ease-in-out infinite; }
+.intro.boot h1 { font-size: clamp(3rem, 12vw, 4.2rem); text-shadow: 0 0 24px rgba(170, 30, 50, 0.35); }
+.boot-bar { width: min(220px, 60vw); height: 4px; border-radius: 4px; background: rgba(240, 207, 122, 0.15); overflow: hidden; margin-top: 6px; }
+.boot-bar > i { display: block; width: 40%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--gold), transparent); animation: boot-slide 1.3s ease-in-out infinite; }
+@keyframes boot-breathe { 50% { filter: drop-shadow(0 0 34px rgba(190, 30, 50, 0.7)) drop-shadow(0 10px 16px #000); transform: translateY(-4px); } }
+@keyframes boot-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .intro.boot .hero-art, .boot-bar > i { animation: none; } }
 label.field { display: grid; gap: 6px; font-weight: 600; }
 input[type="text"], input[type="password"], input[type="number"], select {
   font: inherit; color: var(--parch); background: #0f0c13; border: 1px solid var(--line);

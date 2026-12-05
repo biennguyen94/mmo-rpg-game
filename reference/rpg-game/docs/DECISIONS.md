@@ -4371,3 +4371,13 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - Bảng Bạn bè đang mở thì tải lại danh sách 10 giây/lần (chỉ vẽ lại khi đổi) để chấm online đổi ngay.
 - Khung nhắn riêng lấp đầy màn hình, chỉ phần tin cuộn; ô nhập luôn hiện trên thanh dưới (trên điện thoại trước đây
   khung tin 50vh nuốt thao tác vuốt nên không cuộn tới ô nhập).
+
+## Ngôn ngữ, bản đồ thu nhỏ đổi cỡ, màn chờ (2026-12-05, anh yêu cầu)
+- Đổi ngôn ngữ: gửi cài đặt (C3) lên server rồi mới tải lại trang. Trước đây tải lại ngay, vào lại game server chép
+  `hl-lang` cũ đè lên nên chọn English không ăn (cũng là lỗi bước "đổi về Tiếng Việt" của e2e `lang`).
+- Bản đồ thu nhỏ: kéo góc dưới phải (dấu kéo) để phóng to / thu nhỏ, 0,6 lần đến vừa khung bản đồ, giữ góc trên trái;
+  lưu ở `hl-minimap-scale` (thêm vào `RULES.ui_prefs.keys` để theo tài khoản).
+- Màn chờ: màn "Hắc Long" (rồng, chữ vàng, thanh tải) nằm sẵn trong index.html nên hiện ngay khi mở trang, cùng kiểu
+  màn chọn nhân vật. Màn khởi động của Android (biểu tượng nhỏ giữa nền tối) do hệ điều hành dựng từ manifest, web
+  không vẽ thêm được; nó chỉ hiện chốc lát rồi tới màn chờ này.
+- Thêm bản dịch tiếng Anh còn thiếu: tên sự kiện trên thanh đếm giờ, "đóng sau", nút túi mở rộng.
