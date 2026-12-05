@@ -200,6 +200,8 @@
     },
     "loot": {
       "gear_bag": 40,
+      "bag_warn_at": 0.9,
+      "_bag_warn_at_doc": "Chỉ giao diện (anh duyệt 2026-12-05): chỗ trang bị đã dùng ≥ tỉ lệ này thì số \"Trang bị x/y\" trong túi đổi màu vàng, đầy thì đỏ.",
       "bag_expand": [
         {
           "gear": 20,

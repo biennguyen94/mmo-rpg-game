@@ -82,6 +82,8 @@ defmodule HacLongWeb.PageController do
           bot_waves: Data.rules().poles[:bot_waves]
         },
         gearBag: HacLong.Game.Gear.max_bag(),
+        # tỉ lệ chỗ trang bị đã dùng để số "Trang bị x/y" đổi màu cảnh báo (chỉ giao diện)
+        bagWarnAt: Data.rules().loot[:bag_warn_at] || 0.9,
         # Phase 15e: dòng phụ cánh theo bậc (số để ghi trong ô chọn ở tab Quản trị)
         wingOptions: Data.rules().wing_options.by_tier,
         # câu hỏi bảo mật lúc đăng ký / quên mật khẩu (DECISIONS "Câu hỏi bảo mật")

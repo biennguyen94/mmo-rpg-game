@@ -4390,3 +4390,7 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - (bổ sung) Hủy kết bạn: `friendBtn(uid)` chọn nút theo quan hệ (Kết bạn / Rút lời mời / 💔 Hủy kết bạn, bấm lần hai
   mới hủy) ở bảng người chơi trên bản đồ, hồ sơ, đầu khung nhắn riêng; danh sách bạn đổi "Xóa bạn" thành "Hủy kết bạn".
   Quản trị ghim sẵn vẫn không hủy được. Hủy trong khung nhắn thì về danh sách bạn.
+- (bổ sung) Số "Trang bị x/y" trong túi: vàng khi ≥ `loot.bag_warn_at` (0,9) số chỗ, đỏ khi đầy (chỉ giao diện).
+- (bổ sung) Quản trị nhắn người chưa kết bạn: server vốn cho (Friends.friends? coi Quản trị là bạn); thêm nút 💬 Nhắn ở
+  bảng người chơi / hồ sơ (bạn bè hoặc mình là Quản trị), 💬 ở danh sách online và "💬 Nhắn riêng" ở tra cứu trong
+  Quản trị. Mở chat thì đóng hồ sơ / bảng người chơi.

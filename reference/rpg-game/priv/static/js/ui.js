@@ -601,7 +601,7 @@
         <div class="btn-row">
           ${canInvite ? `<button class="btn" data-act="party-invite" data-uid="${o.id}">Mời tổ đội</button>` : ''}
           <button class="btn" data-act="trade-op" data-op="request" data-uid="${o.id}">🤝 Giao dịch</button>
-          ${friendBtn(o.id)}
+          ${friendBtn(o.id)}${dmBtn(o.id)}
           <button class="btn" data-act="train-clone" data-uid="${o.id}" data-name="${esc(o.name)}" title="Đánh thử với bản sao nhân vật này ở Võ Đường (không mất gì, không được gì)">🥋 Đánh bản sao</button>
           ${o.online !== false ? `<button class="btn" data-act="duel-op" data-op="invite" data-uid="${o.id}" title="Người kia nhận thì đấu trực tiếp, luân phiên lượt">⚔ Đấu trực tiếp</button>` : ''}
         </div>
@@ -1583,7 +1583,7 @@
     const actions = o.me ? '' : `<div class="card"><h3>Hành động</h3><div class="btn-row">
         ${canInvite ? `<button class="btn" data-act="party-invite" data-uid="${o.id}">Mời tổ đội</button>` : ''}
         <button class="btn" data-act="trade-op" data-op="request" data-uid="${o.id}">🤝 Giao dịch</button>
-        ${friendBtn(o.id)}
+        ${friendBtn(o.id)}${dmBtn(o.id)}
         <button class="btn" data-act="train-clone" data-uid="${o.id}" data-name="${esc(o.name)}" title="Đánh thử với bản sao nhân vật này ở Võ Đường (không mất gì, không được gì)">🥋 Đánh bản sao</button>
         ${o.online !== false ? `<button class="btn" data-act="duel-op" data-op="invite" data-uid="${o.id}" title="Người kia nhận thì đấu trực tiếp, luân phiên lượt">⚔ Đấu trực tiếp</button>` : ''}</div>
       ${slayRow(o)}
@@ -1938,6 +1938,12 @@
     }
     if (d && d.outgoing.some((x) => x.id === uid)) return `<button class="${cls}" data-act="friend-op" data-op="decline" data-uid="${uid}">Rút lời mời</button>`;
     return `<button class="${cls}" data-act="friend-op" data-op="request" data-uid="${uid}">👥 Kết bạn</button>`;
+  }
+  // 💬 Nhắn riêng từ bảng người chơi / hồ sơ: với bạn bè, hoặc mình là Quản trị (server cho Quản trị nhắn mọi người)
+  function dmBtn(uid) {
+    const d = friendsUi.data;
+    const ok = Net.role === 'admin' || (d && d.friends.some((x) => x.id === uid));
+    return ok && uid !== Net.userId ? `<button class="btn" data-act="dm-open" data-uid="${uid}">💬 Nhắn</button>` : '';
   }
   async function loadFriends() {
     try { friendsUi.data = await Net.friends('list'); friendsUi.dm = friendsUi.data.unread; } catch (e) { /* thử lại sau */ }
@@ -3614,7 +3620,7 @@
         <div class="bag" data-drop-bag style="--cols:${BAG_COLUMNS}">${bag}</div>
         ${items.length ? '' : '<p class="small muted emptytext">Túi trống</p>'}
         <div class="bag-bottom">
-          <div class="row"><span class="gold">${icon('two-coins')}${fmt(P.gold)}</span><span class="num">Trang bị ${bagGear().length}/${bagMax()}</span></div>
+          <div class="row"><span class="gold">${icon('two-coins')}${fmt(P.gold)}</span><span class="num bag-cap${bagGear().length >= bagMax() ? ' full' : bagGear().length >= bagMax() * (RULES.bagWarnAt || 0.9) ? ' near' : ''}" title="${bagGear().length >= bagMax() ? 'Túi trang bị đầy: bán, phân giải hoặc gửi Thủ Kho bớt' : 'Chỗ trang bị đã dùng / tối đa'}">Trang bị ${bagGear().length}/${bagMax()}</span></div>
           ${bagExpandRow()}
           <div class="row"><span>${icon('health-potion')} Bình máu ×<b class="num">${potionCount()}</b></span><span class="num">${items.length} món</span></div>
           ${foodNow()}
@@ -5805,7 +5811,13 @@
       return;
     }
     if (act === 'friend-ask') { friendsUi.confirm = +t.dataset.uid; render(); return; }
-    if (act === 'dm-open') { openChat(+t.dataset.uid); return; }
+    if (act === 'dm-open') {
+      // mở từ hồ sơ / bảng người chơi / Quản trị: đóng các khung đó trước (hồ sơ hiện đè lên khung bạn bè)
+      if (profileUi.open) profileUi = { open: false, info: null };
+      if (dialog && dialog.type === 'player') dialog = null;
+      openChat(+t.dataset.uid);
+      return;
+    }
     if (act === 'dm-back') { friendsUi.chat = null; loadFriends(); return; }
     if (act === 'friends-tab') { friendsUi.tab = t.dataset.ftab; render(); return; }
     if (act === 'dm-del') {
