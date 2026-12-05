@@ -5,9 +5,8 @@ defmodule HacLong.Arena do
 
   - Bản sao dựng từ nhân vật đã lưu của đối thủ (`opponent/1`): máu, tấn công, phòng thủ, chí
     mạng, né như lúc họ mặc đồ; dùng kỹ năng đầu của lớp như đòn đặc biệt mỗi 3 lượt.
-  - Thắng/thua đổi điểm Elo của cả hai (`finish/3`, K = 32). Gục ngã tính như chết thường
-    (mất vàng, về Nhà); bỏ chạy thì không mất vàng, máu như trước trận. Người thắng (người
-    thách đấu) được một ít vàng.
+  - Thắng/thua đổi điểm Elo của cả hai (`finish/4`, K = 32; bản sao thua chỉ mất ½). Thua hay bỏ chạy
+    không mất vàng, máu như trước trận. Người thắng (người thách đấu) được vàng theo CS (`win_gold/2`).
   - Mỗi ngày (giờ Việt Nam) đấu tối đa `@per_day` trận.
   """
   import Ecto.Query
@@ -151,14 +150,24 @@ defmodule HacLong.Arena do
 
   @doc """
   Trận với `target` vừa xong (`result`: "win" | "lose" | "fled"). Cập nhật điểm hai bên.
-  Trả về `%{won, delta, gold}` (vàng thưởng cho người thách đấu nếu thắng).
+  Trả về `%{won, delta, their_delta, gold}` (vàng thưởng cho người thách đấu nếu thắng, `win_gold/2`).
+
+  `async: true` (mặc định, thách đấu bản sao): đối thủ không tự đánh nên bản sao thua chỉ mất
+  `RULES.arena.clone_loss_mult` (½) số điểm (DECISIONS "Đấu trường: thua không mất vàng, thưởng theo CS").
+  Đấu trực tiếp (`async: false`) hai bên đổi điểm đủ.
   """
-  def finish(uid, target, result) do
+  def finish(uid, target, result, opts \\ []) do
     won? = result == "win"
     me = stats(uid)
     them = stats(target)
     dm = delta(me.rating, them.rating, won?)
     dt = delta(them.rating, me.rating, not won?)
+
+    dt =
+      if Keyword.get(opts, :async, true) and dt < 0,
+        do: -round(-dt * Data.rules().arena.clone_loss_mult),
+        else: dt
+
     today = Daily.today()
 
     Repo.transaction(fn ->
@@ -176,7 +185,20 @@ defmodule HacLong.Arena do
       )
     end)
 
-    %{won: won?, delta: dm, their_delta: dt, gold: if(won?, do: 30 + 5 * max(0, dm), else: 0)}
+    %{
+      won: won?,
+      delta: dm,
+      their_delta: dt,
+      gold: if(won?, do: win_gold(rebirths_of(uid), dm), else: 0)
+    }
+  end
+
+  @doc """
+  Vàng thưởng khi thắng (`RULES.arena.win_gold`): `base + per_rebirth × min(CS, cap_rebirths) + per_point × điểm tăng`.
+  """
+  def win_gold(rebirths, gained) do
+    g = Data.rules().arena.win_gold
+    g.base + g.per_rebirth * min(rebirths || 0, g.cap_rebirths) + g.per_point * max(0, gained)
   end
 
   # ---------- Danh sách ----------

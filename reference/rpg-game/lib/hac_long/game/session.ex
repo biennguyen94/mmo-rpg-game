@@ -2573,8 +2573,8 @@ defmodule HacLong.Game.Session do
     %{pre | battle: b}
   end
 
-  # Trận đấu trường xong: đổi điểm. Thua (gục ngã) tính như chết thường: mất vàng, về Nhà
-  # (Engine đã trừ vàng/máu); bỏ chạy thì máu, vàng như trước trận.
+  # Trận đấu trường xong: đổi điểm. Thua (gục ngã) hay bỏ chạy: không mất vàng, máu như trước trận, đứng nguyên chỗ
+  # (DECISIONS "Đấu trường: thua không mất vàng, thưởng theo CS").
   defp battle_over(s, _old, %{battle: %{encounter: %{pvp: target} = enc} = b} = player) do
     r = Arena.finish(s.user_id, target, b.result)
     # chiến bang: thắng thành viên bang địch thì ghi điểm cho bang
@@ -2584,10 +2584,6 @@ defmodule HacLong.Game.Session do
       cond do
         r.won ->
           %{player | gold: player.gold + r.gold}
-
-        b.result == "lose" ->
-          World.leave(player, s.user_id)
-          %{player | pos: HacLong.World.Maps.home_spawn()}
 
         true ->
           %{player | hp: max(1, enc.hp), gold: enc.gold, deaths: enc.deaths}
@@ -2600,7 +2596,7 @@ defmodule HacLong.Game.Session do
         do: "🏟 Thắng! Điểm đấu trường #{sign.(r.delta)}, thưởng #{r.gold} vàng." <> war,
         else:
           if(b.result == "lose",
-            do: "🏟 Thua trận đấu trường (điểm #{sign.(r.delta)}).",
+            do: "🏟 Thua trận đấu trường (điểm #{sign.(r.delta)}). Không mất vàng.",
             else: "🏟 Bỏ chạy khỏi đấu trường (điểm #{sign.(r.delta)}). Không mất vàng."
           ) <> war
 

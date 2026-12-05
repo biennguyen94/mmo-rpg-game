@@ -4207,3 +4207,19 @@ Theo đợt rà soát (anh duyệt). Số liệu ở `rules.json` `admin_tools` 
   không vướng thứ tự khai báo; ui.js dùng hàm admin qua `A = window.HLAdmin(C)` (`A.viewAdmin`, `A.onAdmin`, `A.admQ` có setter…).
   Tách bằng script phân tích phạm vi (eslint-scope): chỉ đổi tên tham chiếu, không đổi logic. Vài hàm dùng chung còn nằm ở
   admin.js (`itName`, `wmName`, `atkSlot`, `isAdminRole`, `evRows`, `evCells`) vì nằm trong khối cũ; ui.js gọi qua `A.`.
+
+## Lượt đánh người 5 giây (2026-12-05, anh yêu cầu)
+
+`slay.turn_s` 10 → **5** giây cho mọi trận đánh người theo lượt (đồ sát, ⚔ đấu trực tiếp, Huyết Nguyệt, Công Thành Chiến,
+Hỗn Chiến Thành, Chiến trường bang). Server chờ thêm `slay.fx_grace_ms` (1,5 giây) để hiệu ứng đòn trước chạy xong; client chỉ hiện
+tối đa 5 giây. Hết giờ server vẫn ra đòn thay (kỹ năng mạnh nhất dùng được). Đánh quái, thách đấu bản sao, Võ Đường không giới hạn
+giờ nên không đổi; sòng bài giữ lượt riêng.
+
+## Đấu trường: thua không mất vàng, thưởng theo CS (2026-12-05, anh duyệt A3 A4 A6)
+
+- **A3:** thách đấu bản sao thua (gục) hay bỏ chạy đều **không mất vàng**, không tính chết, máu như trước trận, đứng nguyên chỗ
+  (trước: gục tính như chết thường, mất vàng, về Làng).
+- **A4:** thắng được `arena.win_gold`: `base` 500 + `per_rebirth` 300 × CS (tối đa `cap_rebirths` 30) + `per_point` 20 × điểm
+  tăng (trước: 30 + 5 × điểm). Tối đa 15 trận/ngày nên CS 20 khoảng ≤ 100.000 vàng/ngày từ đấu trường.
+- **A6:** người bị thách đấu (bản sao do máy đánh) thua chỉ mất `clone_loss_mult` (½) số điểm. ⚔ Đấu trực tiếp (hai người tự
+  đánh) đổi điểm đủ như cũ.

@@ -3128,13 +3128,24 @@ defmodule HacLong.Game.Engine do
         (p[:pos] != nil and HacLong.BloodMoon.active_at?(p.pos.map)) ||
         match?(%{battle: %{blood_moon: true}}, p)
 
-    lost = if event?, do: 0, else: floor(p.gold * @char.death_gold_loss)
-    p = %{p | gold: p.gold - lost, deaths: p.deaths + 1}
+    # đấu trường (thách đấu bản sao): thua không mất vàng, không tính chết (DECISIONS "Đấu trường: thua không mất vàng,
+    # thưởng theo CS"); Session trả lại máu trước trận
+    arena? = match?(%{battle: %{encounter: %{pvp: _}}}, p)
+
+    lost = if event? or arena?, do: 0, else: floor(p.gold * @char.death_gold_loss)
+    p = %{p | gold: p.gold - lost, deaths: p.deaths + if(arena?, do: 0, else: 1)}
 
     p =
-      if event?,
-        do: log(p, "💀 Bạn đã gục ngã và bị loại khỏi sự kiện. Không mất vàng; về Làng.", "bad"),
-        else: log(p, "💀 Bạn đã gục ngã... Mất #{lost} vàng. Dân làng đưa bạn về nhà trọ.", "bad")
+      cond do
+        arena? ->
+          log(p, "💀 Bạn gục ngã ở đấu trường. Không mất vàng.", "bad")
+
+        event? ->
+          log(p, "💀 Bạn đã gục ngã và bị loại khỏi sự kiện. Không mất vàng; về Làng.", "bad")
+
+        true ->
+          log(p, "💀 Bạn đã gục ngã... Mất #{lost} vàng. Dân làng đưa bạn về nhà trọ.", "bad")
+      end
 
     p = %{p | hp: round(derived(p).maxHp * @char.death_hp)}
     finish(p, "lose")

@@ -1748,7 +1748,7 @@
     const me = arena.me, left = me.per_day - me.today;
     return `<div class="card" id="arena">
       <div class="row">${icon('crossed-swords', 'lg')}<div class="grow"><h3>Đấu trường</h3>
-        <p class="small muted">Đánh với bản sao chỉ số của người chơi khác (họ không cần online). Gục ngã tính như chết (mất vàng, về Làng). Chạm vào người khác trên bản đồ để thách đấu.</p></div>
+        <p class="small muted">Đánh với bản sao chỉ số của người chơi khác (họ không cần online). Thua hay bỏ chạy không mất vàng. Chạm vào người khác trên bản đồ để thách đấu.</p></div>
         <span class="tag gold num">${me.rating}</span></div>
       <p class="small">${me.wins} thắng · ${me.losses} thua · còn ${left} trận hôm nay</p>
       ${me.tier ? `<p class="small muted">Hạng của bạn: <b>${esc(me.tier)}</b>. Chỉ thách đấu người cùng hạng hoặc hạng trên (từ chuyển sinh ${me.min_rebirths} trở lên), không thách nhân vật cùng tài khoản.</p>` : ''}
@@ -4927,7 +4927,8 @@
   }
 
   let slayClock = { left: null, until: 0 };
-  function slayLeft(until) { return Math.max(0, Math.ceil(((until || 0) - Date.now()) / 1000)); }
+  // tối đa turn_s: server chờ thêm fx_grace_ms cho hiệu ứng đòn trước (DECISIONS "Lượt đánh người 5 giây")
+  function slayLeft(until) { return Math.min(RULES.slay.turnS, Math.max(0, Math.ceil(((until || 0) - Date.now()) / 1000))); }
   // đếm ngược lượt đồ sát (không vẽ lại cả màn hình)
   setInterval(() => { document.querySelectorAll('.slay-turn [data-until]').forEach((el) => { el.textContent = slayLeft(+el.dataset.until); }); }, 500);
   // gỡ kẹt đồ sát (DECISIONS "Đồ sát: gỡ kẹt khi chốt trận lỗi"): "Lượt của đối thủ" quá giờ 15 giây mà không có gì đổi →

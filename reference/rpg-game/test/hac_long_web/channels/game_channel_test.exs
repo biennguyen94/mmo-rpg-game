@@ -887,8 +887,9 @@ defmodule HacLongWeb.GameChannelTest do
       assert r.player.battle.reward.gold > 0
       assert r.player.gold == pa.gold + r.player.battle.reward.gold
 
+      # bản sao (người bị thách) thua chỉ mất ½ điểm (DECISIONS "Đấu trường: thua không mất vàng, thưởng theo CS")
       assert HacLong.Arena.stats(ua.id).rating == 1016 and
-               HacLong.Arena.stats(ub.id).rating == 984
+               HacLong.Arena.stats(ub.id).rating == 992
 
       ref = push(sa, "arena", %{})
       assert_reply ref, :ok, %{me: %{wins: 1, today: 1}, top: [_ | _]}
@@ -911,9 +912,10 @@ defmodule HacLongWeb.GameChannelTest do
           if r.player.battle.over, do: {:halt, r}, else: {:cont, r}
         end)
 
+      # thua không mất vàng, không tính chết, máu như trước trận, đứng nguyên chỗ (A3)
       assert r.player.battle.result == "lose"
-      assert r.player.gold < before.gold and r.player.deaths == before.deaths + 1
-      assert r.player.pos == HacLong.World.Maps.home_spawn()
+      assert r.player.gold == before.gold and r.player.deaths == before.deaths
+      assert r.player.hp == before.hp and r.player.pos == before.pos
       assert HacLong.Arena.stats(ua.id).losses == 1
     end
 

@@ -1130,6 +1130,9 @@
       "_doc": "Đấu trường (thách đấu bản sao người khác). first_strike_mult: đòn đầu (lượt đầu) của người thách đấu × hệ số này, như đồ sát (DECISIONS \"Đấu trường: công bằng người thách đấu / đối thủ máy\").",
       "per_day": 15,
       "elo_k": 32,
+      "_win_doc": "DECISIONS \"Đấu trường: thua không mất vàng, thưởng theo CS\": thắng thách đấu được base + per_rebirth × min(CS, cap_rebirths) + per_point × điểm tăng (trước: 30 + 5 × điểm); thua / bỏ chạy không mất vàng, máu như trước trận; bản sao (người bị thách) thua chỉ mất clone_loss_mult số điểm.",
+      "win_gold": {"base": 500, "per_rebirth": 300, "cap_rebirths": 30, "per_point": 20},
+      "clone_loss_mult": 0.5,
       "first_strike_mult": 0.5,
       "_duel_doc": "Đấu trường trực tiếp (DECISIONS \"Sự kiện, đấu trường, chiến bang trực quan\" E2): mời người đang online, người kia nhận trong duel_invite_s giây; đánh luân phiên lượt như đồ sát, vào trận đầy máu, xong trận trả lại máu cũ, không chết / mất vàng / tên đỏ, đổi Elo như đấu trường (tính vào per_day của người mời).",
       "duel_invite_s": 30,
@@ -1383,7 +1386,9 @@
       "verified": false
     },
     "slay": {
-      "turn_s": 10,
+      "_turn_doc": "DECISIONS \"Lượt đánh người 5 giây\": turn_s giây chọn kỹ năng mỗi lượt (mọi trận đánh người theo lượt: đồ sát, đấu trực tiếp, Huyết Nguyệt, Công Thành, Hỗn Chiến, Chiến trường); server chờ thêm fx_grace_ms cho hiệu ứng đòn trước chạy xong (client chỉ hiện tối đa turn_s giây).",
+      "turn_s": 5,
+      "fx_grace_ms": 1500,
       "max_timeouts": 3,
       "min_level": 10,
       "safe_maps": [

@@ -368,7 +368,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 - **Menu → Cài đặt → Người chơi khác trên bản đồ**: Tất cả / Tổ đội & bang / Tắt (chỉ màn hình của bạn; người khác vẫn thấy
   bạn, vẫn bị đồ sát theo luật; người đang đồ sát với bạn và đồng đội luôn hiện).
 - **⚡ Đồ sát nhanh**: đang bật ⚡ thì nút trong menu thành **🗡⚡ Đồ sát nhanh**: chạy tới cạnh người đó rồi mở trận, vẫn ở
-  bản đồ; lượt của bạn server đánh theo combo ⚡ (không chờ 10 giây). Người bị đánh đang bật ⚡ cũng vậy; không bật thì mở
+  bản đồ; lượt của bạn server đánh theo combo ⚡ (không chờ hết lượt). Người bị đánh đang bật ⚡ cũng vậy; không bật thì mở
   bảng trận như thường. **✋** cầm lại lượt của mình. Luật đồ sát (vùng an toàn, cấp, tên đỏ, mất vàng, bảo vệ) không đổi.
 - **Màu tên trên bản đồ**: xanh lá = đồng đội, xanh dương = cùng bang, đỏ = bang đang chiến với bang bạn.
 - **Tổ đội** (tối đa 3): đánh chung một con quái thì cùng thắng; mỗi người nhận thưởng × 1,2 / số người. Lời mời hết hạn sau
@@ -394,16 +394,17 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 - **Đấu trường** (tab Khác): đánh với người khác do máy điều khiển (họ không cần online): đối thủ dùng kỹ năng, chỉ số thú cưng,
   buff, hồi máu của chính người đó như người thật. Điểm Elo lên / xuống; 15 trận mỗi
-  ngày; thắng có ít vàng. Gục ngã tính như chết (mất vàng, về Làng); bỏ chạy thì không mất gì.
+  ngày; thắng được vàng theo số lần chuyển sinh của mình (thêm theo điểm tăng). Thua hay bỏ chạy **không mất vàng**,
+  máu như trước trận. Bản sao của bạn bị người khác thắng thì bạn chỉ mất một nửa số điểm.
   **Hạng theo số lần chuyển sinh** (CS 0–1, 2–3, 4–5, 6–7, 8–9, 10+): chỉ thách đấu được người **cùng hạng hoặc hạng trên**,
   không thách nhân vật cùng tài khoản. Vào trận có màn **VS**, xong có **K.O.**; bật **⚡ Đánh nhanh** thì server tự đánh từng
   lượt theo combo (✋ Đánh tay để cầm lại).
 - **⚔ Đấu trực tiếp**: chạm người trên bản đồ (hoặc mở hồ sơ) → **⚔ Đấu trực tiếp**; người kia có 30 giây để **Nhận đấu**.
-  Hai người ở bản đồ nào cũng được. Luân phiên lượt như đồ sát (10 giây mỗi lượt), vào trận đầy máu; xong trận **trả lại máu như
+  Hai người ở bản đồ nào cũng được. Luân phiên lượt như đồ sát (5 giây mỗi lượt), vào trận đầy máu; xong trận **trả lại máu như
   trước**, không ai mất vàng, không tên đỏ; bỏ chạy tính thua. Điểm đấu trường đổi như thách đấu (tính vào 15 trận/ngày của
   người mời).
 - **🗡 Đồ sát** (PK): chạm tên người đang online **cùng bản đồ** → **🗡 Đồ sát**. Không cần người kia đồng ý: cả hai vào trận ngay,
-  luân phiên lượt (người tấn công đi trước), mỗi lượt 10 giây, quá giờ thì server ra đòn thay bằng kỹ năng mạnh nhất đang dùng được (hết MP / đang hồi chiêu thì đánh thường). Hết máu hoặc **bỏ chạy** là gục ngã:
+  luân phiên lượt (người tấn công đi trước), mỗi lượt 5 giây, quá giờ thì server ra đòn thay bằng kỹ năng mạnh nhất đang dùng được (hết MP / đang hồi chiêu thì đánh thường). Hết máu hoặc **bỏ chạy** là gục ngã:
   mất 10% vàng, về Làng; số vàng đó về tay người thắng. Không đánh được ở Làng và với người dưới cấp 10. Lịch sử ở thẻ Đấu trường.
   - Người đang **đánh quái** vẫn bị đồ sát ngay: trận đánh quái bị cắt ngang (quái giữ nguyên máu, không mất gì). Chỉ không đánh
     được người đang trong một trận đồ sát khác. Bản thân mình phải rảnh tay (không đang trong trận) mới đồ sát được.

@@ -843,7 +843,10 @@ defmodule HacLong.Slay do
       case Session.hold(loser) do
         {:ok, rl, pl} ->
           try do
-            r = HacLong.Arena.finish(f.a, f.b, if(winner == f.a, do: "win", else: "lose"))
+            r =
+              HacLong.Arena.finish(f.a, f.b, if(winner == f.a, do: "win", else: "lose"),
+                async: false
+              )
 
             {dw, dl} =
               if winner == f.a, do: {r.delta, r.their_delta}, else: {r.their_delta, r.delta}
@@ -1038,7 +1041,8 @@ defmodule HacLong.Slay do
   end
 
   defp arm(f) do
-    ms = @r.turn_s * 1000
+    # DECISIONS "Lượt đánh người 5 giây": thêm fx_grace_ms cho hiệu ứng đòn trước (client hiện tối đa turn_s giây)
+    ms = @r.turn_s * 1000 + Map.get(@r, :fx_grace_ms, 0)
     timer = Process.send_after(self(), {:turn_over, f.id, f.turn}, ms)
     %{f | timer: timer, until: System.system_time(:millisecond) + ms}
   end
