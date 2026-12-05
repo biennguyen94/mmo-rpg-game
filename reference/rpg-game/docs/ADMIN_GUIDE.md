@@ -476,9 +476,9 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   đang đánh theo tỉ số hiện tại, thưởng như hết giờ. Lệnh kênh `bf_list`, `bf_start {id}`, `bf_finish {id}`; `bf_start {uid}`
   (trận mới nhất của bang người đó) giữ cho e2e. Trong iex:
   `Battlefield.start_now(id)`, `Battlefield.finish_now(map)`, `Battlefield.tick_now(giây)`. Máy dev cần `HL_BOTS=20` mới có bot.
-- **Mùa đấu trường** (`RULES.arena.season`): chốt mùa tự chạy lần đầu có người mở Đấu trường / đánh xong một trận sau giờ hết
-  mùa; mỗi mùa một dòng ở `arena_seasons` (không chốt hai lần), thưởng qua `event_rewards` event `arena_season`. Nhật ký phòng thủ / Phục thù ở
-  `arena_log` (`revenge`: trận này là Phục thù; `revenged`: đã Phục thù dòng này).
+- **Mùa** (`RULES.season`: `weeks`, `anchor` — ngày thứ Hai bắt đầu mùa 1): chỉ dùng cho xếp hạng mùa của Chiến Trường. Đấu
+  trường đã bỏ (DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao người khác"); bảng `pvp`, `arena_log`, `arena_seasons` giữ
+  làm lịch sử, không ghi thêm. Đấu trực tiếp giao hữu: `RULES.duel` (`invite_s`, bản đồ Hồ Tỷ Thí `map`).
 - **Hộp thư:** giữ 100 thư, thư quá 30 ngày tự xóa trừ thư còn quà chưa nhận (`RULES.mail.keep`, `expire_days`).
 - **Giao dịch:** lời mời 30 s, mở tối đa 180 s, hai người cách ≤ 8 ô cùng bản đồ (`RULES.trade`).
 
@@ -539,7 +539,7 @@ Từ Phase 1, dữ liệu game nằm ở thư mục `priv/game_data/` (mỗi lo�
 | Tỉ lệ rơi bình máu / đồ, số dòng cộng thêm (`gear_weights`) | `loot` |
 | Giá bán lại (40 %) | `shop.sell_ratio` |
 | Rương, rèn, tháp, thú cưng, sổ quái, lễ hội, việc hằng ngày, câu cá | `chests`, `crafting`, `tower`, `pets`, `bestiary`, `events`, `daily`, `fishing` |
-| Bang (giá lập, mốc quỹ, thưởng nhiệm vụ tuần), chợ (phí, số món), đấu trường, tổ đội | `guild`, `market`, `arena`, `party` |
+| Bang (giá lập, mốc quỹ, thưởng nhiệm vụ tuần), chợ (phí, số món), đấu trực tiếp, mùa Chiến Trường, tổ đội | `guild`, `market`, `duel`, `season`, `party` |
 | Từ cấm khi đặt tên nhân vật / bang | `names` |
 | Ngọc Sinh Mệnh; sức chứa Tủ Đồ và giá mở rộng; trần vàng / EXP mỗi thư quản trị | `upgrade.life`, `storage`, `mail` |
 | PK cược vàng, chiến bang, tổ đội (chia thưởng, hạn mời), giao dịch tự hủy, hộp thư (giữ / hết hạn), xếp hạng (top, cache), phó bang tối đa, hạn đơn xin vào | `pk`, `guild_war`, `party`, `trade`, `mail`, `leaderboard`, `guild.max_officers`, `guild.request_days` |

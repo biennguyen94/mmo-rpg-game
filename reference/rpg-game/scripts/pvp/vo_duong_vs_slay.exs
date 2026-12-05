@@ -4,7 +4,7 @@
 System.put_env("POT", System.get_env("POT") || "1")
 Code.require_file(Path.join(__DIR__, "sim.exs"))
 alias HacLong.Game.{Commands, Engine, Training}
-alias HacLong.Arena
+alias HacLong.Clone
 
 k = String.to_integer(System.get_env("K") || "10")
 mode = System.get_env("TMODE") || "max"
@@ -28,14 +28,14 @@ ps =
 
 # như Training.fight (Võ Đường thật: Session "training")
 mirror_fight = fn a, b ->
-  foe = Arena.opponent(b, 2) |> Map.merge(%{training: true, arena: false})
+  foe = Clone.opponent(b, 2) |> Map.merge(%{training: true})
   {_, p} = Engine.start_with_monster(a, 1, foe)
   # FIX=1: bản sao của người thách (đối thủ máy đánh vào) cũng theo luật đồ sát như bên kia
-  copy = Arena.opponent(a, 1)
+  copy = Clone.opponent(a, 1)
 
   copy =
     if System.get_env("FIX") == "1",
-      do: Map.merge(copy, %{training: true, arena: false}),
+      do: Map.merge(copy, %{training: true}),
       else: copy
 
   p = put_in(p.battle[:mirror], Engine.mirror(b, copy))

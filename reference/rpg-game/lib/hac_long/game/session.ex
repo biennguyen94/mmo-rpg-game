@@ -35,7 +35,7 @@ defmodule HacLong.Game.Session do
     Tutorial
   }
 
-  alias HacLong.{Arena, GuildQuests, Guilds, Mailbox, Market, Party, World, WorldBoss}
+  alias HacLong.{Clone, GuildQuests, Guilds, Mailbox, Market, Party, World, WorldBoss}
   alias HacLong.World.{MapServer, Maps}
   alias HacLong.Slay
 
@@ -375,7 +375,7 @@ defmodule HacLong.Game.Session do
   # lệnh bị khóa lúc mượn sức hình nhân (đồ, điểm, kỹ năng, thú, chuyển sinh, hình nhân, sự kiện / trận khác)
   @effigy_locked ~w(equip unequip lock chaos smith sell upgrade hac_combine chaos_upgrade life discard store unstore
     gold_store gold_take storage_expand rebirth alloc respec skill_set skill_break pet_buy pet_tame pet_feed pet_seal
-    pet_unseal pet_choose egg_hatch title_set pole_refresh pole_reinforce pole_challenge pole_charm pvp_challenge
+    pet_unseal pet_choose egg_hatch title_set pole_refresh pole_reinforce pole_challenge pole_charm
     train_enter train_start ds_enter ds_buy bc_enter bc_buy kal_enter tower_enter cc_buy cs_register)
 
   @doc false
@@ -1360,36 +1360,6 @@ defmodule HacLong.Game.Session do
     end
   end
 
-  # Thách đấu (đấu trường): đối thủ là bản sao chỉ số dựng từ database.
-  defp run(s, p, %{"act" => "pvp_challenge"} = cmd) do
-    with nil <- p.battle && {:error, "Đang trong trận đấu."},
-         true <- p.hp > 0 || {:error, "Bạn cần hồi máu trước."},
-         revenge = if(is_integer(cmd["revenge"]), do: cmd["revenge"]),
-         {:ok, m, foe} <- Arena.challenge(s.user_id, cmd["uid"], revenge: revenge) do
-      {r, p2} = Engine.start_with_monster(p, 1, m)
-
-      # đối thủ đánh như người thật (kỹ năng, thú cưng, buff), DECISIONS "Cân bằng đánh người"
-      p2 =
-        if p2.battle,
-          do: put_in(p2.battle[:mirror], Engine.mirror(foe, Arena.opponent(p, s.user_id))),
-          else: p2
-
-      enc = %{pvp: m.pvp, hp: p.hp, gold: p.gold, deaths: p.deaths, revenge: revenge}
-
-      # Đấu trường không hồi máu trước trận: ghi máu lúc vào để người chơi biết vì sao gục sớm
-      start = %{
-        text: "❤ Bạn vào trận với #{p2.hp} / #{Engine.derived(p2).maxHp} máu.",
-        kind: "info"
-      }
-
-      p2 = if p2.battle, do: update_in(p2.battle.log, &(&1 ++ [start])), else: p2
-      msg = if revenge, do: "⚔ Phục thù #{m.name}!", else: "Thách đấu #{m.name}!"
-      {Map.put(r, :msg, msg), put_in(p2.battle[:encounter], enc)}
-    else
-      {:error, msg} -> {%{ok: false, msg: msg}, p}
-    end
-  end
-
   # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử"): đánh thử hình nhân / bao cát / bản sao mình; giữ bản nhân vật
   # trước trận (`encounter.pre`) để trả lại y nguyên khi xong (`battle_over`)
   # Võ Đường: Võ Sư ở Làng đưa vào phòng riêng (DECISIONS "Võ Đường: phòng riêng, luật đồ sát")
@@ -1428,6 +1398,9 @@ defmodule HacLong.Game.Session do
     mode = if cmd["mode"] in Training.modes(), do: cmd["mode"], else: "typical"
     back = cmd["back"] != false
 
+    # bản sao người khác (DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao người khác")
+    other = if foe == "player", do: Training.other(cmd["uid"], s.user_id)
+
     cond do
       p.battle != nil ->
         {%{ok: false, msg: "Đang trong trận đấu."}, p}
@@ -1441,7 +1414,10 @@ defmodule HacLong.Game.Session do
       foe == "custom" and Training.custom(s.user_id) == nil ->
         {%{ok: false, msg: "Quản trị chưa chọn nhân vật làm đối thủ."}, p}
 
-      foe not in (Training.classes() ++ ["bag", "self", "custom"]) ->
+      foe == "player" and other == nil ->
+        {%{ok: false, msg: "Không tìm thấy nhân vật này."}, p}
+
+      foe not in (Training.classes() ++ ["bag", "self", "custom", "player"]) ->
         {%{ok: false, msg: "Chọn đối thủ."}, p}
 
       # hình nhân / bao cát đứng trong phòng: đánh trong tầm cánh (DECISIONS "Tầm đánh theo cánh")
@@ -1458,16 +1434,17 @@ defmodule HacLong.Game.Session do
             "bag" -> nil
             "self" -> %{p | name: "Bản Sao #{p.name}", battle: nil}
             "custom" -> Training.custom(s.user_id)
+            "player" -> other
             cls -> Training.dummy(cls, k, mode)
           end
 
         m =
           if dummy,
             # mã người -1: client coi là đối thủ người (vẽ hình nhân vật, không phải hình quái)
+            # luật đồ sát (bảng hệ số lớp của đồ sát)
             do:
-              Arena.opponent(dummy, -1)
-              # luật đồ sát: bảng hệ số lớp của đồ sát (`arena: false`), không phải của Đấu trường
-              |> Map.merge(%{training: true, arena: false})
+              Clone.opponent(dummy, -1)
+              |> Map.put(:training, true)
               |> then(&if(back, do: &1, else: Map.put(&1, :passive, true))),
             else: Training.bag(k)
 
@@ -1486,7 +1463,9 @@ defmodule HacLong.Game.Session do
         # `npc`: hình nhân đứng trong phòng (⚡ đánh nhanh ở lại bản đồ thì hiệu ứng bám vào đó)
         npc = Training.npc(foe)
 
-        cfg = %{foe: foe, k: k, mode: mode, back: back, npc: npc}
+        cfg =
+          %{foe: foe, k: k, mode: mode, back: back, npc: npc}
+          |> then(&if(other, do: Map.put(&1, :uid, cmd["uid"]), else: &1))
 
         line = %{
           text:
@@ -1576,8 +1555,8 @@ defmodule HacLong.Game.Session do
               end
 
             m =
-              Arena.opponent(dummy, -1)
-              |> Map.merge(%{training: true, arena: false, pole: dir})
+              Clone.opponent(dummy, -1)
+              |> Map.merge(%{training: true, pole: dir})
               |> then(&if(foe.kind == :beast, do: Map.put(&1, :beast, foe.sprite), else: &1))
 
             {r, p2} = Engine.start_with_monster(pf, 1, m)
@@ -2551,55 +2530,6 @@ defmodule HacLong.Game.Session do
 
     b = Map.put(b, :encounter, %{training: cfg, report: rep})
     %{pre | battle: b}
-  end
-
-  # Trận đấu trường xong: đổi điểm. Thua (gục ngã) hay bỏ chạy: không mất vàng, máu như trước trận, đứng nguyên chỗ
-  # (DECISIONS "Đấu trường: thua không mất vàng, thưởng theo CS").
-  defp battle_over(s, _old, %{battle: %{encounter: %{pvp: target} = enc} = b} = player) do
-    r = Arena.finish(s.user_id, target, b.result, revenge: enc[:revenge])
-
-    player =
-      cond do
-        r.won ->
-          %{player | gold: player.gold + r.gold}
-
-        true ->
-          %{player | hp: max(1, enc.hp), gold: enc.gold, deaths: enc.deaths}
-      end
-
-    sign = fn d -> if d >= 0, do: "+#{d}", else: "#{d}" end
-
-    text =
-      if r.won,
-        do:
-          if(r.revenge, do: "⚔ Phục thù thành công! ", else: "🏟 Thắng! ") <>
-            "Điểm đấu trường #{sign.(r.delta)}, thưởng #{r.gold} vàng.",
-        else:
-          if(b.result == "lose",
-            do: "🏟 Thua trận đấu trường (điểm #{sign.(r.delta)}). Không mất vàng.",
-            else: "🏟 Bỏ chạy khỏi đấu trường (điểm #{sign.(r.delta)}). Không mất vàng."
-          )
-
-    reward = %{xp: 0, gold: r.gold, items: [], levels: 0}
-
-    player = %{
-      player
-      | battle: %{b | reward: reward, log: Enum.take(b.log ++ [%{text: text, kind: "win"}], -60)}
-    }
-
-    Phoenix.PubSub.broadcast(
-      HacLong.PubSub,
-      topic(target),
-      {:notice,
-       if(r.won,
-         do:
-           "🏟 #{player.name} #{if r.revenge, do: "Phục thù", else: "thách đấu"} bạn ở đấu trường và thắng (điểm của bạn #{sign.(r.their_delta)}). Mở Đấu trường để Phục thù.",
-         else:
-           "🏟 #{player.name} thách đấu bạn ở đấu trường và thua (điểm của bạn #{sign.(r.their_delta)})."
-       )}
-    )
-
-    player
   end
 
   # Trận vừa kết thúc: cập nhật quái trên bản đồ, gục ngã thì về Nhà, tính nhiệm vụ...

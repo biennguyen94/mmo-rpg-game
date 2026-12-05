@@ -20,13 +20,12 @@ defmodule HacLongWeb.GameChannel do
   - `"party"` `%{"op" => ...}`: tổ đội (`invite {uid}`, `accept`, `decline`, `leave`,
     `kick {uid}`, `info`); server đẩy `"party"` (tổ đội đổi), `"party_invite"` (có lời mời),
     `"shared"` (máu chung của trận đánh cùng). Chat tổ đội: `"chat"` với `"to" => "party"`.
-  - `"arena_find"` `{q}`: tìm đối thủ đấu trường theo tên (`{found: [...]}`, như gợi ý).
-  - `"arena"`: điểm đấu trường của mình, đối thủ gợi ý, bảng xếp hạng; thách đấu là lệnh
-    `"cmd"` `%{"act" => "pvp_challenge", "uid" => ...}`.
+  - `"train_find"` `{q}`: Võ Đường, tìm nhân vật theo tên để đánh bản sao (`{found: [...]}`); đánh là lệnh `"cmd"`
+    `%{"act" => "train_start", "foe" => "player", "uid" => ...}`.
   - `"market"` `%{"q"}`: hàng đang bán ở chợ và hàng mình đang rao; rao bán, mua, rút về là
     lệnh `"cmd"` `market_sell {id, count, price}`, `market_buy {listing}`,
     `market_cancel {listing}` (đứng cạnh Chủ Chợ).
-  - `"duel"` `%{"op" => "invite" | "accept" | "decline"}`: đấu trường trực tiếp (`HacLong.Slay.duel_invite/2`); server
+  - `"duel"` `%{"op" => "invite" | "accept" | "decline"}`: đấu trực tiếp giao hữu (`HacLong.Slay.duel_invite/2`); server
     đẩy `"duel_invite"` `%{from, name, level, cls, s}` cho người được mời.
   - `"trade"` `%{"op" => ...}`: giao dịch trực tiếp (`request {uid}`, `accept`, `decline`,
     `cancel`, `offer {offer: {items, gear, gold}}`, `ready`, `info`); server đẩy `"trade"`
@@ -46,7 +45,6 @@ defmodule HacLongWeb.GameChannel do
 
   alias HacLong.{
     Accounts,
-    Arena,
     Chat,
     Friends,
     Guilds,
@@ -428,49 +426,6 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
-  def handle_in("arena", _payload, socket) do
-    uid = socket.assigns.user_id
-
-    with :ok <- limit({:arena, uid}, 30, :timer.minutes(1)) do
-      Arena.maybe_close_season()
-      band = HacLong.Game.EventRooms.band(Arena.min_rebirths(uid))
-
-      me =
-        Arena.stats(uid)
-        |> Map.put(:per_day, Arena.per_day())
-        |> Map.put(:tier, Arena.tier_label(uid))
-        |> Map.put(:min_rebirths, Arena.min_rebirths(uid))
-        |> Map.put(:band, band)
-
-      {:reply,
-       {:ok,
-        %{
-          me: me,
-          suggestions: Arena.suggestions(uid),
-          top: Arena.top(10, band),
-          # A1, A5: mùa đang chạy, nhật ký phòng thủ (Phục thù)
-          season: Arena.season_info(),
-          defenses: Arena.defenses(uid),
-          bands:
-            for(
-              i <- 0..(HacLong.Game.EventRooms.count() - 1),
-              do: HacLong.Game.EventRooms.label(i)
-            )
-        }}, socket}
-    else
-      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
-    end
-  end
-
-  # A2: bảng xếp hạng một dải CS
-  def handle_in("arena_top", %{"band" => band}, socket) when is_integer(band) do
-    with :ok <- limit({:arena_top, socket.assigns.user_id}, 30, :timer.minutes(1)) do
-      {:reply, {:ok, %{top: Arena.top(10, band), band: band}}, socket}
-    else
-      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
-    end
-  end
-
   # xem trận Chiến Trường đang đánh (DECISIONS "Chiến trường: xem trận"): ai cũng xem được điểm, trụ, diễn biến
   def handle_in("bf_watch", _payload, socket) do
     with :ok <- limit({:bf_watch, socket.assigns.user_id}, 40, :timer.minutes(1)) do
@@ -480,11 +435,12 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
-  def handle_in("arena_find", %{"q" => q}, socket) when is_binary(q) do
+  # Võ Đường: tìm nhân vật theo tên để đánh bản sao (DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao người khác")
+  def handle_in("train_find", %{"q" => q}, socket) when is_binary(q) do
     uid = socket.assigns.user_id
 
-    with :ok <- limit({:arena_find, uid}, 30, :timer.minutes(1)) do
-      {:reply, {:ok, %{found: Arena.search(uid, String.slice(q, 0, 24))}}, socket}
+    with :ok <- limit({:train_find, uid}, 30, :timer.minutes(1)) do
+      {:reply, {:ok, %{found: HacLong.Game.Training.find(uid, String.slice(q, 0, 24))}}, socket}
     else
       {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
     end
@@ -534,7 +490,6 @@ defmodule HacLongWeb.GameChannel do
           # C5: thành tựu nổi bật
           highlights: Achievements.highlights(p),
           gear: Map.new(p.equip, fn {slot, id} -> {slot, name.(id)} end),
-          arena: Arena.stats(target),
           blocked: target in socket.assigns.blocked,
           party: party && target in party.members,
           me: target == uid,

@@ -4313,3 +4313,23 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - **Hộp thư:** bộ lọc một hàng (3 nút chia đều, không xuống dòng), nút thao tác hàng riêng (📥 / 🗑) — trước đây chung một hàng nên
   trên điện thoại "Có quà" rớt dòng và nút lọc đang chọn trông như nút "Nhận tất cả".
 - **Đấu trường, thẻ Mùa:** nút dải CS xếp lưới 3 cột (6 dải → 2 hàng đều); trước đây 5 + 1, nút "CS 10+" kéo dài hết hàng.
+
+## Bỏ Đấu trường, Võ Đường đánh bản sao người khác (2026-12-05, anh duyệt "bỏ đấu trường + cách A")
+
+Đấu trường chồng chéo với Võ Đường (đánh bản sao) và Chiến Trường (xếp hạng mùa), lại ít người chơi thật → bỏ hẳn.
+
+- **Bỏ:** Elo, 15 trận/ngày, thưởng vàng, mùa đấu trường + thưởng mùa, hạng theo CS, 🛡 Phòng thủ / Phục thù, thách đấu bản sao
+  (`pvp_challenge`), màn VS / K.O. (`Fx.vs`, `Fx.ko`, CSS), thẻ Đấu trường, kênh `arena` / `arena_top` / `arena_find`,
+  `HacLong.Arena`, bảng `class_taken_arena_by_rebirth` (đánh người chỉ còn một bảng `pvp.class_taken_by_rebirth`;
+  `Engine.pvp_taken/2`), e2e / test riêng của Đấu trường, `scripts/pvp/arena.exs`.
+- **Giữ làm lịch sử:** bảng `pvp`, `arena_log`, `arena_seasons` (không ghi thêm, không xóa migration).
+- **Tách ra:** `HacLong.Clone.opponent/2` (dựng bản sao người chơi, dùng cho Võ Đường, Tứ Cực, đồ sát, đấu trực tiếp);
+  `HacLong.Season` (`RULES.season`: `weeks` 4, `anchor`) cho xếp hạng mùa Chiến Trường — số mùa giữ như cũ.
+- **Đấu trực tiếp** (`RULES.duel`: `invite_s`, `map`): còn nguyên, thành **giao hữu**: không điểm, không giới hạn số trận.
+- **Đòn mở màn** của trận bản sao chơi như người (`battle.mirror`: Võ Đường, Tứ Cực) dùng `RULES.slay.first_strike_mult`
+  (cùng 0,5 như trước).
+- **Võ Đường → Bản sao người khác** (cách A): Võ Sư trong phòng có ô tìm theo tên (`train_find`, ≤ 30 lần / phút, 10 kết quả,
+  không gồm mình), bấm 🥋 Đánh → `train_start {foe: "player", uid}`; bản sao đủ đồ / kỹ năng / thú / bình như người đó, đầy máu;
+  luật Võ Đường (không thưởng, xong trận trả lại như cũ). Hồ sơ / danh sách người chơi: nút "Thách đấu" đổi thành
+  **🥋 Đánh bản sao** (đang ở Võ Đường thì đánh luôn, chưa thì nhớ người đó cho Võ Sư).
+- **Menu:** mục "Đấu trường" thay bằng **🗡 Đồ sát** (luật + lịch sử đồ sát, trước nằm trong thẻ Đấu trường).

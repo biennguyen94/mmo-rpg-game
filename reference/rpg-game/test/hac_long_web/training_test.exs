@@ -90,7 +90,8 @@ defmodule HacLongWeb.TrainingTest do
     m = r.player.battle.monster
 
     # đối thủ là "người" (mã âm): client vẽ hình nhân vật, không phải hình quái
-    assert m.arena == false and m.pvp == -1 and r.player.battle.encounter.training.npc == "hn_mg"
+    assert m.training == true and m.pvp == -1 and
+             r.player.battle.encounter.training.npc == "hn_mg"
 
     # vào trận đầy máu
     assert r.player.hp > 50
@@ -148,5 +149,36 @@ defmodule HacLongWeb.TrainingTest do
     assert r.msg =~ "Lại gần"
     r = cmd(socket, %{"act" => "train_start", "foe" => "self"})
     assert r.ok and r.player.battle != nil
+  end
+
+  test "bản sao người khác: tìm theo tên, đánh bản sao (đầy máu, tên Bản Sao …), xong trả lại y nguyên" do
+    tag = "Bs#{System.unique_integer([:positive]) |> rem(100_000)}"
+    user = create_user()
+    p0 = player(user, %{level: 50, gold: 777, name: tag <> "a", pos: @room})
+    socket = join(user)
+    other = create_user()
+    player(other, %{level: 40, hp: 5, name: tag <> "b"})
+
+    ref = push(socket, "train_find", %{"q" => String.downcase(tag)})
+    assert_reply ref, :ok, %{found: found}
+    assert Enum.map(found, & &1.user_id) == [other.id]
+    ref = push(socket, "train_find", %{"q" => "%"})
+    assert_reply ref, :ok, %{found: []}
+
+    r = cmd(socket, %{"act" => "train_start", "foe" => "player", "uid" => 999_999_999})
+    refute r.ok
+
+    r =
+      cmd(socket, %{"act" => "train_start", "foe" => "player", "uid" => other.id, "back" => false})
+
+    assert r.ok
+    m = r.player.battle.monster
+    assert m.name == "Bản Sao #{tag}b" and m.hp == m.maxHp and m.training == true
+    assert r.player.battle.encounter.training.uid == other.id
+
+    r = fight(socket, r)
+    assert r.player.battle.over
+    after_ = HacLong.Game.Session.get(user.id)
+    assert after_.gold == p0.gold
   end
 end

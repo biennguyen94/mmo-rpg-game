@@ -823,43 +823,46 @@ defmodule HacLongWeb.GameChannelTest do
     end
   end
 
-  describe "đấu trường" do
+  describe "hồ sơ người chơi" do
     setup do
       HacLong.RateLimit.reset()
       :ok
     end
 
-    test "thách đấu bản sao người chơi khác: thắng thì lên điểm, thua không mất gì" do
-      strong = %{str: 200, agi: 0, vit: 150, ene: 100}
-      weak = %{str: 5, agi: 0, vit: 30, ene: 5}
+    test "xem hồ sơ người khác (không cần online) và của mình; không còn điểm đấu trường" do
       ua = create_user()
-      pa = player_at(ua, %{map: "village", x: 12, y: 14}, %{level: 30, stats: strong, gold: 1000})
+      player_at(ua, %{map: "village", x: 12, y: 14}, %{level: 30, gold: 1000})
       {_, sa} = join_game(ua)
-      # đối thủ không cần online
       ub = create_user()
-      player_at(ub, %{map: "village", x: 13, y: 14}, %{level: 10, stats: weak})
+
+      player_at(ub, %{map: "village", x: 13, y: 14}, %{
+        level: 10,
+        stats: %{str: 5, agi: 0, vit: 30, ene: 5}
+      })
 
       ref = push(sa, "inspect", %{"uid" => ub.id})
 
-      assert_reply ref, :ok, %{
-        level: 10,
-        arena: %{rating: 1000},
-        look: %{weapon: "tool_axe" <> _, attack: "slash"},
-        me: false,
-        # Phase 13: hồ sơ đầy đủ
-        profile: %{
-          online: false,
-          rank: rank,
-          class_rank: crank,
-          stats: %{str: %{base: 5}},
-          crit_mult: cm,
-          hit_rate: hr,
-          counts: %{kills: _, pk_wins: 0, pk_losses: 0},
-          market: 0,
-          registered: %DateTime{}
-        }
-      }
+      assert_reply ref,
+                   :ok,
+                   %{
+                     level: 10,
+                     look: %{weapon: "tool_axe" <> _, attack: "slash"},
+                     me: false,
+                     # Phase 13: hồ sơ đầy đủ
+                     profile: %{
+                       online: false,
+                       rank: rank,
+                       class_rank: crank,
+                       stats: %{str: %{base: 5}},
+                       crit_mult: cm,
+                       hit_rate: hr,
+                       counts: %{kills: _, pk_wins: 0, pk_losses: 0},
+                       market: 0,
+                       registered: %DateTime{}
+                     }
+                   } = reply
 
+      refute Map.has_key?(reply, :arena)
       assert is_integer(rank) and is_integer(crank)
       assert cm > 1 and hr > 0 and hr <= 1
 
@@ -867,74 +870,8 @@ defmodule HacLongWeb.GameChannelTest do
       ref = push(sa, "inspect", %{"uid" => ua.id})
       assert_reply ref, :ok, %{me: true, profile: %{online: true, where: "Làng", gold: 1000}}
 
-      assert %{ok: false, msg: "Không tự thách đấu mình được."} =
-               cmd(sa, %{"act" => "pvp_challenge", "uid" => ua.id})
-
-      r = cmd(sa, %{"act" => "pvp_challenge", "uid" => ub.id})
-      assert r.ok and r.player.battle.monster.pvp == ub.id
-
-      # đối thủ chạy như người (battle.mirror) chỉ ở server: không gửi đồ đạc người khác xuống client
-      refute Map.has_key?(r.player.battle, :mirror)
-      assert HacLong.Game.Session.get(ua.id).battle[:mirror]
-
-      r =
-        Enum.reduce_while(1..50, r, fn _, _ ->
-          r = cmd(sa, %{"act" => "attack"})
-          if r.player.battle.over, do: {:halt, r}, else: {:cont, r}
-        end)
-
-      assert r.player.battle.result == "win"
-      assert r.player.battle.reward.gold > 0
-      assert r.player.gold == pa.gold + r.player.battle.reward.gold
-
-      # bản sao (người bị thách) thua chỉ mất ½ điểm (DECISIONS "Đấu trường: thua không mất vàng, thưởng theo CS")
-      assert HacLong.Arena.stats(ua.id).rating == 1016 and
-               HacLong.Arena.stats(ub.id).rating == 992
-
-      ref = push(sa, "arena", %{})
-      assert_reply ref, :ok, %{me: %{wins: 1, today: 1}, top: [_ | _]}
-
-      # gục ngã: tính như chết thường (mất vàng, về Nhà)
-      cmd(sa, %{"act" => "leave"})
-      uc = create_user()
-
-      player_at(uc, %{map: "village", x: 14, y: 14}, %{
-        level: 50,
-        stats: %{str: 900, agi: 0, vit: 900, ene: 900}
-      })
-
-      before = Session.get(ua.id)
-      cmd(sa, %{"act" => "pvp_challenge", "uid" => uc.id})
-
-      r =
-        Enum.reduce_while(1..50, nil, fn _, _ ->
-          r = cmd(sa, %{"act" => "attack"})
-          if r.player.battle.over, do: {:halt, r}, else: {:cont, r}
-        end)
-
-      # thua không mất vàng, không tính chết, máu như trước trận, đứng nguyên chỗ (A3)
-      assert r.player.battle.result == "lose"
-      assert r.player.gold == before.gold and r.player.deaths == before.deaths
-      assert r.player.hp == before.hp and r.player.pos == before.pos
-      assert HacLong.Arena.stats(ua.id).losses == 1
-    end
-
-    test "tìm đối thủ theo tên (không phân biệt hoa thường), không ra chính mình" do
-      tag = "Tim#{System.unique_integer([:positive]) |> rem(100_000)}"
-      ua = create_user()
-      player_at(ua, %{map: "village", x: 12, y: 14}, %{name: tag <> "a"})
-      {_, sa} = join_game(ua)
-      ub = create_user()
-      player_at(ub, %{map: "village", x: 13, y: 14}, %{name: tag <> "b"})
-
-      ref = push(sa, "arena_find", %{"q" => String.downcase(tag)})
-      assert_reply ref, :ok, %{found: found}
-      assert Enum.map(found, & &1.user_id) == [ub.id]
-      expected = tag <> "b"
-      assert [%{name: ^expected, rating: 1000}] = found
-
-      ref = push(sa, "arena_find", %{"q" => "%"})
-      assert_reply ref, :ok, %{found: []}
+      # Đấu trường đã bỏ: lệnh thách đấu không còn
+      assert %{ok: false} = cmd(sa, %{"act" => "pvp_challenge", "uid" => ub.id})
     end
   end
 

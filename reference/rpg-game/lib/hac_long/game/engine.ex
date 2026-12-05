@@ -36,7 +36,8 @@ defmodule HacLong.Game.Engine do
   @max_level @char.max_level
   # DECISIONS "Cân bằng đánh người"
   @pvp @rules.pvp
-  @arena_first @rules.arena[:first_strike_mult] || 1
+  # đòn mở màn trong trận với bản sao (Võ Đường, Tứ Cực): như đồ sát (`RULES.slay.first_strike_mult`)
+  @mirror_first @rules.slay[:first_strike_mult] || 1
   # cầm 2 vũ khí 1 tay (B-42)
   @dual @rules.dual_wield
   @up @rules.upgrade
@@ -1383,14 +1384,14 @@ defmodule HacLong.Game.Engine do
                             else: 1
                           ),
                         (m[:taken] || 1) * (1 - power(p, :monster, "stone")) *
-                          if(pvp, do: pvp_taken(m[:cls], m[:rebirths], m[:arena]), else: 1)
+                          if(pvp, do: pvp_taken(m[:cls], m[:rebirths]), else: 1)
                       )
               )
 
             # dòng của khiên / phản đòn / đòn mở màn ghi SAU dòng "Bạn gây …" (đúng thứ tự xảy ra)
             log0 = p.battle.log
             {dmg, p} = mirror_guard(put_in(p.battle.log, []), dmg)
-            {dmg, p} = arena_opening(p, dmg)
+            {dmg, p} = mirror_opening(p, dmg)
             {after_hit, p} = {p.battle.log, put_in(p.battle.log, log0)}
             p = put_in(p, [:battle, :overkill], p.battle.monster.hp - dmg)
             p = update_in(p.battle.monster.hp, &max(0, &1 - dmg))
@@ -1904,7 +1905,7 @@ defmodule HacLong.Game.Engine do
               if(mc, do: if(pvp, do: pvp_crit_mult(cm), else: cm), else: 1),
               (1 - power(p, :player, "guard")) * (1 - d.wingAbsorb) * (1 - d.excAbsorb) *
                 (1 - pet_guard(p)) *
-                if(pvp, do: pvp_taken(p.cls, Map.get(p, :rebirths), m[:arena]), else: 1)
+                if(pvp, do: pvp_taken(p.cls, Map.get(p, :rebirths)), else: 1)
             )
 
           {dmg, p} = absorb_shield(p, dmg)
@@ -1969,7 +1970,7 @@ defmodule HacLong.Game.Engine do
 
     taken =
       (1 - power(p, :player, "guard")) * (1 - d.wingAbsorb) * (1 - d.excAbsorb) *
-        (1 - pet_guard(p)) * pvp_taken(p.cls, Map.get(p, :rebirths), m[:arena])
+        (1 - pet_guard(p)) * pvp_taken(p.cls, Map.get(p, :rebirths))
 
     dmg = Enum.sum(for _ <- 1..k.hits, do: damage(atk, dfn, k.mult / k.hits * cm, taken))
     {dmg, p} = absorb_shield(p, dmg)
@@ -2167,7 +2168,7 @@ defmodule HacLong.Game.Engine do
 
   defp foe_parts(_l, _name), do: nil
 
-  @doc "Kỹ năng đang mang của `p` cho bản sao người (`HacLong.Arena.opponent/2`): hệ số, số đòn, hồi chiêu, MP."
+  @doc "Kỹ năng đang mang của `p` cho bản sao người (`HacLong.Clone.opponent/2`): hệ số, số đòn, hồi chiêu, MP."
   def copy_skills(p) do
     d = derived(p)
 
@@ -2263,7 +2264,7 @@ defmodule HacLong.Game.Engine do
 
     mdot =
       if m[:pvp] && mdot > 0,
-        do: max(1, round(mdot * pvp_taken(m[:cls], m[:rebirths], m[:arena]))),
+        do: max(1, round(mdot * pvp_taken(m[:cls], m[:rebirths]))),
         else: mdot
 
     p =
@@ -2325,36 +2326,27 @@ defmodule HacLong.Game.Engine do
 
   def pvp_rules, do: @pvp
 
-  # bảng hệ số lớp theo số lần chuyển sinh: [{mốc, %{"dk" => hệ số, …}}] tăng dần; Đấu trường có bảng riêng
-  # (`class_taken_arena_by_rebirth`, luật khác đồ sát: đối thủ máy, đánh cùng lượt), không có thì dùng bảng đồ sát
-  taken_rows = fn tab ->
-    (tab || %{})
-    |> Enum.map(fn {r, row} ->
-      {String.to_integer(to_string(r)), Map.new(row, fn {c, v} -> {to_string(c), v} end)}
-    end)
-    |> Enum.sort()
-  end
-
-  @taken_rows taken_rows.(@pvp[:class_taken_by_rebirth])
-  @taken_rows_arena taken_rows.(
-                      @pvp[:class_taken_arena_by_rebirth] || @pvp[:class_taken_by_rebirth]
-                    )
+  # bảng hệ số lớp theo số lần chuyển sinh: [{mốc, %{"dk" => hệ số, …}}] tăng dần
+  @taken_rows (@pvp[:class_taken_by_rebirth] || %{})
+              |> Enum.map(fn {r, row} ->
+                {String.to_integer(to_string(r)),
+                 Map.new(row, fn {c, v} -> {to_string(c), v} end)}
+              end)
+              |> Enum.sort()
 
   @doc """
   Hệ số sát thương lên người lớp `cls`, `rebirths` lần chuyển sinh, khi đánh người: `dmg_mult` ×
-  `class_taken_by_rebirth[mốc][lớp]` (cân bằng lớp theo mốc; quá bảng thì dùng dòng cuối); `arena?`: Đấu trường dùng
-  `class_taken_arena_by_rebirth`.
+  `class_taken_by_rebirth[mốc][lớp]` (cân bằng lớp theo mốc; quá bảng thì dùng dòng cuối).
   """
-  def pvp_taken(cls, rebirths \\ 0, arena? \\ false),
-    do: @pvp.dmg_mult * ((cls && class_taken(cls, rebirths || 0, arena? == true)) || 1)
+  def pvp_taken(cls, rebirths \\ 0),
+    do: @pvp.dmg_mult * ((cls && class_taken(cls, rebirths || 0)) || 1)
 
-  defp class_taken(cls, rb, arena?) do
+  defp class_taken(cls, rb) do
     # script cân bằng (scripts/pvp/balance.exs) đè hệ số lớp lúc chạy; server không đặt nên luôn dùng rules.json
     case :persistent_term.get({__MODULE__, :class_taken}, nil) do
       nil ->
         row =
-          Enum.reduce(if(arena?, do: @taken_rows_arena, else: @taken_rows), nil, fn {r, row},
-                                                                                    acc ->
+          Enum.reduce(@taken_rows, nil, fn {r, row}, acc ->
             if r <= rb or acc == nil, do: row, else: acc
           end)
 
@@ -2457,7 +2449,7 @@ defmodule HacLong.Game.Engine do
           %{e | turns: 1, power: 0}
 
         %{id: id} = e when id in @dots ->
-          %{e | power: max(1, round(e.power * pvp_taken(m[:cls], m[:rebirths], m[:arena])))}
+          %{e | power: max(1, round(e.power * pvp_taken(m[:cls], m[:rebirths])))}
 
         e ->
           e
@@ -2624,13 +2616,13 @@ defmodule HacLong.Game.Engine do
     pool.(a) - pool.(b)
   end
 
-  # Đấu trường: đòn trong lượt đầu của người thách đấu × `RULES.arena.first_strike_mult` (đòn mở màn, như đồ sát)
-  defp arena_opening(%{battle: %{mirror: %{}, turn: 1}} = p, dmg) when @arena_first < 1 do
-    dmg2 = round(dmg * @arena_first)
-    {dmg2, log(p, "⚔ Đòn mở màn chỉ gây ×#{@arena_first} sát thương.", "info")}
+  # trận với bản sao (có `mirror`): đòn trong lượt đầu của người đánh × `RULES.slay.first_strike_mult` (đòn mở màn)
+  defp mirror_opening(%{battle: %{mirror: %{}, turn: 1}} = p, dmg) when @mirror_first < 1 do
+    dmg2 = round(dmg * @mirror_first)
+    {dmg2, log(p, "⚔ Đòn mở màn chỉ gây ×#{@mirror_first} sát thương.", "info")}
   end
 
-  defp arena_opening(p, dmg), do: {dmg, p}
+  defp mirror_opening(p, dmg), do: {dmg, p}
 
   @doc "Thời tiết của trận (`battle.wx`, Session ghi lúc bắt đầu): kỹ năng cùng hệ × (1 + pct)."
   def weather_mult(%{battle: %{wx: %{element: el, pct: pct}}}, %{} = skill),
@@ -3130,18 +3122,11 @@ defmodule HacLong.Game.Engine do
         (p[:pos] != nil and HacLong.BloodMoon.active_at?(p.pos.map)) ||
         match?(%{battle: %{blood_moon: true}}, p)
 
-    # đấu trường (thách đấu bản sao): thua không mất vàng, không tính chết (DECISIONS "Đấu trường: thua không mất vàng,
-    # thưởng theo CS"); Session trả lại máu trước trận
-    arena? = match?(%{battle: %{encounter: %{pvp: _}}}, p)
-
-    lost = if event? or arena?, do: 0, else: floor(p.gold * @char.death_gold_loss)
-    p = %{p | gold: p.gold - lost, deaths: p.deaths + if(arena?, do: 0, else: 1)}
+    lost = if event?, do: 0, else: floor(p.gold * @char.death_gold_loss)
+    p = %{p | gold: p.gold - lost, deaths: p.deaths + 1}
 
     p =
       cond do
-        arena? ->
-          log(p, "💀 Bạn gục ngã ở đấu trường. Không mất vàng.", "bad")
-
         event? and HacLong.Battlefield.map?(p.pos.map) ->
           log(p, "💀 Bạn gục ngã ở chiến trường. Không mất vàng; về trại chờ hồi sinh.", "bad")
 

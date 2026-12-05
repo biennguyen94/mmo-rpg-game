@@ -88,8 +88,7 @@ Các bảng hiện có: `users`, `user_tokens`, `characters`, `chat_reports`, `u
 |---|---|
 | Trùm thế giới (online) | `session.ex:278`; thưởng `300+5000*share (+500 người kết liễu)` (`world_boss.ex:209`) |
 | Trùm thế giới (offline) | gửi thư (`session.ex:265-271`) |
-| Đấu trường thắng | `30+5*max(0,delta)` (`arena.ex:127`), `battle_over` `session.ex:644` |
-| Đấu trường thua | trả lại vàng / máu / số lần chết từ ảnh chụp trước trận (`session.ex:645`, chụp ở `478`) |
+| (Đấu trường thắng / thua — đã bỏ 2026-12, DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao người khác") | – |
 | Đánh chung tổ đội | vàng quái × `1.2/n` (`session.ex:556-561`) |
 | Giao dịch, bên lấy | `TradeOffer.take` `trade_offer.ex:115` qua `handle({:trade_take})` `session.ex:212-222` |
 | Giao dịch, bên trao | `TradeOffer.give` `trade_offer.ex:125` qua `session.ex:224-229` |
@@ -228,7 +227,7 @@ Các bảng hiện có: `users`, `user_tokens`, `characters`, `chat_reports`, `u
 - Index: `(level, xp)`, `kills`, `victory_at` (migration `20261005000000:10-12`).
 - **Kênh** `handle_in("leaderboard")` (`game_channel.ex:135-153`):
   - giới hạn 20 lần / phút;
-  - gộp thêm `guild: Guilds.top()`, `guild_boss: GuildQuests.boss_top()`, `arena: Arena.top()`, `me: level_rank`.
+  - gộp thêm `guild: Guilds.top()`, `guild_boss: GuildQuests.boss_top()`, (bảng `arena` đã bỏ) `me: level_rank`.
 - **Client** `viewBoard` (`ui.js:598-625`), nằm trong tab Làng:
   - 7 nút: Cấp cao / Săn nhiều / Tháp / Diệt rồng / Bang / Bang diệt Cổ Long / Đấu trường;
   - tự làm mới tối đa 30 giây một lần (`599`).
@@ -323,8 +322,8 @@ giới, đấu trường), nhật ký trận ghi "(−x% vì cao hơn quái n c�
 **Các hệ số % đang có:** hiệu ứng `rage / weaken / guard / evade` (lưu ở `battle.effects`), Bestiary, thú cưng / món ăn (hp / atk / def / gold / xp),
 `Home.xp_bonus`, `Events.xp_bonus`.
 
-**Các đường combat khác** cũng đi qua `derived` / `Engine.act`: đấu trường dựng đối thủ từ `Engine.derived`
-(`arena.ex:74-96`); trùm thế giới và đánh tổ đội qua `Commands.run` → `Engine.act`.
+**Các đường combat khác** cũng đi qua `derived` / `Engine.act`: bản sao người chơi (Võ Đường, Tứ Cực, đồ sát) dựng từ `Engine.derived`
+(`HacLong.Clone.opponent/2`); trùm thế giới và đánh tổ đội qua `Commands.run` → `Engine.act`.
 
 ## 8. Dữ liệu game
 
@@ -435,7 +434,7 @@ giới, đấu trường), nhật ký trận ghi "(−x% vì cao hơn quái n c�
   `Engine.pick_jewel/0` chọn theo trọng số.
 - **Cánh (D6):** ô `equip.wing` (mặc định nil; `@equip_slots` trong `Engine`); món `wing_<lớp>_<1|2>` có `cls`, `tier`, `dmg`,
   `absorb`. `derived` trả `wingDmg`, `wingAbsorb` (+2 % mỗi cấp nâng tính theo `effective_level`); áp vào đòn người chơi
-  (`mult`) và đòn quái (sau `guard`). Đấu trường (`Arena.opponent/2`): % sát thương của cánh gộp vào `atk`, % hấp thụ gộp vào máu (`maxHp / (1 − absorb)`).
+  (`mult`) và đòn quái (sau `guard`). Bản sao (`HacLong.Clone.opponent/2`): % sát thương của cánh gộp vào `atk`, % hấp thụ gộp vào máu (`maxHp / (1 − absorb)`).
   `Engine.look` có `wing: %{cls, tier}`; `doll.js` vẽ cánh bằng canvas dưới lớp thân.
 - **Máy Hỗn Nguyên (D5):** `HacLong.Game.Chaos` (`combine/3`, `rate/2`, `output/2`), công thức `CHAOS` (`Data.chaos/0,1`); NPC
   `chaos` ở `priv/maps/village.json` [20, 6] (role `chaos`), lệnh `chaos {id, gear}` (Commands, `at_npc`). Client: `chaosCard`.
@@ -469,7 +468,7 @@ giới, đấu trường), nhật ký trận ghi "(−x% vì cao hơn quái n c�
     `skill_effects` (hệ số, lượt, sức mạnh của 10 kiểu `effect`), `monster` (công thức chỉ số quái, hệ số trùm),
     `loot` (bình máu theo cấp `Data.potion_for/1`, tỉ lệ rơi đồ hiếm, trọng số độ hiếm, vật phẩm lễ hội),
     `shop` (giá bán lại 40 %), `upgrade` (+N bằng quặng), `chests`, `crafting`, `tower`, `pets`, `bestiary`, `home`, `events`,
-    `daily`, `fishing`, `tutorial`, `guild`, `market`, `arena`, `party`, `world`, `names`.
+    `daily`, `fishing`, `tutorial`, `guild`, `market`, `duel`, `season`, `party`, `world`, `names`.
   - Module dùng `@rules Data.rules().nhóm` (compile-time), giữ đúng thứ tự phép tính cũ → simulator cùng seed giống hệt.
   - `Engine.base_xp/1`, `base_gold/1`: kinh nghiệm / vàng gốc theo cấp quái, dùng chung cho tháp, việc hằng ngày, sổ quái.
   - Client: `RULES` trong `PageController` thêm `upgradeBonusPct`, `wingPerLevel`, `smithEpicPerLevel`, `smithRare`, `tameBonus`,

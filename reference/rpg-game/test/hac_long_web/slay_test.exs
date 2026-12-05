@@ -384,9 +384,8 @@ defmodule HacLongWeb.SlayTest do
     assert Enum.any?(snap.players, &(&1.id == ub.id))
     assert pa.pos.map != Slay.duel_map()
     refute Slay.red?(ua.id)
-    assert HacLong.Arena.stats(ua.id).rating > 1000
-    assert HacLong.Arena.stats(ub.id).rating < 1000
-    assert HacLong.Arena.stats(ua.id).today == 1
+    # giao hữu: không ghi điểm (bảng pvp cũ không có dòng mới)
+    assert HacLong.Repo.aggregate("pvp", :count) == 0
   end
 
   test "thắng: người tấn công bị tên đỏ, người thua được bảo vệ, báo kênh thế giới" do

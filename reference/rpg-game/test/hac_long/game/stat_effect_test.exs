@@ -6,7 +6,7 @@ defmodule HacLong.Game.StatEffectTest do
   use ExUnit.Case, async: true
 
   alias HacLong.Admin
-  alias HacLong.Arena
+  alias HacLong.Clone
   alias HacLong.Game.{Commands, Engine, Gear, Rng}
 
   setup do
@@ -100,8 +100,8 @@ defmodule HacLong.Game.StatEffectTest do
   test "đánh bản sao người (đồ sát): cánh hấp thụ của đối thủ giảm đòn, phản sát thương của đối thủ đánh lại" do
     me = hero()
     foe = wear(hero(), %{"base" => "item_8_33", "exc" => ["reflect"]})
-    plain = Arena.opponent(hero(), 2)
-    clone = Arena.opponent(foe, 2)
+    plain = Clone.opponent(hero(), 2)
+    clone = Clone.opponent(foe, 2)
     assert clone.reflect > 0
 
     {_, q} = Engine.start_with_monster(%{me | hp: 1_000_000}, 1, clone)
@@ -111,7 +111,7 @@ defmodule HacLong.Game.StatEffectTest do
     assert Enum.any?(q2.battle.log, &(&1.text =~ "bị phản"))
 
     # cánh của đối thủ: bản sao nhận ít hơn
-    winged = Arena.opponent(wear(hero(), %{"base" => "wing_dk_3", "up" => 11}), 2)
+    winged = Clone.opponent(wear(hero(), %{"base" => "wing_dk_3", "up" => 11}), 2)
     assert winged.taken < plain.taken
   end
 end

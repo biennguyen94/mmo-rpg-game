@@ -12,12 +12,11 @@ defmodule PvpBalance do
 
   def classes, do: @classes
 
-  @doc "Khóa bảng trong RULES.pvp theo chế độ: :slay (đồ sát) / :arena (Đấu trường)."
-  def key(:arena), do: "class_taken_arena_by_rebirth"
+  @doc "Khóa bảng trong RULES.pvp (đồ sát; bảng riêng của Đấu trường đã bỏ cùng Đấu trường)."
   def key(_), do: "class_taken_by_rebirth"
 
-  @doc "Chế độ từ biến môi trường PVP (slay mặc định / arena)."
-  def mode, do: if(System.get_env("PVP") == "arena", do: :arena, else: :slay)
+  @doc "Chế độ: chỉ còn đồ sát (:slay)."
+  def mode, do: :slay
 
   @doc "Bảng hiện tại trong rules.json: %{mốc => %{lớp => hệ số}}."
   def rules_table(mode \\ :slay) do
@@ -99,11 +98,7 @@ defmodule PvpBalance do
 
               res =
                 for _ <- 1..n,
-                    do:
-                      if(mode == :arena,
-                        do: arena_fight(char(a, k, set), b2),
-                        else: SlaySim.fight(char(a, k, set), b2).winner
-                      )
+                    do: SlaySim.fight(char(a, k, set), b2).winner
 
               w = Enum.count(res, &(&1 == 1))
               l = Enum.count(res, &(&1 == 2))
@@ -135,45 +130,6 @@ defmodule PvpBalance do
       :sets,
       Map.new(per, fn {set, a} -> {set, Map.new(@classes, &{&1, rate.(a[&1])})} end)
     )
-  end
-
-  @doc """
-  Một trận Đấu trường như Session: `a` thách đấu bản sao `b`, đối thủ máy chạy như người thật (`battle.mirror`).
-  Người thách đấu tự đánh (kỹ năng mạnh nhất), uống bình máu dưới 50% máu. Trả 1 (`a` thắng), 2 (`b` thắng) hoặc :draw.
-  """
-  def arena_fight(a, b) do
-    alias HacLong.Game.Commands
-    {_, p} = Engine.start_with_monster(a, 1, HacLong.Arena.opponent(b, 2))
-    p = put_in(p.battle[:mirror], Engine.mirror(b, HacLong.Arena.opponent(a, 1)))
-
-    p =
-      Enum.reduce_while(1..200, p, fn _, p ->
-        if p.battle.over do
-          {:halt, p}
-        else
-          low? =
-            System.get_env("POT") != "0" and p.hp < Engine.derived(p).maxHp * 0.5 and
-              Map.get(p.inv, "potion_l", 0) > 0
-
-          {r, p2} = if low?, do: Commands.run(p, %{"act" => "potion"}), else: {%{ok: false}, p}
-
-          p2 =
-            if r[:ok] == false do
-              {act, k} = Engine.auto_strike(p)
-              elem(Engine.act(p, act, k), 1)
-            else
-              p2
-            end
-
-          {:cont, p2}
-        end
-      end)
-
-    case p.battle.result do
-      "win" -> 1
-      "lose" -> 2
-      _ -> :draw
-    end
   end
 
   @doc """

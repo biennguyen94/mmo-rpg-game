@@ -6,7 +6,7 @@ defmodule HacLong.Game.PvpCrossTest do
   """
   use ExUnit.Case, async: true
 
-  alias HacLong.{Admin, Arena}
+  alias HacLong.{Admin, Clone}
   alias HacLong.Game.{Commands, Engine, Rng}
 
   defp hero(name, cls, pet? \\ false) do
@@ -25,7 +25,7 @@ defmodule HacLong.Game.PvpCrossTest do
 
   # `p` trong trận đồ sát với bản sao `foe`
   defp in_fight(p, foe, uid) do
-    {_, p} = Engine.start_with_monster(%{p | mp: 9_999}, 1, Arena.opponent(foe, uid))
+    {_, p} = Engine.start_with_monster(%{p | mp: 9_999}, 1, Clone.opponent(foe, uid))
     put_in(p, [:battle, :live], true)
   end
 
@@ -131,7 +131,7 @@ defmodule HacLong.Game.PvpCrossTest do
     assert Engine.potion_amount(hero("Yeu", "dk"), "potion_l") == {:hp, it.heal}
 
     low = fn p -> %{p | hp: 100} end
-    mob = Map.put(Arena.opponent(hero("Kia", "dk"), 2), :pvp, nil)
+    mob = Map.put(Clone.opponent(hero("Kia", "dk"), 2), :pvp, nil)
     {_, pve} = Engine.start_with_monster(%{a | mp: 9_999}, 1, mob)
     {_, pve1} = Engine.act(low.(pve), "potion")
     # lượt uống quái vẫn đánh: đọc số hồi trong nhật ký
@@ -156,7 +156,7 @@ defmodule HacLong.Game.PvpCrossTest do
     pvp = in_fight(a, hero("Kia", "dk"), 2) |> low.()
     {_, pvp1} = Engine.act(pvp, "potion")
     # cùng đối thủ nhưng bỏ cờ `pvp`: như đánh quái
-    mob = Map.put(Arena.opponent(hero("Kia", "dk"), 2), :pvp, nil)
+    mob = Map.put(Clone.opponent(hero("Kia", "dk"), 2), :pvp, nil)
     {_, pve} = Engine.start_with_monster(%{a | mp: 9_999}, 1, mob)
     {_, pve1} = Engine.act(low.(pve), "potion")
 
@@ -229,7 +229,7 @@ defmodule HacLong.Game.PvpCrossTest do
     end
 
     pvp = in_fight(a, foe, 2) |> Map.put(:hp, 10)
-    mob = Map.put(Arena.opponent(foe, 2), :pvp, nil)
+    mob = Map.put(Clone.opponent(foe, 2), :pvp, nil)
     {_, pve} = Engine.start_with_monster(%{a | mp: 9_999, hp: 10}, 1, mob)
 
     Rng.put_sequence([0.5])
@@ -255,7 +255,7 @@ defmodule HacLong.Game.PvpCrossTest do
     end
 
     pvp = in_fight(a, foe, 2)
-    mob = Map.put(Arena.opponent(foe, 2), :pvp, nil)
+    mob = Map.put(Clone.opponent(foe, 2), :pvp, nil)
     {_, pve} = Engine.start_with_monster(%{a | mp: 9_999}, 1, mob)
 
     Rng.put_sequence([0.5])

@@ -1,6 +1,6 @@
 /* Hiệu ứng trận đánh (docs/FX_PLAN.md, hướng A): một canvas trong suốt phủ cả màn hình, không bắt chuột; vị trí lấy từ
  * hình quái (`#view .stage > .sprite`) và hình nhân vật (`#view .me .sprite`) lúc phát, nên mọi chế độ dùng bảng trận
- * (đánh tay, tự đánh, tháp, sự kiện, đấu trường, đồ sát) đều có. Chỉ là hình: server vẫn quyết định sát thương.
+ * (đánh tay, tự đánh, tháp, sự kiện, Võ Đường, đồ sát) đều có. Chỉ là hình: server vẫn quyết định sát thương.
  *
  * BattleFx.run(events): events là mảng { type, ... }:
  *   attack { cls, crit }        đòn thường của mình (kiếm chém / tên bay / cầu phép theo lớp)
@@ -1351,22 +1351,6 @@ window.GroundFx = (function () {
       el.addEventListener('click', () => el.remove());
       sound('roar');
       setTimeout(() => sound('levelup'), 700);
-    },
-    // E1 (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan"): vào trận đánh người — hai hình trượt vào, chữ VS
-    // a / b: { name, doll (url ảnh), sub }
-    vs(a, b, title) {
-      if (!fxOn()) return;
-      // `look`: Doll.src (ảnh lớp đồ chưa tải thì tự thay khi tải xong; trước đây đối thủ hiện người trần)
-      const img = (x) => (x.look && window.Doll ? `<img ${window.Doll.src(x.look)} alt="">` : `<img src="${x.doll || ''}" alt="">`);
-      const side = (x, cls) => `<div class="vs-side ${cls}">${img(x)}<b>${esc(x.name || '')}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</div>`;
-      mount('vs-fx', `<div class="vs-dark"></div>${title ? `<div class="vs-title">${esc(title)}</div>` : ''}<div class="vs-row">${side(a, 'l')}<div class="vs-t">VS</div>${side(b, 'r')}</div>`, 2000);
-      sound('encounter');
-    },
-    // E1: trận đánh người xong — K.O. (thắng: vàng, thua: đỏ)
-    ko(win, sub) {
-      if (!fxOn()) return;
-      mount(`ko-fx ${win ? 'win' : 'lose'}`, `<div class="ko-t">K.O.</div><div class="ko-s">${esc(sub || '')}</div>`, 1900);
-      sound(win ? 'win' : 'lose');
     },
     // B8: gặp trùm — tối sầm, chớp đỏ, chữ TRÙM XUẤT HIỆN + tên, tiếng gầm, rung màn
     bossIn(name, sub) {

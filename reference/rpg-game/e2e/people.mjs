@@ -26,7 +26,7 @@ await A.page.waitForSelector('.prof-head');
 await A.page.waitForFunction(() => document.querySelector('#view').textContent.includes('Đăng ký'), null, { timeout: 8000 }).catch(() => null);
 const prof = await A.page.textContent('#view');
 R.check('hồ sơ B: tên, hạng, chỉ số, trang bị, số liệu', prof.includes(B.name) && /Hạng: #\d+/.test(prof) && prof.includes('Sức mạnh') && prof.includes('Trang bị') && prof.includes('Quái đã hạ'), prof.slice(0, 160));
-R.check('hồ sơ B có nút Giao dịch, Kết bạn, Thách đấu', !!(await A.page.$('[data-act="trade-op"]')) && !!(await A.page.$('[data-act="friend-op"]')) && !!(await A.page.$('[data-act="pvp_challenge"]')));
+R.check('hồ sơ B có nút Giao dịch, Kết bạn, 🥋 Đánh bản sao', !!(await A.page.$('[data-act="trade-op"]')) && !!(await A.page.$('[data-act="friend-op"]')) && !!(await A.page.$('[data-act="train-clone"]')));
 R.check('hồ sơ: không tràn ngang (điện thoại)', !(await overflowX(A.page)));
 await shot(A.page, 'people-profile.png');
 await act(A.page, 'profile-close');

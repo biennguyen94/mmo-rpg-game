@@ -393,7 +393,7 @@
     party(op, payload) { return push('party', Object.assign({ op }, payload || {})); },
     // Giao dịch: trade('request', { uid }), trade('accept'), trade('offer', { offer }), trade('ready')...
     trade(op, payload) { return push('trade', Object.assign({ op }, payload || {})); },
-    // E2 đấu trường trực tiếp: invite {uid} | accept | decline
+    // E2 đấu trực tiếp giao hữu: invite {uid} | accept | decline
     duel(op, payload) { return push('duel', Object.assign({ op }, payload || {})); },
     // Lịch sử đồ sát: { history: [...] }.
     slayHistory() { return push('slay_history', {}); },
@@ -412,13 +412,10 @@
     online() { return push('online', {}); },
     // Tin riêng: dm('history', { uid }), dm('send', { uid, text }).
     dm(op, payload) { return push('dm', Object.assign({ op }, payload || {})); },
-    // Đấu trường: điểm của mình, đối thủ gợi ý, bảng xếp hạng. Xem thông tin người chơi khác.
-    arena() { return push('arena', {}); },
-    // Tìm đối thủ đấu trường theo tên: { found: [{ user_id, name, cls, level, rating }] }
-    arenaTop(band) { return push('arena_top', { band }); },
     // Chiến Trường: mọi trận đang đánh (xem trận)
     bfWatch() { return push('bf_watch', {}); },
-    arenaFind(q) { return push('arena_find', { q: q || '' }); },
+    // Võ Đường: tìm nhân vật theo tên để đánh bản sao: { found: [{ user_id, name, cls, level, rebirths, tag }] }
+    trainFind(q) { return push('train_find', { q: q || '' }); },
     // Chợ: { listings, fee, max }. Rao bán/mua/rút về là lệnh market_sell/market_buy/market_cancel.
     market(q) { return push('market', { q: q || '' }); },
     // Quảng Trường Quỷ: { top: [{ name, score }] } (hôm nay)

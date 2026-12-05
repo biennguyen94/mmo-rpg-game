@@ -1,5 +1,5 @@
-# Cân bằng lớp khi đánh người theo mốc chuyển sinh: đồ sát (RULES.pvp.class_taken_by_rebirth, mặc định) hoặc Đấu trường
-# (PVP=arena: RULES.pvp.class_taken_arena_by_rebirth). Hướng dẫn: scripts/pvp/README.md.
+# Cân bằng lớp khi đánh người theo mốc chuyển sinh: đồ sát (RULES.pvp.class_taken_by_rebirth). Hướng dẫn:
+# scripts/pvp/README.md.
 #
 #   mix run --no-start scripts/pvp/tune.exs                 kiểm tra bảng hiện tại (mặc định)
 #   TUNE=1 mix run --no-start scripts/pvp/tune.exs          tự chỉnh mốc nào lệch quá TOL, in bảng gợi ý
@@ -7,7 +7,7 @@
 #
 # Biến: KS=0,1,…,10,15,20,30,50,100 (mốc), SET=tier|journey|mix (bộ nhân vật đo, mặc định tier), N (trận mỗi chiều mỗi cặp lớp: kiểm 48, chỉnh 32), N_VERIFY=48, TOL=0.10 (lệch cho phép
 # so với 50%), ITERS=8, STEP=0.3 (bước chỉnh). Chỉnh đo trên seed 0, kiểm lại trên seed 1 (bộ số ngẫu nhiên khác) trước
-# khi gợi ý. Kết quả cũng ghi ở tmp/pvp_tune/report-<slay|arena>.md và tmp/pvp_tune/suggest-<slay|arena>.json.
+# khi gợi ý. Kết quả cũng ghi ở tmp/pvp_tune/report-slay.md và tmp/pvp_tune/suggest-slay.json.
 Code.require_file(Path.join(__DIR__, "balance.exs"))
 
 env = fn k, d -> System.get_env(k) || d end
@@ -32,7 +32,7 @@ opts = [
 ]
 
 table = PvpBalance.rules_table(mode)
-name = if mode == :arena, do: "Đấu trường", else: "đồ sát"
+name = "đồ sát"
 pc = fn x -> "#{round(x * 100)}%" end
 dev = &PvpBalance.dev/1
 File.mkdir_p!("tmp/pvp_tune")

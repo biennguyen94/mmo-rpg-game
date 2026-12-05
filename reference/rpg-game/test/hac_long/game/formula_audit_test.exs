@@ -276,7 +276,7 @@ defmodule HacLong.Game.FormulaAuditTest do
       |> wear(:armor, Map.put(Gear.new(@armor), :exc, ["dmg_red"]))
 
     dp = d(p)
-    o = HacLong.Arena.opponent(p, 1)
+    o = HacLong.Clone.opponent(p, 1)
     assert o.maxHp == dp.maxHp
     assert_in_delta o.taken, (1 - dp.wingAbsorb) * (1 - dp.excAbsorb), 1.0e-4
     assert o.crit_mult == dp.critMult

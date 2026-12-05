@@ -2,7 +2,7 @@ defmodule HacLong.Game.PvpBalanceTest do
   # DECISIONS "Cân bằng đánh người": RULES.pvp khi đối thủ là người
   use ExUnit.Case, async: true
 
-  alias HacLong.Arena
+  alias HacLong.Clone
   alias HacLong.Game.{Commands, Engine, Rng}
 
   setup do
@@ -33,7 +33,7 @@ defmodule HacLong.Game.PvpBalanceTest do
 
   test "đòn thường và kỹ năng lên người × dmg_mult" do
     a = hero("Atk", "dk")
-    foe = Arena.opponent(hero("Def", "dk"), 2)
+    foe = Clone.opponent(hero("Def", "dk"), 2)
     k = hd(Engine.skills(a)).id
 
     for {act, skill} <- [{"attack", nil}, {"skill", k}] do
@@ -42,14 +42,14 @@ defmodule HacLong.Game.PvpBalanceTest do
       Rng.put_sequence([0.99, 0.5])
       person = hit(a, foe, 2, act, skill)
 
-      # đối thủ Kiếm Sĩ là bản sao Đấu trường (Arena.opponent, arena: true): dmg_mult × class_taken_arena.dk
-      assert_in_delta person / monster, Engine.pvp_taken("dk", 0, true), 0.02
+      # đối thủ Kiếm Sĩ là bản sao (Clone.opponent): dmg_mult × class_taken.dk
+      assert_in_delta person / monster, Engine.pvp_taken("dk", 0), 0.02
     end
   end
 
   test "vừa thoát choáng thì kháng choáng stun_immune lượt; tự đánh chọn kỹ năng mạnh nhất" do
     a = hero("Choang", "dk")
-    foe = %{Arena.opponent(hero("Bia", "dk"), 2) | dodge: 0.0, hp: 1_000_000, maxHp: 1_000_000}
+    foe = %{Clone.opponent(hero("Bia", "dk"), 2) | dodge: 0.0, hp: 1_000_000, maxHp: 1_000_000}
     {_, p} = Engine.start_with_monster(%{a | pet: nil, mp: 9_999}, 1, foe)
 
     # 0.3 < RULES.pvp.stun_mult: lần choáng nào cũng trúng (đánh người: tỉ lệ choáng × stun_mult)
@@ -88,14 +88,14 @@ defmodule HacLong.Game.PvpBalanceTest do
     assert Engine.pvp_taken(nil, 4) == dm
 
     # bản sao người (đồ sát / đấu trường) mang số lần chuyển sinh để tra đúng dòng
-    assert Arena.opponent(Map.put(hero("Rb", "dk"), :rebirths, 4), 2).rebirths == 4
+    assert Clone.opponent(Map.put(hero("Rb", "dk"), :rebirths, 4), 2).rebirths == 4
   end
 
   test "đấu trường: đối thủ máy đánh bằng kỹ năng thật, có thể gây choáng, trận kết thúc bình thường" do
     a = hero("Khach", "dk")
     b = hero("Chu", "dk")
-    {_, p} = Engine.start_with_monster(%{a | pet: nil}, 1, Arena.opponent(b, 2))
-    p = put_in(p.battle[:mirror], Engine.mirror(%{b | pet: nil}, Arena.opponent(a, 1)))
+    {_, p} = Engine.start_with_monster(%{a | pet: nil}, 1, Clone.opponent(b, 2))
+    p = put_in(p.battle[:mirror], Engine.mirror(%{b | pet: nil}, Clone.opponent(a, 1)))
 
     p =
       Enum.reduce_while(1..60, p, fn _, p ->

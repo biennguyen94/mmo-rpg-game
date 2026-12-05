@@ -355,13 +355,13 @@ defmodule HacLong.Battlefield do
   end
 
   @doc """
-  Xếp hạng Chiến Trường mùa này (cùng lịch mùa đấu trường, `HacLong.Arena.season/1`): thắng 3, hòa 1, thua 0; bằng
+  Xếp hạng Chiến Trường mùa này (lịch `HacLong.Season`): thắng 3, hòa 1, thua 0; bằng
   nhau thì tổng điểm trận. `%{n, ends_at, rows: [%{rank, guild, wins, draws, losses, score, pts}]}` (tối đa `limit`).
   """
   def season_board(limit \\ 10) do
-    n = HacLong.Arena.season()
-    ends = HacLong.Arena.season_ends(n)
-    starts = DateTime.from_unix!(ends - HacLong.Arena.season_days() * 86_400)
+    n = HacLong.Season.current()
+    ends = HacLong.Season.ends(n)
+    starts = DateTime.from_unix!(ends - HacLong.Season.days() * 86_400)
 
     rows =
       Repo.all(

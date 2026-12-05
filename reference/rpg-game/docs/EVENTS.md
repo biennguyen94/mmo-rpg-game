@@ -210,7 +210,6 @@ Làm mới lúc 0h mỗi ngày.
 - **Bảng Tin** (Làng): 4 việc — diệt quái, đánh ở một vùng, nhặt nguyên liệu, câu cá; xong việc nhận vàng + kinh nghiệm.
 - **Trùm vùng:** lần đầu mỗi ngày hạ một trùm vùng được thêm ngọc (vùng 1–3: Ngọc Ước Nguyện, vùng 4–6: Ngọc Tâm Linh).
   Lần đầu tiên hạ mỗi trùm: chắc chắn một món đồ đúng lớp có dòng +8 / +12 và danh hiệu "Diệt <tên trùm>".
-- **Đấu trường:** tối đa **15 trận** mỗi ngày, thắng lên điểm xếp hạng, thua không mất gì.
 - **PK cược vàng:** tối đa **10 trận** mỗi ngày (cược 100 – 1.000.000 vàng).
 
 ## 8. Hoạt động lúc nào cũng có
@@ -219,7 +218,7 @@ Làm mới lúc 0h mỗi ngày.
 - **Ban đêm:** quái hiếm xuất hiện nhiều hơn (12 %).
 - **Chiến Trường** (thay chiến bang cũ): bang chủ / phó tuyên chiến bang khác, hẹn giờ hoặc đánh ngay, 5v5 / 10v10 trên bản đồ
   riêng; chiếm 3 trụ, hạ người bang địch, phá Linh Thạch; 25 phút hoặc 300 điểm. Thưởng quỹ, vàng, ngọc qua thư; xếp hạng theo
-  mùa đấu trường. Ai cũng xem trận được (Bang hội → 👁 Xem trận). Xem `USER_GUIDE.md` §12.
+  mùa (4 tuần). Ai cũng xem trận được (Bang hội → 👁 Xem trận). Xem `USER_GUIDE.md` §12.
 - **Đồ sát** (từ cấp 10, ngoài Làng): tấn công người khác; giết người bị tên đỏ 30 phút.
 - **Tiến Lên Miền Nam** (Bà Chủ Sòng ở Làng): chơi vui hoặc cược vàng (cược S cần ít nhất 2×S vàng).
 
@@ -233,6 +232,6 @@ Làm mới lúc 0h mỗi ngày.
   `WORLD_BOSS_FIRST_MINUTES` (lần đầu sau khởi động, mặc định 10), `WORLD_BOSS_EVERY_MINUTES` (120),
   `WORLD_BOSS_DURATION_MINUTES` (30), `WORLD_BOSS_HP` (20.000).
 - **Đổi giờ / số liệu các sự kiện khác:** sửa `priv/game_data/rules.json` (`invasion`, `raids`, `devil_square`, `blood_castle`, `chaos_castle`, `kalima`, `castle_siege`,
-  `events`, `daily`, `arena`, `pk`…) rồi khởi động lại; lễ hội thêm / sửa ở `priv/game_data/events.json`.
+  `events`, `daily`, `duel`, `season`, `pk`…) rồi khởi động lại; lễ hội thêm / sửa ở `priv/game_data/events.json`.
 - **Tặng vé:** tab Quản trị → Đồ thường → `ds_ticket` (Vé Quảng Trường) / `bc_ticket` (Vé Lâu Đài) /
   `cc_ticket` (Áo Giáp Vệ Binh) / `lost_map` (Bản Đồ Thất Lạc) / `kundun_mark` (Dấu Ấn Kundun).

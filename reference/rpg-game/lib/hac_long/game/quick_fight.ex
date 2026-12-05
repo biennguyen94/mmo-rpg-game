@@ -61,9 +61,9 @@ defmodule HacLong.Game.QuickFight do
   end
 
   def active?(%{battle: %{} = b} = p) do
-    # E1: đấu trường (bản sao chỉ số, `monster.arena`) cũng tự đánh lượt theo combo
+    # E1: trận với bản sao (Võ Đường `monster.training`) cũng tự đánh lượt theo combo
     on?(p) and not match?(%{auto: %{}}, p) and b[:manual] != true and
-      (b.monster[:pvp] == nil or b.monster[:arena] == true or b.monster[:training] == true) and
+      (b.monster[:pvp] == nil or b.monster[:training] == true) and
       b[:live] != true and b[:encounter][:slay] == nil
   end
 

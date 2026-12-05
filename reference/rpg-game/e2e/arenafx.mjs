@@ -1,8 +1,8 @@
-// Đấu trường (đánh bản sao người chơi khác, `monster.pvp`): kỹ năng của đối thủ có hiệu ứng như đồ sát — hạt theo hệ bay
-// từ đối thủ về mình, vòng niệm chú dưới chân đối thủ, sóng + dấu dưới chân mình (DECISIONS "Hiệu ứng kỹ năng đối thủ ở
-// đấu trường"). Trước đây đấu trường chỉ rung "bị đánh".
+// Võ Đường → Bản sao người khác (đánh bản sao người chơi khác, `monster.pvp`): kỹ năng của đối thủ có hiệu ứng như đồ
+// sát — hạt theo hệ bay từ đối thủ về mình, vòng niệm chú dưới chân đối thủ, sóng + dấu dưới chân mình (DECISIONS "Hiệu
+// ứng kỹ năng đối thủ ở đấu trường"; "Bỏ Đấu trường, Võ Đường đánh bản sao người khác").
 // Chạy: node e2e/arenafx.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, player, act, send, shot } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, player, act, send, shot, meetNpc } from './lib.mjs';
 
 const R = reporter('arenafx');
 const browser = await launch();
@@ -23,9 +23,17 @@ await A.page.evaluate(() => {
   const orig = window.BattleFx.run;
   window.BattleFx.run = function (ev, at) { window.__ev.push(...(ev || []).map((e) => ({ type: e.type, rev: !!e.rev, el: e.element }))); return orig.call(this, ev, at); };
 });
-const r = await send(A.page, { act: 'pvp_challenge', uid: uidB }).catch((e) => ({ msg: e.msg }));
+await A.page.click('#tabs [data-tab="map"]').catch(() => null);
+await send(A.page, { act: 'quick', on: false }).catch(() => null);
+R.check('gặp Võ Sư ở Làng', await meetNpc(A.page, 'vo_su'));
+await A.page.waitForSelector('[data-act="train-enter"]', { timeout: 5000 }).catch(() => null);
+await act(A.page, 'train-enter');
+await A.page.waitForFunction(() => window.__hl.player().pos.map === 'vo_duong', null, { timeout: 8000 }).catch(() => null);
+const found = await A.page.evaluate((n) => window.Net.trainFind(n).catch((e) => ({ msg: e.msg })), B.name);
+R.check('tìm bản sao theo tên thấy B', JSON.stringify(found).includes(B.name), JSON.stringify(found).slice(0, 200));
+const r = await send(A.page, { act: 'train_start', foe: 'player', uid: uidB }).catch((e) => ({ msg: e.msg }));
 await A.page.waitForFunction(() => !!(window.__hl.player().battle || {}).monster?.pvp, null, { timeout: 8000 }).catch(() => null);
-R.check('vào trận đấu trường với bản sao B', !!((await player(A.page)).battle || {}).monster?.pvp, JSON.stringify(r));
+R.check('Võ Đường: vào trận với bản sao B', !!((await player(A.page)).battle || {}).monster?.pvp, JSON.stringify(r));
 let foeSkill = 0;
 for (let i = 0; i < 25; i++) {
   const b = (await player(A.page)).battle;

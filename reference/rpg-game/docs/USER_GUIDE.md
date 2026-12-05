@@ -15,7 +15,7 @@
 8. [Làng: NPC và việc hằng ngày](#8-làng-npc-và-việc-hằng-ngày)
 9. [Thủ Kho, thú cưng, câu cá, nấu ăn](#9-thủ-kho-thú-cưng-câu-cá-nấu-ăn)
 10. [Chơi cùng người khác](#10-chơi-cùng-người-khác)
-11. [Đấu trường và Đồ sát](#11-đấu-trường-và-đồ-sát)
+11. [Đấu trực tiếp và Đồ sát](#11-đấu-trực-tiếp-và-đồ-sát)
 12. [Bang hội và Chiến Trường](#12-bang-hội-và-chiến-trường)
 13. [Hộp thư, Thông báo, bảng xếp hạng](#13-hộp-thư-thông-báo-bảng-xếp-hạng)
 14. [Phím tắt, điện thoại](#14-phím-tắt-điện-thoại)
@@ -43,7 +43,7 @@
   đồ) dẫn từng bước và tặng quà khi xong; bấm "Bỏ qua" nếu không cần.
 - Chạm (hoặc bấm) vào một ô trên bản đồ để đi tới; bước vào quái để đánh; bước vào NPC để nói chuyện.
 - Thanh trên cùng (HUD): tên, cấp, vàng, máu (đỏ), MP (xanh), kinh nghiệm; nút 👥 bạn bè, 🔔 thông báo, ✉ hộp thư.
-- Thanh dưới cùng (dock): **Bản đồ**, **Nhân vật**, **Túi đồ**, **Chọn map** (sắp có), **Menu** (Nhiệm vụ — có thẻ "Mục tiêu kế tiếp" và giờ trùm thế giới, Đấu trường,
+- Thanh dưới cùng (dock): **Bản đồ**, **Nhân vật**, **Túi đồ**, **Chọn map** (sắp có), **Menu** (Nhiệm vụ — có thẻ "Mục tiêu kế tiếp" và giờ trùm thế giới, 🗡 Đồ sát,
   Xếp hạng, Bang hội, Thành tựu, Thú cưng, Kỹ năng, Sổ quái, **Cài đặt**: âm thanh, nhạc, đăng xuất, đổi mật khẩu…). Phím **Tab** mở Menu.
   Menu chia 4 nhóm **Chiến đấu / Xã hội / Sưu tầm / Hệ thống** (máy tính: mỗi ô có mô tả ngắn). **Cài đặt** chia 4 thẻ
   **🖥 Hiển thị** (ngôn ngữ, bản đồ, hình đồ), **🔊 Âm thanh**, **⚔ Đánh quái** (Tự hủy đồ rơi), **👤 Tài khoản** (đổi nhân
@@ -228,7 +228,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   - Sắp combo ở **Menu → Kỹ năng → ⚡ Combo đánh nhanh** (hoặc ⚙ → Sửa combo): tối đa 6 bước gồm đòn thường và kỹ năng
     đang mang. Mỗi lượt dùng **bước đầu tiên dùng được** (bước còn hồi chiêu / thiếu MP thì bỏ qua); kỹ năng buff có ô
     "chỉ khi chưa có hiệu ứng". Không có bước nào: dùng bộ kỹ năng (buff trước, rồi mạnh nhất).
-  - Tự uống bình theo ngưỡng % của Tự đánh. Không áp cho đồ sát / đấu trường; đang bật Tự đánh thì Tự đánh lo hết.
+  - Tự uống bình theo ngưỡng % của Tự đánh. Không áp cho đồ sát / đấu trực tiếp; đang bật Tự đánh thì Tự đánh lo hết.
   - **Tự hủy đồ rơi** (Menu → Cài đặt) áp luôn cho Đánh nhanh: nút **🗑** trên thanh ⚡ sáng khi đang bật, bấm để mở thẳng
     phần cài đặt đó; thông báo xong trận ghi thêm "🗑 hủy N món".
 
@@ -245,7 +245,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   Đồ **Excellent** (tên xanh lục) có thêm 1–3 dòng đặc biệt: tăng sát thương, chí mạng, hồi máu / MP khi hạ quái, máu tối đa,
   giảm sát thương nhận, vàng nhặt được. Mặc **đủ bộ giáp** từ bậc 2 trở lên được +10 % phòng thủ, +3 % tấn công và thêm máu
   (dòng "Bộ … 5/5 ✓" ở tab Túi đồ). Đồ có thêm bậc 7–8 cho cấp 27 và 32. Đủ bộ và mọi món của bộ ép từ **+7** thì nhân vật có
-  **hào quang** xanh dương (+9 vàng, +11 cam đỏ có hạt bay lên), ai xem hồ sơ / đấu trường cũng thấy; chỉ để đẹp, không cộng chỉ số.
+  **hào quang** xanh dương (+9 vàng, +11 cam đỏ có hạt bay lên), ai xem hồ sơ / bản đồ cũng thấy; chỉ để đẹp, không cộng chỉ số.
 - **May mắn, Kỹ năng (Phase 15d):** đồ rơi đôi khi có dòng xanh dương **May mắn** (ép ngọc +7..+11 dễ thành công hơn 25 %;
   nếu là vũ khí thì thêm 5 % chí mạng) và vũ khí có thể có **Kỹ năng** (chiêu gây thêm 10 % sát thương). Đồ có các dòng này bán
   được giá hơn.
@@ -390,27 +390,16 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 ![Giao dịch](screenshots/e2e-trade.png)
 
-## 11. Đấu trường và Đồ sát
+## 11. Đấu trực tiếp và Đồ sát
 
-- **Đấu trường** (tab Khác): đánh với người khác do máy điều khiển (họ không cần online): đối thủ dùng kỹ năng, chỉ số thú cưng,
-  buff, hồi máu của chính người đó như người thật. Điểm Elo lên / xuống; 15 trận mỗi
-  ngày; thắng được vàng theo số lần chuyển sinh của mình (thêm theo điểm tăng). Thua hay bỏ chạy **không mất vàng**,
-  máu như trước trận. Bản sao của bạn bị người khác thắng thì bạn chỉ mất một nửa số điểm.
-  **Hạng theo số lần chuyển sinh** (CS 0–1, 2–3, 4–5, 6–7, 8–9, 10+): chỉ thách đấu được người **cùng hạng hoặc hạng trên**,
-  không thách nhân vật cùng tài khoản. Vào trận có màn **VS**, xong có **K.O.**; bật **⚡ Đánh nhanh** thì server tự đánh từng
-  lượt theo combo (✋ Đánh tay để cầm lại).
-  - **Mùa đấu trường** (4 tuần, hết mùa lúc 0 giờ thứ Hai): bảng xếp hạng chia theo hạng chuyển sinh (bấm nút hạng ở thẻ Mùa để
-    xem hạng khác). Hết mùa, ai đánh đủ 5 trận trong mùa nhận thưởng qua thư theo thứ hạng trong hạng của mình (hạng cao thưởng
-    nhiều hơn); điểm kéo về gần 1000 một nửa để mùa mới đua lại.
-  - **🛡 Phòng thủ / Phục thù**: thẻ Phòng thủ ghi ai đã thách bản sao của bạn và kết quả. Trong 24 giờ bạn được **Phục thù**
-    người đó một lần: không tính vào 15 trận/ngày, thắng được vàng ×1,5.
+- **Đấu trường đã bỏ** (2026-12): không còn Elo, 15 trận/ngày, mùa, Phòng thủ / Phục thù, thách đấu bản sao. Muốn đánh
+  bản sao người khác thì vào **🥋 Võ Đường** (bên dưới); xếp hạng mùa chuyển sang **Chiến Trường** (§12).
 - **⚔ Đấu trực tiếp**: chạm người trên bản đồ (hoặc mở hồ sơ) → **⚔ Đấu trực tiếp**; người kia có 30 giây để **Nhận đấu**.
   Hai người ở bản đồ nào cũng được. Luân phiên lượt như đồ sát (5 giây mỗi lượt), vào trận đầy máu; xong trận **trả lại máu như
-  trước**, không ai mất vàng, không tên đỏ; bỏ chạy tính thua. Điểm đấu trường đổi như thách đấu (tính vào 15 trận/ngày của
-  người mời).
+  trước**, không ai mất vàng, không tên đỏ; bỏ chạy tính thua. **Giao hữu**: không tính điểm, không giới hạn số trận.
 - **🗡 Đồ sát** (PK): chạm tên người đang online **cùng bản đồ** → **🗡 Đồ sát**. Không cần người kia đồng ý: cả hai vào trận ngay,
   luân phiên lượt (người tấn công đi trước), mỗi lượt 5 giây, quá giờ thì server ra đòn thay bằng kỹ năng mạnh nhất đang dùng được (hết MP / đang hồi chiêu thì đánh thường). Hết máu hoặc **bỏ chạy** là gục ngã:
-  mất 10% vàng, về Làng; số vàng đó về tay người thắng. Không đánh được ở Làng và với người dưới cấp 10. Lịch sử ở thẻ Đấu trường.
+  mất 10% vàng, về Làng; số vàng đó về tay người thắng. Không đánh được ở Làng và với người dưới cấp 10. Luật và lịch sử ở **Menu → 🗡 Đồ sát**.
   - Người đang **đánh quái** vẫn bị đồ sát ngay: trận đánh quái bị cắt ngang (quái giữ nguyên máu, không mất gì). Chỉ không đánh
     được người đang trong một trận đồ sát khác. Bản thân mình phải rảnh tay (không đang trong trận) mới đồ sát được.
   - Người vừa gục được **bảo vệ 30 giây**; không giới hạn số lần đồ sát.
@@ -428,7 +417,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
     hạng 3: 1; Quản trị có thể đổi, xem ở Quan Giám Trảm). Dải 🩸 ở Pháp Trường: hàng trên giờ còn lại, số mạng và hạng
     của mình; hàng dưới top 3 mỗi người một ô (ô của mình tô đỏ); bấm 🏆 xem top 10.
     Bảng xếp hạng ở **Bảng Huyết Nguyệt** cạnh lối vào; **Quan Giám Trảm** giải thích luật.
-- **Luật khi đánh người** (đấu trường, đồ sát, Hỗn Chiến): mọi sát thương lên người (đòn thường, kỹ năng, độc)
+- **Luật khi đánh người** (đồ sát, đấu trực tiếp, Võ Đường, Hỗn Chiến): mọi sát thương lên người (đòn thường, kỹ năng, độc)
   chỉ còn **30%**; tỉ lệ chí mạng còn một nửa và phần cộng thêm của hệ số chí mạng cũng còn một nửa; né còn 60%. Thu nhỏ theo tỉ
   lệ nên đồ tốt vẫn hơn, chỉ là trận dài hơn (khoảng 7–10 lượt giữa hai người ngang nhau). Vừa thoát choáng thì miễn choáng 2 lượt.
   Mỗi lớp nhận sát thương khác nhau một chút để các lớp ngang nhau khi đánh người (Đấu Sĩ, Phù Thủy ít máu nên nhận ít hơn).
@@ -500,7 +489,9 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   sát bên; cánh 1 / 2 / 3: 3 / 5 / 8 ô) ngay trên bản đồ, xem hiệu ứng, máu trên đầu hình nhân; tắt ⚡ thì lại sát bên rồi vào
   màn trận. Mức Tối đa: mọi món +11 đủ dòng Excellent và dòng cộng thêm (vũ khí, giáp, 2 nhẫn, dây chuyền), cánh 3, thú Hắc Long
   Chân Thân. Trận theo **luật đồ sát** (luân phiên ra đòn, đòn mở màn giảm, hệ số lớp như đánh người); hình nhân dùng kỹ năng,
-  buff, thú, bình như người. Võ Sư trong phòng còn có **Bản sao mình**. Vào trận đầy máu; xong trận **mọi thứ trở lại như trước**
+  buff, thú, bình như người. Võ Sư trong phòng còn có **Bản sao mình** và **Bản sao người khác**: gõ tên để tìm nhân vật bất kỳ
+  (họ không cần online), bấm **🥋 Đánh** là đánh bản sao người đó (đủ đồ, kỹ năng, thú, bình như họ); không thưởng, không tính
+  điểm. Ở hồ sơ / danh sách người chơi có nút **🥋 Đánh bản sao**: đang ở Võ Đường thì đánh ngay, chưa thì nhớ người đó cho Võ Sư. Vào trận đầy máu; xong trận **mọi thứ trở lại như trước**
   (máu, MP, bình, vàng), không chết, không được gì. Bảng kết quả: số lượt, sát thương / lượt, đòn lớn nhất, tỉ lệ trúng, chí mạng,
   sát thương nhận; **Đấu lại** hoặc **Đổi đối thủ**. Ra Làng bằng cổng phía nam.
 
@@ -532,7 +523,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   - Thưởng qua thư: quỹ bang, vàng theo số lần chuyển sinh (thắng nhiều nhất), bang thắng thêm Ngọc Ước Nguyện, **MVP** thêm Ngọc
     Hỗn Nguyên. **Đứng yên trong trại quá 3 phút liền thì không có thưởng.** Lịch sử các trận (cả chiến bang cũ) ở cuối mục.
   - Lúc đang đánh: thanh trên bản đồ ghi điểm hai bang, trụ, diễn biến; chờ hồi sinh có thanh đếm ngược. Hết trận có bảng tổng
-    kết (điểm, hạ / gục, giữ trụ, MVP) và **xếp hạng mùa** (theo mùa đấu trường; thắng 3, hòa 1).
+    kết (điểm, hạ / gục, giữ trụ, MVP) và **xếp hạng mùa** (mỗi mùa 4 tuần, hết mùa lúc 0 giờ thứ Hai; thắng 3, hòa 1).
   - **👁 Xem trận** (Bang hội, ai cũng xem được, kể cả chưa vào bang): các trận đang đánh với điểm, chủ trụ, diễn biến, tự
     làm mới mỗi 5 giây.
   - Bang của bot nhận lời tuyên chiến ngay; tới giờ bot trong bang vào đánh (chiếm trụ, đánh người, phá Linh Thạch).
@@ -671,7 +662,7 @@ Lịch, giờ còn lại và hướng dẫn từng sự kiện: Menu → Sự ki
 - **Cài đặt theo tài khoản:** giao diện, âm thanh, ngôn ngữ… lưu theo tài khoản; đăng nhập máy khác cũng giữ như cũ.
 - **So sánh đồ:** bảng chi tiết món đồ ghi ⚔↑ / ⚔↓ tấn công và 🛡↑ / 🛡↓ phòng thủ so với món đang mặc; ô túi đồ có dấu ▲ xanh
   khi món đó mạnh hơn.
-- **Hồ sơ:** thẻ **Nổi bật** với các thành tựu khó nhất đã đạt, số thành tựu, bang, điểm đấu trường.
+- **Hồ sơ:** thẻ **Nổi bật** với các thành tựu khó nhất đã đạt, số thành tựu, bang. Nút **🥋 Đánh bản sao** đánh thử với bản sao người đó ở Võ Đường.
 - **Hiệu ứng:** đồ Thần / hoàn hảo rơi có cột sáng màu và tiếng riêng; lên cấp có vòng sáng, chuyển sinh có cột sáng tím và tiếng
   cồng.
 

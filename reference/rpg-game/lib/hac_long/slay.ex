@@ -38,7 +38,7 @@ defmodule HacLong.Slay do
   alias HacLong.World.Maps
 
   @r Data.rules().slay
-  @duel_map Data.rules().arena.duel_map
+  @duel_map Data.rules().duel.map
   @marks :slay_marks
   @death_loss Data.rules().character.death_gold_loss
 
@@ -227,17 +227,17 @@ defmodule HacLong.Slay do
     end
   end
 
-  @doc "Bản sao chỉ số của `p` làm đối thủ: máu thật (không quy đổi cánh như đấu trường)."
+  @doc "Bản sao chỉ số của `p` làm đối thủ: máu thật, máu hiện tại của người đó."
   def opponent(p, uid) do
     max_hp = Engine.derived(p).maxHp
 
-    HacLong.Arena.opponent(p, uid)
-    |> Map.merge(%{maxHp: max_hp, hp: min(p.hp, max_hp), special: nil, arena: false})
+    HacLong.Clone.opponent(p, uid)
+    |> Map.merge(%{maxHp: max_hp, hp: min(p.hp, max_hp), special: nil})
   end
 
-  # ---------- Đấu trường trực tiếp (E2, DECISIONS "Sự kiện, đấu trường, chiến bang trực quan") ----------
+  # ---------- Đấu trực tiếp giao hữu (E2; DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao người khác") ----------
 
-  @duel_s Data.rules().arena.duel_invite_s
+  @duel_s Data.rules().duel.invite_s
 
   @doc "Bản đồ riêng của đấu trực tiếp."
   def duel_map, do: @duel_map.map
@@ -248,7 +248,7 @@ defmodule HacLong.Slay do
     %{map: @duel_map.map, x: x, y: y}
   end
 
-  @doc "`a` mời `b` đấu trường trực tiếp. Trả `{:ok, thông_báo}` hoặc `{:error, lý_do}`."
+  @doc "`a` mời `b` đấu trực tiếp (giao hữu). Trả `{:ok, thông_báo}` hoặc `{:error, lý_do}`."
   def duel_invite(a, b) do
     with true <- (is_integer(b) and b != a) || {:error, "Không mời được người này."},
          true <- Session.online?(b) || {:error, "Người này không online."},
@@ -262,7 +262,7 @@ defmodule HacLong.Slay do
         {:duel_invite, %{from: a, name: pa.name, level: pa.level, cls: pa.cls, s: @duel_s}}
       )
 
-      {:ok, "Đã mời #{pb.name} đấu trường trực tiếp, chờ nhận (#{@duel_s} giây)."}
+      {:ok, "Đã mời #{pb.name} đấu trực tiếp, chờ nhận (#{@duel_s} giây)."}
     end
   end
 
@@ -272,7 +272,7 @@ defmodule HacLong.Slay do
       {:ok, a} ->
         notice(
           a,
-          "⚔ #{(Session.get(b) || %{name: "Người kia"}).name} từ chối đấu trường trực tiếp."
+          "⚔ #{(Session.get(b) || %{name: "Người kia"}).name} từ chối đấu trực tiếp."
         )
 
         {:ok, "Đã từ chối."}
@@ -308,7 +308,7 @@ defmodule HacLong.Slay do
   @doc "Đối thủ đấu trực tiếp đang chờ đánh ở Hồ Tỷ Thí của `uid` (nil nếu không)."
   def duel_foe(uid), do: GenServer.call(__MODULE__, {:duel_foe, uid})
 
-  # hai người đã ở Hồ Tỷ Thí: `a` bấm đồ sát `b` thì vào trận đấu trực tiếp (không chết, không mất vàng, đổi Elo)
+  # hai người đã ở Hồ Tỷ Thí: `a` bấm đồ sát `b` thì vào trận đấu trực tiếp (giao hữu: không chết, không mất vàng, không điểm)
   defp duel_attack(a, b) do
     pa = Session.get(a)
     pb = Session.get(b)
@@ -342,7 +342,7 @@ defmodule HacLong.Slay do
     end
   end
 
-  @doc "Điều kiện đấu trường trực tiếp (hàm thuần trừ số trận hôm nay): cả hai rảnh tay, khác tài khoản."
+  @doc "Điều kiện đấu trực tiếp (hàm thuần): cả hai rảnh tay, khác tài khoản."
   def duel_check(a, b, pa, pb) do
     cond do
       pa == nil or pb == nil ->
@@ -362,9 +362,6 @@ defmodule HacLong.Slay do
 
       pb.hp <= 0 ->
         {:error, "#{pb.name} đang gục ngã."}
-
-      HacLong.Arena.stats(a).today >= HacLong.Arena.per_day() ->
-        {:error, "#{pa.name} đã đấu đủ #{HacLong.Arena.per_day()} trận hôm nay."}
 
       true ->
         :ok
@@ -486,7 +483,7 @@ defmodule HacLong.Slay do
           # Huyết Nguyệt: trận bắt đầu lúc trăng đang mọc ở Pháp Trường thì chốt theo luật sự kiện kể cả khi trăng đã lặn
           # giữa trận (DECISIONS "Pháp Trường Huyết Nguyệt")
           blood: mode == :slay and HacLong.BloodMoon.active_at?(pa.pos.map),
-          # :slay đồ sát | :duel đấu trường trực tiếp (không chết, không vàng, đổi Elo)
+          # :slay đồ sát | :duel đấu trực tiếp giao hữu (không chết, không vàng, không điểm)
           mode: mode,
           # đấu trực tiếp: chỗ cũ và máu cũ của mỗi người trước khi vào Hồ Tỷ Thí (xong trận trả lại)
           back: back,
@@ -886,22 +883,12 @@ defmodule HacLong.Slay do
       do: mark(winner, :red, max(until(winner, :red), t) + @r.red_s * 1000)
   end
 
-  # Đấu trường trực tiếp xong: không ai chết / mất vàng; hai bên trả lại máu trước trận; đổi Elo (`Arena.finish/3`,
-  # người mời là người thách đấu).
+  # Đấu trực tiếp xong: không ai chết / mất vàng / điểm; hai bên trả lại máu trước trận (giao hữu).
   defp settle_duel(f, winner, loser, why) do
     with {:ok, rw, pw} <- Session.hold(winner) do
       case Session.hold(loser) do
         {:ok, rl, pl} ->
           try do
-            r =
-              HacLong.Arena.finish(f.a, f.b, if(winner == f.a, do: "win", else: "lose"),
-                async: false
-              )
-
-            {dw, dl} =
-              if winner == f.a, do: {r.delta, r.their_delta}, else: {r.their_delta, r.delta}
-
-            sign = fn d -> if d >= 0, do: "+#{d}", else: "#{d}" end
             how = if why == :fled, do: "#{f.names[loser]} bỏ chạy. ", else: ""
 
             pw2 =
@@ -911,7 +898,7 @@ defmodule HacLong.Slay do
                 f,
                 "win",
                 [],
-                "🏆 #{how}#{f.names[winner]} thắng! Điểm đấu trường #{sign.(dw)}.",
+                "🏆 #{how}#{f.names[winner]} thắng!",
                 "win"
               )
 
@@ -922,16 +909,14 @@ defmodule HacLong.Slay do
                 f,
                 "lose",
                 if(why == :fled, do: [], else: f[:last] || []),
-                "#{f.names[loser]} thua #{f.names[winner]}. Điểm đấu trường #{sign.(dl)}. Không mất vàng.",
+                "#{f.names[loser]} thua #{f.names[winner]}. Giao hữu: không mất gì.",
                 "bad"
               )
 
             Characters.save!(winner, pw2, "DUEL")
             Characters.save!(loser, pl2, "DUEL")
 
-            HacLong.Chat.system(
-              "⚔ Đấu trường trực tiếp: #{f.names[winner]} thắng #{f.names[loser]}."
-            )
+            HacLong.Chat.system("⚔ Đấu trực tiếp: #{f.names[winner]} thắng #{f.names[loser]}.")
 
             Session.release(winner, rw, pw2)
             Session.release(loser, rl, pl2)
@@ -943,8 +928,8 @@ defmodule HacLong.Slay do
                 match?(%{pos: pos} when pos != back, Session.get(uid)),
                 do: Session.teleport(uid, back)
 
-            notice(winner, "⚔ Thắng #{f.names[loser]}: điểm đấu trường #{sign.(dw)}.")
-            notice(loser, "⚔ Thua #{f.names[winner]}: điểm đấu trường #{sign.(dl)}.")
+            notice(winner, "⚔ Thắng #{f.names[loser]} (đấu trực tiếp).")
+            notice(loser, "⚔ Thua #{f.names[winner]} (đấu trực tiếp).")
           rescue
             e ->
               Logger.error("Đấu trực tiếp #{f.a}-#{f.b} lỗi: " <> Exception.message(e))

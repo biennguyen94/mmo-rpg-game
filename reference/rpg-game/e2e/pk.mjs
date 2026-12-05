@@ -60,9 +60,9 @@ for (const X of [A, B]) await X.page.click('#tabs [data-tab="map"]').catch(() =>
 
 // ---------- Lịch sử trận ở tab Khác ----------
 await A.page.click('#tabs [data-tab="menu"]');
-await A.page.click('[data-menu="arena"]');
+await A.page.click('[data-menu="pk"]');
 await A.page.waitForSelector('#pk-history .item', { timeout: 8000 }).catch(() => null);
-R.check('tab Khác hiện lịch sử đồ sát', (await A.page.$$('#pk-history .item')).length === 1);
+R.check('Menu → 🗡 Đồ sát hiện lịch sử đồ sát', (await A.page.$$('#pk-history .item')).length === 1);
 
 // ---------- Bảng xếp hạng theo lớp ----------
 await A.page.click('[data-act="menu-back"]');

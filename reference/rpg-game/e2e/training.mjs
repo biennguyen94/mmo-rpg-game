@@ -58,7 +58,7 @@ const dw = await npcAt('hn_dw');
 await tap(dw.at[0], dw.at[1]);
 await p.waitForFunction(() => !!window.__hl.player().battle, null, { timeout: 15000 }).catch(() => null);
 const b0 = (await player(p)).battle;
-R.check('chạm Phù Thủy: đánh ngay, theo cài đặt (CS 4, chăm), luật đồ sát', b0 && /Hình Nhân Phù Thủy CS 4 \(chăm\)/.test(b0.monster.name) && b0.monster.arena === false, JSON.stringify(b0 && [b0.monster.name, b0.monster.arena]));
+R.check('chạm Phù Thủy: đánh ngay, theo cài đặt (CS 4, chăm), luật đồ sát', b0 && /Hình Nhân Phù Thủy CS 4 \(chăm\)/.test(b0.monster.name) && b0.monster.training === true, JSON.stringify(b0 && [b0.monster.name, b0.monster.training]));
 await p.waitForSelector('.stage img.sprite:not([data-doll])', { timeout: 8000 }).catch(() => null);
 const stage = await p.evaluate(() => ({ eyebrow: (document.querySelector('.stage .eyebrow') || {}).textContent || '', src: (document.querySelector('.stage img.sprite') || {}).src || '' }));
 R.check('màn trận: hình nhân vật (không phải hình quái), tiêu đề Võ Đường', /Võ Đường/.test(stage.eyebrow) && !/monsters\//.test(stage.src), JSON.stringify(stage).slice(0, 160));

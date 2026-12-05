@@ -362,10 +362,64 @@ defmodule HacLong.Game.Training do
 
   @doc """
   Bản sao người `p` (mã `uid`) trong trận Võ Đường, cả hai chiều (hình nhân mình đánh / bản sao mình hình nhân đánh):
-  luật đồ sát (bảng hệ số lớp của đồ sát, `arena: false`), không phải bảng Đấu trường.
+  luật đồ sát (bảng hệ số lớp của đồ sát).
   """
   def copy(p, uid),
-    do: HacLong.Arena.opponent(p, uid) |> Map.merge(%{training: true, arena: false})
+    do: HacLong.Clone.opponent(p, uid) |> Map.put(:training, true)
+
+  @doc """
+  Bản sao nhân vật người khác (mã `uid`) làm đối thủ Võ Đường của `me` (DECISIONS "Bỏ Đấu trường, Võ Đường đánh bản sao
+  người khác"): đồ, kỹ năng, thú như đã lưu, đầy máu / MP, tên "Bản Sao …". Không có / là chính mình thì nil.
+  """
+  def other(uid, me) when is_integer(uid) and uid != me do
+    case HacLong.Game.Characters.load(uid) do
+      %{} = p ->
+        d = Engine.derived(p)
+        %{p | hp: d.maxHp, name: "Bản Sao #{p.name}", battle: nil} |> Map.put(:mp, d.maxMp)
+
+      _ ->
+        nil
+    end
+  end
+
+  def other(_uid, _me), do: nil
+
+  @doc """
+  Tìm nhân vật theo tên (chứa `q`, không phân biệt hoa thường) để đánh bản sao ở Võ Đường, trừ chính `me`; tối đa `n`
+  người, tên khớp đúng lên đầu. `[%{user_id, name, cls, level, rebirths, tag}]`.
+  """
+  def find(me, q, n \\ 10) do
+    import Ecto.Query
+    q = q |> to_string() |> String.replace(~r/[%_\\\\]/, "") |> String.trim()
+
+    if q == "" do
+      []
+    else
+      from(c in HacLong.Game.Character,
+        left_join: gm in "guild_members",
+        on: gm.user_id == c.user_id,
+        left_join: g in "guilds",
+        on: g.id == gm.guild_id,
+        where: c.user_id != ^me and ilike(c.name, ^"%#{q}%"),
+        order_by: [
+          desc: fragment("lower(?) = lower(?)", c.name, ^q),
+          desc: c.rebirths,
+          desc: c.level,
+          asc: c.name
+        ],
+        limit: ^n,
+        select: %{
+          user_id: c.user_id,
+          name: c.name,
+          cls: c.cls,
+          level: c.level,
+          rebirths: c.rebirths,
+          tag: g.tag
+        }
+      )
+      |> HacLong.Repo.all()
+    end
+  end
 
   @doc """
   Quản trị: chạy `run` (vòng tròn) ở tiến trình nền; mỗi lúc một vòng tròn trên server. `:ok` / `:busy`.

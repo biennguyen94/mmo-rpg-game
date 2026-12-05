@@ -57,7 +57,7 @@ async function sweep(page, label, re = VI) {
   const screens = [];
   const add = async (name) => { console.log('…', label, name); await page.waitForTimeout(250); screens.push(name); note(`${label} ${name}`, await collect(page, re)); };
   for (const t of ['map', 'hero', 'bag', 'travel', 'people']) { await page.evaluate((t) => window.__hl.tab(t), t); await add(`tab:${t}`); }
-  for (const m of ['quests', 'arena', 'board', 'guild', 'stats', 'pets', 'skills', 'bestiary', 'library', 'settings', 'admin']) {
+  for (const m of ['quests', 'pk', 'board', 'guild', 'stats', 'pets', 'skills', 'bestiary', 'library', 'settings', 'admin']) {
     await page.evaluate((m) => window.__hl.menu(m), m);
     await add(`menu:${m}`);
   }

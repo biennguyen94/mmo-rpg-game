@@ -284,7 +284,6 @@ TK = PV.get("class_taken_by_rebirth", {})
 def taken_table(TK):
     return "".join(f"<tr><td><b>{k}</b></td>" + "".join(f"<td>×{n(TK[k][c])}</td>" for c in CLN) + "</tr>" for k in sorted(TK, key=int))
 taken_rows = taken_table(TK)
-taken_arena = taken_table(PV.get("class_taken_arena_by_rebirth", TK))
 cr, cm, dg, hit = C["crit"], C["crit_mult"], C["dodge"], C["hit"]
 def srow(name, how, use):
     return f"<tr><td><b>{name}</b></td><td>{how}</td><td>{use}</td></tr>"
@@ -316,9 +315,9 @@ mode_rows = "".join([
     f"<tr><td><b>Bình mana</b></td><td>uống được mọi lượt</td><td>hồi ×{n(PV['mana_mult'])}, mỗi bình tối đa {pct(PV['mana_cap_pct'])} MP tối đa; mỗi {PV['mana_cd']} lượt một bình, tối đa {PV['mana_max']} bình mỗi trận (đếm riêng với bình máu)</td></tr>",
     f"<tr><td><b>Hồi máu kỹ năng</b></td><td>đầy đủ</td><td>×{n(PV['heal_mult'])} (Hồi Sinh Lực, Tăng Sức Mạnh, Phúc Lành…); thú không hồi máu (chỉ cộng chỉ số); hút máu và khiên không đổi</td></tr>",
     "<tr><td><b>Giảm sát thương</b></td><td>thủ thế, khiên, thú che chắn, hấp thụ cánh, Excellent</td><td>cả hai bên: hấp thụ cánh, Excellent, bỏ qua phòng thủ; thêm thủ thế / khiên / thú của người bị đánh</td></tr>",
-    "<tr><td><b>Phản sát thương (Excellent)</b></td><td>quái mất phần phản lại nhưng không chết vì phản đòn (còn ít nhất 1 máu)</td><td>Đồ sát: người đánh mất phần phản lại, còn ít nhất 1 máu; Đấu trường: phản đòn hạ được đối thủ, cả hai chiều (Bất Tử vẫn cứu)</td></tr>",
-    f"<tr><td><b>Kỹ năng</b></td><td>bộ {R['tower_skills']['loadout']} kỹ năng mang vào trận</td><td>như đánh quái; đối thủ Đấu trường (máy) dùng kỹ năng mạnh nhất, thú, buff, hồi máu, uống bình máu dưới một nửa máu, khiên đỡ đòn, chịu độc và suy yếu như người</td></tr>",
-    f"<tr><td><b>Thắng thua</b></td><td>hết máu</td><td>hết máu; Đồ sát: luân phiên lượt, người tấn công đi trước, đòn mở màn (lượt đầu) chỉ gây ×{n(R['slay']['first_strike_mult'])} sát thương; Đấu trường: đòn mở màn của người thách đấu chỉ gây ×{n(R['arena'].get('first_strike_mult', 1))} sát thương, cả hai cùng gục thì bên bị đánh lố ít hơn thắng</td></tr>",
+    "<tr><td><b>Phản sát thương (Excellent)</b></td><td>quái mất phần phản lại nhưng không chết vì phản đòn (còn ít nhất 1 máu)</td><td>Đồ sát: người đánh mất phần phản lại, còn ít nhất 1 máu; Võ Đường (bản sao): phản đòn hạ được đối thủ, cả hai chiều (Bất Tử vẫn cứu)</td></tr>",
+    f"<tr><td><b>Kỹ năng</b></td><td>bộ {R['tower_skills']['loadout']} kỹ năng mang vào trận</td><td>như đánh quái; đối thủ máy (hình nhân, bản sao ở Võ Đường, Tứ Cực) dùng kỹ năng mạnh nhất, thú, buff, hồi máu, uống bình máu dưới một nửa máu, khiên đỡ đòn, chịu độc và suy yếu như người</td></tr>",
+    f"<tr><td><b>Thắng thua</b></td><td>hết máu</td><td>hết máu; Đồ sát: luân phiên lượt, người tấn công đi trước, đòn mở màn (lượt đầu) chỉ gây ×{n(R['slay']['first_strike_mult'])} sát thương; Võ Đường, Tứ Cực (đánh bản sao): đòn mở màn của bạn cũng ×{n(R['slay']['first_strike_mult'])}, cả hai cùng gục thì bên bị đánh lố ít hơn thắng</td></tr>",
 ])
 # ---------- Đồ sát: vì sao đồ tối đa thắng (scripts/pvp/gear_gap.exs) và ma trận (scripts/pvp/matrix.exs) ----------
 # hai file JSON tùy chọn cạnh data.json (build.sh tạo pvp_gear.json; pvp_matrix.json chép từ tmp/ nếu đã chạy matrix.exs)
@@ -391,7 +390,7 @@ LIB = D["library"]
 MON = {m["id"]: m for m in LIB["monsters"]}
 MAPN = {m["id"]: m["name"] for m in LIB["maps"]}
 # bản đồ riêng đấu trực tiếp không có trong Thư viện: đọc tên từ file bản đồ
-DUELN = json.load(open(os.path.join(os.path.dirname(__file__), f"../../priv/maps/{R['arena']['duel_map']['map']}.json"), encoding="utf-8"))["name"]
+DUELN = json.load(open(os.path.join(os.path.dirname(__file__), f"../../priv/maps/{R['duel']['map']['map']}.json"), encoding="utf-8"))["name"]
 def clock(every_h, off_min=0):
     t = [(off_min + every_h * 60 * i) % 1440 for i in range(24 // every_h)]
     s = sorted(t)
@@ -601,15 +600,15 @@ tower_rows = "".join(
     for r in D["tower_rows"])
 
 # ---------- PK, đồ sát ----------
-SL, AR, BF = R["slay"], R["arena"], R["battlefield"]
+SL, DU, BF = R["slay"], R["duel"], R["battlefield"]
 BFR = BF["reward"]
 REACHW = "theo cánh: không cánh đứng sát bên, cánh cấp 1 / 2 / 3 = " + " / ".join(str(x) for x in SL['reach_by_wing'][1:]) + " ô"
 pk_items = [
     ("Đồ sát", f"tấn công người khác trên bản đồ chung, trong tầm {REACHW} (bấm là đánh ngay, không cần chạy sát bên; xa hơn thì chạy lại gần cho vào tầm; Biển Long Vương / Đồi Sáo Diều chỉ từ lúc báo {SL['event_pk']['warn_min']} phút trước khi Long Vương nổi / Chim Lạc tới cho tới lúc xuất hiện) (không ở {', '.join(E(MAPN.get(x, x)) for x in SL['safe_maps'])}), cả hai từ cấp {SL['min_level']}. Người kia đang đánh quái vẫn bị đánh ngay (trận đánh quái bị cắt ngang, quái giữ máu); chỉ không đánh được người đang trong trận đồ sát khác, và mình phải không đang trong trận. Luân phiên lượt, mỗi lượt {SL['turn_s']} giây, quá giờ server ra đòn thay bằng kỹ năng mạnh nhất còn dùng được. Thua (hết máu hoặc bỏ chạy) là gục như thường: mất {pct(R['character']['death_gold_loss'])} vàng đang mang, số vàng đó về tay người thắng."),
     ("Tên đỏ", f"thắng một người không tên đỏ thì bị tên đỏ {SL['red_s'] // 60} phút (cộng dồn). Người tên đỏ gục trong đồ sát mất vàng ×{SL['red_gold_mult']}. Hạ người tên đỏ thì không bị đỏ. Tự đánh tắt khi có người tên đỏ trên bản đồ."),
     ("Bảo vệ, giới hạn", f"vừa gục được bảo vệ {SL['protect_s']} giây (tự đi đồ sát thì mất bảo vệ); không giới hạn số lần đồ sát."),
-    ("Đấu trường", f"đánh người khác do máy điều khiển (kỹ năng, thú cưng, buff, hồi máu của chính người đó), tối đa {AR['per_day']} trận mỗi ngày, điểm xếp hạng kiểu Elo (K = {AR['elo_k']}). "
-                   f"Hạng theo số lần chuyển sinh ({', '.join(('CS ' + str(a) + '+') if b >= R['character']['max_rebirths'] else ('CS ' + str(a) + '–' + str(b)) for a, b in R['event_rooms']['bands'])}): chỉ thách đấu được người <b>cùng hạng hoặc hạng trên</b>, không thách nhân vật cùng tài khoản."),
+    ("Võ Đường", "đánh thử với hình nhân 4 lớp, bao cát, bản sao chính mình hoặc <b>bản sao người khác</b> (tìm theo tên; họ không cần online); luật đồ sát, không mất gì, không được gì. Gặp Võ Sư ở Làng."),
+    ("Đấu trực tiếp", f"mời người đang online, người kia nhận trong {DU['invite_s']} giây; giao hữu: không mất vàng, không tên đỏ, không tính điểm, không giới hạn số trận."),
     ("Chiến Trường", f"bang chủ / phó bang tuyên chiến bang khác, {' / '.join(f'{x}v{x}' for x in BF['sizes'])}, hẹn giờ (trước ít nhất {BF['lead_min_s'] // 60} phút) hoặc đánh ngay (mỗi bang ≥ {BF['now']['min_online']} người online, thưởng ×{n(BF['now']['reward_mult'])}). Trận {BF['minutes']} phút hoặc tới {BF['target']} điểm trên bản đồ riêng: chiếm trụ (+{BF['hold_points']} mỗi {BF['hold_every_s']} giây mỗi trụ), hạ người bang địch +{BF['kill_points']}, phá {E(BF['stone']['name'])} trại địch +{BF['stone']['points']}; gục chờ {BF['respawn_s']} giây ở trại. Thưởng qua thư: quỹ thắng / hòa / thua +{n(BFR['win_fund'])} / {n(BFR['draw_fund'])} / {n(BFR['lose_fund'])}, vàng theo chuyển sinh, MVP thêm ngọc. Hai bang chờ {BF['rematch_hours']} giờ mới đánh lại."),
 ]
 # ---------- Thú cưng ----------
@@ -704,7 +703,7 @@ TOOLS_HTML = f"""<h3>Thanh dưới bản đồ (một hàng)</h3>
   <h3>Hiển thị khi đánh nhanh (ở lại bản đồ)</h3>
   <ul><li>Con đang đánh: nhãn ⚔, thanh máu theo lượt, số sát thương / máu hồi bay lên trên đầu quái và mình; hiệu ứng kỹ năng theo hệ, đòn thường, trượt, buff, quái đánh trúng (kỹ năng quái: hạt màu hệ), quái gục, cột sáng đồ rơi như màn trận (theo công tắc Hiệu ứng động).</li>
     <li>Xong trận: thông báo "⚡ Hạ …: +EXP, +vàng, N món rơi, 🗑 hủy N món"; 📜 xem lại nhật ký.</li>
-    <li>Dùng được ở bản đồ thường, Động Bí Ẩn, Tháp và sự kiện có tầng riêng (con đang đánh vẫn vẽ dù tạm vắng khỏi danh sách tầng). Đấu trường (bản sao) cũng tự đánh lượt theo combo ở màn trận; đồ sát xem ⚡ Đồ sát nhanh ở mục PK.</li></ul>
+    <li>Dùng được ở bản đồ thường, Động Bí Ẩn, Tháp và sự kiện có tầng riêng (con đang đánh vẫn vẽ dù tạm vắng khỏi danh sách tầng). Võ Đường (bản sao) cũng tự đánh lượt theo combo ở màn trận; đồ sát xem ⚡ Đồ sát nhanh ở mục PK.</li></ul>
   <h3>Bật cả 🤖 và ⚡</h3>
   <p>Tự đánh tự tìm quái nhưng đánh theo combo ⚡ và ở lại bản đồ (không mở bảng đánh quái); thanh: "🤖 đã hạ N · ⚡ Đang đánh … ❤ %".</p>
   <h3>Tự hủy đồ rơi</h3>
@@ -718,7 +717,7 @@ TOOLS_HTML = f"""<h3>Thanh dưới bản đồ (một hàng)</h3>
   <p>Tab Quản trị → tra cứu người chơi → chọn cấp, số lần chuyển sinh (0–999; điểm tiềm năng tự tính theo cấp / chuyển sinh rồi tự cộng hết, đủ chỉ số yêu cầu của đồ trước), Excellent / Đồ Thần, tay trái vũ khí / khiên, mặc luôn (túi đầy thì món bị thay ra gửi Hộp thư giữ +N), vàng {n(AMB['gold'])}, vật phẩm (cả đồ thả diều), thần thú {E(', '.join(next((x['name'] for x in D['pets'] if x.get('id') == i), i) for i in AMB['pets']))} cấp tối đa (dắt con cuối), đầy Long Khí / Phong Khí; chọn nhẫn / dây chuyền (có món kháng hệ). Đồ tốt nhất của lớp +{AMB['up']}, {AMB['opt']} dòng, May mắn; kỷ lục tháp {AMB['tower_floor']}, thông thạo kỹ năng {AMB['mastery']}.</p>
 """
 
-# ---------- Sự kiện, đấu trường, chiến bang trực quan (DECISIONS cùng tên) ----------
+# ---------- Sự kiện, Võ Đường, Chiến Trường trực quan (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan") ----------
 CSR = R["castle_siege"]
 EVVIZ_HTML = f"""<h3>Thanh sự kiện (mép trên bản đồ)</h3>
   <p>Một dòng mỗi việc, có thanh tiến độ và đồng hồ đếm ngược; bản đồ nhỏ tự dời xuống dưới thanh.</p>
@@ -742,10 +741,8 @@ EVVIZ_HTML = f"""<h3>Thanh sự kiện (mép trên bản đồ)</h3>
   <p>Đang hỗn chiến (Hỗn Chiến Thành: ai cũng là đối thủ) hoặc Công Thành Chiến (người bang khác, ưu tiên bang đang giữ Vương Miện): chạm người là đồ sát ngay, không mở menu; bật ⚡ thì ở lại bản đồ.</p>
   <h3>Đồ sát trong Chiến Trường</h3>
   <p>Chỉ đánh người bang địch, không đánh được người đang đứng trong trại bang họ; hạ người +{BF['kill_points']} điểm (người bị hạ hạng chuyển sinh cao hơn thì thêm, tối đa ×{n(BF['max_mult'])}; hạ lại cùng người giảm dần). <b>Không mất vàng, không tên đỏ</b>; quá {BF['max_turns']} lượt thì ai còn nhiều % máu hơn thắng. Gục về trại đầy máu, chờ {BF['respawn_s']} giây, được bảo vệ thêm {BF['protect_s']} giây.</p>
-  <h3>Đấu trường</h3>
-  <ul><li>Thách đấu bản sao: màn <b>VS</b> chiếu xong (2 giây) trận mới bắt đầu (bấm đánh lúc đó thì chờ hết màn); <b>K.O.</b> hiện sau đòn cuối, khi trận đã xong hẳn. Đồ sát và đấu trực tiếp không có VS / K.O.</li>
-    <li>Thách đấu bản sao, bật ⚡: server tự đánh từng lượt theo combo (thanh "⚡ Đang đánh theo combo", ✋ Đánh tay).</li>
-    <li><b>⚔ Đấu trực tiếp</b> (menu người trên bản đồ, hồ sơ): người kia nhận trong {AR['duel_invite_s']} giây; mời từ bản đồ nào cũng được, nhận thì cả hai được đưa tới hai đầu <b>{E(DUELN)}</b>, tự đi lại gần trong tầm đánh (theo cánh) rồi bấm Đồ sát nhau ({AR['duel_map']['wait_s']} giây không đánh thì về chỗ cũ); xong trận (thắng, thua, bỏ chạy, hủy) về đúng chỗ cũ; luân phiên lượt {SL['turn_s']} giây như đồ sát (⚡ tự đánh lượt ở màn trận). Vào trận đầy máu, xong trả lại máu cũ; không chết, không mất vàng, không tên đỏ; bỏ chạy = thua. Điểm đấu trường đổi như thách đấu (K = {AR['elo_k']}), tính vào {AR['per_day']} trận / ngày của người mời.</li></ul>
+  <h3>Đấu trực tiếp</h3>
+  <ul><li><b>⚔ Đấu trực tiếp</b> (menu người trên bản đồ, hồ sơ): người kia nhận trong {DU['invite_s']} giây; mời từ bản đồ nào cũng được, nhận thì cả hai được đưa tới hai đầu <b>{E(DUELN)}</b>, tự đi lại gần trong tầm đánh (theo cánh) rồi bấm Đồ sát nhau ({DU['map']['wait_s']} giây không đánh thì về chỗ cũ); xong trận (thắng, thua, bỏ chạy, hủy) về đúng chỗ cũ; luân phiên lượt {SL['turn_s']} giây như đồ sát (⚡ tự đánh lượt ở màn trận). Vào trận đầy máu, xong trả lại máu cũ; không chết, không mất vàng, không tên đỏ; bỏ chạy = thua. Không tính điểm, không giới hạn số trận (giao hữu).</li></ul>
 """
 
 
@@ -796,17 +793,6 @@ pk_rows = [
     ("Làng", "—", _NO, "Vùng an toàn.", "—"),
 ]
 pk_ev_rows = "".join(f"""<div class="card"><h3>{a}</h3><p><b>PK:</b> {c}</p>{'' if b == '—' else f'<p class="note"><b>Lịch:</b> {b}</p>'}<p><b>Luật:</b> {d}</p>{'' if e == '—' else f'<p class="note"><b>Mới:</b> {e}</p>'}</div>""" for a, b, c, d, e in pk_rows)
-_arena = [
-    ("Đối thủ", "Bản sao chỉ số (máy đánh), người kia không cần online", f"Người thật, phải online và bấm nhận trong {AR['duel_invite_s']} giây"),
-    ("Bản đồ", "Ở đâu cũng được", f"Mời từ bản đồ nào cũng được (kể cả Làng); nhận thì cả hai tới hai đầu {E(DUELN)}, tự đi lại gần rồi đánh, xong về chỗ cũ"),
-    ("Máu", "Máu hiện có", "Vào trận đầy máu, xong trả lại máu như trước"),
-    ("Thua", f"Mất {pct(CH['death_gold_loss'])} vàng, về Làng; bỏ chạy không mất gì", "<b>Không chết, không mất vàng</b>; bỏ chạy tính thua"),
-    ("Tên đỏ", "Không", "Không"),
-    ("Điểm đấu trường (Elo)", f"Có (K = {AR['elo_k']}), tối đa {AR['per_day']} trận / ngày", f"Có, như thách đấu; tính vào {AR['per_day']} trận / ngày của <b>người mời</b>"),
-    ("⚡ Đánh nhanh", "Server tự đánh từng lượt theo combo (màn trận)", f"Server tự đánh lượt theo combo (màn trận); không bật thì {SL['turn_s']} giây / lượt"),
-    ("Hiển thị", "Màn VS chiếu xong mới đánh, K.O. sau khi trận xong", "Không VS / K.O., nhãn ⚔ Đấu trường trực tiếp"),
-]
-arena_rows = "".join(f"<tr><td><b>{a}</b></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in _arena)
 PKEV_HTML = f"""<h3>Luật đồ sát chung</h3>
   <ul><li><b>Ở đâu:</b> chỉ trên bản đồ dùng chung, không phải vùng an toàn ({', '.join('Làng' if m == 'village' else m for m in SL['safe_maps'])}). Tháp và sự kiện theo phòng là bản đồ riêng: không đánh người được.</li>
     <li><b>Điều kiện:</b> cùng bản đồ, cùng từ cấp {SL['min_level']}. Người tấn công phải rảnh tay; người bị đánh đang đánh quái vẫn bị kéo vào trận (quái nhả ra, giữ máu).</li>
@@ -821,10 +807,11 @@ PKEV_HTML = f"""<h3>Luật đồ sát chung</h3>
   <ul><li><b>Tuyên chiến:</b> bang chủ / phó bang, Bang hội → ⚔ Chiến Trường; bang kia nhận / từ chối. Bang của bot nhận ngay, tới giờ bot vào đánh.</li>
     <li><b>Điểm:</b> giữ trụ, hạ người bang địch, phá {E(BF['stone']['name'])}. Đứng trại quá {BF['idle_camp_s'] // 60} phút liền thì không có thưởng.</li>
     <li><b>Xem trận:</b> Bang hội → 👁 Xem trận (ai cũng xem được): tỉ số, chủ các trụ, diễn biến.</li>
-    <li><b>Xếp hạng mùa:</b> theo lịch mùa đấu trường, thắng 3 · hòa 1.</li></ul>
-  <h3>Đấu trường: thách đấu và ⚔ đấu trực tiếp</h3>
-  <div class="scroll"><table><thead><tr><th></th><th>Thách đấu (bản sao)</th><th>⚔ Đấu trực tiếp (mới)</th></tr></thead><tbody>{arena_rows}</tbody></table></div>
-  <p class="note">Đấu trực tiếp là "đấu tập" không mất gì nhưng vẫn đổi điểm đấu trường; giới hạn {AR['per_day']} trận / ngày của người mời hạn chế đẩy điểm qua lại. Tab 🟢 Đang online (Quanh đây) thấy người ở mọi bản đồ để mời đấu trực tiếp; đồ sát vẫn phải cùng bản đồ.</p>
+    <li><b>Xếp hạng mùa:</b> mỗi mùa {R['season']['weeks']} tuần, thắng 3 · hòa 1.</li></ul>
+  <h3>⚔ Đấu trực tiếp và 🥋 Võ Đường</h3>
+  <ul><li><b>Đấu trực tiếp</b> (giao hữu): mời người đang online (menu người trên bản đồ, hồ sơ, tab 🟢 Đang online); nhận thì cả hai tới hai đầu {E(DUELN)}, xong về chỗ cũ. Vào trận đầy máu, xong trả lại máu cũ; không chết, không mất vàng, không tên đỏ, không tính điểm.</li>
+    <li><b>Võ Đường</b>: đánh bản sao (máy đánh) của hình nhân, chính mình hoặc người khác (tìm theo tên, người kia không cần online). Luật đồ sát, xong trận mọi thứ trở lại như trước.</li>
+    <li>Đấu trường (thách đấu bản sao, điểm Elo, mùa) <b>đã bỏ</b> (2026-12).</li></ul>
 """
 
 
@@ -937,7 +924,7 @@ rule_items = [
     ("Phí vàng ép", f"max(giá món, {n(UPR['cost_min_price'])}) × {pct(UPR['cost_pct'])} × cấp ép lên."),
     ("May mắn khi ép", f"cộng {luck_up}, trần {pct(LS['luck_max_rate'])}; với bảng ép hiện tại cao nhất là {pct(luck_real)}."),
     ("Thú nuôi", f"ô thú nuôi đeo thú cưng (mua, hoặc thuần hóa loại quái đã hạ {R['pets']['tame_kills']} con); thú cộng % chỉ số (máu / MP cộng số theo cấp thú), không đánh trong trận."),
-    ("Nhiều nhân vật", f"mỗi tài khoản tối đa {R['account']['max_characters']} nhân vật, một nhân vật online một lúc. <b>Thủ Kho</b> (đồ thường, đồ hiếm kèm cấp ép, vàng, chỗ mở rộng) dùng chung cả tài khoản; Rương Gia Truyền và quà quản trị gửi mọi người mỗi tài khoản một phần. Bạn bè, bang, thư, chợ, đồ sát, đấu trường tính riêng từng nhân vật; xóa nhân vật thì đồ trên nhân vật đó mất hẳn."),
+    ("Nhiều nhân vật", f"mỗi tài khoản tối đa {R['account']['max_characters']} nhân vật, một nhân vật online một lúc. <b>Thủ Kho</b> (đồ thường, đồ hiếm kèm cấp ép, vàng, chỗ mở rộng) dùng chung cả tài khoản; Rương Gia Truyền và quà quản trị gửi mọi người mỗi tài khoản một phần. Bạn bè, bang, thư, chợ, đồ sát tính riêng từng nhân vật; xóa nhân vật thì đồ trên nhân vật đó mất hẳn."),
     ("Đá Dịch Chuyển (ô W)", "Đài Phúc Lành và Rương Gia Truyền đã bỏ: chạm ô W chỉ ghi nhận Đá Dịch Chuyển của bản đồ, không ban phúc, gục ngã thì về Làng."),
     ("Bot (người chơi máy)", f"ép đồ như người thật khi dư vàng (giữ lại {R['bots']['forge']['gold_keep_per_level']} × cấp vàng mua bình): +1 → +9 món đang mặc cấp thấp nhất trước; bước có thể hỏng (+7 trở lên) chỉ thử khi dư {R['bots']['forge']['spare']} viên ngọc bước đó và còn {R['bots']['forge']['risk_reserve']} Ngọc Ước Nguyện để ép lại, không thì giữ +6; thêm dòng Ngọc Sinh Mệnh cho vũ khí, áo giáp; ghép / nâng cánh (cánh đủ cấp ép để ghép bậc kế thì thôi ép, để dành ngọc ghép; cánh 3 ép tiếp tới +11); <b>món dự bị</b>: túi có món chỉ số gốc hơn món đang mặc từ {round(R['bots']['forge']['spare_better'] * 100)}% trở lên thì ép món đó trước, hơn món đang mặc kể cả cấp ép thì thay (món cũ +11 không giữ chỗ mãi), mỗi ô giữ một món dự bị tốt nhất, đồ cũ đem bán; +10 / +11 khoảng 1/{R['bots']['forge']['daring_every']} số bot, từ chuyển sinh {R['bots']['forge']['chaos_from_rebirths']} thì mọi bot. <b>Chọn bãi</b>: bản đồ có quái cấp thấp nhất ≤ cấp mình, cao nhất ≤ cấp mình + 2, hoặc một vùng tự do (quái theo cấp mình), mỗi bot chọn một chỗ trong vài chỗ hợp nhất để không dồn về một nơi (khoảng 1/3 bot ở vùng tự do); gục 3 lần ở một chỗ thì tạm tránh chỗ đó. <b>Chơi theo phiên</b>: online {R['bots']['schedule']['online_h'][0]}–{R['bots']['schedule']['online_h'][1]} giờ rồi thoát {R['bots']['schedule']['offline_h'][0]}–{R['bots']['schedule']['offline_h'][1]} giờ, thỉnh thoảng đứng treo vài phút. <b>Kỹ năng</b>: đủ điểm thông thạo thì đột phá (Bí Kíp, không thì Ngọc Tâm Linh khi dư), có kỹ năng mới (Tháp) thì đổi bộ mang vào trận (giữ một kỹ năng hồi máu, còn lại mạnh nhất); tới lượt leo Tháp là đi trước việc lặt vặt. <b>Rèn đi trước chuyển sinh và sự kiện</b>: có ngọc, dư vàng là về Làng ép. Cấp tối đa thì chuyển sinh (tới CS {R['bots']['max_rebirths']}, tối đa {R['character']['rebirth_per_day']} lần/ngày), cần chúa tể thì tới vùng tự do có chúa tể đó săn; còn lại luyện như mọi lúc (quái mạnh theo chuyển sinh của bot). <b>Săn Hắc Long</b>: từ chuyển sinh {R['bots']['hac']['min_rebirths']}, chưa có Hắc Long thì Long Vương nổi hay Chim Lạc lượn đều đi săn; có con nào chưa cấp tối đa thì dắt con đó, cho ăn khi vàng dư > {R['bots']['hac']['feed_mult']} × giá; đủ hai con cấp tối đa thì về Lão Hỗn Nguyên ghép Hắc Long. Bot không được báo cả server (trừ khi câu được Long Vương), không vào bảng xếp hạng. Bot cũng ra Biển Long Vương câu cá, nhận việc Ông Lão; Long Vương nổi thì khoảng 1/{R['bots']['fish']['chase_every']} số bot (và mọi bot try hard) ra hồ săn, cơ hội như người chơi. Khoảng 1/{R['bots']['tryhard']['every']} số bot là bot try hard: luôn ép liều, nghỉ ít, leo Tháp và câu cá thường hơn."),
 ]
@@ -1098,7 +1085,7 @@ lord_li = ", ".join(f"{ELI.get(el, '')} {E(nm)}" for el, nm in LS["names"].items
 RS = MS["resist"]
 res_rows = "".join(f"<tr><td>{E(IT[i]['name'])}</td><td>{ELI.get(el, '')} {E(ELN.get(el, el))}</td></tr>" for i, el in RS["items"].items() if i in IT)
 MSKILL_HTML = f"""<h3>Quái dùng kỹ năng theo hệ</h3>
-  <p>Quái dùng kỹ năng theo nguyên tố của mình (đánh quái; đồ sát, đấu trường không áp). Kỹ năng luôn trúng, hồi chiêu {MS['cooldown']} lượt; thời tiết cùng hệ cộng như kỹ năng người. Quái dưới cấp {MS['min_level']} chỉ đánh thường.</p>
+  <p>Quái dùng kỹ năng theo nguyên tố của mình (đánh quái; đồ sát, Võ Đường không áp). Kỹ năng luôn trúng, hồi chiêu {MS['cooldown']} lượt; thời tiết cùng hệ cộng như kỹ năng người. Quái dưới cấp {MS['min_level']} chỉ đánh thường.</p>
   <div class="scroll"><table><thead><tr><th>Hệ</th><th>Kỹ năng 1</th><th>Kỹ năng 2</th></tr></thead><tbody>{ms_rows}</tbody></table></div>
   <div class="grid2"><div class="scroll"><table><thead><tr><th>Loại quái</th><th>Số kỹ năng</th><th>Tỉ lệ dùng / lượt</th></tr></thead><tbody>{ms_tiers}</tbody></table></div>
   <div><p class="note">{f"Chúa tể vùng chuyển sinh có thêm chiêu riêng mỗi {LS['every']} lượt (× {n(LS['mult'])} công): {lord_li}." if LS['every'] > 0 else "Chúa tể vùng chuyển sinh dùng 2 kỹ năng của hệ (tỉ lệ thấp hơn quái thường vì chỉ số chúa tể vốn rất cao), không thêm chiêu riêng."} Trùm vùng giữ chiêu đặc biệt cũ.</p></div></div>
@@ -1390,7 +1377,7 @@ DAILY_HTML = (
 page = open(os.path.join(os.path.dirname(__file__), "tpl.html"), encoding="utf-8").read()
 for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jrows, WINGS=wrows, WINGUP=wuprows, UPG=erows, EXC_W=exl("weapon"),
                  EXC_A=exl("armor"), ANC=anc_li, OPT=opt_li, LOOT=lrows, SLOTS=", ".join(slot_txt), STABS=stabs, SPANES=spanes,
-                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, TAKENARENA=taken_arena, PVPGEAR=PVPGEAR, PVPMATRIX=PVPMATRIX, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, LOTO=LOTO_HTML, POLES=POLES_HTML, FIGHTSTYLES=FIGHT_HTML, DAILY=DAILY_HTML, BAUCUA=BAUCUA_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
+                 CYCLE=cycle, BYLV=bylv, REALMS=rrows, LADDER=LADDER_HTML, OTHER=other, STATROWS=stat_rows, MODEROWS=mode_rows, TAKENROWS=taken_rows, PVPGEAR=PVPGEAR, PVPMATRIX=PVPMATRIX, EVMON=evmon, MONSTER=monster_line, RULELI=rule_li, GAPS=gap_note, EVROWS=ev_rows, FEST=fest, FESTSHOP=fest_shop, MAPROWS=map_rows, BOSSROWS=boss_rows, BOSSNOTE=boss_note, TOWERROWS=tower_rows, PKLI=pk_li, PKQUICK=PK_QUICK, TOOLS=TOOLS_HTML, EVVIZ=EVVIZ_HTML, PKEV=PKEV_HTML, SKY=SKY_HTML, PETROWS=pet_rows, PETSKILL=PETSKILL_HTML, TRAINING=TRAINING_HTML, TIENLEN=TIENLEN_HTML, XIDACH=XIDACH_HTML, LOTO=LOTO_HTML, POLES=POLES_HTML, FIGHTSTYLES=FIGHT_HTML, DAILY=DAILY_HTML, BAUCUA=BAUCUA_HTML, TET=TET_HTML, PETRULE=pet_rule, PETTAME=pet_tame, TWHARD=str(TW['harder_from']), TWPER=pct(TW['harder_per_floor']), TWBOSS=str(TW['boss_every']), TWELITE=n(TW['elite_mult']), TWOFF=str(TW['level_offset']), TRAVEL=f"{R['travel']['base']} + {R['travel']['per_level']} × cấp quái thấp nhất", CLASSROWS=class_rows, EVSCALE=f"<b>Sự kiện đánh chung theo phòng (kiểu MU)</b>: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh ({', '.join(f'{a}–{b}' if b < R['character']['max_rebirths'] else f'{a}+' for a, b in R['event_rooms']['bands'])}); cùng phòng thì chung bản đồ, chung quái, chung máu quái. Kalima theo tổ đội. Quái mạnh theo mốc k của <b>phòng</b> (mốc cao nhất của khoảng; Kalima: người chuyển sinh nhiều nhất trong tổ đội; Vương Miện Công Thành Chiến cố định k = {R['event_scale']['crown_rebirths']}): máu và thủ × (1 + {n(R['event_scale']['hp_per_rebirth'])} × k), công × (1 + {n(R['event_scale']['atk_per_rebirth'])} × k), kinh nghiệm và vàng × (1 + {n(R['event_scale']['reward_per_rebirth'])} × k); k tối đa {R['character']['max_rebirths']}. Người hạ quái được điểm, người cùng đánh được vàng / kinh nghiệm theo phần sát thương; Lâu Đài: người gây nhiều sát thương nhất lên trùm nhận Lông Vũ. Quái vàng, trùm thế giới và tháp không áp.", SMITH=smith_note, CHAOSROWS=chaos_rows, LINESROWS=lines_rows, LINESEX=lines_example, JEWELSRC=jewel_src, POTLV=pct(R['shop']['potion_price_per_level']), RLOOT=pct(rl['loot_per_realm']), RLOOTMAX=pct(rl['loot_max']), LUCKREAL=pct(luck_real), COSTMIN=n(UPR['cost_min_price']), COSTPCT=pct(UPR['cost_pct']),
                  SB=f"+{pct(sb['def_pct'])} thủ, +{pct(sb['atk_pct'])} công, +{sb['hp_per_tier']} máu × bậc bộ",
                  UPPCT=pct(R['upgrade']['bonus_pct']), ANNOUNCE=str(up['announce_from']), DOUBLE=str(up['double_from']),
                  LUCKUP=luck_up, LUCKMAX=pct(ls['luck_max_rate']), LUCKCRIT=pct(ls['luck_crit']), SKILLDMG=pct(ls['skill_dmg']),

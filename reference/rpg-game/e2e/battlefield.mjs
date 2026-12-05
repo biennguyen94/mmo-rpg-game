@@ -1,7 +1,6 @@
-// Chiến Trường + mùa đấu trường (DECISIONS "Chiến trường bang", "Chiến trường: hiển thị", "Bot vào Chiến Trường, xem
-// trận", "Đấu trường: mùa, xếp hạng theo CS, Phục thù"): hai bang tuyên chiến / nhận, quản trị bắt đầu ngay; thẻ Chiến
-// Trường trong Bang hội có tỉ số + trụ; người chưa vào bang thấy thẻ 👁 Xem trận; trên bản đồ trận có thanh tỉ số;
-// Đấu trường có thẻ Mùa với nút chọn dải CS.
+// Chiến Trường (DECISIONS "Chiến trường bang", "Chiến trường: hiển thị", "Bot vào Chiến Trường, xem
+// trận"): hai bang tuyên chiến / nhận, quản trị bắt đầu ngay; thẻ Chiến
+// Trường trong Bang hội có tỉ số + trụ; người chưa vào bang thấy thẻ 👁 Xem trận; trên bản đồ trận có thanh tỉ số.
 // Chạy: node e2e/battlefield.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, adminSession, send, shot, overflowX } from './lib.mjs';
 
@@ -83,18 +82,6 @@ R.check('trên bản đồ trận: thanh "⚔ [A] 0 – 0 [B]" + trụ', h.some(
 await shot(A.page, 'battlefield-map.png');
 await send(A.page, { act: 'bf_leave' }).catch(() => null);
 
-// Đấu trường: thẻ Mùa, nút dải CS
-await A.page.click('#tabs [data-tab="menu"]');
-await A.page.click('[data-menu="arena"]');
-await A.page.waitForFunction(() => /Mùa \d+/.test((document.querySelector('#arena') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => null);
-const bands = await A.page.$$eval('[data-act="arena-band"]', (l) => l.length);
-R.check('Đấu trường: thẻ 🏆 Mùa + nút các dải CS', bands >= 2, `bands=${bands}`);
-if (bands >= 2) {
-  await A.page.click('[data-act="arena-band"]:not(.primary)');
-  await A.page.waitForTimeout(500);
-}
-await A.page.evaluate(() => { const s = [...document.querySelectorAll('#arena h3')].find((x) => /Mùa/.test(x.textContent)); if (s) s.scrollIntoView(); });
-await shot(A.page, 'battlefield-arena-season.png');
 
 for (const X of [A, B, W]) R.check(`không lỗi JS (${X.name})`, X.errors.length === 0, X.errors.join(' | '));
 await R.done(browser);
