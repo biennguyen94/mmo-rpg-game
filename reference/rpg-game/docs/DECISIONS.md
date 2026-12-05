@@ -4089,3 +4089,6 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 ## Hồ sơ: bỏ Trùm đã hạ, Đấu trường thắng / thua (2026-12-04, anh yêu cầu)
 
 - Bỏ 2 dòng trong hồ sơ và 2 trường `counts.bosses`, `arena` ở server (`HacLong.Profile`). Số liệu vẫn lưu như cũ.
+
+## Sự kiện: ghi lý do không vào được (2026-12-05)
+Người chơi có vé nhưng nút vào Loạn Chiến Đài bị khóa mà không biết vì sao (lúc đó đã qua `entry_minutes` phút cho vào, đang hỗn chiến). Quyết định: mọi thẻ sự kiện (Quảng Trường Quỷ, Lâu Đài Máu, Loạn Chiến Đài, Công Thành Chiến, Kalima) khi nút vào bị khóa hiện thêm một dòng "🔒 lý do" dưới nút — lấy điều kiện đầu tiên chưa đạt theo thứ tự: chưa mở / hết giờ vào (kèm giờ mở lượt sau), đã vào đợt này, thiếu vé (kèm cách có vé), bang chưa đăng ký (Công Thành), hết máu. Thiếu cấp đã có dòng riêng nên không lặp. Chỉ là hiển thị: server vẫn kiểm như cũ, không đổi luật.

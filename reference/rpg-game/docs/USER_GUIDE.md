@@ -161,7 +161,7 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   mỗi vùng: mạnh hơn một chút, thưởng **×5**, dễ rơi ngọc, không hồi sinh. Hạ hết quái vàng một bản đồ thì **trùm vàng** xuất
   hiện (chắc chắn rơi ngọc). Dải vàng trên bản đồ cho biết giờ còn lại.
 - **Tháp Vô Tận** (Người Gác Tháp ở Làng): mỗi tầng hạ hết quái để lên; cứ 5 tầng có trùm; máu không tự hồi trong tháp.
-- **Quảng Trường Quỷ** (cấp 35+, 1h, 3h … 23h) và **Lâu Đài Máu** (cấp 40+, 0h30, 2h30 … 22h30), **Hỗn Chiến Thành** (cấp 15+, 1h30, 3h30 … 23h30): vào qua Người Gác Tháp, cần vé. Chi tiết: [`EVENTS.md`](EVENTS.md).
+- **Quảng Trường Quỷ** (cấp 35+, 1h, 3h … 23h) và **Lâu Đài Máu** (cấp 40+, 0h30, 2h30 … 22h30), **Hỗn Chiến Thành** (cấp 15+, 1h30, 3h30 … 23h30): vào qua Người Gác Tháp, cần vé. Chi tiết: [`EVENTS.md`](EVENTS.md). Nút vào bị khóa thì dưới nút có dòng 🔒 ghi lý do (chưa mở / hết giờ vào kèm giờ mở lượt sau, đã vào đợt này, thiếu vé, bang chưa đăng ký, hết máu).
   Sự kiện **đánh chung theo phòng** như MU: Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành chia phòng theo số lần chuyển sinh
   (0–1, 2–3, 4–5, 6–7, 8–9, 10+), cùng phòng thì chung quái, chung máu quái; Kalima theo tổ đội. Quái mạnh theo mốc **cao nhất**
   của phòng (Kalima: người chuyển sinh nhiều nhất trong tổ đội): mỗi mốc máu / thủ +40 %, công +15 %, kinh nghiệm / vàng +20 %

@@ -4587,6 +4587,12 @@
   // Quảng Trường Quỷ (Phase 18 M1): giờ mở, vé, vào, bảng xếp hạng hôm nay (P.view.ds, Net.dsTop)
   let dsTop = null, dsTopAt = 0, dsTopBest = -1;
   const dsClock = (unix) => new Date(unix * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  // lý do nút vào sự kiện bị khóa: `[[điều kiện, câu], …]` → câu đầu tiên đúng (DECISIONS "Sự kiện: ghi lý do không vào được")
+  function whyNot(rows) {
+    const r = rows.find(([c]) => c);
+    return r ? `<p class="small muted" data-why>🔒 ${r[1]}</p>` : '';
+  }
+
   function dsCard() {
     const d = P.view.ds;
     if (!d) return '';
@@ -4611,6 +4617,7 @@
         <button class="btn" data-act="ds_buy" ${P.gold >= d.price ? '' : 'disabled'}>${ticketIc('ds_ticket')}Mua vé · ${icon('two-coins')}${fmt(d.price)}</button>
         <button class="btn ${canEnter ? 'primary' : ''}" data-act="ds_enter" ${canEnter ? '' : 'disabled'}>Vào Quảng Trường</button>
       </div>
+      ${canEnter || lowLv ? '' : whyNot([[!d.open, `Chưa mở cửa, mở lúc ${dsClock(d.next_at)}.`], [d.used, 'Bạn đã vào đợt này rồi, chờ đợt sau.'], [d.tickets < 1, 'Cần 1 Vé Quảng Trường (mua ở đây hoặc ghép mảnh ở Máy Hỗn Nguyên).'], [P.hp <= 0, 'Cần hồi máu trước.']])}
       ${top ? `<div class="small muted" style="margin-top:8px">Bảng hôm nay</div>${top}` : ''}
     </div>`;
   }
@@ -4633,6 +4640,7 @@
         <button class="btn" data-act="bc_buy" ${P.gold >= d.price ? '' : 'disabled'}>${ticketIc('bc_ticket')}Mua vé · ${icon('two-coins')}${fmt(d.price)}</button>
         <button class="btn ${canEnter ? 'primary' : ''}" data-act="bc_enter" ${canEnter ? '' : 'disabled'}>Vào Lâu Đài</button>
       </div>
+      ${canEnter || lowLv ? '' : whyNot([[!d.open, `Chưa mở cửa, mở lúc ${dsClock(d.next_at)}.`], [d.used, 'Bạn đã vào đợt này rồi, chờ đợt sau.'], [d.tickets < 1, 'Cần 1 Vé Lâu Đài (mua ở đây hoặc ghép mảnh ở Máy Hỗn Nguyên).'], [P.hp <= 0, 'Cần hồi máu trước.']])}
     </div>`;
   }
 
@@ -4655,6 +4663,7 @@
         <button class="btn" data-act="cc_buy" ${P.gold >= d.price ? '' : 'disabled'}>${ticketIc('cc_ticket')}Mua vé · ${icon('two-coins')}${fmt(d.price)}</button>
         <button class="btn ${canEnter ? 'primary' : ''}" data-act="cc_enter" ${canEnter ? '' : 'disabled'}>Vào Hỗn Chiến Thành</button>
       </div>
+      ${canEnter || lowLv ? '' : whyNot([[d.phase === 'fight', `Đã hết giờ vào (chỉ vào trong ${d.entry_minutes} phút đầu, rồi đóng cửa hỗn chiến). Lượt sau mở lúc ${dsClock(d.next_at)}.`], [d.phase !== 'entry', `Chưa mở cửa, mở lúc ${dsClock(d.next_at)}.`], [d.tickets < 1, 'Cần 1 Áo Giáp Vệ Binh (mua ở đây hoặc nhặt từ quái).'], [P.hp <= 0, 'Cần hồi máu trước.']])}
     </div>`;
   }
 
@@ -4679,6 +4688,7 @@
         ${d.staff && !fight ? `<button class="btn" data-act="cs_register" ${canReg ? '' : 'disabled'}>Đăng ký · ${icon('two-coins')}${fmt(d.register_gold)}</button>` : ''}
         <button class="btn ${canEnter ? 'primary' : ''}" data-act="cs_enter" ${canEnter ? '' : 'disabled'}>Vào thành</button>
       </div>
+      ${canEnter || lowLv || !P.guild ? '' : whyNot([[!fight, `Chưa tới giờ đánh (${csWhen(d.next_at)}).`], [!d.can_enter, 'Bang bạn chưa đăng ký trận này (bang chủ / phó bang đăng ký trước giờ đánh).'], [P.hp <= 0, 'Cần hồi máu trước.']])}
     </div>`;
   }
 
@@ -4697,6 +4707,7 @@
       ${lowLv ? `<p class="small" style="color:var(--bad)">Cần cấp ${d.min_level}.</p>` : ''}
       <div class="row small"><span class="grow">Bản Đồ Thất Lạc: <b class="num">${d.maps}</b> · Dấu Ấn Kundun: <b class="num">${d.marks}</b>/5</span></div>
       <div class="btn-row"><button class="btn ${canEnter ? 'primary' : ''}" data-act="kal_enter" ${canEnter ? '' : 'disabled'}>Vào Kalima${d.n ? ' ' + d.n : ''}</button></div>
+      ${canEnter || lowLv ? '' : whyNot([[d.maps < 1, 'Cần 1 Bản Đồ Thất Lạc (ghép 5 Dấu Ấn Kundun ở Máy Hỗn Nguyên).'], [P.hp <= 0, 'Cần hồi máu trước.']])}
     </div>`;
   }
 
