@@ -104,7 +104,7 @@ defmodule HacLong.Game.TradeOffer do
   `gói_hàng` đưa cho `give/2` của người kia.
   """
   def take(p, offer, incoming) do
-    room = Gear.max_bag() - length(Gear.bag(p)) + length(offer.gear)
+    room = Gear.max_bag(p) - length(Gear.bag(p)) + length(offer.gear)
 
     with :ok <- check(p, offer),
          :ok <- if(incoming <= room, do: :ok, else: {:error, "Túi trang bị không đủ chỗ."}) do

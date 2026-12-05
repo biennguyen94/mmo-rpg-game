@@ -3541,6 +3541,16 @@
     }).join('');
   }
 
+  // Túi mở rộng (DECISIONS "Túi mở rộng"): chỗ trang bị = túi chính + các bậc đã mua (server gửi `view.bag`)
+  const bagMax = () => ((P && P.view && P.view.bag) || {}).max || RULES.gearBag;
+  function bagExpandRow() {
+    const b = (P.view || {}).bag;
+    if (!b) return '';
+    const ext = b.max - b.base, nx = b.next;
+    const have = ext > 0 ? `<span class="small muted">Túi chính ${b.base} + 🎒 Túi mở rộng ${ext}</span>` : '';
+    const btn = nx ? `<button class="btn small-btn" data-act="bag_expand" data-gold="${nx.gold}" ${P.gold < nx.gold ? 'disabled' : ''} title="Thêm ${nx.gear} chỗ trang bị cho nhân vật này (dùng mãi, không mất)">🎒 ${ext ? 'Nới thêm' : 'Mở túi mở rộng'} +${nx.gear} · ${icon('two-coins')}${fmt(nx.gold)}</button>` : '';
+    return have || btn ? `<div class="row bag-expand">${have || '<span></span>'}${btn}</div>` : '';
+  }
   function viewBag() {
     const items = bagItems();
     const cells = Math.max(BAG_MIN_CELLS, Math.ceil((items.length + 1) / BAG_COLUMNS) * BAG_COLUMNS);
@@ -3580,7 +3590,8 @@
         <div class="bag" data-drop-bag style="--cols:${BAG_COLUMNS}">${bag}</div>
         ${items.length ? '' : '<p class="small muted emptytext">Túi trống</p>'}
         <div class="bag-bottom">
-          <div class="row"><span class="gold">${icon('two-coins')}${fmt(P.gold)}</span><span class="num">Trang bị ${bagGear().length}/${RULES.gearBag}</span></div>
+          <div class="row"><span class="gold">${icon('two-coins')}${fmt(P.gold)}</span><span class="num">Trang bị ${bagGear().length}/${bagMax()}</span></div>
+          ${bagExpandRow()}
           <div class="row"><span>${icon('health-potion')} Bình máu ×<b class="num">${potionCount()}</b></span><span class="num">${items.length} món</span></div>
           ${foodNow()}
           ${setLine()}
@@ -4139,7 +4150,7 @@
   }
 
   function chestCard() {
-    const full = bagGear().length >= RULES.gearBag;
+    const full = bagGear().length >= bagMax();
     // B-15: tỉ lệ số dòng cộng thêm (mỗi dòng `lineVal`)
     const odds = (o) => [3, 2, 1].filter((r) => o[r]).map((r) => `<span class="k-opt">${r} dòng ${o[r]}%</span>`).join(' · ');
     return `<div class="card"><h3>Rương Báu</h3>
@@ -4188,7 +4199,7 @@
 
   function smithCard() {
     const lv = P.view.crafting.smith, gold = P.view.crafting.smithGold;
-    const epic = RULES.smithEpicPerLevel * lv, full = bagGear().length >= RULES.gearBag;
+    const epic = RULES.smithEpicPerLevel * lv, full = bagGear().length >= bagMax();
     // Phase 15b: "giáp" rèn ra một món bất kỳ của bộ giáp (mũ / giáp / quần / găng / giày) đúng lớp
     const slots = [['weapon', 'Vũ khí'], ['armor', 'Bộ giáp (mũ, giáp, quần, găng hoặc giày)'], ['shield', 'Khiên']];
     return `<div class="card"><h3>Rèn đồ</h3>${craftLevel('smith', 'Rèn đồ')}
@@ -5194,7 +5205,7 @@
   }
 
   // Âm thanh cho kết quả một lệnh.
-  const CMD_SOUND = { market_buy: 'coin', market_sell: 'coin', market_cancel: 'gather', pet_buy: 'rare', pet_tame: 'rare', pet_feed: 'coin', chest_buy: 'rare', rebirth: 'levelup', buy: 'coin', sell: 'coin', mail_claim: 'coin', mail_claim_all: 'coin', craft: 'brew', cook: 'brew', smith: 'forge', event_exchange: 'rare', upgrade: 'forge', chaos_upgrade: 'forge', life: 'forge', chaos: 'rare', store: 'gather', unstore: 'gather', gold_store: 'coin', gold_take: 'coin', storage_expand: 'coin', discard: 'gather', lock: 'gather', quest_turnin: 'quest', daily_claim: 'quest', elder_claim: 'quest', quest_accept: 'notice', rest: 'potion', use: 'potion', tower_enter: 'portal', ds_enter: 'portal', ds_buy: 'coin', bc_enter: 'portal', bc_buy: 'coin', cc_enter: 'portal', cc_buy: 'coin', kal_enter: 'portal', cs_enter: 'portal', cs_register: 'coin', bf_enter: 'portal', bf_leave: 'portal', potion: 'potion', kite_elder: 'quest', kite_craft: 'forge', egg_hatch: 'levelup', star_pick: 'rare' };
+  const CMD_SOUND = { market_buy: 'coin', market_sell: 'coin', market_cancel: 'gather', pet_buy: 'rare', pet_tame: 'rare', pet_feed: 'coin', chest_buy: 'rare', rebirth: 'levelup', buy: 'coin', sell: 'coin', mail_claim: 'coin', mail_claim_all: 'coin', craft: 'brew', cook: 'brew', smith: 'forge', event_exchange: 'rare', upgrade: 'forge', chaos_upgrade: 'forge', life: 'forge', chaos: 'rare', store: 'gather', unstore: 'gather', gold_store: 'coin', gold_take: 'coin', storage_expand: 'coin', bag_expand: 'coin', discard: 'gather', lock: 'gather', quest_turnin: 'quest', daily_claim: 'quest', elder_claim: 'quest', quest_accept: 'notice', rest: 'potion', use: 'potion', tower_enter: 'portal', ds_enter: 'portal', ds_buy: 'coin', bc_enter: 'portal', bc_buy: 'coin', cc_enter: 'portal', cc_buy: 'coin', kal_enter: 'portal', cs_enter: 'portal', cs_register: 'coin', bf_enter: 'portal', bf_leave: 'portal', potion: 'potion', kite_elder: 'quest', kite_craft: 'forge', egg_hatch: 'levelup', star_pick: 'rare' };
 
   function commandSound(cmd, r, old) {
     if (!r.ok) { Sound.play('error'); return; }
@@ -5856,6 +5867,7 @@
     if (act === 'goto-map') { travelTo(t.dataset.map); return; }
     if (act === 'self-name') { setPref('hl-selfname', Map_.selfNameOn() ? '0' : '1'); render(); return; }
     if (act === 'wide-ui') { setPref('hl-wide', wideOn() ? '0' : '1'); applyWide(); render(); return; }
+    if (act === 'bag_expand' && !confirm(`Mở rộng túi: trả ${fmt(+t.dataset.gold || 0)} vàng để thêm chỗ trang bị cho nhân vật này (dùng mãi)?`)) return;
     if (act === 'discard') {
       const max = +t.dataset.n || 1;
       let n = 1;

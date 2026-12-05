@@ -83,7 +83,7 @@ defmodule PvpBalance do
   Tỉ lệ thắng mỗi lớp ở mốc `k` với dòng hệ số `row`: mỗi cặp lớp đánh `n` trận mỗi chiều (người tấn công đi trước,
   uống bình như người thật). Trận hòa không tính. Trả %{lớp => tỉ lệ, :draws => tỉ lệ hòa}.
   """
-  def measure(row, k, n, seed, mode \\ :slay, sets \\ sets()) do
+  def measure(row, k, n, seed, _mode \\ :slay, sets \\ sets()) do
     System.put_env("POT", "1")
     :persistent_term.put({Engine, :class_taken}, row)
 

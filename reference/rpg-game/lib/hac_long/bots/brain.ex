@@ -1087,7 +1087,7 @@ defmodule HacLong.Bots.Brain do
         do: Map.get(mc.items, :ore_rare, Map.get(mc.items, "ore_rare", 0)),
         else: 0
 
-    if HacLong.Game.Crafting.smith_gold(p) <= spare and length(Gear.bag(p)) < Gear.max_bag() - 2 do
+    if HacLong.Game.Crafting.smith_gold(p) <= spare and length(Gear.bag(p)) < Gear.max_bag(p) - 2 do
       Enum.find_value(~w(weapon armor shield), fn slot ->
         cost = costs[String.to_atom(slot)] || costs[slot]
 

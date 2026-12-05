@@ -137,6 +137,7 @@ defmodule HacLong.Game.Engine do
           rebirths: 0,
           # nhân vật mới không cần lượt đặt lại điểm miễn phí (luật chí mạng đã đổi trước khi tạo)
           respec_v: free_respec_version(),
+          bag_extra: 0,
           pet: nil,
           pets: [],
           pet_xp: %{},
@@ -517,6 +518,8 @@ defmodule HacLong.Game.Engine do
           {id, %{level: upgrade_level(p, id), cost: upgrade_cost(it, upgrade_level(p, id))}}
         end,
       storage: HacLong.Game.Storage.view(p),
+      # Túi mở rộng: chỗ trang bị tối đa của túi, phần túi chính, bậc kế tiếp (nil: đã mở hết)
+      bag: %{max: Gear.max_bag(p), base: Gear.max_bag(), next: Gear.next_bag_expand(p)},
       forge:
         for {slot, id} <- p.equip, id != nil, it = Gear.item(p, id), into: %{} do
           {slot,
@@ -3366,8 +3369,8 @@ defmodule HacLong.Game.Engine do
            if target in @equip_slots, do: "Chưa mặc đồ ở chỗ này.", else: "Không ép được món này."
          ), p}
 
-      slot == nil and not Gear.instance?(id) and length(Gear.bag(p)) >= Gear.max_bag() ->
-        {err("Túi trang bị đầy (#{Gear.max_bag()} món): món ép riêng cần một chỗ."), p}
+      slot == nil and not Gear.instance?(id) and length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {err("Túi trang bị đầy (#{Gear.max_bag(p)} món): món ép riêng cần một chỗ."), p}
 
       p.battle ->
         {err("Đang trong trận."), p}
@@ -3482,8 +3485,8 @@ defmodule HacLong.Game.Engine do
       Map.get(p.inv, l.jewel, 0) < 1 ->
         {err("Cần 1 #{Data.item(l.jewel).name}."), p}
 
-      slot == nil and not Gear.instance?(id) and length(Gear.bag(p)) >= Gear.max_bag() ->
-        {err("Túi trang bị đầy (#{Gear.max_bag()} món): món ép riêng cần một chỗ."), p}
+      slot == nil and not Gear.instance?(id) and length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {err("Túi trang bị đầy (#{Gear.max_bag(p)} món): món ép riêng cần một chỗ."), p}
 
       true ->
         hp_ratio = p.hp / derived(p).maxHp
@@ -3759,8 +3762,8 @@ defmodule HacLong.Game.Engine do
       Map.get(p.inv, id, 0) <= 0 ->
         {err("Không có món này."), p}
 
-      length(Gear.bag(p)) >= Gear.max_bag() ->
-        {err("Túi trang bị đầy (#{Gear.max_bag()} món), không tách món này ra để khóa được."), p}
+      length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {err("Túi trang bị đầy (#{Gear.max_bag(p)} món), không tách món này ra để khóa được."), p}
 
       true ->
         g = Gear.plain(id) |> Map.put(:locked, true)
@@ -3864,8 +3867,8 @@ defmodule HacLong.Game.Engine do
       p.gold < price(p, id) * n ->
         {err("Không đủ vàng."), p}
 
-      gear_item?(id) and length(Gear.bag(p)) + n > Gear.max_bag() ->
-        {err("Túi trang bị đầy (#{Gear.max_bag()} món). Bán bớt đã."), p}
+      gear_item?(id) and length(Gear.bag(p)) + n > Gear.max_bag(p) ->
+        {err("Túi trang bị đầy (#{Gear.max_bag(p)} món). Bán bớt đã."), p}
 
       true ->
         {ok(if(n > 1, do: "Đã mua #{n} #{it.name}.", else: "Đã mua #{it.name}.")),
@@ -4282,6 +4285,26 @@ defmodule HacLong.Game.Engine do
                else: ""
              )
          ), Map.merge(p, %{hp: d.maxHp, mp: d.maxMp})}
+    end
+  end
+
+  @doc """
+  Mở bậc Túi mở rộng kế tiếp (`RULES.loot.bag_expand`, DECISIONS "Túi mở rộng"): trả vàng, thêm chỗ trang bị cho nhân vật
+  này. Ở đâu cũng mở được, trừ lúc đang trong trận.
+  """
+  def bag_expand(%{battle: b} = p) when b != nil, do: {err("Đang trong trận."), p}
+
+  def bag_expand(p) do
+    case Gear.next_bag_expand(p) do
+      nil ->
+        {err("Túi đã mở rộng tối đa (#{Gear.max_bag(p)} chỗ trang bị)."), p}
+
+      %{gold: gold} when p.gold < gold ->
+        {err("Cần #{gold} vàng."), p}
+
+      %{gold: gold, gear: n} ->
+        p = %{p | gold: p.gold - gold} |> Map.put(:bag_extra, Gear.bag_extra(p) + 1)
+        {ok("🎒 Túi mở rộng: thêm #{n} chỗ trang bị (#{Gear.max_bag(p)} chỗ)."), p}
     end
   end
 

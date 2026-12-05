@@ -58,6 +58,19 @@ defmodule HacLong.Game.Gear do
 
   def max_bag, do: @max_bag
 
+  # Túi mở rộng (`RULES.loot.bag_expand`, DECISIONS "Túi mở rộng"): `p.bag_extra` = số bậc đã mua
+  @bag_expand @loot.bag_expand
+
+  @doc "Số trang bị chưa mặc tối đa trong túi của `p`: túi chính `RULES.loot.gear_bag` + các bậc túi mở rộng đã mua."
+  def max_bag(p),
+    do: @max_bag + (@bag_expand |> Enum.take(bag_extra(p)) |> Enum.map(& &1.gear) |> Enum.sum())
+
+  @doc "Số bậc túi mở rộng đã mua (chặn trong số bậc đang có ở luật)."
+  def bag_extra(p), do: min(max(Map.get(p, :bag_extra) || 0, 0), length(@bag_expand))
+
+  @doc "Bậc túi mở rộng kế tiếp (`%{gear, gold}`) hoặc nil khi đã mở hết."
+  def next_bag_expand(p), do: Enum.at(@bag_expand, bag_extra(p))
+
   @doc "Tỉ lệ số dòng cộng thêm mặc định của đồ rơi (`RULES.loot.gear_weights`, `[{số_dòng, tỉ_lệ}]`)."
   def weights, do: @weights
 
@@ -589,12 +602,12 @@ defmodule HacLong.Game.Gear do
   defp new_uid, do: "#" <> Base.encode32(:crypto.strong_rand_bytes(5), padding: false)
 
   @doc """
-  Thêm món `g` vào túi. Túi đầy (#{@max_bag} món chưa mặc) thì xếp vào hàng gửi Hộp thư (`:mail_out`,
+  Thêm món `g` vào túi. Túi đầy (`max_bag/1` món chưa mặc) thì xếp vào hàng gửi Hộp thư (`:mail_out`,
   `Session` gửi khi lưu nhân vật; hộp thư đầy mới bán, `HacLong.Mailbox.send_overflow/2`).
   Trả về `{nhân_vật, :kept | :mailed}`.
   """
   def add(p, g) do
-    if length(bag(p)) >= @max_bag do
+    if length(bag(p)) >= max_bag(p) do
       {Map.update(p, :mail_out, [g], &(&1 ++ [g])), :mailed}
     else
       {Map.put(p, :gear, list(p) ++ [g]), :kept}

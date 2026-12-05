@@ -164,8 +164,8 @@ defmodule HacLong.Game.Crafting do
       p.gold < gold ->
         {%{ok: false, msg: "Cần #{gold} vàng."}, p}
 
-      length(Gear.bag(p)) >= Gear.max_bag() ->
-        {%{ok: false, msg: "Túi trang bị đầy (#{Gear.max_bag()} món). Bán bớt đã."}, p}
+      length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {%{ok: false, msg: "Túi trang bị đầy (#{Gear.max_bag(p)} món). Bán bớt đã."}, p}
 
       true ->
         g =

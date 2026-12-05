@@ -305,13 +305,17 @@ input[type="text"], input[type="password"], input[type="number"], select {
 /* Bảng xếp hạng */
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg .btn { flex: 1 1 auto; padding: 6px 4px; font-size: 0.8rem; min-width: 0; white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
-ol.board { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
-ol.board li { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 8px; background: #16121c; }
+ol.board { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; }
+ol.board li { min-width: 0; display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 8px; background: #16121c; }
 ol.board li.me { box-shadow: inset 0 0 0 1px var(--gold); }
 ol.board .board-row { display: flex; align-items: baseline; gap: 10px; flex: 1; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 ol.board .board-row .grow { flex: 1; min-width: 0; }
 ol.board .board-row:hover .grow, ol.board .board-row:focus-visible .grow { text-decoration: underline; }
 ol.board .rank { width: 1.6em; text-align: right; color: var(--gold); font-weight: 700; }
+/* danh hiệu dài (vd "Đón Xuân Đinh Mùi 2027") không đè lên cột CS · Cấp: danh hiệu một dòng riêng trên tên, quá dài thì "…";
+   cột giá trị bên phải không co, không xuống dòng */
+ol.board .grow .title-tag { display: block; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+ol.board li > .num, ol.board .board-row > .num { flex-shrink: 0; white-space: nowrap; }
 
 /* Trùm thế giới */
 .card.wb { border-color: #7a3328; background: linear-gradient(#2a1418, var(--ink-2)); margin-bottom: 10px; }
@@ -374,7 +378,7 @@ ol.board .rank { width: 1.6em; text-align: right; color: var(--gold); font-weigh
 @media (prefers-reduced-motion: reduce) { .bobber, .bobber.sink { animation: none; } }
 
 /* Danh hiệu, thành tựu */
-.title-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; color: var(--gold); border: 1px solid #6b5a2e; border-radius: 99px; padding: 0 7px; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
+.title-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; color: var(--gold); border: 1px solid #6b5a2e; border-radius: 99px; padding: 0 7px; line-height: 1.5; vertical-align: middle; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .chip { font: inherit; font-size: 0.85rem; color: var(--parch); background: var(--ink-2); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; cursor: pointer; }
 .chip.on { border-color: var(--gold); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
@@ -1985,3 +1989,6 @@ details.skill-tower > summary h4 { display: inline; }
 #mail-tools .mail-filters .btn { flex: 1 1 0; }
 #mail-tools .mail-acts { margin: 0; }
 #mail-tools .mail-acts .btn { flex: 1 1 0; }
+
+/* Túi mở rộng (DECISIONS "Túi mở rộng"): dòng dưới Túi đồ, nút mở bậc kế tiếp */
+.bag-expand { flex-wrap: wrap; gap: 6px; align-items: center; }

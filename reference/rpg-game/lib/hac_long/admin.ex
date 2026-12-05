@@ -206,8 +206,8 @@ defmodule HacLong.Admin do
       Engine.gear_item?(id) ->
         {:ok,
          fn p ->
-           if length(Gear.bag(p)) + count > Gear.max_bag() do
-             {:error, "Túi trang bị không đủ chỗ cho #{count} món (tối đa #{Gear.max_bag()})."}
+           if length(Gear.bag(p)) + count > Gear.max_bag(p) do
+             {:error, "Túi trang bị không đủ chỗ cho #{count} món (tối đa #{Gear.max_bag(p)})."}
            else
              gs = for _ <- 1..count, do: Gear.plain(id)
              gs = if wopt, do: Enum.map(gs, &Map.put(&1, :wopt, wopt)), else: gs
@@ -279,8 +279,8 @@ defmodule HacLong.Admin do
         {:ok,
          fn p ->
            # mặc luôn thì không cần chỗ trống trước: món mới lên người, món bị thay ra mà túi đầy thì gửi Hộp thư
-           if not equip and length(Gear.bag(p)) >= Gear.max_bag() do
-             {:error, "Túi trang bị đã đầy (#{Gear.max_bag()} món)."}
+           if not equip and length(Gear.bag(p)) >= Gear.max_bag(p) do
+             {:error, "Túi trang bị đã đầy (#{Gear.max_bag(p)} món)."}
            else
              g = Gear.new(base, opt)
              g = if exc == [], do: g, else: Map.put(g, :exc, Enum.uniq(exc))
@@ -426,10 +426,10 @@ defmodule HacLong.Admin do
 
   def build(_op, _a), do: {:error, "Tham số không hợp lệ."}
 
-  # túi trang bị vượt `Gear.max_bag()` sau khi tặng / mặc (món mới chưa mặc được, món bị thay ra): các món mới vào túi
+  # túi trang bị vượt `Gear.max_bag(p)` sau khi tặng / mặc (món mới chưa mặc được, món bị thay ra): các món mới vào túi
   # (không có trong `before`) gửi Hộp thư qua `mail_out` (Session gửi khi lưu), giữ +N và mọi dòng. Trả {p, tên món}.
   defp bag_overflow(p, before) do
-    extra = length(Gear.bag(p)) - Gear.max_bag()
+    extra = length(Gear.bag(p)) - Gear.max_bag(p)
 
     if extra <= 0 do
       {p, []}

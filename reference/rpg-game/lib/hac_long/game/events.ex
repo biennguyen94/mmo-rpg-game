@@ -112,8 +112,8 @@ defmodule HacLong.Game.Events do
       Map.get(p.inv, e.token, 0) < offer.cost ->
         {%{ok: false, msg: "Cần #{offer.cost} #{Data.item(e.token).name}."}, p}
 
-      id == "gear" and length(Gear.bag(p)) >= Gear.max_bag() ->
-        {%{ok: false, msg: "Túi trang bị đầy (#{Gear.max_bag()} món). Bán bớt đã."}, p}
+      id == "gear" and length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {%{ok: false, msg: "Túi trang bị đầy (#{Gear.max_bag(p)} món). Bán bớt đã."}, p}
 
       true ->
         left = p.inv[e.token] - offer.cost

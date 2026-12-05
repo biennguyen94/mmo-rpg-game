@@ -4345,3 +4345,17 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - `clear_bag` (nút đổi tên **Hủy đồ trong túi**) xóa cả đồ xếp chồng (`p.inv`: bình, ngọc, nguyên liệu, vé, thú dạng vật phẩm…)
   ngoài trang bị. Đồ đang mặc và Tủ Đồ (`storage`) giữ nguyên như cũ. Thay mục "bình, ngọc, nguyên liệu không đụng" ở
   "Quản trị `clear_bag`" (2026-10-18).
+
+## Túi mở rộng (2026-12-05, anh: "thêm 1 túi đồ mở rộng của túi đồ hiện tại, bạn đề xuất và làm sao cho hợp lý nhất")
+
+- **Cách làm:** nới sức chứa trang bị của chính túi hiện tại (một lưới, không tách thành túi thứ hai riêng). Lý do: đồ xếp chồng
+  (bình, ngọc, nguyên liệu, vé) vốn không giới hạn, chỉ trang bị bị chặn 40 món; hai túi riêng phải chuyển đồ qua lại, lọc /
+  tự nhặt / bán / ép phải chọn túi — rối mà không thêm gì. Dưới Túi đồ ghi rõ "Túi chính 40 + 🎒 Túi mở rộng N".
+- **Giá:** `RULES.loot.bag_expand` = 2 bậc: +20 chỗ / 20.000 vàng, +20 chỗ / 50.000 vàng (tối đa 80). Rẻ hơn tủ không
+  đáng kể ở bậc đầu (Tủ Đồ 5k / 15k / 40k cho +10 mỗi bậc) vì túi dùng mọi lúc; bậc hai đắt để còn mục tiêu tiêu vàng.
+- **Mua ở đâu:** nút ở cuối Túi đồ (hỏi xác nhận), không cần NPC, ngoài trận (`bag_expand`, khóa khi mượn sức hình nhân).
+  Theo từng nhân vật (cột `characters.bag_extra`, migration `20261207000000`), không chung tài khoản như Tủ Đồ.
+- **Server:** `Gear.max_bag/1` (túi chính + bậc đã mua) thay `Gear.max_bag/0` ở mọi chỗ kiểm túi đầy (rơi đồ, mua, rèn,
+  rương, chợ, giao dịch, thư, quản trị, bot); `view.bag = %{max, base, next}` cho client.
+- Kèm: **Xếp hạng** — danh hiệu dài ("Đón Xuân Đinh Mùi 2027") đè lên cột "CS · Cấp": danh hiệu một dòng riêng trên tên,
+  quá dài thì "…"; lưới bảng không nở theo chữ dài (`grid-template-columns: minmax(0, 1fr)`), cột giá trị không co.

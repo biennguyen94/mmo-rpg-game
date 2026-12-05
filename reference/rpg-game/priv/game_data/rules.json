@@ -200,6 +200,17 @@
     },
     "loot": {
       "gear_bag": 40,
+      "bag_expand": [
+        {
+          "gear": 20,
+          "gold": 20000
+        },
+        {
+          "gear": 20,
+          "gold": 50000
+        }
+      ],
+      "_bag_expand_doc": "Túi mở rộng (DECISIONS \"Túi mở rộng\"): mỗi bậc mua bằng vàng ở Túi đồ (không cần NPC, ngoài trận) thêm `gear` chỗ trang bị cho nhân vật đó (đồ xếp chồng vốn không giới hạn). Tối đa gear_bag + tổng các bậc (40 + 20 + 20 = 80). Version 1 (2026-12-05).",
       "_gear_bag_doc": "Số trang bị chưa mặc tối đa trong túi (mỗi món rơi là một món riêng, kể cả đồ trắng / xanh). Đầy thì món rơi gửi Hộp thư. 20 → 40 (DECISIONS \"Túi trang bị 40\").",
       "potion_chance": 0.12,
       "potions": [

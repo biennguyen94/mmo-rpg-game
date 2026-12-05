@@ -374,7 +374,7 @@ defmodule HacLong.Game.Session do
 
   # lệnh bị khóa lúc mượn sức hình nhân (đồ, điểm, kỹ năng, thú, chuyển sinh, hình nhân, sự kiện / trận khác)
   @effigy_locked ~w(equip unequip lock chaos smith sell upgrade hac_combine chaos_upgrade life discard store unstore
-    gold_store gold_take storage_expand rebirth alloc respec skill_set skill_break pet_buy pet_tame pet_feed pet_seal
+    gold_store gold_take storage_expand bag_expand rebirth alloc respec skill_set skill_break pet_buy pet_tame pet_feed pet_seal
     pet_unseal pet_choose egg_hatch title_set pole_refresh pole_reinforce pole_challenge pole_charm
     train_enter train_start ds_enter ds_buy bc_enter bc_buy kal_enter tower_enter cc_buy cs_register)
 

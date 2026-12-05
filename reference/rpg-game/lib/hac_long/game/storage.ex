@@ -126,8 +126,8 @@ defmodule HacLong.Game.Storage do
       g == nil ->
         {err("Không có món này trong tủ."), p}
 
-      length(Gear.bag(p)) >= Gear.max_bag() ->
-        {err("Túi trang bị đầy (#{Gear.max_bag()} món)."), p}
+      length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {err("Túi trang bị đầy (#{Gear.max_bag(p)} món)."), p}
 
       true ->
         ups = Map.get(p, :upgrades) || %{}

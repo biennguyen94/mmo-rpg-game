@@ -46,8 +46,8 @@ defmodule HacLong.Game.Chests do
       p.gold < cost ->
         {%{ok: false, msg: "Cần #{cost} vàng."}, p}
 
-      length(Gear.bag(p)) >= Gear.max_bag() ->
-        {%{ok: false, msg: "Túi trang bị đầy (#{Gear.max_bag()} món). Bán bớt đã."}, p}
+      length(Gear.bag(p)) >= Gear.max_bag(p) ->
+        {%{ok: false, msg: "Túi trang bị đầy (#{Gear.max_bag(p)} món). Bán bớt đã."}, p}
 
       true ->
         g = roll(p, t.weights)

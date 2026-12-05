@@ -108,6 +108,9 @@ defmodule HacLong.Game.Commands do
       "lock" ->
         Engine.lock(p, c["id"], c["on"] != false)
 
+      "bag_expand" ->
+        Engine.bag_expand(p)
+
       "chaos" ->
         at_npc(p, ["chaos"], "Lão Hỗn Nguyên ở Làng", fn _ ->
           Chaos.combine(p, c["id"], c["gear"], c["cls"])
