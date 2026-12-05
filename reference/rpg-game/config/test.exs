@@ -69,6 +69,7 @@ config :hac_long, :raids, auto: false
 # Tứ Cực: Tiên nhân không tự xâm chiếm theo lịch trong test (`HacLong.Poles.start_invasion/0`)
 config :hac_long, :poles, auto: false
 config :hac_long, :castle_siege, auto: false
+config :hac_long, :battlefield, auto: false
 
 # Phase 16: không chạy người chơi AI khi test
 config :hac_long, :bots, count: 0

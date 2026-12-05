@@ -471,7 +471,7 @@
       Map_.setRelations(() => ({
         party: party ? party.members.map((m) => m.id) : [],
         tag: P && P.guild && P.guild.tag,
-        enemy: P && P.guild && P.guild.war && P.guild.war.enemy && P.guild.war.enemy.tag,
+        enemy: bfEnemyTag(),
       }));
       const log = $('#chat-log');
       if (log) log.scrollTop = log.scrollHeight;
@@ -1264,6 +1264,7 @@
     const ev = (WORLD.maps[P.pos.map] || {}).event;
     if (ev === 'chaos_castle') return !!(P.view.cc && P.view.cc.phase === 'fight');
     if (ev === 'castle_siege') return !!(P.view.cs && P.view.cs.phase === 'fight' && P.guild && o.tag && o.tag !== P.guild.tag);
+    if (ev === 'battlefield') return !!(P.view.bf && P.view.bf.map === P.pos.map && o.tag && o.tag === bfEnemyTag());
     return false;
   }
   function slayWhy(o) {
@@ -1277,7 +1278,7 @@
   }
   function viewPick() {
     if (!pickUi || !P || P.pos.map === undefined) return '';
-    const rel = { party: party ? party.members.map((x) => x.id) : [], tag: P.guild && P.guild.tag, enemy: P.guild && P.guild.war && P.guild.war.enemy && P.guild.war.enemy.tag };
+    const rel = { party: party ? party.members.map((x) => x.id) : [], tag: P.guild && P.guild.tag, enemy: bfEnemyTag() };
     const who = (o) => `<img class="sprite sm" ${window.Doll.src(o.look)} alt=""><div class="grow"><div class="name" style="color:${window.HLLogic.nameColor(o, rel)}">${o.tag ? `[${esc(o.tag)}] ` : ''}${esc(o.name)}${o.red ? ' 🔴' : ''}${o.safe ? ' 🛡' : ''}${o.duel ? ' ⚔' : ''}</div>
       <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `CS ${o.rebirths} · ` : ''}Cấp ${o.level}</div></div>`;
     const o = pickUi.sel != null ? pickPerson(pickUi.sel) : null;
@@ -1541,7 +1542,7 @@
     Net.online().then((r) => { onlineList = r; if (tab === 'people' && peopleTab === 'online' && !profileUi.open) render(); }, (e) => toast(e.msg, true));
   }
   function peopleRow(o, here) {
-    const rel = { party: party ? party.members.map((x) => x.id) : [], tag: P.guild && P.guild.tag, enemy: P.guild && P.guild.war && P.guild.war.enemy && P.guild.war.enemy.tag };
+    const rel = { party: party ? party.members.map((x) => x.id) : [], tag: P.guild && P.guild.tag, enemy: bfEnemyTag() };
     const inParty = party && party.members.some((x) => x.id === o.id);
     const where = here ? `ô (${o.x}, ${o.y})` : esc(o.map_name || '');
     return `<div class="item people-row"><button class="grow people-main" data-act="profile" data-uid="${o.id}">
@@ -1737,8 +1738,8 @@
   // một dòng đối thủ (gợi ý hoặc kết quả tìm theo tên)
   // bang địch đang chiến tô đỏ như trên bản đồ (chỉ thắng người bang địch ở đây mới ghi điểm chiến bang)
   const arenaRow = (o, left) => {
-    const war = P && P.guild && P.guild.war && P.guild.war.enemy, enemy = war && o.tag && o.tag === war.tag;
-    const color = window.HLLogic.nameColor(o, { tag: P && P.guild && P.guild.tag, enemy: war && war.tag });
+    const war = bfEnemyTag(), enemy = war && o.tag && o.tag === war;
+    const color = window.HLLogic.nameColor(o, { tag: P && P.guild && P.guild.tag, enemy: war });
     return `<div class="item"><div class="grow"><div class="name" style="color:${color}">${o.tag ? `[${esc(o.tag)}] ` : ''}${esc(o.name)}${enemy ? ' <span class="small">· ⚔ Bang địch</span>' : ''}</div>
         <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · Cấp ${o.level} · điểm ${o.rating}</div></div>
         <button class="btn" data-act="pvp_challenge" data-uid="${o.user_id}" ${left > 0 ? '' : 'disabled'}>Thách đấu</button></div>`;
@@ -2568,21 +2569,61 @@
       </div>`;
   }
 
-  // Chiến bang (H5): trận đang chiến, lời tuyên chiến đang chờ, tuyên chiến theo ký hiệu bang, lịch sử.
+  // Chiến trường bang (DECISIONS "Chiến trường bang"): trận đang đánh của bang mình (tên bang địch trên bản đồ màu đỏ)
+  function bfEnemyTag() {
+    const b = P && P.view && P.view.bf;
+    return b && b.side ? (b.side === 'a' ? b.b.tag : b.a.tag) : null;
+  }
+  const bfTime = (t) => { const d = new Date(t * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`; };
+  // ô chọn giờ hẹn mặc định: sau 1 giờ 5 phút, làm tròn 5 phút (giờ máy người chơi)
+  function bfDefaultAt() {
+    const d = new Date(Date.now() + ((RULES.bf || {}).lead_min_s || 3600) * 1000 + 5 * 60000);
+    d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  // Bang hội → Chiến Trường: trận đang đánh (điểm, trụ, vào / rời), lời mời, trận hẹn, tuyên chiến, lịch sử
   function viewGuildWar(g, staff) {
-    const w = g.war, pend = g.war_pending, hist = g.war_history || [];
-    const left = w ? Math.max(0, Math.ceil((w.ends_at * 1000 - Date.now()) / 60000)) : 0;
+    const bf = g.bf || {}, R = RULES.bf || {}, list = bf.list || [], hist = bf.history || [], live = bf.live;
     const out = { win: ['Thắng', 'good'], lose: ['Thua', 'bad'], draw: ['Hòa', ''] };
-    return `<div class="card" id="guild-war"><h3>⚔ Chiến bang</h3>
-      ${w ? `<p>Đang chiến với <span class="guild-tag">[${esc(w.enemy.tag)}]</span> ${esc(w.enemy.name)}: <b class="num">${w.mine} – ${w.theirs}</b> <span class="small muted">· còn ${left} phút</span></p>
-          <p class="small muted">Thắng thành viên bang địch ở đấu trường để ghi điểm (mỗi đối thủ tối đa vài lần). Tên người bang địch trên bản đồ màu đỏ.</p>
-          ${staff ? '<button class="btn danger" data-act="guild-war-surrender">Đầu hàng</button>' : ''}`
-        : pend && staff ? `<p>Bang <span class="guild-tag">[${esc(pend.tag)}]</span> ${esc(pend.name)} tuyên chiến bang bạn!</p>
-          <div class="btn-row"><button class="btn" data-act="guild-op" data-op="war_decline">Từ chối</button><button class="btn primary" data-act="guild-op" data-op="war_accept">Nhận chiến</button></div>`
-        : staff ? `<form id="guild-war-form" class="chat-form"><input type="text" id="war-tag" maxlength="4" placeholder="Ký hiệu bang địch" autocapitalize="characters"><button class="btn primary" type="submit">Tuyên chiến</button></form>
-          <p class="small muted">Bang kia cần có bang chủ / phó bang online để nhận. Trận kéo dài ${RULES.warMinutes} phút; bang thắng được quỹ +${fmt(RULES.warFund)}, ai ghi điểm nhận ${fmt(RULES.warGold)} vàng.</p>`
-        : '<p class="small muted">Bang chưa chiến với ai. Bang chủ / phó bang tuyên chiến.</p>'}
-      ${hist.length ? `<div class="list">${hist.map((h) => `<div class="item"><div class="grow"><span class="guild-tag">[${esc(h.enemy ? h.enemy.tag : '?')}]</span> ${esc(h.enemy ? h.enemy.name : 'Bang đã giải tán')}</div><span class="num">${h.mine} – ${h.theirs}</span> <span class="tag ${out[h.result][1]}">${out[h.result][0]}</span></div>`).join('')}</div>` : ''}
+    const tagOf = (e) => e ? `<span class="guild-tag">[${esc(e.tag)}]</span> ${esc(e.name)}` : 'Bang đã giải tán';
+    let liveHtml = '';
+    if (live) {
+      const me = live.side, foe = me === 'a' ? 'b' : 'a', enemy = live[foe];
+      const left = Math.max(0, Math.ceil((live.ends_at * 1000 - Date.now()) / 60000));
+      const here = P.pos.map === live.map;
+      const pil = (live.pillars || []).map((x) => `<span class="tag ${x.owner === me ? 'good' : x.owner ? 'bad' : ''}">🚩 ${esc(x.name)}${x.cap && x.pct ? ` ${x.pct}%` : ''}</span>`).join(' ');
+      liveHtml = `<p>Đang đánh với ${tagOf(enemy)}: <b class="num">${live.points[me]} – ${live.points[foe]}</b> <span class="small muted">· ${live.target} điểm thắng · còn ${left} phút</span></p>
+        <p class="small">${pil}</p>
+        ${(live.feed || []).length ? `<div class="small muted">${live.feed.slice(0, 4).map((f) => esc(f.text)).join('<br>')}</div>` : ''}
+        <div class="btn-row">${here ? '<button class="btn" data-act="bf_leave">Rời chiến trường</button>' : '<button class="btn primary" data-act="bf_enter">⚔ Vào chiến trường</button>'}</div>
+        <p class="small muted">Mỗi bang tối đa ${live.size} người trong chiến trường cùng lúc. Đứng gần trụ ${R.capture_s || 10} giây để chiếm; trụ đang giữ cho điểm đều. Hạ người bang địch +${R.kill_points || 2} (hơn mốc chuyển sinh thì thêm), phá ${esc((R.stone || {}).name || 'Linh Thạch')} trong trại địch +${(R.stone || {}).points || 50}. Trong trại bang mình không bị đánh. Đứng trại quá ${Math.round((R.idle_camp_s || 180) / 60)} phút liền không nhận thưởng.</p>`;
+    }
+    const rows = list.map((x) => {
+      const head = `${x.mine ? 'Tuyên chiến' : 'Bị tuyên chiến bởi'} ${tagOf(x.enemy)} · ${x.size}v${x.size}`;
+      if (x.status === 'pending') {
+        const when = x.mode === 'now' ? 'đánh ngay' : `lúc ${bfTime(x.at)}`;
+        const btns = !staff ? '' : x.mine ? `<button class="btn small-btn" data-act="guild-op" data-op="bf_withdraw" data-bf="${x.id}">Rút</button>`
+          : `<button class="btn small-btn" data-act="guild-op" data-op="bf_decline" data-bf="${x.id}">Từ chối</button><button class="btn small-btn primary" data-act="guild-op" data-op="bf_accept" data-bf="${x.id}">Nhận chiến</button>`;
+        return `<div class="item"><div class="grow"><div>${head}</div><div class="small muted">${when} · chờ trả lời tới ${bfTime(x.answer_by)}</div></div>${btns}</div>`;
+      }
+      if (x.status === 'scheduled') return `<div class="item"><div class="grow"><div>${head}</div><div class="small muted">⏰ Bắt đầu lúc ${bfTime(x.at)}</div></div></div>`;
+      return '';
+    }).join('');
+    const form = staff ? `<form id="guild-war-form" class="stack">
+        <div class="row"><input type="text" id="war-tag" maxlength="4" placeholder="Ký hiệu bang địch" autocapitalize="characters">
+          <select id="war-size">${(R.sizes || [5, 10]).map((n) => `<option value="${n}">${n}v${n}</option>`).join('')}</select></div>
+        <div class="row"><select id="war-mode"><option value="at">Hẹn giờ</option><option value="now">Đánh ngay</option></select>
+          <input type="datetime-local" id="war-at" value="${bfDefaultAt()}"></div>
+        <button class="btn primary" type="submit">⚔ Tuyên chiến</button>
+      </form>
+      <p class="small muted">Hẹn giờ: trước ít nhất ${Math.round((R.lead_min_s || 3600) / 60)} phút, bang kia nhận trong vòng vài giờ. Đánh ngay: mỗi bang cần ${(R.now || {}).min_online || 3} người online, vào trận sau ${Math.round(((R.now || {}).prep_s || 180) / 60)} phút, thưởng ×${(R.now || {}).reward_mult || 0.5}. Trận ${R.minutes || 25} phút hoặc tới ${R.target || 300} điểm.</p>`
+      : '<p class="small muted">Bang chủ / phó bang tuyên chiến và nhận chiến.</p>';
+    return `<div class="card" id="guild-war"><h3>⚔ Chiến Trường</h3>
+      ${liveHtml}
+      ${rows ? `<div class="list">${rows}</div>` : ''}
+      ${live ? '' : form}
+      ${hist.length ? `<h4 class="small">Lịch sử</h4><div class="list">${hist.map((h) => `<div class="item"><div class="grow">${tagOf(h.enemy)}${h.kind === 'old' ? ' <span class="small muted">· chiến bang cũ</span>' : ''}</div><span class="num">${h.mine} – ${h.theirs}</span> <span class="tag ${out[h.result][1]}">${out[h.result][0]}</span></div>`).join('')}</div>` : ''}
     </div>`;
   }
 
@@ -2926,7 +2967,7 @@
     if (onMenu('events')) refresh();
   }
   function viewEvHistory() {
-    const names = Object.fromEntries((evMenu.list || []).map((x) => [x.id, x.name]));
+    const names = Object.assign({ bf: 'Chiến Trường' }, Object.fromEntries((evMenu.list || []).map((x) => [x.id, x.name])));
     const l = evHist.list;
     const body = !evHist.open ? '' : l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Chưa nhận thưởng sự kiện nào.</p>'
       : `<div class="list">${l.map((r) => {
@@ -5093,7 +5134,7 @@
       case 'smith': return { act, slot: d.slot };
       case 'daily_claim': return { act, i: +d.i };
       case 'tower_enter': return { act, floor: +d.floor };
-      case 'ds_enter': case 'ds_buy': case 'bc_enter': case 'bc_buy': case 'cc_enter': case 'cc_buy': case 'kal_enter': case 'cs_enter': case 'cs_register': case 'kite_elder': case 'kite_craft': case 'egg_hatch': return { act };
+      case 'ds_enter': case 'ds_buy': case 'bc_enter': case 'bc_buy': case 'cc_enter': case 'cc_buy': case 'kal_enter': case 'cs_enter': case 'cs_register': case 'bf_enter': case 'bf_leave': case 'kite_elder': case 'kite_craft': case 'egg_hatch': return { act };
       case 'skill': return { act, skill: d.skill };
       case 'skill_break': return { act, skill: d.skill, pay: d.pay };
       case 'mail_claim': return { act, id: +d.id };
@@ -5111,7 +5152,7 @@
   }
 
   // Âm thanh cho kết quả một lệnh.
-  const CMD_SOUND = { market_buy: 'coin', market_sell: 'coin', market_cancel: 'gather', pet_buy: 'rare', pet_tame: 'rare', pet_feed: 'coin', chest_buy: 'rare', rebirth: 'levelup', buy: 'coin', sell: 'coin', mail_claim: 'coin', mail_claim_all: 'coin', craft: 'brew', cook: 'brew', smith: 'forge', event_exchange: 'rare', upgrade: 'forge', chaos_upgrade: 'forge', life: 'forge', chaos: 'rare', store: 'gather', unstore: 'gather', gold_store: 'coin', gold_take: 'coin', storage_expand: 'coin', discard: 'gather', lock: 'gather', quest_turnin: 'quest', daily_claim: 'quest', elder_claim: 'quest', quest_accept: 'notice', rest: 'potion', use: 'potion', tower_enter: 'portal', ds_enter: 'portal', ds_buy: 'coin', bc_enter: 'portal', bc_buy: 'coin', cc_enter: 'portal', cc_buy: 'coin', kal_enter: 'portal', cs_enter: 'portal', cs_register: 'coin', potion: 'potion', kite_elder: 'quest', kite_craft: 'forge', egg_hatch: 'levelup', star_pick: 'rare' };
+  const CMD_SOUND = { market_buy: 'coin', market_sell: 'coin', market_cancel: 'gather', pet_buy: 'rare', pet_tame: 'rare', pet_feed: 'coin', chest_buy: 'rare', rebirth: 'levelup', buy: 'coin', sell: 'coin', mail_claim: 'coin', mail_claim_all: 'coin', craft: 'brew', cook: 'brew', smith: 'forge', event_exchange: 'rare', upgrade: 'forge', chaos_upgrade: 'forge', life: 'forge', chaos: 'rare', store: 'gather', unstore: 'gather', gold_store: 'coin', gold_take: 'coin', storage_expand: 'coin', discard: 'gather', lock: 'gather', quest_turnin: 'quest', daily_claim: 'quest', elder_claim: 'quest', quest_accept: 'notice', rest: 'potion', use: 'potion', tower_enter: 'portal', ds_enter: 'portal', ds_buy: 'coin', bc_enter: 'portal', bc_buy: 'coin', cc_enter: 'portal', cc_buy: 'coin', kal_enter: 'portal', cs_enter: 'portal', cs_register: 'coin', bf_enter: 'portal', bf_leave: 'portal', potion: 'potion', kite_elder: 'quest', kite_craft: 'forge', egg_hatch: 'levelup', star_pick: 'rare' };
 
   function commandSound(cmd, r, old) {
     if (!r.ok) { Sound.play('error'); return; }
@@ -5172,7 +5213,7 @@
         if (cmd.act === 'leave' || cmd.act === 'create') tab = 'map';
         if (cmd.act === 'reset') tab = 'map';
         if (cmd.act === 'train_start' || cmd.act === 'train_enter') { tab = 'map'; npc = null; }
-        if (cmd.act === 'tower_enter' || cmd.act === 'ds_enter' || cmd.act === 'bc_enter' || cmd.act === 'cc_enter' || cmd.act === 'kal_enter' || cmd.act === 'cs_enter') { tab = 'map'; npc = null; }
+        if (cmd.act === 'tower_enter' || cmd.act === 'ds_enter' || cmd.act === 'bc_enter' || cmd.act === 'cc_enter' || cmd.act === 'kal_enter' || cmd.act === 'cs_enter' || cmd.act === 'bf_enter') { tab = 'map'; npc = null; }
         if (cmd.act.startsWith('market_')) market.data = null;
         if (cmd.act === 'rebirth' || cmd.act === 'guild_create' || cmd.act === 'guild_donate') board.at = 0;
         if ((cmd.act === 'upgrade' || cmd.act === 'chaos_upgrade' || cmd.act === 'life') && cmd.id && r.uid) forgePick = r.uid;
@@ -5735,8 +5776,7 @@
     if (act === 'guild-confirm-no') { guildUi.confirm = null; render(); return; }
     if (act === 'mail-filter') { mail.filter = t.dataset.f; render(); return; }
     if (act === 'mail-delete-read') { if (confirm('Xóa mọi thư đã đọc?')) loadMail('delete_read'); return; }
-    if (act === 'guild-war-surrender') { if (confirm('Đầu hàng? Bang địch thắng trận chiến này.')) guildOp('war_surrender'); return; }
-    if (act === 'guild-op') { const d = t.dataset; guildOp(d.op, Object.assign({}, d.id ? { id: +d.id } : {}, d.uid ? { uid: +d.uid } : {})); return; }
+    if (act === 'guild-op') { const d = t.dataset; guildOp(d.op, Object.assign({}, d.id ? { id: +d.id } : {}, d.uid ? { uid: +d.uid } : {}, d.bf ? { bf: +d.bf } : {})); return; }
     if (act === 'chat-to') { const ch = chatChannels(); chatTo = ch[(ch.indexOf(chatTo) + 1) % ch.length]; const f = $('#chat-form'); if (f) f.outerHTML = viewChat().match(/<form id="chat-form"[\s\S]*<\/form>/)[0]; return; }
     if (act === 'fish-reel') { reelIn(); return; }
     if (act === 'kite-fly') { walk = null; flyKite(); return; }
@@ -5934,7 +5974,8 @@
     if (e.target.id === 'guild-war-form') {
       e.preventDefault();
       const tag = ($('#war-tag').value || '').trim().toUpperCase();
-      if (tag) guildOp('war_declare', { tag });
+      const mode = $('#war-mode').value, at = Math.floor(new Date($('#war-at').value).getTime() / 1000);
+      if (tag) guildOp('bf_declare', { tag, mode, size: parseInt($('#war-size').value, 10), at: mode === 'now' ? null : at });
       return;
     }
     if (e.target.id === 'guild-donate') {

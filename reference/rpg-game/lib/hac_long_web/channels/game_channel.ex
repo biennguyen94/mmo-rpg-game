@@ -769,11 +769,7 @@ defmodule HacLongWeb.GameChannel do
       b ->
         info =
           Guilds.info(b.id, uid)
-          |> Map.merge(%{
-            war: b.war,
-            war_pending: b.war_pending,
-            war_history: HacLong.GuildWars.history(b.id)
-          })
+          |> Map.put(:bf, HacLong.Battlefield.view(b, uid))
 
         {:ok, %{guild: info}}
     end
@@ -796,10 +792,11 @@ defmodule HacLongWeb.GameChannel do
         "leave" -> Guilds.leave(uid)
         "disband" -> Guilds.disband(uid)
         "settings" -> Guilds.settings(uid, p)
-        "war_declare" -> HacLong.GuildWars.declare(uid, gid || Guilds.id_by_tag(p["tag"]))
-        "war_accept" -> HacLong.GuildWars.answer(uid, true)
-        "war_decline" -> HacLong.GuildWars.answer(uid, false)
-        "war_surrender" -> HacLong.GuildWars.surrender(uid)
+        # Chiến trường bang (DECISIONS "Chiến trường bang")
+        "bf_declare" -> HacLong.Battlefield.declare(uid, gid || Guilds.id_by_tag(p["tag"]), p)
+        "bf_accept" -> HacLong.Battlefield.answer(uid, p["bf"], true)
+        "bf_decline" -> HacLong.Battlefield.answer(uid, p["bf"], false)
+        "bf_withdraw" -> HacLong.Battlefield.withdraw(uid, p["bf"])
         _ -> {:error, "Thao tác không hợp lệ."}
       end
 

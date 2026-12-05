@@ -176,9 +176,30 @@ defmodule HacLongWeb.PageController do
         friendsMax: HacLong.Friends.max(),
         upgradeBonusPct: Data.rules().upgrade.bonus_pct,
         life: Data.rules().upgrade.life,
-        warMinutes: Data.rules().guild_war.minutes,
-        warFund: Data.rules().guild_war.win_fund,
-        warGold: Data.rules().guild_war.win_gold,
+        # Chiến trường bang: trại, trụ, mốc điểm để giao diện vẽ và giải thích (DECISIONS "Chiến trường bang")
+        bf:
+          Data.rules().battlefield
+          |> Map.take(
+            [:minutes, :target, :sizes, :camps, :pillars, :radius, :capture_s, :respawn_s] ++
+              [
+                :protect_s,
+                :idle_camp_s,
+                :kill_points,
+                :max_turns,
+                :hold_every_s,
+                :hold_points,
+                :min_level
+              ]
+          )
+          |> Map.put(
+            :stone,
+            Map.take(Data.rules().battlefield.stone, [:name, :points, :respawn_s])
+          )
+          |> Map.put(
+            :now,
+            Map.take(Data.rules().battlefield.now, [:min_online, :reward_mult, :prep_s])
+          )
+          |> Map.put(:maps, HacLong.Battlefield.map_ids()),
         # đồ sát: số giây mỗi lượt, cấp tối thiểu, bản đồ an toàn
         slay: %{
           turnS: Data.rules().slay.turn_s,

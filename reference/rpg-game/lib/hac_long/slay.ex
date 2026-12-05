@@ -107,11 +107,18 @@ defmodule HacLong.Slay do
          pa = Session.get(a),
          pb = Session.get(b),
          :ok <- check(pa, pb),
+         :ok <- respawn_check(a, pa),
          {:ok, f} <- start(a, b, pa, pb),
          :ok <- begin(b, f, a, pa, nil),
          :ok <- begin(a, f, b, pb, b) do
       {:ok, f}
     end
+  end
+
+  # chiến trường: người đang chờ hồi sinh chưa được đánh (DECISIONS "Chiến trường bang")
+  defp respawn_check(uid, p) do
+    t = if p && battlefield?(p), do: HacLong.Battlefield.respawn_left(uid), else: 0
+    if t > 0, do: {:error, "Bạn đang chờ hồi sinh (còn #{t} giây)."}, else: :ok
   end
 
   @doc "Điều kiện đồ sát (hàm thuần): người tấn công `pa`, người bị đánh `pb`."
@@ -179,6 +186,13 @@ defmodule HacLong.Slay do
       castle?(pa) and (pa[:guild] == nil or pb[:guild] == nil or pa.guild.id == pb.guild.id) ->
         {:error, "Trong Công Thành Chiến chỉ đánh người bang khác."}
 
+      # Chiến trường bang (DECISIONS "Chiến trường bang"): chỉ bang địch, không đánh người đang ở trại bang họ
+      battlefield?(pa) ->
+        case HacLong.Battlefield.slay_check(pa, pb) do
+          nil -> :ok
+          why -> {:error, why}
+        end
+
       true ->
         :ok
     end
@@ -192,12 +206,13 @@ defmodule HacLong.Slay do
   # trong Hỗn Chiến Thành: không mất vàng, không tên đỏ / bảo vệ, thua là bị loại về Làng
   defp chaos_castle?(p), do: HacLong.ChaosCastle.map?(p.pos.map)
   defp castle?(p), do: p.pos.map == HacLong.CastleSiege.map_id()
+  defp battlefield?(p), do: HacLong.Battlefield.map?(p.pos.map)
 
   # trận bắt đầu ở Pháp Trường lúc Huyết Nguyệt mở (`f.blood`)
   defp blood?(f), do: f[:blood] == true
 
   # bản đồ sự kiện (Hỗn Chiến Thành, Công Thành Chiến; Huyết Nguyệt theo trận): không tên đỏ / vàng thêm, thua về Làng
-  defp event_map?(p), do: chaos_castle?(p) or castle?(p)
+  defp event_map?(p), do: chaos_castle?(p) or castle?(p) or battlefield?(p)
 
   # Session `uid` vào trận với bản sao của `foe`; lỗi thì hủy trận (và trận đã mở của bên kia).
   defp begin(uid, f, foe, foe_p, undo) do
@@ -458,6 +473,11 @@ defmodule HacLong.Slay do
           names: %{a => pa.name, b => pb.name},
           red: %{a => red?(a), b => red?(b)},
           hp: %{a => pa.hp, b => pb.hp},
+          # chiến trường: máu tối đa lúc vào trận để chốt theo % máu khi hết `max_turns` lượt
+          maxhp:
+            if(HacLong.Battlefield.map?(pa.pos.map),
+              do: %{a => Engine.derived(pa).maxHp, b => Engine.derived(pb).maxHp}
+            ),
           # hiệu ứng chéo (DECISIONS "Đồ sát: hiệu ứng chéo"): trạng thái trận mỗi bên (`Engine.pvp_fx/1`, nil: đầu trận)
           # và nhân vật lúc vào trận (đồ, thú cưng) để bên kia tính đòn đỡ của người này
           fx: %{a => nil, b => nil},
@@ -533,6 +553,12 @@ defmodule HacLong.Slay do
           # gục vì độc đầu lượt của mình
           hp <= 0 ->
             {:reply, {:ok, %{mine: false, until: nil}}, finish(s, f, foe, uid, :ko)}
+
+          # chiến trường: hết `max_turns` lượt thì ai còn % máu cao hơn thắng (bằng nhau: người vừa đánh thắng)
+          f[:maxhp] != nil and f.turns >= HacLong.Battlefield.rules().max_turns ->
+            pct = fn id -> f.hp[id] / max(1, f.maxhp[id]) end
+            {w, l} = if pct.(foe) > pct.(uid), do: {foe, uid}, else: {uid, foe}
+            {:reply, {:ok, %{mine: false, until: nil}}, finish(s, f, w, l, :turns)}
 
           true ->
             cancel(f)
@@ -671,20 +697,17 @@ defmodule HacLong.Slay do
 
             # F2 (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan"): hai bang đang chiến nhau → người thắng
             # không bị tên đỏ, bang người thắng +1 điểm (giới hạn `same_target_max` lần một cặp như đấu trường)
-            war =
-              not event_map?(pw) and not blood and
-                HacLong.GuildWars.war_between(winner, loser) != nil
+            bf = if battlefield?(pw), do: battlefield_kill(f, winner, loser, pw, pl)
 
             cond do
               blood -> :ok
               chaos_castle?(pw) -> HacLong.ChaosCastle.kill(winner, :player)
               castle?(pw) -> :ok
-              war -> mark(loser, :safe, now() + @r.protect_s * 1000)
+              bf -> :ok
               true -> marks(f, winner, loser)
             end
 
-            note = war_note(war, winner, loser)
-            HacLong.Chat.system(announce(f, winner, loser, why))
+            if !bf, do: HacLong.Chat.system(announce(f, winner, loser, why))
             Session.release(winner, rw, pw2)
             Session.release(loser, rl, pl2)
 
@@ -692,28 +715,40 @@ defmodule HacLong.Slay do
                 back = (f[:back] || %{})[uid],
                 do: Session.teleport(uid, back)
 
-            if blood do
-              notice(
-                winner,
-                "🩸 Bạn hạ #{f.names[loser]}." <>
-                  if(jewel, do: " Nhặt được #{Data.item(jewel).name}!", else: "")
-              )
+            # chiến trường: người gục về trại bang mình (cùng bản đồ: dời chỗ qua Session để bản đồ thấy)
+            if bf && bf.camp, do: Session.teleport(loser, bf.camp)
+
+            if bf do
+              notice(winner, "⚔ Bạn hạ #{f.names[loser]}." <> bf.note)
 
               notice(
                 loser,
-                "💀 Bạn bị #{f.names[winner]} hạ ở Pháp Trường (không mất vàng). Nghỉ #{HacLong.BloodMoon.rules().relock_s} giây rồi vào lại."
+                "💀 Bạn bị #{f.names[winner]} hạ (không mất vàng). Về trại, chờ #{HacLong.Battlefield.rules().respawn_s} giây hồi sinh."
               )
             else
-              notice(winner, "🗡 Bạn hạ #{f.names[loser]}, nhận #{lost} vàng." <> note)
-
-              notice(
-                loser,
-                if(why == :fled,
-                  do:
-                    "💀 Bạn bỏ chạy khỏi #{f.names[winner]}: tính như gục ngã, mất #{lost} vàng.",
-                  else: "💀 Bạn bị #{f.names[winner]} hạ, mất #{lost} vàng."
+              if blood do
+                notice(
+                  winner,
+                  "🩸 Bạn hạ #{f.names[loser]}." <>
+                    if(jewel, do: " Nhặt được #{Data.item(jewel).name}!", else: "")
                 )
-              )
+
+                notice(
+                  loser,
+                  "💀 Bạn bị #{f.names[winner]} hạ ở Pháp Trường (không mất vàng). Nghỉ #{HacLong.BloodMoon.rules().relock_s} giây rồi vào lại."
+                )
+              else
+                notice(winner, "🗡 Bạn hạ #{f.names[loser]}, nhận #{lost} vàng.")
+
+                notice(
+                  loser,
+                  if(why == :fled,
+                    do:
+                      "💀 Bạn bỏ chạy khỏi #{f.names[winner]}: tính như gục ngã, mất #{lost} vàng.",
+                    else: "💀 Bạn bị #{f.names[winner]} hạ, mất #{lost} vàng."
+                  )
+                )
+              end
             end
           rescue
             e ->
@@ -775,11 +810,21 @@ defmodule HacLong.Slay do
         pl = %{pl | hp: 0}
 
         pl =
-          if why == :fled,
-            do: log(pl, "🏃 #{pl.name} bỏ chạy: tính như gục ngã.", "bad"),
-            else:
+          cond do
+            why == :fled ->
+              log(pl, "🏃 #{pl.name} bỏ chạy: tính như gục ngã.", "bad")
+
+            why == :turns ->
+              log(
+                pl,
+                "⏱ Hết #{HacLong.Battlefield.rules().max_turns} lượt: #{f.names[winner]} còn nhiều máu hơn, #{pl.name} thua.",
+                "bad"
+              )
+
+            true ->
               Enum.reduce(f[:last] || [], pl, &push(&2, entry(&1, "bad")))
               |> log("#{f.names[winner]} hạ gục #{pl.name}.", "bad")
+          end
 
         # Huyết Nguyệt: gục không mất vàng như bản đồ sự kiện (Engine.lose xem `battle.blood_moon`)
         pl = if blood?(f), do: put_in(pl.battle[:blood_moon], true), else: pl
@@ -798,7 +843,12 @@ defmodule HacLong.Slay do
             do: log(%{pl2 | gold: pl2.gold - extra}, "🔴 Tên đỏ: mất thêm #{extra} vàng.", "bad"),
             else: pl2
 
-        %{pl2 | pos: if(cc?, do: World.village_spawn(), else: Maps.home_spawn())}
+        cond do
+          # chiến trường: hồi sinh đầy máu ở trại (Slay dời về trại sau khi chốt)
+          battlefield?(pl) -> %{pl2 | hp: Engine.derived(pl2).maxHp}
+          cc? -> %{pl2 | pos: World.village_spawn()}
+          true -> %{pl2 | pos: Maps.home_spawn()}
+        end
       else
         pl
       end
@@ -851,12 +901,6 @@ defmodule HacLong.Slay do
             {dw, dl} =
               if winner == f.a, do: {r.delta, r.their_delta}, else: {r.their_delta, r.delta}
 
-            war =
-              case HacLong.GuildWars.record(winner, loser) do
-                {:ok, _} -> " ⚔ Chiến bang: bang bạn +1 điểm."
-                _ -> ""
-              end
-
             sign = fn d -> if d >= 0, do: "+#{d}", else: "#{d}" end
             how = if why == :fled, do: "#{f.names[loser]} bỏ chạy. ", else: ""
 
@@ -867,7 +911,7 @@ defmodule HacLong.Slay do
                 f,
                 "win",
                 [],
-                "🏆 #{how}#{f.names[winner]} thắng! Điểm đấu trường #{sign.(dw)}." <> war,
+                "🏆 #{how}#{f.names[winner]} thắng! Điểm đấu trường #{sign.(dw)}.",
                 "win"
               )
 
@@ -899,7 +943,7 @@ defmodule HacLong.Slay do
                 match?(%{pos: pos} when pos != back, Session.get(uid)),
                 do: Session.teleport(uid, back)
 
-            notice(winner, "⚔ Thắng #{f.names[loser]}: điểm đấu trường #{sign.(dw)}." <> war)
+            notice(winner, "⚔ Thắng #{f.names[loser]}: điểm đấu trường #{sign.(dw)}.")
             notice(loser, "⚔ Thua #{f.names[winner]}: điểm đấu trường #{sign.(dl)}.")
           rescue
             e ->
@@ -944,19 +988,28 @@ defmodule HacLong.Slay do
     end
   end
 
-  defp war_note(false, _winner, _loser), do: ""
+  # chiến trường: cộng điểm bang người thắng, người thua chờ hồi sinh + bảo vệ (`respawn_s` + `protect_s`), chỗ về trại
+  defp battlefield_kill(f, winner, loser, pw, pl) do
+    r = HacLong.Battlefield.rules()
+    mark(loser, :safe, now() + (r.respawn_s + r.protect_s) * 1000)
 
-  defp war_note(true, winner, loser) do
-    case HacLong.GuildWars.record(winner, loser) do
-      {:ok, _} ->
-        " ⚔ Chiến bang: bang bạn +1 điểm, không bị tên đỏ."
+    pts =
+      HacLong.Battlefield.kill(pw.pos.map, winner, loser, %{
+        winner_gid: pw[:guild] && pw.guild.id,
+        winner_cs: pw[:rebirths] || 0,
+        loser_cs: pl[:rebirths] || 0,
+        winner_name: f.names[winner],
+        loser_name: f.names[loser]
+      })
 
-      {:error, :limit} ->
-        " ⚔ Chiến bang: không tính điểm (đã hạ người này #{HacLong.GuildWars.rules().same_target_max} lần), không bị tên đỏ."
-
-      _ ->
-        ""
-    end
+    %{
+      camp: HacLong.Battlefield.camp_pos(pl.pos.map, pl[:guild] && pl.guild.id),
+      note:
+        if(pts > 0,
+          do: " Bang bạn +#{pts} điểm.",
+          else: " Không tính điểm (hạ người này nhiều lần)."
+        )
+    }
   end
 
   defp announce(f, winner, loser, why) do

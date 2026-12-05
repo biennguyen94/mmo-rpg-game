@@ -672,7 +672,7 @@ defmodule HacLong.Game.Session do
   end
 
   defp handle({:command, %{"act" => act} = cmd, origin}, _from, s)
-       when act in ["move", "engage", "travel", "cc_enter", "cs_enter"] do
+       when act in ["move", "engage", "travel", "cc_enter", "cs_enter", "bf_enter", "bf_leave"] do
     case take(s, :steps, @step_ms, @step_burst) do
       {:ok, s} ->
         {result, player} = run_move(effigy_check(s), cmd)
@@ -2349,7 +2349,9 @@ defmodule HacLong.Game.Session do
     out? =
       (HacLong.ChaosCastle.map?(map) and not HacLong.ChaosCastle.alive?(s.user_id)) or
         map == HacLong.Slay.duel_map() or
-        (map == HacLong.CastleSiege.map_id() and not HacLong.CastleSiege.fighting?())
+        (map == HacLong.CastleSiege.map_id() and not HacLong.CastleSiege.fighting?()) or
+        (HacLong.Battlefield.map?(map) and
+           HacLong.Battlefield.camp_pos(map, p[:guild] && p.guild.id) == nil)
 
     # Động Bí Ẩn đã đóng (vào lại game lúc trời sáng): ra cổng Đền Cổ
     secret_out? =
@@ -2386,6 +2388,8 @@ defmodule HacLong.Game.Session do
   defp run_move(s, %{"act" => "cc_enter"}), do: HacLong.ChaosCastle.enter(s.player, s.user_id)
   # B-22: vào Công Thành Chiến
   defp run_move(s, %{"act" => "cs_enter"}), do: HacLong.CastleSiege.enter(s.player, s.user_id)
+  defp run_move(s, %{"act" => "bf_enter"}), do: HacLong.Battlefield.enter(s.player, s.user_id)
+  defp run_move(s, %{"act" => "bf_leave"}), do: HacLong.Battlefield.leave(s.player, s.user_id)
 
   # đánh quái từ xa trong tầm cánh (DECISIONS "Tầm đánh theo cánh")
   defp run_move(s, %{"act" => "engage"} = cmd),
@@ -2464,32 +2468,6 @@ defmodule HacLong.Game.Session do
   end
 
   defp interrupt_battle(p, _uid), do: Map.put(p, :battle, nil)
-
-  # chiến bang sau trận đấu trường: thắng thành viên bang địch thì ghi điểm; đánh người bang địch mà không được điểm
-  # thì nói lý do. Trả phần chữ nối vào dòng kết quả ("" nếu hai người không thuộc hai bang đang chiến nhau).
-  defp war_note(won?, uid, target) do
-    alias HacLong.GuildWars
-
-    cond do
-      won? ->
-        case GuildWars.record(uid, target) do
-          {:ok, _} ->
-            " ⚔ Chiến bang: bang bạn +1 điểm."
-
-          {:error, :limit} ->
-            " ⚔ Chiến bang: không tính điểm (đã thắng người này #{GuildWars.rules().same_target_max} lần)."
-
-          _ ->
-            ""
-        end
-
-      GuildWars.war_between(uid, target) ->
-        " ⚔ Chiến bang: không tính điểm (chỉ thắng mới được điểm)."
-
-      true ->
-        ""
-    end
-  end
 
   defp far?(%{x: x, y: y}, {nx, ny}, reach), do: max(abs(nx - x), abs(ny - y)) > reach
 
@@ -2578,7 +2556,6 @@ defmodule HacLong.Game.Session do
   defp battle_over(s, _old, %{battle: %{encounter: %{pvp: target} = enc} = b} = player) do
     r = Arena.finish(s.user_id, target, b.result)
     # chiến bang: thắng thành viên bang địch thì ghi điểm cho bang
-    war = war_note(r.won, s.user_id, target)
 
     player =
       cond do
@@ -2593,12 +2570,12 @@ defmodule HacLong.Game.Session do
 
     text =
       if r.won,
-        do: "🏟 Thắng! Điểm đấu trường #{sign.(r.delta)}, thưởng #{r.gold} vàng." <> war,
+        do: "🏟 Thắng! Điểm đấu trường #{sign.(r.delta)}, thưởng #{r.gold} vàng.",
         else:
           if(b.result == "lose",
             do: "🏟 Thua trận đấu trường (điểm #{sign.(r.delta)}). Không mất vàng.",
             else: "🏟 Bỏ chạy khỏi đấu trường (điểm #{sign.(r.delta)}). Không mất vàng."
-          ) <> war
+          )
 
     reward = %{xp: 0, gold: r.gold, items: [], levels: 0}
 

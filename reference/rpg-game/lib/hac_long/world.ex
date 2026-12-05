@@ -729,7 +729,15 @@ defmodule HacLong.World do
         end
 
       {:engage, m} ->
-        case encounter(p, map, m) do
+        # chiến trường: đang chờ hồi sinh thì chưa đánh được (DECISIONS "Chiến trường bang")
+        wait = HacLong.Battlefield.map?(map.id) && HacLong.Battlefield.respawn_left(uid)
+
+        res =
+          if is_integer(wait) and wait > 0,
+            do: {%{ok: false, msg: "Bạn đang chờ hồi sinh (còn #{wait} giây)."}, p},
+            else: encounter(p, map, m)
+
+        case res do
           {%{ok: true} = r, p} ->
             # quái đang dở máu (người trước bỏ chạy): đánh tiếp từ máu đó
             p =
@@ -865,7 +873,7 @@ defmodule HacLong.World do
         lord? = Map.get(p.battle.monster, :lord) == true
 
         case map[:event] do
-          "castle_siege" ->
+          e when e in ["castle_siege", "battlefield"] ->
             {r, Engine.scale_event(p, @crown_k)}
 
           "chaos_castle" ->
@@ -930,7 +938,15 @@ defmodule HacLong.World do
   # bản đồ sự kiện (B-19, Hỗn Chiến Thành): quái bất kỳ (vùng / bản đồ phụ) thả vào, đánh như bản đồ phụ;
   # B-22: bang đang giữ Vương Miện không đánh được nó
   defp do_encounter(p, %{event: e} = map, m) when is_binary(e) do
-    case e == "castle_siege" && HacLong.CastleSiege.crown_blocked(p, m) do
+    blocked =
+      case e do
+        "castle_siege" -> HacLong.CastleSiege.crown_blocked(p, m)
+        # Chiến trường bang: chỉ đánh Linh Thạch trại địch lúc trận đang đánh
+        "battlefield" -> HacLong.Battlefield.stone_blocked(p, m.id)
+        _ -> nil
+      end
+
+    case blocked do
       msg when is_binary(msg) -> {%{ok: false, msg: msg}, p}
       _ -> Engine.start_side_encounter(p, spec_of(map, m), map.name, map.theme)
     end
@@ -968,6 +984,9 @@ defmodule HacLong.World do
 
         map.event == "castle_siege" ->
           HacLong.CastleSiege.crown_spec()
+
+        map.event == "battlefield" ->
+          HacLong.Battlefield.stone_spec()
 
         # vùng chuyển sinh: dời mức theo thang co giãn của server (DECISIONS "Thang vùng co giãn theo server")
         map.side and map.realm != nil ->
@@ -1147,6 +1166,9 @@ defmodule HacLong.World do
             if map_id == HacLong.CastleSiege.map_id(),
               do: HacLong.CastleSiege.defeated(uid, mid, p[:guild])
 
+            if HacLong.Battlefield.map?(map_id),
+              do: HacLong.Battlefield.stone_defeated(map_id, uid, mid, p[:guild])
+
           # mình thua hoặc bỏ chạy nhưng đồng đội còn đánh: chuyển quái cho người khác
           enc[:shared] ->
             case Party.leave_fight(enc.shared, uid) do
@@ -1169,9 +1191,24 @@ defmodule HacLong.World do
       leave(p, uid)
       # gục trong bản đồ sự kiện (Hỗn Chiến Thành): bị loại, về Làng
       # gục ở bản đồ thường: về Làng (Đài Phúc Lành đã bỏ, DECISIONS "Bỏ hẳn Đài Phúc Lành")
-      if Maps.get(p.pos.map)[:event],
-        do: %{p | pos: village_spawn()},
-        else: %{p | pos: Maps.home_spawn()}
+      # gục ở chiến trường (Linh Thạch): về trại bang mình, chờ hồi sinh (DECISIONS "Chiến trường bang")
+      camp =
+        HacLong.Battlefield.map?(p.pos.map) &&
+          HacLong.Battlefield.camp_pos(p.pos.map, p[:guild] && p.guild.id)
+
+      cond do
+        camp ->
+          HacLong.Battlefield.died(uid)
+          p = %{p | pos: camp, hp: Engine.derived(p).maxHp}
+          enter(p, uid)
+          p
+
+        Maps.get(p.pos.map)[:event] ->
+          %{p | pos: village_spawn()}
+
+        true ->
+          %{p | pos: Maps.home_spawn()}
+      end
     else
       p
     end

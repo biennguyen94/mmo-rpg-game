@@ -444,11 +444,11 @@
       const parts = [b && `🐦 Chim Lạc ${mmss((skyEv.bird.until - nowMs) / 1000)}`, f && `🕊 Đàn Hạc ${mmss((skyEv.flock.until - nowMs) / 1000)}`, st && `🌠 ${st} Mảnh Sao`].filter(Boolean);
       if (parts.length) L.push({ text: parts.join(' · '), k: b ? (skyEv.bird.until - nowMs) / 1000 / ((SKY.bird || {}).stay || 180) : f ? (skyEv.flock.until - nowMs) / 1000 / ((SKY.flock || {}).stay || 120) : 1, col: b ? '#e0a040' : f ? '#e8f2ff' : '#ffd36a' });
     }
-    // F1: chiến bang đang diễn ra: tỉ số hai bang (mọi bản đồ, trừ trong Tháp)
-    const w = !t && P.guild && P.guild.war;
-    if (w && w.enemy) {
-      const tot = Math.max(1, w.mine + w.theirs);
-      L.push({ text: `⚔ [${P.guild.tag}] ${w.mine} – ${w.theirs} [${w.enemy.tag}] · ${mmss(w.ends_at - now)}`, k: w.mine + w.theirs ? w.mine / tot : 0.5, col: '#5aa9ff', col2: '#ef4a3a' });
+    // Chiến trường bang đang đánh: tỉ số hai bang (mọi bản đồ, trừ trong Tháp)
+    const w = !t && P.view && P.view.bf;
+    if (w && w.side) {
+      const me = w.side, foe = me === 'a' ? 'b' : 'a', mine = w.points[me], theirs = w.points[foe], tot = Math.max(1, mine + theirs);
+      L.push({ text: `⚔ [${w[me].tag}] ${mine} – ${theirs} [${w[foe].tag}] · ${mmss(w.ends_at - now)}`, k: mine + theirs ? mine / tot : 0.5, col: '#5aa9ff', col2: '#ef4a3a' });
     }
     return L;
   }

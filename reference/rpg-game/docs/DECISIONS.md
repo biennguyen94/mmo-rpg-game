@@ -4223,3 +4223,39 @@ giờ nên không đổi; sòng bài giữ lượt riêng.
   tăng (trước: 30 + 5 × điểm). Tối đa 15 trận/ngày nên CS 20 khoảng ≤ 100.000 vàng/ngày từ đấu trường.
 - **A6:** người bị thách đấu (bản sao do máy đánh) thua chỉ mất `clone_loss_mult` (½) số điểm. ⚔ Đấu trực tiếp (hai người tự
   đánh) đổi điểm đủ như cũ.
+
+## Chiến trường bang (2026-12-05, anh duyệt Đợt 1)
+
+Thay **chiến bang cũ** (thắng ở đấu trường / đồ sát lẻ tẻ +1 điểm trong 1 giờ): ít gặp nhau thật, điểm phụ thuộc may mắn gặp người.
+Module `HacLong.GuildWars` bỏ hẳn; bảng `guild_wars` giữ lại chỉ để xem lịch sử (Bang hội → Chiến Trường → Lịch sử, "chiến bang cũ").
+Số liệu ở `RULES.battlefield`.
+
+- **Bản đồ:** `chien_truong` (+ `_1`…`_3`, tổng `rooms` = 4 phòng giống nhau), 41×31 đối xứng tâm, sinh bằng
+  `scripts/gen_chien_truong.py`. Trại **a** bên trái, **b** bên phải (tường, cổng 3 ô); sông giữa có chỗ lội và 2 cầu. 3 trụ: Tây
+  (gần trại a), Trung, Đông (gần trại b). Mỗi trại một Linh Thạch.
+- **Tuyên chiến** (bang chủ / phó): **Hẹn giờ** — trước ≥ `lead_min_s` (1 giờ), ≤ `lead_max_s` (48 giờ); bang kia nhận trong
+  `answer_s` (6 giờ) và chậm nhất `answer_before_s` trước giờ đánh. **Đánh ngay** — mỗi bang ≥ `now.min_online` (3) người online,
+  nhận trong `now.answer_s` (5 phút), vào trận `now.prep_s` (3 phút) sau khi nhận, thưởng × `now.reward_mult` (0,5). Hai bang
+  không có 2 lời mời / trận cùng lúc; đánh xong `rematch_hours` (6) giờ mới tuyên lại. Nhận chiến bị từ chối nếu giờ đó đã kín
+  `rooms` phòng. Bang tuyên chiến là bên **a**. Quy mô `size` 5 hoặc 10: tối đa bấy nhiêu người mỗi bang **cùng lúc** trên bản đồ
+  (người ra thì người khác vào được).
+- **Trận** `minutes` (25) phút hoặc bang đầu tiên tới `target` (300) điểm. Vào bằng nút **Vào chiến trường** (Bang hội), xuất hiện
+  ở trại bang mình; **Rời** về Làng (vào lại được).
+  - **Trụ:** đứng trong vòng `radius` (2 ô) quanh trụ mà không có người bang kia → sau `capture_s` (10) giây trụ đổi chủ; trụ gần
+    trại địch chiếm chậm × `enemy_home_mult` (½). Hai bang cùng đứng: dừng. Chủ trụ đứng một mình: tiến độ chiếm của bên kia tụt dần.
+    Mỗi trụ đang giữ +`hold_points` (1) điểm mỗi `hold_every_s` (10) giây.
+  - **Hạ người:** +`kill_points` (2), +`band_bonus` mỗi mốc chuyển sinh (`event_rooms.bands`) người bị hạ cao hơn mình, tối đa
+    × `max_mult` (2); hạ lại cùng một người điểm × `repeat_decay` (½) mỗi lần. Không mất / nhận vàng, không tên đỏ, không thông báo
+    kênh chung (đã có dòng sự kiện của trận).
+  - **Linh Thạch** (quái `crystal_guardian` mạnh cố định như Vương Miện): phá Linh Thạch trại **địch** +`stone.points` (50), hồi lại
+    sau `stone.respawn_s` (180) giây. Không đánh được Linh Thạch bang mình.
+  - **Trại:** người đứng **trong trại bang mình** không bị đồ sát (người bang địch lẻn vào trại thì bị đánh được). Gục (người hay
+    Linh Thạch): đầy máu ở trại, chờ `respawn_s` (15) giây không đánh / không chiếm trụ, rồi được bảo vệ thêm `protect_s` (5) giây.
+  - **Trận đánh người quá `max_turns` (12) lượt**: ai còn **% máu** cao hơn thắng (bằng nhau: người vừa đánh) — trận không kéo dài
+    làm cả bản đồ chờ.
+- **Thưởng** (thư, sự kiện `bf`): quỹ bang `win_fund` / `draw_fund` / `lose_fund`; mỗi người đã vào trận vàng
+  `gold_base` + `gold_per_rebirth` × CS (tối đa `cap_rebirths`) × 1 / `draw_mult` / `lose_mult`; bang thắng thêm `win_items`;
+  **MVP** (nhiều điểm nhất bên thắng — hòa thì cả trận —, bằng điểm thì giữ trụ lâu hơn) thêm `mvp_items`. Người **đứng trại liền
+  quá `idle_camp_s` (3 phút)** lúc nào đó trong trận không nhận thưởng cá nhân (chống treo máy ăn thưởng).
+- **Khởi động lại server:** trận đang đánh (chỉ có trong bộ nhớ) bị hủy, không thưởng; trận đã hẹn / lời mời vẫn giữ.
+- Mỗi bang chỉ một trận đang đánh; trận hẹn tới giờ mà kín phòng thì hủy và báo hai bang.

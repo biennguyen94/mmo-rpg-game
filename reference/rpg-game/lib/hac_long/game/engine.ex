@@ -469,6 +469,8 @@ defmodule HacLong.Game.Engine do
       kal: HacLong.Game.Kalima.view(p),
       # Công Thành Chiến (B-22)
       cs: HacLong.CastleSiege.view(p),
+      # Chiến trường bang: trận đang đánh của bang mình (điểm, trụ, giờ hết) — nil nếu không có
+      bf: HacLong.Battlefield.live_for(p[:guild] && p.guild.id),
       ancient: ancient_bonus(effective(p)),
       exc: Gear.exc_stats(effective(p)),
       look: look(p),
@@ -3139,6 +3141,9 @@ defmodule HacLong.Game.Engine do
       cond do
         arena? ->
           log(p, "💀 Bạn gục ngã ở đấu trường. Không mất vàng.", "bad")
+
+        event? and HacLong.Battlefield.map?(p.pos.map) ->
+          log(p, "💀 Bạn gục ngã ở chiến trường. Không mất vàng; về trại chờ hồi sinh.", "bad")
 
         event? ->
           log(p, "💀 Bạn đã gục ngã và bị loại khỏi sự kiện. Không mất vàng; về Làng.", "bad")

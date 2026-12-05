@@ -44,7 +44,7 @@ defmodule HacLong.Application do
       HacLong.GameHistory,
       # Tứ Cực (DECISIONS "Tứ Cực: canh cực")
       HacLong.Poles,
-      HacLong.GuildWars,
+      HacLong.Battlefield,
       HacLong.Invasion,
       # Rồng Đỏ / Phù Thủy Trắng xâm lăng (B-20)
       HacLong.Raids,

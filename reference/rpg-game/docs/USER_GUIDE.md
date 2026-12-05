@@ -16,7 +16,7 @@
 9. [Thủ Kho, thú cưng, câu cá, nấu ăn](#9-thủ-kho-thú-cưng-câu-cá-nấu-ăn)
 10. [Chơi cùng người khác](#10-chơi-cùng-người-khác)
 11. [Đấu trường và Đồ sát](#11-đấu-trường-và-đồ-sát)
-12. [Bang hội và chiến bang](#12-bang-hội-và-chiến-bang)
+12. [Bang hội và Chiến Trường](#12-bang-hội-và-chiến-trường)
 13. [Hộp thư, Thông báo, bảng xếp hạng](#13-hộp-thư-thông-báo-bảng-xếp-hạng)
 14. [Phím tắt, điện thoại](#14-phím-tắt-điện-thoại)
 15. [Tứ Cực: canh cực, Tiên nhân, Tranh Bá](#15-tứ-cực-canh-cực-tiên-nhân-tranh-bá)
@@ -507,16 +507,24 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   tiền chặt. Rời bàn giữa ván thì bị loại, xếp bét, trả tiền hạng khi ván xong. Nút **🛍 Cửa hàng** ở đầu trang sòng (cạnh 📜 Ván đã chơi; hàng tab bên dưới chỉ còn các trò): mua mặt sau lá bài
   (cả bàn thấy, dùng chung cho Xì Dách) bằng vàng, bấm **Dùng** để đổi; chỉ là hình. Ai cũng có sẵn **Heo đất** (mặc định) và Cổ điển.
 
-## 12. Bang hội và chiến bang
+## 12. Bang hội và Chiến Trường
 
 - Lập bang (5 000 vàng, tên 3–20 ký tự, ký hiệu 2–4 chữ in hoa) hoặc tìm bang để vào / xin vào. Góp vàng vào quỹ để bang lên cấp
   (thêm chỗ, thêm % kinh nghiệm). Nhiệm vụ bang hằng tuần thưởng quỹ và quà cho mọi thành viên.
 - Vai trò: bang chủ, **tối đa 2 phó bang** (duyệt đơn, đuổi thành viên thường, sửa thông báo), thành viên. Đơn xin vào quá
   7 ngày tự bỏ.
-- **Chiến bang**: bang chủ / phó bang nhập ký hiệu bang địch → Tuyên chiến; bang kia (chủ / phó online) có 60 giây để nhận.
-  Trận kéo dài 1 giờ: mỗi lần bạn thắng thành viên bang địch ở **đấu trường** hoặc **đồ sát** họ trên bản đồ được +1 điểm cho
-  bang (mỗi đối thủ tính tối đa 3 lần). Đồ sát người bang địch lúc đang chiến **không bị tên đỏ** (vàng vẫn mất / nhận như
-  đồ sát thường). Đang chiến: người bang địch có vòng đỏ nhấp nháy dưới chân, mép trên bản đồ có tỉ số hai bang. Bang thắng: quỹ +5 000, ai ghi điểm nhận 500 vàng qua thư. Đầu hàng được; hai bang chỉ chiến lại sau 24 giờ.
+- **Chiến Trường** (Bang hội → ⚔ Chiến Trường): bang chủ / phó bang nhập ký hiệu bang địch, chọn **5v5** hoặc **10v10** và
+  **Hẹn giờ** (trước ít nhất 1 giờ, bang kia có tới 6 giờ để nhận) hoặc **Đánh ngay** (mỗi bang ≥ 3 người online, vào trận sau
+  3 phút, thưởng một nửa). Tới giờ, thành viên bấm **Vào chiến trường** — xuất hiện ở trại bang mình (bang tuyên chiến trại trái).
+  Mỗi bang tối đa 5 (hoặc 10) người trên bản đồ cùng lúc.
+  - Trận 25 phút hoặc bang đầu tiên đạt 300 điểm. **Chiếm trụ** (Tây / Trung / Đông): đứng cạnh trụ 10 giây mà không có người bang
+    địch; mỗi trụ đang giữ +1 điểm mỗi 10 giây. Trụ gần trại địch chiếm chậm gấp đôi.
+  - **Hạ người bang địch** +2 điểm (người bị hạ chuyển sinh cao hơn bạn thì thêm, tối đa gấp đôi; hạ mãi một người thì giảm dần).
+    Không mất vàng, không tên đỏ. Mỗi lượt 5 giây; quá 12 lượt thì ai còn nhiều % máu hơn thắng.
+  - **Linh Thạch** trong trại địch: phá được +50 điểm, 3 phút sau mọc lại.
+  - Trong **trại bang mình** bạn không bị đánh. Gục thì về trại đầy máu, chờ 15 giây rồi được bảo vệ thêm 5 giây.
+  - Thưởng qua thư: quỹ bang, vàng theo số lần chuyển sinh (thắng nhiều nhất), bang thắng thêm Ngọc Ước Nguyện, **MVP** thêm Ngọc
+    Hỗn Nguyên. **Đứng yên trong trại quá 3 phút liền thì không có thưởng.** Lịch sử các trận (cả chiến bang cũ) ở cuối mục.
 
 ## 13. Hộp thư, Thông báo, bảng xếp hạng
 

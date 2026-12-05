@@ -63,22 +63,12 @@ defmodule HacLong.Guilds do
         nil
 
       m ->
-        staff? = m.role in ~w(leader officer)
-
         %{
           id: m.id,
           name: m.name,
           tag: m.tag,
           level: level(m.fund),
-          role: m.role,
-          # chiến bang (Phase 5, H5): trận đang chiến, lời tuyên chiến đang chờ (chỉ bang chủ / phó thấy)
-          war: HacLong.GuildWars.brief(m.id),
-          war_pending:
-            staff? &&
-              case HacLong.GuildWars.pending(m.id) do
-                nil -> nil
-                p -> %{name: p.from_name, tag: p.from_tag}
-              end
+          role: m.role
         }
     end
   end
