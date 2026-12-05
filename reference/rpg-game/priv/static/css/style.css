@@ -694,7 +694,9 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 
 /* V7: nút Vừa màn hình trên bản đồ */
 /* B11: bản đồ thế giới (tab Chọn map → Thế giới), bản đồ thu nhỏ trên khung bản đồ */
-.wm-box { overflow: auto; max-height: min(62vh, 560px); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(circle at 20% 30%, #241a2c, #120d16); -webkit-overflow-scrolling: touch; }
+.wm-zoom { align-items: center; margin: 4px 0; }
+.wm-zoom #wm-zv { min-width: 3.2em; text-align: center; }
+.wm-box { touch-action: pan-x pan-y; overflow: auto; max-height: min(62vh, 560px); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(circle at 20% 30%, #241a2c, #120d16); -webkit-overflow-scrolling: touch; }
 .wm { display: block; }
 .wm-edges path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .wm-edges path.case { stroke: #120d16; stroke-width: 4; opacity: 0.9; }
@@ -2041,3 +2043,5 @@ details.skill-tower > summary h4 { display: inline; }
 /* cảnh báo quản trị: mỗi dòng có nút Đã xem bên phải */
 .adm-alert-list { list-style: none; padding-left: 0; }
 .adm-alert-list li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+
+.adm-pet-pic { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; margin-right: 6px; }

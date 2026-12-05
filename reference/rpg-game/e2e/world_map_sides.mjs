@@ -59,5 +59,26 @@ const full = await browser.newPage({ viewport: { width: info.w + 20, height: 120
 await full.goto(page.url());
 await full.setContent(html, { waitUntil: 'load' });
 await shot(full, 'world-map-sides.png');
+// thu / phóng (DECISIONS "Bản đồ thế giới thu phóng"): nút + / − / vừa khung, Ctrl + lăn chuột, nhớ mức sau khi tải lại
+const sw = () => page.evaluate(() => +document.querySelector('#wm-box svg').getAttribute('width'));
+await page.click('[data-act="wm-zoom"][data-z="in"]');
+R.check('nút + phóng to 125%', Math.abs((await sw()) / info.w - 1.25) < 0.01, `${await sw()} / ${info.w}`);
+await page.click('[data-act="wm-zoom"][data-z="fit"]');
+const fit = await page.evaluate(() => { const b = document.getElementById('wm-box'), s = b.querySelector('svg'); return [+s.getAttribute('width') <= b.clientWidth + 1, +s.getAttribute('height') <= b.clientHeight + 1]; });
+R.check('vừa khung: cả bản đồ nằm gọn trong khung', fit[0] && fit[1], JSON.stringify(fit));
+const z0 = await sw();
+await page.hover('#wm-box');
+await page.keyboard.down('Control'); await page.mouse.wheel(0, -200); await page.keyboard.up('Control');
+await page.waitForTimeout(150);
+R.check('Ctrl + lăn chuột phóng to', (await sw()) > z0, `${z0} → ${await sw()}`);
+const zKeep = await sw();
+await page.evaluate(() => window.__hl.tab('char'));
+await page.evaluate(() => window.__hl.tab('travel'));
+await page.click('[data-act="travel-seg"][data-seg="world"]');
+await page.waitForSelector('#wm-box svg');
+const saved = await page.evaluate(() => +localStorage.getItem('hl-wm-zoom'));
+R.check('vẽ lại vẫn giữ mức, lưu vào máy (hl-wm-zoom)', Math.abs((await sw()) - zKeep) < 2 && Math.abs(saved * info.w - zKeep) < info.w * 0.01, `${zKeep} / ${await sw()} / ${saved}`);
+await page.click('[data-act="wm-zoom"][data-z="1"]');
+R.check('nút 100% về cỡ gốc', (await sw()) === info.w);
 R.check('không lỗi JS', errors.length === 0, errors.join('; '));
 await R.done(browser);

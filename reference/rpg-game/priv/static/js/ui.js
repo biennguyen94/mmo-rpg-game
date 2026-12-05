@@ -3184,6 +3184,54 @@
     worldLayout = { pos, edges, dashed, side, dep, frames: [], w: Math.max(...xs) + WM.w + WM.pad, h: Math.max(...ys) + WM.h + WM.pad };
     return worldLayout;
   }
+  // thu / phóng bản đồ thế giới (DECISIONS "Bản đồ thế giới thu phóng"): đổi cỡ SVG (viewBox giữ nguyên), giữ điểm dưới
+  // ngón tay / chuột / giữa khung đứng yên; nhớ mức theo máy (localStorage `hl-wm-zoom`, không đồng bộ tài khoản)
+  const WMZ = { min: 0.3, max: 2.5, step: 1.25 };
+  const wmClamp = (z) => Math.min(WMZ.max, Math.max(WMZ.min, z));
+  let wmZ = wmClamp(+pref('hl-wm-zoom', '1') || 1);
+  function wmSetZoom(z, cx, cy) {
+    const box = document.getElementById('wm-box'), svg = box && box.querySelector('svg.wm');
+    z = wmClamp(z);
+    if (!svg) { wmZ = z; return; }
+    const { w, h } = worldGraph();
+    if (cx == null) { cx = box.clientWidth / 2; cy = box.clientHeight / 2; }
+    const wx = (box.scrollLeft + cx) / wmZ, wy = (box.scrollTop + cy) / wmZ;
+    wmZ = z;
+    svg.setAttribute('width', w * z); svg.setAttribute('height', h * z);
+    box.scrollLeft = wx * z - cx; box.scrollTop = wy * z - cy;
+    const v = document.getElementById('wm-zv');
+    if (v) v.textContent = Math.round(z * 100) + '%';
+    try { localStorage.setItem('hl-wm-zoom', String(Math.round(z * 100) / 100)); } catch (e) { /* chỉ lần này */ }
+  }
+  function wmZoomAct(k) {
+    const box = document.getElementById('wm-box');
+    if (k === 'in') wmSetZoom(wmZ * WMZ.step);
+    else if (k === 'out') wmSetZoom(wmZ / WMZ.step);
+    else if (k === 'fit' && box) { const { w, h } = worldGraph(); wmSetZoom(Math.min(box.clientWidth / w, box.clientHeight / h)); }
+    else wmSetZoom(1);
+  }
+  // chụm hai ngón (điện thoại) và Ctrl + lăn chuột / chụm touchpad (máy tính)
+  function wmGestures(box) {
+    if (box.dataset.zoomOn) return;
+    box.dataset.zoomOn = '1';
+    let pinch = null;
+    const mid = (t) => { const r = box.getBoundingClientRect(); return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top]; };
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = { d: dist(e.touches), z: wmZ }; }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const [cx, cy] = mid(e.touches);
+      wmSetZoom(pinch.z * dist(e.touches) / pinch.d, cx, cy);
+    }, { passive: false });
+    box.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; });
+    box.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      wmSetZoom(wmZ * Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+  }
   function worldMap() {
     const { pos, edges, w, h } = worldGraph();
     const lib = (id) => LIB.maps.find((m) => m.id === id) || { id, name: (WORLD.maps[id] || {}).name || id };
@@ -3280,10 +3328,12 @@
     const boxes = '';
     setTimeout(() => {
       const box = document.getElementById('wm-box'), me = pos[P.pos.map];
-      if (box && me) { box.scrollLeft = me[0] - box.clientWidth / 2 + 59; box.scrollTop = me[1] - box.clientHeight / 2 + 15; }
+      if (box && me) { box.scrollLeft = (me[0] + 59) * wmZ - box.clientWidth / 2; box.scrollTop = (me[1] + 15) * wmZ - box.clientHeight / 2; }
+      if (box) wmGestures(box);
     }, 0);
     return `<p class="small muted">Làng ở giữa, bốn hướng tỏa ra: bản đồ thường → vùng tự do → cực ở cuối mỗi hướng (Đông, Nam, Tây, Bắc). Bấm bản đồ mở được để dịch chuyển. <span class="wm-key fit">vừa sức</span> <span class="wm-key easy">dễ</span> <span class="wm-key hard">khó</span> <span class="wm-key locked">chưa mở</span> <span class="wm-key wm-free">vùng tự do</span> <span class="wm-key wm-pole">cực</span></p>
-      <div class="wm-box" id="wm-box"><svg class="wm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${boxes}<g class="wm-edges">${lines}</g><g class="wm-edges wm-dash">${dash}</g>${nodes}</svg></div>`;
+      <div class="btn-row wm-zoom"><button class="btn small-btn" data-act="wm-zoom" data-z="out" aria-label="Thu nhỏ bản đồ">−</button><span class="small" id="wm-zv">${Math.round(wmZ * 100)}%</span><button class="btn small-btn" data-act="wm-zoom" data-z="in" aria-label="Phóng to bản đồ">+</button><button class="btn small-btn" data-act="wm-zoom" data-z="fit" title="Thu cả bản đồ vừa khung">⤢ Vừa khung</button><button class="btn small-btn" data-act="wm-zoom" data-z="1">100%</button><span class="small muted grow">Chụm hai ngón / Ctrl + lăn chuột để thu phóng</span></div>
+      <div class="wm-box" id="wm-box"><svg class="wm" width="${w * wmZ}" height="${h * wmZ}" viewBox="0 0 ${w} ${h}">${boxes}<g class="wm-edges">${lines}</g><g class="wm-edges wm-dash">${dash}</g>${nodes}</svg></div>`;
   }
   // Chọn bản đồ chia theo dải 5 cấp (DECISIONS "Bản đồ thường theo dải 5 cấp"): tiêu đề dải, nhãn loại bản đồ, dải hợp cấp
   // mình được làm nổi; bản đồ không có quái ở đầu, vùng tự do ở cuối.
@@ -5981,6 +6031,7 @@
     }
     if (act === 'stat-help') { statHelp = statHelp === t.dataset.k ? null : t.dataset.k; render(); return; }
     if (act === 'travel-seg') { travelSeg = t.dataset.seg; render(); return; }
+    if (act === 'wm-zoom') { wmZoomAct(t.dataset.z); return; }
     if (act === 'bf-pick') { const i = $('#war-tag'); if (i) { i.value = t.dataset.tag; i.focus(); } return; }
     if (act === 'trader-buy') { sendCommand({ act: 'trader_buy', id: t.dataset.id }); return; }
     if (act === 'world-map') { travelSeg = 'world'; goTab('travel'); return; }
@@ -6379,6 +6430,7 @@
     document.addEventListener('focusout', (e) => { if (e.target.dataset && e.target.dataset.selQ) setTimeout(() => { if (!(document.activeElement && document.activeElement.dataset.selQ)) selFocus = null; }, 0); });
     document.addEventListener('change', (e) => {
       if (e.target.matches('form.adm-char[data-op="give_gear"] select[name="base"]')) syncGearForm();
+      if (e.target.matches('form.adm-char[data-op="give_pet"] select[name="id"]')) { const o = e.target.selectedOptions[0], im = e.target.form.querySelector('.adm-pet-pic'); if (o && im) im.src = o.dataset.pic; }
       if (e.target.matches('form.gift-form select[name="gbase"]')) syncGearForm(e.target.closest('form'));
       if (e.target.dataset.trainCls) {
         const c = trainCfgs()[e.target.dataset.trainCls], k = e.target.dataset.trainKey;
