@@ -194,4 +194,31 @@ defmodule HacLongWeb.AdminToolsTest do
     assert map_size(r.cells) == 16
     assert r.lo >= 0 and r.hi <= 1 and r.lo <= r.avg and r.avg <= r.hi
   end
+
+  test "cảnh báo vàng bất thường: không tính vàng do quản trị cộng (ADMIN), vàng kiếm thường vượt ngưỡng thì có" do
+    limit = HacLong.Game.Data.rules().admin_tools.anomaly_gold_day
+    u = create_user()
+    join(u)
+    name = Repo.one(from c in "characters", where: c.user_id == ^u.id, select: c.name)
+
+    log = fn reason ->
+      Repo.insert_all("gold_log", [
+        %{user_id: u.id, delta: limit + 1, balance: limit + 1, reason: reason, ref: nil}
+      ])
+    end
+
+    mine? = fn ->
+      :persistent_term.erase({AdminTools, :alerts})
+
+      Enum.any?(
+        AdminTools.alerts().items,
+        &(&1.kind == "gold" and String.starts_with?(&1.text, name <> " tăng"))
+      )
+    end
+
+    log.("ADMIN")
+    refute mine?.()
+    log.("SELL")
+    assert mine?.()
+  end
 end

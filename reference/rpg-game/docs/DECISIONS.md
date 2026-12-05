@@ -4394,3 +4394,7 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - (bổ sung) Quản trị nhắn người chưa kết bạn: server vốn cho (Friends.friends? coi Quản trị là bạn); thêm nút 💬 Nhắn ở
   bảng người chơi / hồ sơ (bạn bè hoặc mình là Quản trị), 💬 ở danh sách online và "💬 Nhắn riêng" ở tra cứu trong
   Quản trị. Mở chat thì đóng hồ sơ / bảng người chơi.
+- (bổ sung) Cảnh báo vàng bất thường (thẻ 📊 Kinh tế + chấm đỏ Quản trị) không tính vàng lý do "ADMIN" (quản trị tự
+  cộng / tặng). Cảnh báo cũ tự hết sau 24 giờ hoặc ngay khi server cập nhật bản này.
+- (bổ sung) Bản đồ thế giới: dây nối đậm hơn, có viền tối bên dưới, chấm hai đầu; dây của bản đồ đang đứng sáng vàng
+  và nằm trên cùng.

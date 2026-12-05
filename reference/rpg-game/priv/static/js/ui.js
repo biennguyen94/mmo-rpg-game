@@ -3196,18 +3196,24 @@
     // nối hai ô: cùng cột thì đường dọc, khác cột thì đường cong từ cạnh gần nhau (nhánh bên trái đi ngược)
     const link = ([a, b]) => {
       let [x1, y1] = pos[a], [x2, y2] = pos[b];
-      if (Math.abs(x2 - x1) < 2) { if (y2 < y1) [y1, y2] = [y2, y1]; return `<path d="M${x1 + WM.w / 2} ${y1 + WM.h} L${x2 + WM.w / 2} ${y2}"/>`; }
+      if (Math.abs(x2 - x1) < 2) { if (y2 < y1) [y1, y2] = [y2, y1]; return seg([a, b], x1 + WM.w / 2, y1 + WM.h, x2 + WM.w / 2, y2, `L${x2 + WM.w / 2} ${y2}`); }
       // Bắc / Nam: nối từ cạnh dưới ô trên xuống cạnh trên ô dưới
       if (Math.abs(y2 - y1) > Math.abs(x2 - x1) * 0.6) {
         if (y2 < y1) [x1, y1, x2, y2] = [x2, y2, x1, y1];
         const sx = x1 + WM.w / 2, sy = y1 + WM.h, ex = x2 + WM.w / 2, ey = y2, my = (sy + ey) / 2;
-        return `<path d="M${sx} ${sy} C${sx} ${my} ${ex} ${my} ${ex} ${ey}"/>`;
+        return seg([a, b], sx, sy, ex, ey, `C${sx} ${my} ${ex} ${my} ${ex} ${ey}`);
       }
       if (x2 < x1) [x1, y1, x2, y2] = [x2, y2, x1, y1];
       const sx = x1 + WM.w, sy = y1 + WM.h / 2, ex = x2, ey = y2 + WM.h / 2, mx = (sx + ex) / 2;
-      return `<path d="M${sx} ${sy} C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}"/>`;
+      return seg([a, b], sx, sy, ex, ey, `C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`);
     };
-    const lines = edges.map(link).join('');
+    // mỗi dây: viền tối bên dưới (chỗ giao nhau tách bạch) + dây; dây nối với bản đồ đang đứng sáng vàng, có chấm hai đầu
+    function seg(ab, sx, sy, ex, ey, rest) {
+      const d = `M${sx} ${sy} ${rest}`, on = ab.includes(P.pos.map);
+      return `<path class="case" d="${d}"/><path class="ln${on ? ' on' : ''}" d="${d}"/><circle class="end${on ? ' on' : ''}" cx="${sx}" cy="${sy}" r="${on ? 3 : 2.2}"/><circle class="end${on ? ' on' : ''}" cx="${ex}" cy="${ey}" r="${on ? 3 : 2.2}"/>`;
+    }
+    // dây của bản đồ đang đứng vẽ sau cùng (nằm trên)
+    const lines = edges.filter((e) => !e.includes(P.pos.map)).map(link).join('') + edges.filter((e) => e.includes(P.pos.map)).map(link).join('');
     const dash = (worldGraph().dashed || []).map(link).join('');
     const boxes = '';
     setTimeout(() => {

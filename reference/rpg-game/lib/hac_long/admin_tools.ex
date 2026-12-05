@@ -534,7 +534,8 @@ defmodule HacLong.AdminTools do
 
   defp tools_rule(k, d), do: Map.get(HacLong.Game.Data.rules()[:admin_tools] || %{}, k, d)
 
-  # nhân vật người chơi tăng ròng hơn `anomaly_gold_day` vàng trong 24 giờ
+  # nhân vật người chơi tăng ròng hơn `anomaly_gold_day` vàng trong 24 giờ. Không tính vàng do quản trị cộng
+  # (lý do "ADMIN", anh yêu cầu 2026-12-05): quản trị tự cộng / tặng thì không phải bất thường cần báo.
   defp gold_anomalies(bots) do
     limit = tools_rule(:anomaly_gold_day, 20_000_000)
     since = DateTime.add(DateTime.utc_now(), -86_400, :second)
@@ -546,7 +547,7 @@ defmodule HacLong.AdminTools do
           on: c.user_id == l.user_id,
           where:
             l.inserted_at >= ^since and l.user_id not in ^bots and
-              l.reason not in ["BASELINE", "CARRY"],
+              l.reason not in ["BASELINE", "CARRY", "ADMIN"],
           group_by: [l.user_id, c.name],
           having: sum(l.delta) > ^limit,
           order_by: [desc: sum(l.delta)],
