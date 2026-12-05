@@ -4259,3 +4259,30 @@ Số liệu ở `RULES.battlefield`.
   quá `idle_camp_s` (3 phút)** lúc nào đó trong trận không nhận thưởng cá nhân (chống treo máy ăn thưởng).
 - **Khởi động lại server:** trận đang đánh (chỉ có trong bộ nhớ) bị hủy, không thưởng; trận đã hẹn / lời mời vẫn giữ.
 - Mỗi bang chỉ một trận đang đánh; trận hẹn tới giờ mà kín phòng thì hủy và báo hai bang.
+
+## Chiến trường: hiển thị (2026-12-05, anh duyệt Đợt 2)
+
+- Server đẩy trạng thái trận **mỗi giây** tới kênh bang của hai bên (`bf`: điểm, trụ, chủ / tiến độ chiếm, 8 dòng sự kiện
+  mới nhất, ai đang chờ hồi sinh — kênh chỉ gửi số giây của chính người đó). Hết trận đẩy `bf_end` (tỉ số, MVP, 5 người nhiều
+  điểm nhất mỗi bang: điểm, hạ / gục, giây giữ trụ, Linh Thạch, 💤 nếu không được thưởng vì đứng trại).
+- Thanh trên bản đồ (mọi bản đồ trừ Tháp): `[TAG] điểm – điểm [TAG] · 300 điểm · còn mm:ss`, dòng dưới là dòng sự kiện mới
+  (8 giây) hoặc chủ các trụ (🔵 bang mình, 🔴 địch, ⚪ chưa ai); đang chờ hồi sinh có thêm thanh đếm ngược.
+- Trên bản đồ chiến trường: viền đứt quanh hai trại (xanh: trại mình, đỏ: địch), vòng chiếm quanh mỗi trụ theo màu chủ, cung
+  tiến độ khi đang bị chiếm, mũi tên ở mép khung chỉ về trụ khuất; Linh Thạch có quầng sáng 💎. Bản đồ nhỏ có chấm trụ.
+- Bang hội → Chiến Trường hiện bảng tổng kết trận vừa xong (30 phút) và **xếp hạng mùa**.
+
+## Đấu trường: mùa, xếp hạng theo CS, Phục thù (2026-12-05, anh duyệt A1 A2 A5)
+
+Số ở `RULES.arena.season`, `revenge_hours`, `revenge_gold_mult`.
+
+- **A1 Mùa** 4 tuần, tính từ thứ Hai 30/11/2026 (giờ Việt Nam). `pvp` thêm `season`, `s_wins`, `s_losses` (số trận trong mùa;
+  khác mùa thì coi như 0). Hết mùa, lần đầu có người mở / đánh đấu trường thì **chốt mùa** (một lần, khóa bằng bảng
+  `arena_seasons`): mỗi dải CS (`event_rooms.bands`) xếp theo điểm những người đánh ≥ `min_games` (5) trận trong mùa — kể cả trận
+  bản sao mình bị thách —; hạng 1/2/3 nhận vàng 100k / 60k / 30k × `band_gold_mult` của dải + 3 / 2 / 1 Ngọc Hỗn Nguyên, người còn lại
+  đủ trận nhận 5.000 × hệ số dải. Rồi mọi điểm kéo về 1000 một nửa: `1000 + (điểm − 1000) × 0,5`.
+- **A2 Xếp hạng theo dải CS:** Đấu trường hiện bảng xếp hạng dải của mình, bấm dải khác để xem.
+- **A5 Phòng thủ + Phục thù:** mỗi lần bản sao bị thách ghi `arena_log` (người thách, thắng / thua, điểm mình đổi). Người thắng
+  bản sao của mình trong 24 giờ thì có nút **Phục thù** một lần: không tính vào 15 trận / ngày, thắng được vàng × 1,5, người kia nhận
+  thông báo. Không Phục thù lại một lần Phục thù (tránh vòng lặp).
+- **Xếp hạng Chiến Trường theo mùa** dùng chung lịch mùa: thắng 3, hòa 1, thua 0; bằng nhau xếp theo tổng điểm trận. Chỉ để xem (chưa
+  có thưởng mùa cho bang).

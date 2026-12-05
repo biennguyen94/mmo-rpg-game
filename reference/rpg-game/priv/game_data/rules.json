@@ -1164,6 +1164,23 @@
       "win_gold": {"base": 500, "per_rebirth": 300, "cap_rebirths": 30, "per_point": 20},
       "clone_loss_mult": 0.5,
       "first_strike_mult": 0.5,
+      "_season_doc": "DECISIONS \"Đấu trường: mùa, xếp hạng theo CS, Phục thù\" (A1, A2): mùa dài weeks tuần tính từ anchor (thứ Hai, giờ Việt Nam). Hết mùa: mỗi dải CS (event_rooms.bands) xếp theo điểm những người đánh ≥ min_games trận trong mùa; hạng 1..n nhận ranks[i] (vàng × band_gold_mult[dải]), những người còn lại đủ min_games nhận participation; rồi mọi điểm kéo về 1000 một nửa (1000 + (điểm − 1000) × reset_mult).",
+      "season": {
+        "weeks": 4,
+        "anchor": "2026-11-30",
+        "min_games": 5,
+        "reset_mult": 0.5,
+        "ranks": [
+          {"gold": 100000, "items": {"jewel_chaos": 3}},
+          {"gold": 60000, "items": {"jewel_chaos": 2}},
+          {"gold": 30000, "items": {"jewel_chaos": 1}}
+        ],
+        "participation": {"gold": 5000, "items": {}},
+        "band_gold_mult": [1.0, 1.3, 1.6, 2.0, 2.5, 3.0]
+      },
+      "_revenge_doc": "A5: ai thắng bản sao của mình trong revenge_hours giờ thì được Phục thù một lần: không tính vào per_day, thắng thì vàng × revenge_gold_mult.",
+      "revenge_hours": 24,
+      "revenge_gold_mult": 1.5,
       "_duel_doc": "Đấu trường trực tiếp (DECISIONS \"Sự kiện, đấu trường, chiến bang trực quan\" E2): mời người đang online, người kia nhận trong duel_invite_s giây; đánh luân phiên lượt như đồ sát, vào trận đầy máu, xong trận trả lại máu cũ, không chết / mất vàng / tên đỏ, đổi Elo như đấu trường (tính vào per_day của người mời).",
       "duel_invite_s": 30,
       "duel_map": {"map": "ho_ty_thi", "a": [1, 6], "b": [17, 6], "wait_s": 180, "_doc": "DECISIONS \"Đấu trực tiếp ở bản đồ riêng\": nhận lời mời thì người mời đứng ô a, người nhận ô b của bản đồ map; xong trận (thắng, thua, bỏ chạy, hủy) cả hai về đúng chỗ cũ."}

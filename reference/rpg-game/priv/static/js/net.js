@@ -144,6 +144,9 @@
         ch.on('lake', (m) => cb.lake && cb.lake(m));
         ch.on('sky', (m) => cb.sky && cb.sky(m));
         ch.on('blood_moon', (m) => cb.bloodMoon && cb.bloodMoon(m));
+        // Chiến trường bang: trạng thái trận mỗi giây (null: hết trận) và bảng tổng kết
+        ch.on('bf', (m) => cb.bf && cb.bf(m.live || null, m.respawn || 0));
+        ch.on('bf_end', (m) => cb.bfEnd && cb.bfEnd(m));
         // quản trị đổi bộ tên cho cả server: tải lại trang để nạp tên mới
         ch.on('name_pack', (m) => { if (!window.I18N || window.I18N.pack !== m.pack) setTimeout(() => location.reload(), 1500); });
         ch.on('invasion', (m) => cb.invasion && cb.invasion(m));
@@ -412,6 +415,7 @@
     // Đấu trường: điểm của mình, đối thủ gợi ý, bảng xếp hạng. Xem thông tin người chơi khác.
     arena() { return push('arena', {}); },
     // Tìm đối thủ đấu trường theo tên: { found: [{ user_id, name, cls, level, rating }] }
+    arenaTop(band) { return push('arena_top', { band }); },
     arenaFind(q) { return push('arena_find', { q: q || '' }); },
     // Chợ: { listings, fee, max }. Rao bán/mua/rút về là lệnh market_sell/market_buy/market_cancel.
     market(q) { return push('market', { q: q || '' }); },
@@ -461,6 +465,8 @@
     onLake(f) { cb.lake = f; },
     onSky(f) { cb.sky = f; },
     onBloodMoon(f) { cb.bloodMoon = f; },
+    onBf(f) { cb.bf = f; },
+    onBfEnd(f) { cb.bfEnd = f; },
     onInvasion(f) { cb.invasion = f; },
     onNotice(f) { cb.notice = f; },
     // Số thư chưa mở thay đổi (có thư mới, vừa mở thư).

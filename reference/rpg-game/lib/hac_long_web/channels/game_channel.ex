@@ -432,13 +432,40 @@ defmodule HacLongWeb.GameChannel do
     uid = socket.assigns.user_id
 
     with :ok <- limit({:arena, uid}, 30, :timer.minutes(1)) do
+      Arena.maybe_close_season()
+      band = HacLong.Game.EventRooms.band(Arena.min_rebirths(uid))
+
       me =
         Arena.stats(uid)
         |> Map.put(:per_day, Arena.per_day())
         |> Map.put(:tier, Arena.tier_label(uid))
         |> Map.put(:min_rebirths, Arena.min_rebirths(uid))
+        |> Map.put(:band, band)
 
-      {:reply, {:ok, %{me: me, suggestions: Arena.suggestions(uid), top: Arena.top()}}, socket}
+      {:reply,
+       {:ok,
+        %{
+          me: me,
+          suggestions: Arena.suggestions(uid),
+          top: Arena.top(10, band),
+          # A1, A5: mùa đang chạy, nhật ký phòng thủ (Phục thù)
+          season: Arena.season_info(),
+          defenses: Arena.defenses(uid),
+          bands:
+            for(
+              i <- 0..(HacLong.Game.EventRooms.count() - 1),
+              do: HacLong.Game.EventRooms.label(i)
+            )
+        }}, socket}
+    else
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
+  # A2: bảng xếp hạng một dải CS
+  def handle_in("arena_top", %{"band" => band}, socket) when is_integer(band) do
+    with :ok <- limit({:arena_top, socket.assigns.user_id}, 30, :timer.minutes(1)) do
+      {:reply, {:ok, %{top: Arena.top(10, band), band: band}}, socket}
     else
       {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
     end
@@ -1882,6 +1909,19 @@ defmodule HacLongWeb.GameChannel do
 
   def handle_info({:blood_moon, st}, socket) do
     push(socket, "blood_moon", st)
+    {:noreply, socket}
+  end
+
+  # Chiến trường bang: trạng thái trận của bang mình (mỗi giây) và tổng kết lúc xong
+  def handle_info({:bf, live, dead}, socket) do
+    t = Map.get(dead || %{}, socket.assigns.user_id)
+    left = if t, do: max(0, ceil((t - System.system_time(:millisecond)) / 1000)), else: 0
+    push(socket, "bf", %{live: live, respawn: left})
+    {:noreply, socket}
+  end
+
+  def handle_info({:bf_end, summary}, socket) do
+    push(socket, "bf_end", summary)
     {:noreply, socket}
   end
 

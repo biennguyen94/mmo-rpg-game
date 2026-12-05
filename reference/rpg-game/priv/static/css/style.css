@@ -1990,3 +1990,10 @@ details.skill-tower > summary h4 { display: inline; }
 .adm-alog-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-bottom: 6px; }
 .adm-alog-f input { width: 100%; }
 .adm-table tr.ev-off td { opacity: .6; }
+
+/* Chiến trường bang: bảng tổng kết trận */
+.bf-sum { margin-bottom: 8px; }
+.bf-table { width: 100%; border-collapse: collapse; }
+.bf-table th, .bf-table td { padding: 2px 4px; text-align: left; }
+.bf-table th:not(:first-child), .bf-table td.num { text-align: right; }
+.bf-table tr.muted td { opacity: 0.7; }

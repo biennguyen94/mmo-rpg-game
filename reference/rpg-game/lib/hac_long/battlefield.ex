@@ -270,6 +270,7 @@ defmodule HacLong.Battlefield do
       live: live_for(gid),
       respawn: respawn_left(uid),
       history: history(gid, 10),
+      season: season_board(10),
       rules: %{
         sizes: @r.sizes,
         minutes: @r.minutes,
@@ -332,6 +333,56 @@ defmodule HacLong.Battlefield do
     (new ++ old) |> Enum.sort_by(&(&1.at || 0), :desc) |> Enum.take(n)
   rescue
     _ -> []
+  end
+
+  @doc """
+  Xếp hạng Chiến Trường mùa này (cùng lịch mùa đấu trường, `HacLong.Arena.season/1`): thắng 3, hòa 1, thua 0; bằng
+  nhau thì tổng điểm trận. `%{n, ends_at, rows: [%{rank, guild, wins, draws, losses, score, pts}]}` (tối đa `limit`).
+  """
+  def season_board(limit \\ 10) do
+    n = HacLong.Arena.season()
+    ends = HacLong.Arena.season_ends(n)
+    starts = DateTime.from_unix!(ends - HacLong.Arena.season_days() * 86_400)
+
+    rows =
+      Repo.all(
+        from b in "battlefields",
+          where: b.status == "done" and b.ended_at >= ^starts,
+          select: map(b, [:a_id, :b_id, :a_points, :b_points, :result])
+      )
+
+    table =
+      Enum.reduce(rows, %{}, fn r, acc ->
+        acc
+        |> tally(r.a_id, outcome_for(r.result, true), r.a_points)
+        |> tally(r.b_id, outcome_for(r.result, false), r.b_points)
+      end)
+
+    list =
+      table
+      |> Enum.map(fn {gid, t} -> Map.put(t, :guild, Guilds.info_brief(gid)) end)
+      |> Enum.filter(& &1.guild)
+      |> Enum.sort_by(&{-&1.score, -&1.pts})
+      |> Enum.take(limit)
+      |> Enum.with_index(1)
+      |> Enum.map(fn {t, i} -> Map.put(t, :rank, i) end)
+
+    %{n: n + 1, ends_at: ends, rows: list}
+  rescue
+    _ -> %{n: 0, ends_at: 0, rows: []}
+  end
+
+  defp tally(acc, gid, res, pts) do
+    t = Map.get(acc, gid, %{wins: 0, draws: 0, losses: 0, score: 0, pts: 0})
+
+    t =
+      case res do
+        "win" -> %{t | wins: t.wins + 1, score: t.score + 3}
+        "draw" -> %{t | draws: t.draws + 1, score: t.score + 1}
+        _ -> %{t | losses: t.losses + 1}
+      end
+
+    Map.put(acc, gid, %{t | pts: t.pts + (pts || 0)})
   end
 
   defp outcome_for("draw", _), do: "draw"
@@ -548,7 +599,11 @@ defmodule HacLong.Battlefield do
     end
   end
 
-  def handle_call({:tick, dt}, _from, s), do: {:reply, :ok, tick(s, dt)}
+  def handle_call({:tick, dt}, _from, s) do
+    s = tick(s, dt)
+    for {_, m} <- s.live, do: push_live(m)
+    {:reply, :ok, s}
+  end
 
   @impl true
   def handle_cast({:stone, map, uid, mid, guild}, s) do
@@ -577,7 +632,11 @@ defmodule HacLong.Battlefield do
   @impl true
   def handle_info(:load, s), do: {:noreply, load(s)}
 
-  def handle_info(:tick, s), do: {:noreply, tick(s, 1)}
+  def handle_info(:tick, s) do
+    s = tick(s, 1)
+    for {_, m} <- s.live, do: push_live(m)
+    {:noreply, s}
+  end
 
   def handle_info({:start, id}, s) do
     case row(id) do
@@ -1054,6 +1113,13 @@ defmodule HacLong.Battlefield do
       refresh(m.b.id)
     end)
 
+    summary = summary(m, result, mvp)
+
+    for {side, g} <- [{"a", m.a}, {"b", m.b}] do
+      topic_send(g.id, {:bf, nil, %{}})
+      topic_send(g.id, {:bf_end, Map.put(summary, :side, side)})
+    end
+
     for {uid, _} <- players, do: :ets.delete(@table, {:dead, uid})
     :ets.delete(@table, {:map, m.map})
     :ets.delete(@table, {:guild, m.a.id})
@@ -1091,6 +1157,57 @@ defmodule HacLong.Battlefield do
 
     :ok
   end
+
+  # bảng tổng kết gửi hai bang: tỉ số, MVP, 5 người nhiều điểm nhất mỗi bên
+  defp summary(m, result, mvp) do
+    rows =
+      m.players
+      |> Enum.map(fn {uid, r} ->
+        %{
+          id: uid,
+          name: r.name,
+          side: r.side,
+          kills: r.kills,
+          deaths: r.deaths,
+          points: r.points,
+          hold_s: round(r.hold_s),
+          stones: r.stones,
+          idle: r.camp_max >= @r.idle_camp_s
+        }
+      end)
+      |> Enum.sort_by(&{-&1.points, -&1.hold_s})
+
+    %{
+      id: m.id,
+      a: m.a,
+      b: m.b,
+      points: m.points,
+      result: result,
+      mvp: Enum.find(rows, &(&1.id == mvp)),
+      rows:
+        Enum.take(Enum.filter(rows, &(&1.side == "a")), 5) ++
+          Enum.take(Enum.filter(rows, &(&1.side == "b")), 5)
+    }
+  end
+
+  # trạng thái công khai + ai đang chờ hồi sinh (kênh tự lấy số giây của mình) gửi cả hai bang
+  defp push_live(m) do
+    now = System.system_time(:millisecond)
+
+    dead =
+      for {uid, _} <- m.players,
+          [{_, t}] <- [:ets.lookup(@table, {:dead, uid})],
+          t > now,
+          into: %{},
+          do: {uid, t}
+
+    pub = public(m)
+
+    for {side, g} <- [{"a", m.a}, {"b", m.b}],
+        do: topic_send(g.id, {:bf, Map.put(pub, :side, side), dead})
+  end
+
+  defp topic_send(gid, msg), do: Phoenix.PubSub.broadcast(HacLong.PubSub, Guilds.topic(gid), msg)
 
   defp outcome_atom("draw", _), do: :draw
   defp outcome_atom(side, side), do: :win

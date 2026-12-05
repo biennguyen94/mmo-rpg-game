@@ -187,6 +187,10 @@ defmodule HacLongWeb.BattlefieldTest do
     assert r.player.view.bf.side == "a"
     cmd(sb, %{"act" => "bf_enter"})
 
+    # HUD: trạng thái trận đẩy xuống mỗi bước
+    Battlefield.tick_now(0)
+    assert_push "bf", %{live: %{map: ^map, points: %{"a" => _}}, respawn: 0}
+
     # A đứng ở trụ giữa đủ capture_s giây → chiếm, sau đó giữ trụ ra điểm
     [px, py] = Enum.find(@r.pillars, &(&1.id == "trung")).at
     Session.teleport(la.id, %{map: map, x: px - 1, y: py})
@@ -211,6 +215,7 @@ defmodule HacLongWeb.BattlefieldTest do
     assert Battlefield.stone_blocked(pa, live.stones["a"]) =~ "bang bạn"
 
     :ok = Battlefield.finish_now(map)
+    assert_push "bf_end", %{result: "a", mvp: %{name: _}, rows: [_ | _]}
     assert Battlefield.live_at(map) == nil
 
     row =

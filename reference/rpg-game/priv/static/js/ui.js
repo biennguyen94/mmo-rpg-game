@@ -1744,6 +1744,25 @@
         <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · Cấp ${o.level} · điểm ${o.rating}</div></div>
         <button class="btn" data-act="pvp_challenge" data-uid="${o.user_id}" ${left > 0 ? '' : 'disabled'}>Thách đấu</button></div>`;
   };
+  // A1 / A2: mùa đang chạy, bảng xếp hạng theo dải CS (mặc định dải của mình)
+  function viewArenaSeason() {
+    const se = arena.season, me = arena.me;
+    if (!se) return '';
+    const band = arena.band == null ? me.band : arena.band, days = Math.max(0, Math.ceil((se.ends_at * 1000 - Date.now()) / 86400000));
+    const games = (me.s_wins || 0) + (me.s_losses || 0);
+    return `<h3>🏆 Mùa ${se.n}</h3>
+      <p class="small muted">Còn ${days} ngày. Mùa này: ${me.s_wins || 0} thắng · ${me.s_losses || 0} thua${games < se.min_games ? ` — đấu thêm ${se.min_games - games} trận để có thưởng mùa` : ''}. Hết mùa: top 3 mỗi dải CS nhận vàng + Ngọc Hỗn Nguyên, ai đủ ${se.min_games} trận nhận quà; điểm kéo về gần 1000.</p>
+      <div class="seg">${(arena.bands || []).map((l, i) => `<button class="btn small-btn ${i === band ? 'primary' : ''}" data-act="arena-band" data-band="${i}">${esc(l)}</button>`).join('')}</div>
+      <div class="list" id="arena-top">${(arena.top || []).map((r) => `<div class="item"><span class="num">${r.rank}.</span><div class="grow"><div class="name">${esc(r.name)}${r.user_id === Net.userId ? ' <span class="small">(bạn)</span>' : ''}</div><div class="small muted">CS ${r.rebirths} · Cấp ${r.level} · ${r.wins}/${r.losses}</div></div><span class="tag gold num">${r.rating}</span></div>`).join('') || '<p class="small muted">Dải này chưa ai đấu.</p>'}</div>`;
+  }
+  // A5: bản sao của mình bị ai thách; người thắng trong 24 giờ thì Phục thù được một lần (không tính lượt ngày)
+  function viewArenaDefense() {
+    const l = arena.defenses || [];
+    if (!l.length) return '';
+    return `<h3>🛡 Phòng thủ</h3><div class="list">${l.map((d) => `<div class="item"><div class="grow"><div class="name">${esc(d.name)}${d.was_revenge ? ' <span class="small muted">· Phục thù</span>' : ''}</div>
+        <div class="small muted">${d.won ? 'thắng bản sao của bạn' : 'thua bản sao của bạn'} · ${d.delta >= 0 ? '+' : ''}${d.delta} điểm · ${new Date(d.at * 1000).toLocaleString('vi-VN')}</div></div>
+        ${d.can_revenge ? `<button class="btn primary small-btn" data-act="pvp_challenge" data-uid="${d.attacker_id}" data-revenge="${d.id}">⚔ Phục thù</button>` : ''}</div>`).join('')}</div>`;
+  }
   function viewArena() {
     if (!arena) return '<div class="card" id="arena"><h3>Đấu trường</h3><p class="small muted">Đang tải…</p></div>';
     const me = arena.me, left = me.per_day - me.today;
@@ -1757,6 +1776,8 @@
       ${arenaFind.found ? `<div class="list" id="arena-found">${arenaFind.found.map((o) => arenaRow(o, left)).join('') || `<p class="small muted">Không thấy ai tên có "${esc(arenaFind.q)}".</p>`}</div>
         <p class="small muted">Gợi ý theo điểm gần mình:</p>` : ''}
       <div class="list">${arena.suggestions.map((o) => arenaRow(o, left)).join('') || '<p class="small muted">Chưa có đối thủ nào.</p>'}</div>
+      ${viewArenaSeason()}
+      ${viewArenaDefense()}
       ${slayHist ? `<h3>🗡 Đồ sát</h3><p class="small muted">Chạm tên người chơi cùng bản đồ (từ cấp ${RULES.slay.minLevel}, ngoài Làng) rồi bấm Đồ sát: hai bên vào trận ngay, luân phiên lượt ${RULES.slay.turnS} giây. Thua hoặc bỏ chạy là gục ngã; vàng mất chuyển cho người thắng.</p>
         <div class="list" id="pk-history">${slayHist.map((h) => {
           const mine = h.a_id === Net.userId, foe = mine ? h.b_name : h.a_name;
@@ -2582,6 +2603,43 @@
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
+  // server đẩy mỗi giây lúc bang mình đang đánh (null: hết trận); làm mới thanh trên bản đồ và mục Chiến Trường
+  let bfSummary = null; // tổng kết trận vừa xong (bảng điểm, MVP)
+  function onBf(live, respawn) {
+    if (!P || !P.view) return;
+    const was = P.view.bf;
+    P.view.bf = live;
+    Map_.setBfRespawn(respawn);
+    if (guildUi.info && guildUi.info.bf) guildUi.info.bf.live = live;
+    const card = $('#guild-war');
+    if (card && guildUi.info && (live || was)) card.outerHTML = viewGuildWar(guildUi.info, ['leader', 'officer'].includes(P.guild && P.guild.role));
+    if (tab === 'map') Map_.draw();
+  }
+  function onBfEnd(sum) {
+    bfSummary = Object.assign(sum, { at: Date.now() });
+    const me = sum.side, foe = me === 'a' ? 'b' : 'a';
+    const txt = sum.result === 'draw' ? '⚔ Chiến Trường: hòa' : sum.result === me ? '🏆 Chiến Trường: bang bạn thắng!' : '⚔ Chiến Trường: bang bạn thua';
+    Celebrate.banner(`${txt} ${sum.points[me]} – ${sum.points[foe]}`);
+    Sound.play(sum.result === me ? 'levelup' : 'notice');
+    if (sum.mvp) note(`🌟 MVP Chiến Trường: ${sum.mvp.name} (${sum.mvp.points} điểm, ${sum.mvp.kills} mạng)`, 'good');
+    if (guildUi.open || onMenu('guild')) loadGuild();
+  }
+  // bảng xếp hạng Chiến Trường mùa này (thắng 3, hòa 1)
+  function viewBfSeason(se) {
+    if (!se || !(se.rows || []).length) return '';
+    const mine = P.guild && P.guild.id;
+    return `<h4 class="small">🏆 Xếp hạng mùa ${se.n} <span class="muted">(thắng 3 · hòa 1)</span></h4><div class="list">${se.rows.map((r) => `<div class="item"><span class="num">${r.rank}.</span><div class="grow"><span class="guild-tag">[${esc(r.guild.tag)}]</span> ${esc(r.guild.name)}${r.guild.id === mine ? ' <span class="small">(bang bạn)</span>' : ''}<div class="small muted">${r.wins} thắng · ${r.draws} hòa · ${r.losses} thua · ${fmt(r.pts)} điểm trận</div></div><span class="tag gold num">${r.score}</span></div>`).join('')}</div>`;
+  }
+  function viewBfSummary() {
+    const s = bfSummary;
+    if (!s || Date.now() - s.at > 30 * 60000) return '';
+    const me = s.side, foe = me === 'a' ? 'b' : 'a';
+    const row = (r) => `<tr class="${r.side === me ? '' : 'muted'}"><td>${r.mvp ? '🌟 ' : ''}[${esc(s[r.side].tag)}] ${esc(r.name)}${r.idle ? ' <span class="small" title="Đứng trại quá lâu: không thưởng">💤</span>' : ''}</td><td class="num">${r.points}</td><td class="num">${r.kills}/${r.deaths}</td><td class="num">${r.hold_s}s</td><td class="num">${r.stones || ''}</td></tr>`;
+    const rows = s.rows.map((r) => Object.assign({}, r, { mvp: s.mvp && s.mvp.id === r.id }));
+    return `<div class="bf-sum"><p><b>Trận vừa xong:</b> [${esc(s[me].tag)}] <b class="num">${s.points[me]} – ${s.points[foe]}</b> [${esc(s[foe].tag)}]
+        · <span class="tag ${s.result === 'draw' ? '' : s.result === me ? 'good' : 'bad'}">${s.result === 'draw' ? 'Hòa' : s.result === me ? 'Thắng' : 'Thua'}</span>${s.mvp ? ` · 🌟 MVP ${esc(s.mvp.name)}` : ''}</p>
+      <table class="small bf-table"><tr><th></th><th>Điểm</th><th>Hạ/Gục</th><th>Giữ trụ</th><th>💎</th></tr>${rows.map(row).join('')}</table></div>`;
+  }
   // Bang hội → Chiến Trường: trận đang đánh (điểm, trụ, vào / rời), lời mời, trận hẹn, tuyên chiến, lịch sử
   function viewGuildWar(g, staff) {
     const bf = g.bf || {}, R = RULES.bf || {}, list = bf.list || [], hist = bf.history || [], live = bf.live;
@@ -2620,9 +2678,11 @@
       <p class="small muted">Hẹn giờ: trước ít nhất ${Math.round((R.lead_min_s || 3600) / 60)} phút, bang kia nhận trong vòng vài giờ. Đánh ngay: mỗi bang cần ${(R.now || {}).min_online || 3} người online, vào trận sau ${Math.round(((R.now || {}).prep_s || 180) / 60)} phút, thưởng ×${(R.now || {}).reward_mult || 0.5}. Trận ${R.minutes || 25} phút hoặc tới ${R.target || 300} điểm.</p>`
       : '<p class="small muted">Bang chủ / phó bang tuyên chiến và nhận chiến.</p>';
     return `<div class="card" id="guild-war"><h3>⚔ Chiến Trường</h3>
+      ${live ? '' : viewBfSummary()}
       ${liveHtml}
       ${rows ? `<div class="list">${rows}</div>` : ''}
       ${live ? '' : form}
+      ${viewBfSeason(bf.season)}
       ${hist.length ? `<h4 class="small">Lịch sử</h4><div class="list">${hist.map((h) => `<div class="item"><div class="grow">${tagOf(h.enemy)}${h.kind === 'old' ? ' <span class="small muted">· chiến bang cũ</span>' : ''}</div><span class="num">${h.mine} – ${h.theirs}</span> <span class="tag ${out[h.result][1]}">${out[h.result][0]}</span></div>`).join('')}</div>` : ''}
     </div>`;
   }
@@ -5139,7 +5199,7 @@
       case 'skill_break': return { act, skill: d.skill, pay: d.pay };
       case 'mail_claim': return { act, id: +d.id };
       case 'chest_buy': return { act, tier: d.tier };
-      case 'pvp_challenge': return { act, uid: +d.uid };
+      case 'pvp_challenge': return Object.assign({ act, uid: +d.uid }, d.revenge ? { revenge: +d.revenge } : {});
       case 'market_buy': case 'market_cancel': return { act, listing: +d.listing };
       case 'pet_buy': case 'pet_tame': return { act, id: d.id };
       case 'pet_feed': return { act };
@@ -5797,6 +5857,7 @@
     }
     if (act === 'stat-help') { statHelp = statHelp === t.dataset.k ? null : t.dataset.k; render(); return; }
     if (act === 'travel-seg') { travelSeg = t.dataset.seg; render(); return; }
+    if (act === 'arena-band') { const band = +t.dataset.band; Net.arenaTop(band).then((r) => { if (arena) { arena.top = r.top; arena.band = band; render(); } }).catch((err) => toast(err.msg, true)); return; }
     if (act === 'trader-buy') { sendCommand({ act: 'trader_buy', id: t.dataset.id }); return; }
     if (act === 'world-map') { travelSeg = 'world'; goTab('travel'); return; }
     if (act === 'mini-map') { setPref('hl-minimap', Map_.miniOn() ? '0' : '1'); render(); return; }
@@ -6084,6 +6145,8 @@
     Net.onLake(onLake);
     Net.onSky(onSky);
     Net.onBloodMoon(onBloodMoon);
+    Net.onBf(onBf);
+    Net.onBfEnd(onBfEnd);
     Net.onInvasion(onInvasion);
     Net.onNotice((msg) => {
       note(msg, /hết hạn|từ chối|hủy/.test(msg) ? 'info' : 'good');

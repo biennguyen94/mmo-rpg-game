@@ -193,7 +193,7 @@ defmodule HacLongWeb.PageController do
           )
           |> Map.put(
             :stone,
-            Map.take(Data.rules().battlefield.stone, [:name, :points, :respawn_s])
+            Map.take(Data.rules().battlefield.stone, [:kind, :name, :points, :respawn_s])
           )
           |> Map.put(
             :now,

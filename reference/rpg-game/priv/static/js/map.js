@@ -5,6 +5,11 @@
   const { WORLD, ZONES } = window.GAME_DATA;
   const SECRET = (window.GAME_DATA.RULES || {}).secret || {};
   const CS = (window.GAME_DATA.RULES || {}).castleSiege || {};
+  // Chiến trường bang: trại, trụ, Linh Thạch (RULES.bf); trận đang đánh ở P.view.bf (server đẩy mỗi giây)
+  const BF = (window.GAME_DATA.RULES || {}).bf || {};
+  let bfRespawnAt = 0; // ms: hết chờ hồi sinh
+  const bfHere = (P) => { const b = P && P.view && P.view.bf; return b && b.side && b.map === P.pos.map ? b : null; };
+  const BF_COL = (owner, me) => (owner === me ? '90, 169, 255' : owner ? '239, 74, 58' : '200, 200, 200');
   const MAX_LV = (window.GAME_DATA.RULES || {}).maxLevel || 50;
   const TILE = 32;
   const WALK = new Set(WORLD.walkable);
@@ -371,13 +376,13 @@
     for (const ch of String(tag || '')) h = (h * 31 + ch.charCodeAt(0)) % 360;
     return `hsl(${h}, 75%, 60%)`;
   }
-  function crownGlow(px, py, t) {
+  function crownGlow(px, py, t, icon) {
     const k = t ? 0.5 + 0.5 * Math.sin(t / 260) : 0.7, x = px + TILE / 2, y = py + TILE / 2;
     const g = ctx.createRadialGradient(x, y, 2, x, y, TILE * 1.4);
     g.addColorStop(0, `rgba(255, 215, 90, ${0.35 + 0.25 * k})`); g.addColorStop(1, 'rgba(255, 215, 90, 0)');
     ctx.fillStyle = g; ctx.fillRect(x - TILE * 1.4, y - TILE * 1.4, TILE * 2.8, TILE * 2.8);
     ctx.font = '16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.fillText('👑', x, py - 18 - k * 4);
+    ctx.fillText(icon || '👑', x, py - 18 - k * 4);
   }
   // điểm (gx, gy) (px trên khung) bị khuất: mũi tên ở mép khung chỉ về phía đó (kèm biểu tượng nhỏ)
   function edgeArrow(gx, gy, rgb, t, icon) {
@@ -395,6 +400,29 @@
       ctx.fillText(icon, ex - Math.cos(ang) * 20, ey - Math.sin(ang) * 20);
     }
     if (t && !tutTimer) tutTimer = setTimeout(() => { tutTimer = null; draw(); }, 60);
+  }
+  function bfDraw(b, cx, cy, t) {
+    const me = b.side, rad = ((BF.radius || 2) + 0.5) * TILE;
+    for (const side of ['a', 'b']) {
+      const r = ((BF.camps || {})[side] || {}).rect;
+      if (!r) continue;
+      ctx.strokeStyle = `rgba(${side === me ? '90, 169, 255' : '239, 74, 58'}, 0.55)`; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.strokeRect(r[0] * TILE - cx, r[1] * TILE - cy, (r[2] - r[0] + 1) * TILE, (r[3] - r[1] + 1) * TILE);
+      ctx.setLineDash([]);
+    }
+    for (const p of b.pillars || []) {
+      const x = p.at[0] * TILE - cx + TILE / 2, y = p.at[1] * TILE - cy + TILE / 2, col = BF_COL(p.owner, me);
+      const k = t ? 0.75 + 0.25 * Math.sin(t / 300) : 1;
+      ctx.fillStyle = `rgba(${col}, ${0.12 * k})`; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(${col}, 0.8)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.stroke();
+      if (p.cap && p.pct) {
+        ctx.strokeStyle = `rgba(${BF_COL(p.cap, me)}, 1)`; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y, rad - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.pct / 100); ctx.stroke();
+      }
+      ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#fff';
+      ctx.fillText(`🚩 ${p.name}`, x, y - TILE * 0.7);
+      edgeArrow(x, y, col, t, '🚩');
+    }
   }
   const mmss = (s) => { const v = Math.max(0, Math.round(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
   // thanh sự kiện ở đáy bản đồ: mỗi dòng { text, k (0..1 thanh tiến độ), col, k2 / col2 (thanh chia đôi), sub }
@@ -448,7 +476,12 @@
     const w = !t && P.view && P.view.bf;
     if (w && w.side) {
       const me = w.side, foe = me === 'a' ? 'b' : 'a', mine = w.points[me], theirs = w.points[foe], tot = Math.max(1, mine + theirs);
-      L.push({ text: `⚔ [${w[me].tag}] ${mine} – ${theirs} [${w[foe].tag}] · ${mmss(w.ends_at - now)}`, k: mine + theirs ? mine / tot : 0.5, col: '#5aa9ff', col2: '#ef4a3a' });
+      const pil = (w.pillars || []).map((x) => `${x.owner === me ? '🔵' : x.owner ? '🔴' : '⚪'}${x.name.replace(/^Trụ /, '')}`).join(' ');
+      const last = (w.feed || [])[0], fresh = last && now - last.t < 8;
+      L.push({ text: `⚔ [${w[me].tag}] ${mine} – ${theirs} [${w[foe].tag}] · ${w.target} điểm · ${mmss(w.ends_at - now)}`, k: mine + theirs ? mine / tot : 0.5, col: '#5aa9ff', col2: '#ef4a3a',
+        sub: fresh ? last.text : `🚩 ${pil}` });
+      const left = (bfRespawnAt - Date.now()) / 1000;
+      if (left > 0 && w.map === P.pos.map) L.push({ text: `⏳ Hồi sinh sau ${Math.ceil(left)} giây`, k: 1 - left / (BF.respawn_s || 15), col: '#9ad07a' });
     }
     return L;
   }
@@ -1134,11 +1167,11 @@
       const bob = fx && qx === q.x && qy === q.y ? Math.round(Math.sin(now / 380 + (parseInt(String(q.id).replace(/\D/g, ''), 10) || 0)) * 1.5) : 0;
       const px = Math.round(qx * TILE - cx), py = Math.round(qy * TILE - cy) + bob;
       mpos[q.id] = [px + TILE / 2, py];
-      const crown = m.event === 'castle_siege' && q.kind === CS.crownKind;
+      const crown = (m.event === 'castle_siege' && q.kind === CS.crownKind) || (m.event === 'battlefield' && q.kind === (BF.stone || {}).kind);
       if (crown) crownSpot = [px + TILE / 2, py + TILE / 2];
       if (px < -TILE || py < -TILE || px > VW() || py > VH()) continue;
       // Công Thành Chiến: Vương Miện có quầng vàng + 👑 (DECISIONS "Sự kiện trực quan")
-      if (crown) crownGlow(px, py, fx ? now : 0);
+      if (crown) crownGlow(px, py, fx ? now : 0, m.event === 'battlefield' ? '💎' : '👑');
       // quái người khác đang đánh: mờ đi; con mình đang đánh (⚡ Đánh nhanh, ở lại bản đồ) vẫn rõ
       ctx.globalAlpha = q.busy && !q.mine ? 0.45 : 1;
       if (q.boss && !q.gold) {
@@ -1164,7 +1197,7 @@
       ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
       // Phase 13: tên trên đầu, thanh máu dưới chân (máu do server giữ, ai cùng bản đồ cũng thấy như nhau)
-      const nm = (crown ? '👑 ' : '') + (q.busy ? '⚔ ' : '') + (q.gold ? (q.boss ? 'Trùm Vàng · ' : 'Vàng · ') : q.elite ? 'Tinh Anh · ' : q.rare ? 'Bóng Đêm · ' : '') + (q.name || NAME[q.kind] || '');
+      const nm = (crown ? (m.event === 'battlefield' ? '💎 ' : '👑 ') : '') + (q.busy ? '⚔ ' : '') + (q.gold ? (q.boss ? 'Trùm Vàng · ' : 'Vàng · ') : q.elite ? 'Tinh Anh · ' : q.rare ? 'Bóng Đêm · ' : '') + (q.name || NAME[q.kind] || '');
       if (names) labels.push([nm, px + TILE / 2, py - 13 - off, q.gold ? '#ffd24a' : q.raid ? '#ff8a5c' : q.elite ? '#c084ff' : q.rare ? '#d59cff' : q.busy ? '#ef6a5a' : q.boss ? '#f0cf7a' : '#f1e6cf']);
       const hpk = Math.max(0, Math.min(100, q.hp == null ? 100 : q.hp)) / 100, bw = sz - 6;
       ctx.fillStyle = 'rgba(12,9,16,0.85)'; ctx.fillRect(px - off + 3, py - off + sz + 1, bw, 5);
@@ -1383,7 +1416,10 @@
     }
     if (m.fish === 'lake' && lake && Date.now() < lake.until) dragonSpot(now, lake.x * TILE - cx, lake.y * TILE - cy, fx);
     // Vương Miện khuất khỏi khung nhìn: mũi tên vàng ở mép chỉ về phía nó (D1)
-    if (crownSpot) edgeArrow(crownSpot[0], crownSpot[1], '240, 207, 122', fx ? now : 0, '👑');
+    if (crownSpot && m.event !== 'battlefield') edgeArrow(crownSpot[0], crownSpot[1], '240, 207, 122', fx ? now : 0, '👑');
+    // Chiến trường bang: viền trại (xanh: bang mình, đỏ: địch), vòng chiếm quanh trụ theo màu chủ + tiến độ, mũi tên mép khung
+    const bfm = bfHere(P);
+    if (bfm) bfDraw(bfm, cx, cy, fx ? now : 0);
     // Tết: trang trí Làng vẽ sau cùng (trên cỏ, hiệu ứng mặt đất), dưới tên
     if (P.pos.map === 'village' && window.TetFx && window.TetFx.feature('village')) tetVillage(now, cx, cy, fx);
     // Tết (mục map_fx, tetmap.js): câu đối, đèn lồng ở cổng, bánh chưng, múa lân; hoa đào / mai rơi, mưa xuân sáng sớm
@@ -1901,6 +1937,8 @@
     if (world.map === P.pos.map) {
       const crown = m.event === 'castle_siege' && (world.monsters || []).find((q) => q.kind === CS.crownKind);
       if (crown) dot(crown.x, crown.y, `rgba(255, 215, 90, ${blink})`, Math.max(2.5, s * 1.1));
+      const bfm = bfHere(P);
+      if (bfm) for (const p of bfm.pillars || []) dot(p.at[0], p.at[1], `rgba(${BF_COL(p.owner, bfm.side)}, ${blink})`, Math.max(2.5, s * 1.2));
       const rel = relations() || {}, party = rel.party || [];
       const r = Math.max(1.5, s / 1.6);
       for (const o of world.players || []) {
@@ -3296,6 +3334,7 @@
     groundCount: () => groundMarks.length,
     // Huyết Nguyệt (ui.js onBloodMoon): đang mọc thì Pháp Trường phủ trăng máu
     // st: trạng thái Huyết Nguyệt (ui.js onBloodMoon): mở, Huyết Sát (`hunted`), Bàn thờ (`altar`)
+    setBfRespawn(sec) { bfRespawnAt = sec > 0 ? Date.now() + sec * 1000 : 0; },
     setBloodMoon(st) { bloodOn = !!(st && st.open); bmSt = st || null; draw(); },
     // l, s: { tile: [x, y], until } (ui.js onLake) hoặc null
     setLake(l, s) {

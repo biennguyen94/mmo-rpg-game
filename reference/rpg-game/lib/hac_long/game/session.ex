@@ -1364,7 +1364,8 @@ defmodule HacLong.Game.Session do
   defp run(s, p, %{"act" => "pvp_challenge"} = cmd) do
     with nil <- p.battle && {:error, "Đang trong trận đấu."},
          true <- p.hp > 0 || {:error, "Bạn cần hồi máu trước."},
-         {:ok, m, foe} <- Arena.challenge(s.user_id, cmd["uid"]) do
+         revenge = if(is_integer(cmd["revenge"]), do: cmd["revenge"]),
+         {:ok, m, foe} <- Arena.challenge(s.user_id, cmd["uid"], revenge: revenge) do
       {r, p2} = Engine.start_with_monster(p, 1, m)
 
       # đối thủ đánh như người thật (kỹ năng, thú cưng, buff), DECISIONS "Cân bằng đánh người"
@@ -1373,7 +1374,7 @@ defmodule HacLong.Game.Session do
           do: put_in(p2.battle[:mirror], Engine.mirror(foe, Arena.opponent(p, s.user_id))),
           else: p2
 
-      enc = %{pvp: m.pvp, hp: p.hp, gold: p.gold, deaths: p.deaths}
+      enc = %{pvp: m.pvp, hp: p.hp, gold: p.gold, deaths: p.deaths, revenge: revenge}
 
       # Đấu trường không hồi máu trước trận: ghi máu lúc vào để người chơi biết vì sao gục sớm
       start = %{
@@ -1382,7 +1383,8 @@ defmodule HacLong.Game.Session do
       }
 
       p2 = if p2.battle, do: update_in(p2.battle.log, &(&1 ++ [start])), else: p2
-      {Map.put(r, :msg, "Thách đấu #{m.name}!"), put_in(p2.battle[:encounter], enc)}
+      msg = if revenge, do: "⚔ Phục thù #{m.name}!", else: "Thách đấu #{m.name}!"
+      {Map.put(r, :msg, msg), put_in(p2.battle[:encounter], enc)}
     else
       {:error, msg} -> {%{ok: false, msg: msg}, p}
     end
@@ -2554,8 +2556,7 @@ defmodule HacLong.Game.Session do
   # Trận đấu trường xong: đổi điểm. Thua (gục ngã) hay bỏ chạy: không mất vàng, máu như trước trận, đứng nguyên chỗ
   # (DECISIONS "Đấu trường: thua không mất vàng, thưởng theo CS").
   defp battle_over(s, _old, %{battle: %{encounter: %{pvp: target} = enc} = b} = player) do
-    r = Arena.finish(s.user_id, target, b.result)
-    # chiến bang: thắng thành viên bang địch thì ghi điểm cho bang
+    r = Arena.finish(s.user_id, target, b.result, revenge: enc[:revenge])
 
     player =
       cond do
@@ -2570,7 +2571,9 @@ defmodule HacLong.Game.Session do
 
     text =
       if r.won,
-        do: "🏟 Thắng! Điểm đấu trường #{sign.(r.delta)}, thưởng #{r.gold} vàng.",
+        do:
+          if(r.revenge, do: "⚔ Phục thù thành công! ", else: "🏟 Thắng! ") <>
+            "Điểm đấu trường #{sign.(r.delta)}, thưởng #{r.gold} vàng.",
         else:
           if(b.result == "lose",
             do: "🏟 Thua trận đấu trường (điểm #{sign.(r.delta)}). Không mất vàng.",
@@ -2590,7 +2593,7 @@ defmodule HacLong.Game.Session do
       {:notice,
        if(r.won,
          do:
-           "🏟 #{player.name} thách đấu bạn ở đấu trường và thắng (điểm của bạn #{sign.(r.their_delta)}).",
+           "🏟 #{player.name} #{if r.revenge, do: "Phục thù", else: "thách đấu"} bạn ở đấu trường và thắng (điểm của bạn #{sign.(r.their_delta)}). Mở Đấu trường để Phục thù.",
          else:
            "🏟 #{player.name} thách đấu bạn ở đấu trường và thua (điểm của bạn #{sign.(r.their_delta)})."
        )}
