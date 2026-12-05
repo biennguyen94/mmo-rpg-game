@@ -160,12 +160,24 @@ window.HLAdmin = function (C) {
     if (C.tab === 'menu' && (C.menuSec == null || C.menuSec === 'admin')) C.refresh();
   }
   setInterval(() => { if (document.visibilityState === 'visible') loadAdmAlerts(); }, 30000);
+  // "Đã xem": ẩn cảnh báo theo `key` (lưu `hl-adm-hide`, theo tài khoản qua cài đặt C3; giữ 10 mã gần nhất). Cảnh báo
+  // có chuyện mới thì mã đổi nên hiện lại.
+  const admHidden = () => { try { return JSON.parse(localStorage.getItem('hl-adm-hide')) || []; } catch (e) { return []; } };
+  const admVisible = () => { const a = admAlert.data, h = admHidden(); return a ? a.items.filter((x) => !x.key || !h.includes(x.key)) : []; };
+  function admHide(keys) {
+    const h = admHidden().filter((k) => !keys.includes(k)).concat(keys).slice(-10);
+    C.setPref('hl-adm-hide', JSON.stringify(h));
+    C.prefsNow();
+    C.render();
+  }
   function viewAdmAlerts() {
     const a = admAlert.data;
     if (!a || !a.n) return '';
-    return `<div class="card adm-alerts"><div class="row"><h3 class="grow">🔴 Cảnh báo (${a.n})</h3><button class="btn small-btn" data-adm="t-alerts">↻</button></div>
-      <ul class="small">${a.items.map((x) => `<li>${x.kind === 'gold' ? '💰' : x.kind === 'errors' ? '🩺' : '🚩'} ${C.esc(x.text)}</li>`).join('')}</ul>
-      <p class="small muted">Vàng: xem thẻ 📊 Kinh tế (tab Kinh tế). Lỗi: thẻ 🩺 Sức khỏe server (tab Server).</p></div>`;
+    const vis = admVisible(), hid = a.items.length - vis.length;
+    if (!vis.length) return `<p class="small muted adm-alerts-hidden">🔕 Đã ẩn ${hid} cảnh báo. <button class="btn small-btn" data-adm="t-alerts-show">Hiện lại</button></p>`;
+    return `<div class="card adm-alerts"><div class="row"><h3 class="grow">🔴 Cảnh báo (${vis.length})</h3><button class="btn small-btn" data-adm="t-alerts-hide-all" title="Ẩn mọi cảnh báo đang có; có chuyện mới thì hiện lại">Ẩn tất cả</button><button class="btn small-btn" data-adm="t-alerts" title="Tải lại">↻</button></div>
+      <ul class="small adm-alert-list">${vis.map((x) => `<li><span class="grow">${x.kind === 'gold' ? '💰' : x.kind === 'errors' ? '🩺' : '🚩'} ${C.esc(x.text)}</span>${x.key ? `<button class="btn small-btn" data-adm="t-alert-hide" data-key="${C.esc(x.key)}" title="Ẩn cảnh báo này; có chuyện mới thì hiện lại">Đã xem</button>` : ''}</li>`).join('')}</ul>
+      <p class="small muted">Vàng: xem thẻ 📊 Kinh tế (tab Kinh tế). Lỗi: thẻ 🩺 Sức khỏe server (tab Server).${hid ? ` Đã ẩn ${hid}.` : ''}</p></div>`;
   }
   // D2: lọc nhật ký quản trị theo người, lệnh, ngày; xuất CSV ngay ở trình duyệt
   const alogF = { admin: '', op: '', from: '', to: '' };
@@ -407,6 +419,9 @@ window.HLAdmin = function (C) {
     if (op === 't-load') return admTLoad(d.k);
     if (op === 't-tab') { C.setPref('hl-admtab', d.k); admQ = ''; C.render(); C.$('#view').scrollTop = 0; return; }
     if (op === 't-alerts') return loadAdmAlerts(true);
+    if (op === 't-alert-hide') return admHide([d.key]);
+    if (op === 't-alerts-hide-all') return admHide(admVisible().map((x) => x.key).filter(Boolean));
+    if (op === 't-alerts-show') { C.setPref('hl-adm-hide', '[]'); C.prefsNow(); C.render(); return; }
     if (op === 't-alog') {
       for (const k of Object.keys(alogF)) alogF[k] = ((C.$(`#adm-alog-${k}`) || {}).value || '').trim();
       try { C.adm.alog = { uid: null, log: (await C.Net.admin('admin_log_search', { admin: alogF.admin, cmd: alogF.op, from: alogF.from, to: alogF.to })).log }; } catch (e) { C.toast(e.msg, true); return; }
@@ -1083,6 +1098,7 @@ window.HLAdmin = function (C) {
     loadReports,
     viewAdmin,
     admAlert,
+    admAlertN: () => admVisible().length,
     loadAdmAlerts,
     isAdminRole,
     wmName,

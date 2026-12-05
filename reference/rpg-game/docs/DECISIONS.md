@@ -4398,3 +4398,6 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
   cộng / tặng). Cảnh báo cũ tự hết sau 24 giờ hoặc ngay khi server cập nhật bản này.
 - (bổ sung) Bản đồ thế giới: dây nối đậm hơn, có viền tối bên dưới, chấm hai đầu; dây của bản đồ đang đứng sáng vàng
   và nằm trên cùng.
+- (bổ sung) Cảnh báo quản trị: nút Đã xem (từng dòng) / Ẩn tất cả / Hiện lại. Mỗi cảnh báo có mã `key` theo chuyện
+  (số báo cáo, mức vàng theo bội ngưỡng, giờ lỗi), lưu danh sách đã ẩn (10 mã gần nhất) ở `hl-adm-hide` theo tài khoản
+  (gửi lên server ngay). Số đỏ trên Menu / tab Người chơi chỉ đếm cảnh báo chưa ẩn; có chuyện mới thì mã đổi nên hiện lại.

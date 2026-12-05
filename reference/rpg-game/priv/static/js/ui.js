@@ -499,6 +499,7 @@
     get mailItemName() { return mailItemName; },
     get pref() { return pref; },
     get setPref() { return setPref; },
+    get prefsNow() { return prefsNow; },
     get evMenu() { return evMenu; },
     get adminDot() { return adminDot; },
     get menuSec() { return menuSec; },
@@ -2303,6 +2304,8 @@
     if (window.MapView && window.MapView.prefsChanged) window.MapView.prefsChanged();
     prefsDirty();
   }
+  // gửi cài đặt lên server ngay (không đợi 3 giây): dùng khi tải lại trang ngay sau đó thì không bị bản cũ đè
+  function prefsNow() { clearTimeout(prefsTimer); prefsPush(); }
 
   // C3 (DECISIONS "Tính năng C1–C6"): cài đặt giao diện theo tài khoản. Server giữ bản theo danh sách khóa
   // `prefs_keys` (RULES.ui_prefs); vào game: server có thì chép về máy này (đổi ngôn ngữ / âm thanh thì tải lại
@@ -3057,7 +3060,7 @@
   };
   // chấm đỏ cảnh báo quản trị (D4); rỗng khi không có
   // D4: chấm đỏ Menu → Quản trị (số cảnh báo)
-  const adminDot = () => { const a = A.admAlert.data; return a && a.n ? `<span class="points-dot" title="Cảnh báo quản trị">${a.n}</span>` : ''; };
+  const adminDot = () => { const n = A.admAlertN(); return n ? `<span class="points-dot" title="Cảnh báo quản trị">${n}</span>` : ''; };
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
   const MENU_VIEW = { quests: () => viewQuests(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => `<div class="adm-root">${A.viewAdmin()}</div>` };

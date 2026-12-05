@@ -220,5 +220,7 @@ defmodule HacLongWeb.AdminToolsTest do
     refute mine?.()
     log.("SELL")
     assert mine?.()
+    :persistent_term.erase({AdminTools, :alerts})
+    assert Enum.all?(AdminTools.alerts().items, &is_binary(&1.key))
   end
 end

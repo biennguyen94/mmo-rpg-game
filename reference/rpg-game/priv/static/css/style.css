@@ -2037,3 +2037,6 @@ details.skill-tower > summary h4 { display: inline; }
 /* số chỗ trang bị: vàng khi gần đầy (RULES.bagWarnAt, mặc định 90 %), đỏ khi đầy */
 .bag-cap.near { color: var(--gold); font-weight: 600; }
 .bag-cap.full { color: var(--bad, #ef6a5a); font-weight: 700; }
+/* cảnh báo quản trị: mỗi dòng có nút Đã xem bên phải */
+.adm-alert-list { list-style: none; padding-left: 0; }
+.adm-alert-list li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }

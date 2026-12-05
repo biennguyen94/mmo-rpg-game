@@ -563,7 +563,8 @@ defmodule HacLong.AdminTools do
   @doc """
   D4 (DECISIONS "Quản trị D1–D4"): cảnh báo cho chấm đỏ Menu → Quản trị: báo cáo chưa xử lý, nhân vật tăng vàng bất
   thường (như thẻ 📊 Kinh tế), lỗi server trong 60 phút qua ≥ `admin_tools.alert_errors_hour`. Đệm `alert_cache_s` giây.
-  Trả `%{n, items: [%{kind, text}]}`.
+  Trả `%{n, items: [%{kind, key, text}]}`; `key` để quản trị bấm "Đã xem" ẩn cảnh báo ở giao diện (đổi khi có chuyện
+  mới: số báo cáo khác, vàng tăng thêm một mức ngưỡng, lỗi ở giờ khác).
   """
   def alerts do
     key = {__MODULE__, :alerts}
@@ -589,17 +590,26 @@ defmodule HacLong.AdminTools do
     err_limit = tools_rule(:alert_errors_hour, 5)
 
     items =
-      if(reports > 0, do: [%{kind: "reports", text: "#{reports} báo cáo chưa xử lý"}], else: []) ++
+      if(reports > 0,
+        do: [%{kind: "reports", key: "reports:#{reports}", text: "#{reports} báo cáo chưa xử lý"}],
+        else: []
+      ) ++
         Enum.map(gold, fn a ->
           %{
             kind: "gold",
+            # ẩn rồi thì chỉ hiện lại khi người này tăng thêm một mức ngưỡng nữa
+            key: "gold:#{a.user_id}:#{div(a.net, max(limit, 1))}",
             text:
               "#{a.name || "#" <> to_string(a.user_id)} tăng #{a.net} vàng / 24 giờ (ngưỡng #{limit})"
           }
         end) ++
         if(errs >= err_limit,
           do: [
-            %{kind: "errors", text: "#{errs} lỗi server trong 60 phút qua (ngưỡng #{err_limit})"}
+            %{
+              kind: "errors",
+              key: "errors:#{div(System.os_time(:second), 3600)}",
+              text: "#{errs} lỗi server trong 60 phút qua (ngưỡng #{err_limit})"
+            }
           ],
           else: []
         )
