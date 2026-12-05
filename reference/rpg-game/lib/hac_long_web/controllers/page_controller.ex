@@ -105,6 +105,7 @@ defmodule HacLongWeb.PageController do
         rebirthPoints: Engine.rebirth_points(),
         rebirthHpPct: Engine.rebirth_hp_mult(1) - 1,
         rebirthXpPct: Data.rules().character.rebirth_xp_pct,
+        rebirthXpAfter: Map.get(Data.rules().character, :rebirth_xp_after, 0),
         maxRebirths: Engine.max_rebirths(),
         endlessPoints: Data.rules().character.endless_points,
         botStuckMin: Data.rules().bots.play.stuck_min,

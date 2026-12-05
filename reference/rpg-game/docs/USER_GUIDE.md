@@ -87,7 +87,8 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   sau 60 s), chỉ người đã chuyển sinh ít nhất k lần đánh được; chúa tể mạnh theo mức vùng k (người chuyển sinh nhiều hơn gặp bản mạnh hơn), không theo cấp người đánh. Trùm
   các vùng chính (cuối bản đồ 2 của vùng) chỉ là trùm vùng. Bảng nhân vật ghi bản đồ cần tới.
   **Không giới hạn số lần**: sau 10 lần vẫn chuyển sinh tiếp được, mỗi lần phải hạ lại chúa tể vùng 10, chỉ thêm 10 điểm
-  tiềm năng, kinh nghiệm như lần 10 (sự kiện, đồ sát tính như mốc 10).
+  tiềm năng; kinh nghiệm lên cấp cần thêm 6% mỗi lần sau mốc 10 (quái cũng cho thêm kinh nghiệm theo số lần chuyển sinh,
+  nên số quái mỗi cấp gần như không đổi; sự kiện, đồ sát tính như mốc 10).
   **Không còn bản đồ riêng cho người chuyển sinh**: mọi người dùng chung bản đồ cấp 1–50. Người đã chuyển sinh gặp quái thường
   "bản CS" mạnh theo số lần chuyển sinh của mình (máu, công, thủ, kinh nghiệm, đồ rơi, ngọc đều tăng), đầu bản đồ và số cấp quái có
   dấu **✦ CS k**. 10 vùng chuyển sinh cũ (Hoang Mạc Xích Viêm → Thiên Giới Hỗn Mang) nay là 10 bản đồ nối

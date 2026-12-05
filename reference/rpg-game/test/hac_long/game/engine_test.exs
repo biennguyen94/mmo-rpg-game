@@ -297,8 +297,15 @@ defmodule HacLong.Game.EngineTest do
     assert m12 =~ "1/2"
     {%{ok: true}, r12} = Engine.rebirth(%{r11 | level: top, bestiary: %{last.id => 2}})
     assert r12.rebirths == max + 2 and r12.points == max * Engine.rebirth_points() + 2 * endless
-    # kinh nghiệm lên cấp như mốc tối đa
-    assert Engine.xp_need(r12) == Engine.xp_need(%{r12 | rebirths: max})
+
+    # kinh nghiệm lên cấp tăng tiếp sau mốc (DECISIONS "Kinh nghiệm lên cấp tăng tiếp sau chuyển sinh 10")
+    after_pct = HacLong.Game.Data.rules().character.rebirth_xp_after
+    base = Engine.xp_need(%{r12 | rebirths: 0})
+
+    assert Engine.xp_need(r12) ==
+             round((25 * :math.pow(r12.level, 1.75) + 15) * (1 + max * pct_of() + 2 * after_pct))
+
+    assert Engine.xp_need(r12) > Engine.xp_need(%{r12 | rebirths: max}) and base > 0
   end
 
   test "bot chơi hết game với mỗi lớp nhân vật" do
@@ -308,4 +315,6 @@ defmodule HacLong.Game.EngineTest do
       assert r.fights in 300..700
     end
   end
+
+  defp pct_of, do: HacLong.Game.Data.rules().character.rebirth_xp_pct
 end

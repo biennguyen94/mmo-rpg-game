@@ -42,6 +42,8 @@
       "_rebirth_per_day_doc": "DECISIONS \"Chuyển sinh tối đa mỗi ngày\": mỗi nhân vật chuyển sinh tối đa rebirth_per_day lần một ngày (giờ Việt Nam, như việc hằng ngày).",
       "rebirth_points": 25,
       "rebirth_xp_pct": 0.25,
+      "rebirth_xp_after": 0.06,
+      "_rebirth_xp_after_doc": "DECISIONS \"Kinh nghiệm lên cấp tăng tiếp sau chuyển sinh 10\": kinh nghiệm lên cấp × (1 + rebirth_xp_pct × min(n, max_rebirths) + rebirth_xp_after × (n − max_rebirths)); quái co giãn theo chuyển sinh vẫn cho thêm kinh nghiệm sau mốc 10 (realm_ladder xp_after) nên phần cần cũng tăng theo, số quái mỗi cấp ~ như ở chuyển sinh 10.",
       "rebirth_lord_from": 1,
       "endless_points": 10,
       "rebirth_hp_pct": 0.08,

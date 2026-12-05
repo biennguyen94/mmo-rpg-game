@@ -539,11 +539,23 @@ defmodule HacLong.Game.Engine do
     do:
       round(
         (@rules.xp.coef * :math.pow(lv, @rules.xp.exp) + @rules.xp.base) *
-          (1 + @char.rebirth_xp_pct * rebirths)
+          rebirth_xp_mult(rebirths)
       )
 
+  @doc """
+  Hệ số kinh nghiệm lên cấp theo số lần chuyển sinh `n` (DECISIONS "Kinh nghiệm lên cấp tăng tiếp sau chuyển sinh 10"):
+  `1 + rebirth_xp_pct × min(n, max_rebirths) + rebirth_xp_after × (n − max_rebirths)` — sau mốc vẫn tăng, theo kịp kinh
+  nghiệm quái co giãn theo chuyển sinh (`RealmLadder` `xp_after`), số quái mỗi cấp gần như không đổi.
+  """
+  def rebirth_xp_mult(n) when is_integer(n) and n > 0,
+    do:
+      1 + @char.rebirth_xp_pct * min(n, @max_rebirths) +
+        Map.get(@char, :rebirth_xp_after, 0) * max(0, n - @max_rebirths)
+
+  def rebirth_xp_mult(_), do: 1
+
   @doc "Kinh nghiệm cần để nhân vật `p` lên cấp kế (tính cả số lần đã chuyển sinh)."
-  def xp_need(p), do: xp_to_next(p.level, min(Map.get(p, :rebirths) || 0, @max_rebirths))
+  def xp_need(p), do: xp_to_next(p.level, Map.get(p, :rebirths) || 0)
 
   @doc """
   Vùng `zi` vào được / đánh được chưa: **đủ cấp** (cấp nhân vật ≥ `zone_level/1`, cấp quái thấp nhất
