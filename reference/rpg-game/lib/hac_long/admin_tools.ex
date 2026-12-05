@@ -95,9 +95,16 @@ defmodule HacLong.AdminTools do
         e -> %{ok: false, error: Exception.message(e) |> String.slice(0, 200)}
       end
 
+    # "Đang online" gồm cả bot đang chơi: tách người thật / bot online; `bots` = số tài khoản bot trong DB
+    on = safe(fn -> Session.online(100_000) end) || %{count: 0, players: []}
+    bot_ids = MapSet.new(HacLong.Bots.user_ids())
+    bots_on = Enum.count(on.players, &MapSet.member?(bot_ids, &1.id))
+
     %{
-      online: (safe(fn -> Session.online(0) end) || %{count: 0}).count,
-      bots: length(HacLong.Bots.user_ids()),
+      online: on.count,
+      humans: on.count - bots_on,
+      bots_online: bots_on,
+      bots: MapSet.size(bot_ids),
       memory_mb: round(mem[:total] / 1_048_576),
       processes: :erlang.system_info(:process_count),
       run_queue: :erlang.statistics(:run_queue),

@@ -70,6 +70,7 @@ defmodule HacLongWeb.AdminToolsTest do
     assert is_list(bots)
     assert {:ok, %{health: h}} = admin(sa, "health")
     assert h.db.ok and h.online >= 1 and is_list(h.errors)
+    assert h.humans + h.bots_online == h.online and h.bots_online <= h.bots
     assert {:ok, %{economy: e}} = admin(sa, "economy", %{"days" => 7})
     assert e.flow.days == 7 and is_integer(e.carried) and is_list(e.anomalies)
     assert e.anomaly_limit == HacLong.Game.Data.rules().admin_tools.anomaly_gold_day

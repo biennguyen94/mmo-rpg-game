@@ -301,7 +301,7 @@ window.HLAdmin = function (C) {
       <div class="btn-row"><button class="btn danger" data-adm="t-maint" data-action="schedule">🛠 Hẹn bảo trì</button></div>
       <div class="kv"><span>Vàng đền bù mỗi nhân vật</span><span><input type="number" id="adm-mt-gift" min="0" value="0" style="width:8em"></span></div>
       <div class="btn-row"><button class="btn primary" data-adm="t-maint" data-action="end"${m.on || m.at ? '' : ' disabled'}>${m.on ? '✅ Mở lại server' : '✖ Hủy hẹn bảo trì'}</button></div>`,
-    health: (h) => !h ? tLoading('health') : `<div class="kv"><span>Đang online</span><span>${C.fmt(h.online)} (bot ${C.fmt(h.bots)})</span></div>
+    health: (h) => !h ? tLoading('health') : `<div class="kv"><span>Đang online</span><span title="Bot online / tổng số tài khoản bot">${C.fmt(h.online)} · người ${C.fmt(h.humans ?? h.online)} · bot ${C.fmt(h.bots_online ?? 0)}/${C.fmt(h.bots)}</span></div>
       <div class="kv"><span>Bộ nhớ</span><span>${C.fmt(h.memory_mb)} MB</span></div>
       <div class="kv"><span>Tiến trình</span><span>${C.fmt(h.processes)}</span></div>
       <div class="kv"><span>Hàng đợi CPU</span><span>${C.fmt(h.run_queue)}</span></div>
