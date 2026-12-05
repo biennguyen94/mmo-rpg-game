@@ -216,7 +216,10 @@ defmodule HacLong.Friends do
       not Repo.exists?(from c in Character, where: c.user_id == ^target) ->
         {:error, "Không tìm thấy người chơi."}
 
-      friends?(uid, target) ->
+      # Quản trị là bạn mặc định của người chơi thường (đã ghim sẵn); còn Quản trị kết bạn thì
+      # tính theo bạn thật, không thì danh sách Quản trị trống mà vẫn báo "đã là bạn"
+      Repo.exists?(row(uid, target) |> where([f], f.accepted)) or
+          (admin?(target) and not admin?(uid)) ->
         {:error, "Hai người đã là bạn."}
 
       Repo.exists?(row(uid, target)) ->

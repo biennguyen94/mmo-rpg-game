@@ -750,6 +750,13 @@ defmodule HacLongWeb.GameChannelTest do
       assert {:ok, _} = HacLong.Friends.delete_message(ad.id, m.id)
       assert {:ok, _} = HacLong.Friends.clear(ad.id, up.id)
       assert HacLong.Friends.list(ad.id).others |> Enum.filter(&(&1.id == up.id)) == []
+
+      # Quản trị kết bạn thật với người chơi: không bị báo "đã là bạn", nhận lời thì hiện trong Bạn bè
+      assert {:error, "Hai người đã là bạn."} = HacLong.Friends.request(up.id, ad.id)
+      assert {:ok, _} = HacLong.Friends.request(ad.id, up.id)
+      assert {:ok, _} = HacLong.Friends.accept(up.id, ad.id)
+      assert Enum.any?(HacLong.Friends.list(ad.id).friends, &(&1.id == up.id))
+      assert {:error, "Hai người đã là bạn."} = HacLong.Friends.request(ad.id, up.id)
     end
 
     test "mời kết bạn theo tên, nhận lời, nhắn tin, chưa đọc, xóa bạn" do

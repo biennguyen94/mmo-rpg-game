@@ -1929,6 +1929,17 @@
     try { friendsUi.data = await Net.friends('list'); friendsUi.dm = friendsUi.data.unread; } catch (e) { /* thử lại sau */ }
     render();
   }
+  // bảng Bạn bè đang mở: tải lại 10 giây/lần để chấm online/offline đổi ngay mà không phải đóng mở lại
+  // (chỉ vẽ lại khi dữ liệu đổi, không làm giật khung tin nhắn)
+  setInterval(async () => {
+    if (!P || !friendsUi.open || document.visibilityState === 'hidden') return;
+    try {
+      const d = await Net.friends('list');
+      if (JSON.stringify(d) === JSON.stringify(friendsUi.data)) return;
+      friendsUi.data = d; friendsUi.dm = d.unread;
+      if (friendsUi.open) render();
+    } catch (e) { /* thử lại lần sau */ }
+  }, 10000);
   async function friendOp(op, payload) {
     try {
       const r = await Net.friends(op, payload);
@@ -1987,7 +1998,7 @@
       const d = c.data;
       const head = `<div class="row"><h2 class="display grow">💬 ${d ? esc(d.with.name) : 'Đang mở…'}</h2>${d && d.messages.length ? `<button class="btn small-btn" data-act="dm-clear" data-uid="${c.uid}" title="Xóa cả cuộc trò chuyện">🗑</button>` : ''}<button class="btn" data-act="dm-back">Về</button></div>`;
       if (!d) return head;
-      return `${head}<div class="card">
+      return `${head}<div class="card dm-card">
         <p class="small muted">${d.with.online ? '<span style="color:var(--good)">● Đang online</span>' : '○ Không online, sẽ thấy tin khi vào game'}</p>
         <div class="dm-log" id="dm-log">${d.messages.length ? d.messages.map((m) => `<div class="dm ${m.from === Net.userId ? 'me' : ''}"><span>${esc(m.text)}</span><button class="dm-del" data-act="dm-del" data-id="${m.id}" title="Xóa tin" aria-label="Xóa tin">✕</button>${window.TL && TL.inviteRoom(m.text) && m.from !== Net.userId ? `<button class="btn small-btn primary" data-act="tl-join" data-id="${esc(TL.inviteRoom(m.text))}">🃏 Vào bàn</button>` : ''}${window.XD && XD.inviteRoom(m.text) && m.from !== Net.userId ? `<button class="btn small-btn primary" data-act="xd-join" data-id="${esc(XD.inviteRoom(m.text))}">🂡 Vào bàn</button>` : ''}<small>${hhmm(m.at)}</small></div>`).join('') : '<p class="small muted">Chưa có tin nào. Chào một câu đi!</p>'}</div>
         <form id="dm-form" class="chat-form" autocomplete="off"><input type="text" id="dm-input" maxlength="200" placeholder="Nhắn cho ${esc(d.with.name)}…" aria-label="Tin nhắn"><button class="btn primary" type="submit">Gửi</button></form>

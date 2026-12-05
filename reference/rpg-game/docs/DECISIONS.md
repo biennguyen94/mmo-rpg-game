@@ -4364,3 +4364,10 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - Ô tick trong Quản trị (và các dòng Excellent khi tặng trang bị) hiển thị như công tắc ở Cài đặt (CSS thuần, vẫn là `<input type=checkbox>` nên form không đổi).
 - Thanh kinh nghiệm đổi sang màu cam (`--xp`).
 - Hồ sơ nhân vật bỏ thẻ "🐾 Thú cưng" (túi đồ đã hiện) và "🏪 Đang bán ở chợ".
+
+## Bạn bè: Quản trị kết bạn thật, chấm online tự cập nhật, khung nhắn riêng vừa màn (2026-12-05, anh báo lỗi)
+- `Friends.request`: kiểm tra "đã là bạn" theo bạn thật (dòng `friends` đã nhận), chỉ coi Quản trị là bạn sẵn khi
+  người mời là người chơi thường. Trước đây Quản trị mời ai cũng bị báo "Hai người đã là bạn" mà danh sách vẫn trống.
+- Bảng Bạn bè đang mở thì tải lại danh sách 10 giây/lần (chỉ vẽ lại khi đổi) để chấm online đổi ngay.
+- Khung nhắn riêng lấp đầy màn hình, chỉ phần tin cuộn; ô nhập luôn hiện trên thanh dưới (trên điện thoại trước đây
+  khung tin 50vh nuốt thao tác vuốt nên không cuộn tới ô nhập).
