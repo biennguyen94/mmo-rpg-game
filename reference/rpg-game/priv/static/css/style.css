@@ -2025,3 +2025,6 @@ details.skill-tower > summary h4 { display: inline; }
 
 /* Túi mở rộng (DECISIONS "Túi mở rộng"): dòng dưới Túi đồ, nút mở bậc kế tiếp */
 .bag-expand { flex-wrap: wrap; gap: 6px; align-items: center; }
+/* nút Hủy kết bạn ở đầu khung nhắn riêng: gọn bên phải, không kéo hết dòng */
+.btn-row.dm-rel { justify-content: flex-end; }
+.btn-row.dm-rel > .btn { flex: 0 0 auto; }

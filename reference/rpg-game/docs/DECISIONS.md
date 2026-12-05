@@ -4387,3 +4387,6 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - (bổ sung) Quản trị: các mục bật / tắt dạng nút chữ (Quái di chuyển, Bot, Bot chat, từng sự kiện trong Lịch sự kiện,
   Xem trước Tết) thành công tắc `.switch` như Cài đặt (`admSwitch` trong admin.js, giữ `data-adm` / `data-on` nên
   server không đổi). Các nút hành động một lần (Bảo trì, Tắt bước 3, Mở ngay…) giữ là nút.
+- (bổ sung) Hủy kết bạn: `friendBtn(uid)` chọn nút theo quan hệ (Kết bạn / Rút lời mời / 💔 Hủy kết bạn, bấm lần hai
+  mới hủy) ở bảng người chơi trên bản đồ, hồ sơ, đầu khung nhắn riêng; danh sách bạn đổi "Xóa bạn" thành "Hủy kết bạn".
+  Quản trị ghim sẵn vẫn không hủy được. Hủy trong khung nhắn thì về danh sách bạn.

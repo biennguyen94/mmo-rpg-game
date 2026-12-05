@@ -601,7 +601,7 @@
         <div class="btn-row">
           ${canInvite ? `<button class="btn" data-act="party-invite" data-uid="${o.id}">Mời tổ đội</button>` : ''}
           <button class="btn" data-act="trade-op" data-op="request" data-uid="${o.id}">🤝 Giao dịch</button>
-          <button class="btn" data-act="friend-op" data-op="request" data-uid="${o.id}">👥 Kết bạn</button>
+          ${friendBtn(o.id)}
           <button class="btn" data-act="train-clone" data-uid="${o.id}" data-name="${esc(o.name)}" title="Đánh thử với bản sao nhân vật này ở Võ Đường (không mất gì, không được gì)">🥋 Đánh bản sao</button>
           ${o.online !== false ? `<button class="btn" data-act="duel-op" data-op="invite" data-uid="${o.id}" title="Người kia nhận thì đấu trực tiếp, luân phiên lượt">⚔ Đấu trực tiếp</button>` : ''}
         </div>
@@ -1583,7 +1583,7 @@
     const actions = o.me ? '' : `<div class="card"><h3>Hành động</h3><div class="btn-row">
         ${canInvite ? `<button class="btn" data-act="party-invite" data-uid="${o.id}">Mời tổ đội</button>` : ''}
         <button class="btn" data-act="trade-op" data-op="request" data-uid="${o.id}">🤝 Giao dịch</button>
-        <button class="btn" data-act="friend-op" data-op="request" data-uid="${o.id}">👥 Kết bạn</button>
+        ${friendBtn(o.id)}
         <button class="btn" data-act="train-clone" data-uid="${o.id}" data-name="${esc(o.name)}" title="Đánh thử với bản sao nhân vật này ở Võ Đường (không mất gì, không được gì)">🥋 Đánh bản sao</button>
         ${o.online !== false ? `<button class="btn" data-act="duel-op" data-op="invite" data-uid="${o.id}" title="Người kia nhận thì đấu trực tiếp, luân phiên lượt">⚔ Đấu trực tiếp</button>` : ''}</div>
       ${slayRow(o)}
@@ -1925,6 +1925,20 @@
 
   // ---------- Bạn bè, tin riêng ----------
   const friendsBadge = () => friendsUi.dm + ((friendsUi.data && friendsUi.data.incoming.length) || 0);
+  // nút quan hệ bạn bè với người `uid` (bảng người chơi, hồ sơ, khung nhắn riêng): Kết bạn / Rút lời mời /
+  // Hủy kết bạn (bấm lần hai mới hủy); Quản trị ghim sẵn thì không hủy được
+  function friendBtn(uid, small) {
+    const d = friendsUi.data, cls = small ? 'btn small-btn' : 'btn';
+    const f = d && d.friends.find((x) => x.id === uid);
+    if (f) {
+      if (f.admin && !d.admin) return '';
+      return friendsUi.confirm === uid
+        ? `<button class="${cls} danger" data-act="friend-op" data-op="remove" data-uid="${uid}">Hủy kết bạn thật?</button>`
+        : `<button class="${cls}" data-act="friend-ask" data-uid="${uid}">💔 Hủy kết bạn</button>`;
+    }
+    if (d && d.outgoing.some((x) => x.id === uid)) return `<button class="${cls}" data-act="friend-op" data-op="decline" data-uid="${uid}">Rút lời mời</button>`;
+    return `<button class="${cls}" data-act="friend-op" data-op="request" data-uid="${uid}">👥 Kết bạn</button>`;
+  }
   async function loadFriends() {
     try { friendsUi.data = await Net.friends('list'); friendsUi.dm = friendsUi.data.unread; } catch (e) { /* thử lại sau */ }
     render();
@@ -1996,7 +2010,7 @@
     const c = friendsUi.chat;
     if (c) {
       const d = c.data;
-      const head = `<div class="row"><h2 class="display grow">💬 ${d ? esc(d.with.name) : 'Đang mở…'}</h2>${d && d.messages.length ? `<button class="btn small-btn" data-act="dm-clear" data-uid="${c.uid}" title="Xóa cả cuộc trò chuyện">🗑</button>` : ''}<button class="btn" data-act="dm-back">Về</button></div>`;
+      const head = `<div class="row"><h2 class="display grow">💬 ${d ? esc(d.with.name) : 'Đang mở…'}</h2>${d && d.messages.length ? `<button class="btn small-btn" data-act="dm-clear" data-uid="${c.uid}" title="Xóa cả cuộc trò chuyện">🗑</button>` : ''}<button class="btn" data-act="dm-back">Về</button></div>${d ? `<div class="btn-row dm-rel">${friendBtn(c.uid, true)}</div>` : ''}`;
       if (!d) return head;
       return `${head}<div class="card dm-card">
         <p class="small muted">${d.with.online ? '<span style="color:var(--good)">● Đang online</span>' : '○ Không online, sẽ thấy tin khi vào game'}</p>
@@ -2019,8 +2033,8 @@
           <div class="name">${f.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${esc(f.name)}${f.admin ? ' <span class="tag gold">👑 Quản trị</span>' : ''}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
           <div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div>
           <div class="btn-row">${f.admin && !d.admin ? '<span class="small muted">Luôn là bạn</span>' : friendsUi.confirm === f.id
-            ? `<button class="btn small-btn danger" data-act="friend-op" data-op="remove" data-uid="${f.id}">Xóa thật?</button>`
-            : `<button class="btn small-btn" data-act="friend-ask" data-uid="${f.id}">Xóa bạn</button>`}</div></div>
+            ? `<button class="btn small-btn danger" data-act="friend-op" data-op="remove" data-uid="${f.id}">Hủy kết bạn thật?</button>`
+            : `<button class="btn small-btn" data-act="friend-ask" data-uid="${f.id}">💔 Hủy kết bạn</button>`}</div></div>
           ${window.TetFx && window.TetFx.feature('cards') ? `<button class="btn" data-act="tet-card" data-uid="${f.id}" title="Gửi thiệp chúc Tết">🧧</button>` : ''}
           <button class="btn ${f.unread ? 'primary' : ''}" data-act="dm-open" data-uid="${f.id}">💬 Nhắn</button></div>${tetCardFor === f.id ? tetCardPicker(f) : ''}`).join('')}</div>` : '<p class="small muted">Chưa có bạn nào.</p>'}</div>
       ${d.outgoing.length ? `<div class="card"><h3>Đã mời, đang chờ</h3><div class="list">${d.outgoing.map((f) => `<div class="item"><div class="grow">${person(f)}</div><button class="btn small-btn" data-act="friend-op" data-op="decline" data-uid="${f.id}">Rút lời mời</button></div>`).join('')}</div></div>` : ''}`;
@@ -5783,7 +5797,13 @@
     if (act === 'xd-join') { friendsUi.open = false; window.XD.openJoin(t.dataset.id); return; }
     if (act === 'friends-open') { const on = !friendsUi.open; hudClose(); friendsUi.open = on; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
     if (act === 'friends-close') { friendsUi.open = false; friendsUi.chat = null; render(); return; }
-    if (act === 'friend-op') { friendsUi.confirm = null; friendOp(t.dataset.op, { uid: +t.dataset.uid }); return; }
+    if (act === 'friend-op') {
+      friendsUi.confirm = null;
+      // hủy kết bạn ngay trong khung nhắn riêng: về danh sách bạn (không nhắn tiếp được nữa)
+      if (t.dataset.op === 'remove' && friendsUi.chat && friendsUi.chat.uid === +t.dataset.uid) friendsUi.chat = null;
+      friendOp(t.dataset.op, { uid: +t.dataset.uid });
+      return;
+    }
     if (act === 'friend-ask') { friendsUi.confirm = +t.dataset.uid; render(); return; }
     if (act === 'dm-open') { openChat(+t.dataset.uid); return; }
     if (act === 'dm-back') { friendsUi.chat = null; loadFriends(); return; }
