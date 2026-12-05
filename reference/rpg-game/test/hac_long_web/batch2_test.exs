@@ -220,6 +220,30 @@ defmodule HacLongWeb.Batch2Test do
       {status, r}
     end
 
+    test "tra cứu gần đúng: một người khớp thì mở luôn, nhiều người thì trả danh sách" do
+      a = create_user()
+      pa = player(a, %{name: "Biennnnn#{rem(System.unique_integer([:positive]), 1000)}"})
+      b = create_user()
+      _pb = player(b)
+      mod = create_user()
+      {:ok, _} = Moderation.set_role(mod.username, "mod")
+      player(mod)
+      {_, smod} = join(mod)
+
+      # vài chữ cuối của tên (không phân biệt hoa thường) và vài chữ của tên đăng nhập
+      part = "BIE"
+      assert String.starts_with?(pa.name, "Bie")
+      assert {:ok, %{user: %{id: id}}} = adm(smod, "lookup", %{"name" => part})
+      assert id == a.id
+
+      assert {:ok, %{user: %{id: ^id}}} =
+               adm(smod, "lookup", %{"name" => String.upcase(a.username)})
+
+      assert {:ok, %{matches: ms}} = adm(smod, "lookup", %{"name" => "hai"})
+      assert length(ms) >= 2 and Enum.all?(ms, &(&1.name =~ ~r/hai/i or &1.username =~ ~r/hai/i))
+      assert {:error, _} = adm(smod, "lookup", %{"name" => "khongcoainhuthe"})
+    end
+
     test "mod chỉ dùng lệnh kiểm duyệt; admin sửa nhân vật, có nhật ký" do
       target = create_user()
       tp = player(target, %{gold: 100})

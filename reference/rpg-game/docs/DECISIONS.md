@@ -4401,3 +4401,6 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - (bổ sung) Cảnh báo quản trị: nút Đã xem (từng dòng) / Ẩn tất cả / Hiện lại. Mỗi cảnh báo có mã `key` theo chuyện
   (số báo cáo, mức vàng theo bội ngưỡng, giờ lỗi), lưu danh sách đã ẩn (10 mã gần nhất) ở `hl-adm-hide` theo tài khoản
   (gửi lên server ngay). Số đỏ trên Menu / tab Người chơi chỉ đếm cảnh báo chưa ẩn; có chuyện mới thì mã đổi nên hiện lại.
+- (bổ sung) Tra cứu người chơi (quản trị) tìm gần đúng: đúng tên thì mở luôn; không thì tìm tên nhân vật / tên đăng nhập
+  chứa chữ gõ vào (không phân biệt hoa thường, khớp đầu tên xếp trước, tối đa 10). Một người khớp thì mở luôn, nhiều thì
+  liệt kê để bấm Xem. Ô "Tài khoản đã đăng ký" vốn đã tìm theo chữ chứa trong tên.

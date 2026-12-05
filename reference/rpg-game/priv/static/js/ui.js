@@ -6086,7 +6086,7 @@
     }
     if (e.target.id === 'adm-lookup') {
       e.preventDefault();
-      Net.admin('lookup', { name: $('#adm-name').value }).then((r) => { adm.user = r.user; render(); }).catch((err) => toast(err.msg, true));
+      Net.admin('lookup', { name: $('#adm-name').value }).then((r) => { adm.matches = r.matches || null; if (r.user) adm.user = r.user; render(); }).catch((err) => toast(err.msg, true));
       return;
     }
     if (e.target.id === 'adm-maxb') { e.preventDefault(); if (adm.user && !(adm.maxb && adm.maxb.running)) A.maxBuild(adm.user, new FormData(e.target)); return; }

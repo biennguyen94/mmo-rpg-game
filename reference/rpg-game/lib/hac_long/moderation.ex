@@ -183,6 +183,49 @@ defmodule HacLong.Moderation do
 
   def find_user(_), do: nil
 
+  @doc """
+  Tra cứu gần đúng cho quản trị (anh yêu cầu 2026-12-05): tên nhân vật hoặc tên đăng nhập *chứa* `q` (không phân biệt
+  hoa thường), tối đa `limit` kết quả, khớp đầu tên xếp trước. Mỗi kết quả: uid nhân vật, tên, tên đăng nhập tài khoản,
+  lớp, cấp, bot hay không.
+  """
+  def search_users(q, limit \\ 10)
+
+  def search_users(q, limit) when is_binary(q) do
+    q = String.trim(q)
+
+    if q == "" do
+      []
+    else
+      like = "%" <> String.replace(q, ~w(% _ \\), &("\\" <> &1)) <> "%"
+      prefix = String.replace(q, ~w(% _ \\), &("\\" <> &1)) <> "%"
+
+      Repo.all(
+        from c in Character,
+          join: u in User,
+          on: u.id == c.user_id,
+          join: a in User,
+          on: a.id == coalesce(u.account_id, u.id),
+          where: ilike(c.name, ^like) or ilike(a.username, ^like),
+          order_by: [
+            desc: ilike(c.name, ^prefix) or ilike(a.username, ^prefix),
+            desc: c.level,
+            asc: c.name
+          ],
+          limit: ^limit,
+          select: %{
+            id: u.id,
+            name: c.name,
+            username: a.username,
+            cls: c.cls,
+            level: c.level,
+            bot: a.role == "bot"
+          }
+      )
+    end
+  end
+
+  def search_users(_, _), do: []
+
   @doc "Thông tin cho quản trị viên."
   def info(%User{} = u) do
     c =

@@ -52,7 +52,8 @@ window.HLAdmin = function (C) {
       ${S('players', `${viewAdmAlerts()}<div class="card"><div class="row"><h3 class="grow">Báo cáo chưa xử lý</h3><button class="btn small-btn" data-adm="reload">Tải lại</button></div>${reports}</div>
       ${viewAdmOnline()}
       <div class="card"><h3>Tra cứu người chơi</h3>
-        <form id="adm-lookup" class="chat-form"><input type="text" id="adm-name" placeholder="Tên nhân vật hoặc tên đăng nhập" autocomplete="off"><button class="btn" type="submit">Tìm</button></form>
+        <form id="adm-lookup" class="chat-form"><input type="text" id="adm-name" placeholder="Tên nhân vật hoặc tên đăng nhập (gõ vài chữ cũng được)" autocomplete="off"><button class="btn" type="submit">Tìm</button></form>
+        ${viewAdmMatches()}
       </div>
       ${user}
       ${viewAdmAccounts()}`)}
@@ -169,6 +170,13 @@ window.HLAdmin = function (C) {
     C.setPref('hl-adm-hide', JSON.stringify(h));
     C.prefsNow();
     C.render();
+  }
+  // Tra cứu gần đúng: nhiều người khớp thì liệt kê để chọn (bấm Xem = tra cứu đúng tên nhân vật đó)
+  function viewAdmMatches() {
+    const m = C.adm.matches;
+    if (!m || !m.length) return '';
+    return `<p class="small muted">${m.length >= 10 ? 'Nhiều người khớp, hiện 10 người đầu — gõ thêm chữ để thu hẹp:' : `${m.length} người khớp:`}</p>
+      <ul class="small adm-alert-list">${m.map((x) => `<li><span class="grow"><b>${C.esc(x.name)}</b> · Cấp ${x.level} <span class="muted">@${C.esc(x.username)}${x.bot ? ' · bot' : ''}</span></span><button class="btn small-btn" data-adm="online-lookup" data-name="${C.esc(x.name)}">Xem</button></li>`).join('')}</ul>`;
   }
   function viewAdmAlerts() {
     const a = admAlert.data;
@@ -995,7 +1003,7 @@ window.HLAdmin = function (C) {
     // Đang online: tải lại ngay, không chờ lượt tự cập nhật
     if (op === 'online-reload') { await C.admOnline(true); C.toast('Đã tải lại.'); return; }
     if (op === 'online-lookup') {
-      try { C.adm.user = (await C.Net.admin('lookup', { name: d.name })).user; C.render(); } catch (e) { C.toast(e.msg, true); }
+      try { C.adm.user = (await C.Net.admin('lookup', { name: d.name })).user; C.adm.matches = null; C.render(); } catch (e) { C.toast(e.msg, true); }
       return;
     }
     if (op === 'reset_stats' && !confirm('Đặt lại chỉ số về gốc của lớp và trả điểm tiềm năng theo cấp / chuyển sinh?')) return;

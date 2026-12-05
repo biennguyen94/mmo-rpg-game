@@ -897,10 +897,19 @@ defmodule HacLongWeb.GameChannel do
 
   defp admin("delete_account", _p, _s), do: {:error, "Thiếu tài khoản cần xóa."}
 
+  # đúng tên thì mở luôn; không thì tìm gần đúng (tên chứa chữ gõ vào): một kết quả thì mở, nhiều thì trả danh sách
+  # `matches` để chọn (anh yêu cầu 2026-12-05)
   defp admin("lookup", %{"name" => name}, _s) do
     case Moderation.find_user(name) do
-      nil -> {:error, "Không tìm thấy \"#{name}\"."}
-      u -> {:ok, %{user: Moderation.info(u)}}
+      nil ->
+        case Moderation.search_users(name) do
+          [] -> {:error, "Không tìm thấy \"#{name}\"."}
+          [one] -> {:ok, %{user: Moderation.info(HacLong.Accounts.get_user(one.id))}}
+          many -> {:ok, %{matches: many}}
+        end
+
+      u ->
+        {:ok, %{user: Moderation.info(u)}}
     end
   end
 
