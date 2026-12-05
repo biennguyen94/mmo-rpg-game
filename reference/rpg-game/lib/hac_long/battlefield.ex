@@ -165,6 +165,25 @@ defmodule HacLong.Battlefield do
     end
   end
 
+  @doc "Bang bên `side` còn chỗ trong bản đồ trận `m` không (đếm người đang đứng trong đó)."
+  def room?(m, side), do: inside_count(m.map, m, side, nil) < m.size
+
+  @doc "Mọi trận đang đánh (công khai, cho người xem trận), trận bắt đầu trước lên trước."
+  def watch do
+    if :ets.whereis(@table) == :undefined,
+      do: [],
+      else:
+        :ets.match(@table, {{:map, :_}, :"$1"})
+        |> Enum.map(&hd/1)
+        |> Enum.sort_by(& &1.id)
+  end
+
+  @doc "Có trận nào đang đánh không (đọc nhanh, bot offline hỏi mỗi phút)."
+  def any_live? do
+    :ets.whereis(@table) != :undefined and
+      :ets.match(@table, {{:map, :_}, :_}, 1) != :"$end_of_table"
+  end
+
   @doc "Bên (\"a\" / \"b\") của bang `gid` trong trận `m`."
   def side_of(m, gid), do: if(m.a.id == gid, do: "a", else: if(m.b.id == gid, do: "b"))
 
@@ -502,7 +521,10 @@ defmodule HacLong.Battlefield do
 
   @impl true
   def handle_call({:declare, actor, target, opts}, _from, s) do
-    {:reply, do_declare(actor, target, opts), s}
+    case do_declare(actor, target, opts) do
+      {:ok, msg, id} -> bot_accept(msg, id, target, s)
+      e -> {:reply, e, s}
+    end
   catch
     _, e -> {:reply, {:error, "Không tuyên chiến được: #{inspect(e)}"}, s}
   end
@@ -731,7 +753,22 @@ defmodule HacLong.Battlefield do
       Guilds.system(target, "⚔ Bang [#{g.tag}] tuyên chiến (#{size}v#{size}, #{when_text}).")
       refresh(g.id)
       refresh(target)
-      {:ok, "Đã tuyên chiến bang [#{enemy.tag}] #{enemy.name} (#{when_text})."}
+      {:ok, "Đã tuyên chiến bang [#{enemy.tag}] #{enemy.name} (#{when_text}).", id}
+    end
+  end
+
+  # Bang chủ bang bị tuyên chiến là bot (bang bot, DECISIONS "Bot vào Chiến Trường"): nhận lời ngay
+  defp bot_accept(msg, id, target, s) do
+    leader =
+      Repo.one(from g in "guilds", where: g.id == ^target, select: g.leader_id)
+
+    if Data.rules().bots.events[:battlefield] == true and HacLong.Bots.bot?(leader) do
+      case accept(row(id), Guilds.info_brief(target), s) do
+        {{:ok, text}, s} -> {:reply, {:ok, msg <> " Bang bot nhận lời. " <> text}, s}
+        {_, s} -> {:reply, {:ok, msg}, s}
+      end
+    else
+      {:reply, {:ok, msg}, s}
     end
   end
 

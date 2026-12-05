@@ -399,6 +399,11 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   **Hạng theo số lần chuyển sinh** (CS 0–1, 2–3, 4–5, 6–7, 8–9, 10+): chỉ thách đấu được người **cùng hạng hoặc hạng trên**,
   không thách nhân vật cùng tài khoản. Vào trận có màn **VS**, xong có **K.O.**; bật **⚡ Đánh nhanh** thì server tự đánh từng
   lượt theo combo (✋ Đánh tay để cầm lại).
+  - **Mùa đấu trường** (4 tuần, hết mùa lúc 0 giờ thứ Hai): bảng xếp hạng chia theo hạng chuyển sinh (bấm nút hạng ở thẻ Mùa để
+    xem hạng khác). Hết mùa, ai đánh đủ 5 trận trong mùa nhận thưởng qua thư theo thứ hạng trong hạng của mình (hạng cao thưởng
+    nhiều hơn); điểm kéo về gần 1000 một nửa để mùa mới đua lại.
+  - **🛡 Phòng thủ / Phục thù**: thẻ Phòng thủ ghi ai đã thách bản sao của bạn và kết quả. Trong 24 giờ bạn được **Phục thù**
+    người đó một lần: không tính vào 15 trận/ngày, thắng được vàng ×1,5.
 - **⚔ Đấu trực tiếp**: chạm người trên bản đồ (hoặc mở hồ sơ) → **⚔ Đấu trực tiếp**; người kia có 30 giây để **Nhận đấu**.
   Hai người ở bản đồ nào cũng được. Luân phiên lượt như đồ sát (5 giây mỗi lượt), vào trận đầy máu; xong trận **trả lại máu như
   trước**, không ai mất vàng, không tên đỏ; bỏ chạy tính thua. Điểm đấu trường đổi như thách đấu (tính vào 15 trận/ngày của
@@ -525,6 +530,11 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   - Trong **trại bang mình** bạn không bị đánh. Gục thì về trại đầy máu, chờ 15 giây rồi được bảo vệ thêm 5 giây.
   - Thưởng qua thư: quỹ bang, vàng theo số lần chuyển sinh (thắng nhiều nhất), bang thắng thêm Ngọc Ước Nguyện, **MVP** thêm Ngọc
     Hỗn Nguyên. **Đứng yên trong trại quá 3 phút liền thì không có thưởng.** Lịch sử các trận (cả chiến bang cũ) ở cuối mục.
+  - Lúc đang đánh: thanh trên bản đồ ghi điểm hai bang, trụ, diễn biến; chờ hồi sinh có thanh đếm ngược. Hết trận có bảng tổng
+    kết (điểm, hạ / gục, giữ trụ, MVP) và **xếp hạng mùa** (theo mùa đấu trường; thắng 3, hòa 1).
+  - **👁 Xem trận** (Bang hội, ai cũng xem được, kể cả chưa vào bang): các trận đang đánh với điểm, chủ trụ, diễn biến, tự
+    làm mới mỗi 5 giây.
+  - Bang của bot nhận lời tuyên chiến ngay; tới giờ bot trong bang vào đánh (chiếm trụ, đánh người, phá Linh Thạch).
 
 ## 13. Hộp thư, Thông báo, bảng xếp hạng
 

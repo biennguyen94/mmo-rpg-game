@@ -310,4 +310,57 @@ defmodule HacLongWeb.BattlefieldTest do
     assert_reply ref, :error, %{msg: wmsg}
     assert wmsg =~ "hồi sinh"
   end
+
+  test "xem trận: ai cũng thấy các trận đang đánh" do
+    {_la, sa, _ga, ta} = guild()
+    {_lb, sb, _gb, tb} = guild()
+    {id, _map} = live_match(sa, sb, tb)
+    watcher = join(create_user() |> tap(&player(&1, %{})))
+    ref = push(watcher, "bf_watch", %{})
+    assert_reply ref, :ok, %{live: [%{id: ^id, a: %{tag: ^ta}, b: %{tag: ^tb}, points: _}]}
+  end
+
+  describe "bot (DECISIONS \"Bot vào Chiến Trường\")" do
+    test "bang bot nhận lời tuyên chiến ngay" do
+      {_la, sa, _ga, _ta} = guild()
+      {lb, _sb, gb, tb} = guild()
+      Repo.update_all(from(u in "users", where: u.id == ^lb.id), set: [role: "bot"])
+      at = System.os_time(:second) + 7200
+
+      assert {:ok, %{msg: msg}} =
+               gop(sa, "bf_declare", %{"tag" => tb, "mode" => "at", "at" => at, "size" => 5})
+
+      assert msg =~ "Bang bot nhận lời"
+
+      assert Repo.one(from x in "battlefields", where: x.b_id == ^gb, select: x.status) ==
+               "scheduled"
+    end
+
+    test "bot vào trận của bang, đánh người bang địch trong tầm, đi chiếm trụ" do
+      {la, sa, _ga, _ta} = guild()
+      {lb, sb, _gb, tb} = guild()
+      {_id, map} = live_match(sa, sb, tb)
+      pa = Session.get(la.id)
+      assert {nil, %{"act" => "bf_enter"}} = HacLong.Bots.Brain.arena_job(pa)
+      assert HacLong.Bots.Brain.arena_map?(map)
+
+      cmd(sa, %{"act" => "bf_enter"})
+      cmd(sb, %{"act" => "bf_enter"})
+      Session.teleport(la.id, %{map: map, x: 16, y: 15})
+      Session.teleport(lb.id, %{map: map, x: 17, y: 15})
+      pa = Session.get(la.id)
+      pb = Session.get(lb.id)
+      assert HacLong.Bots.Brain.arena_job(pa) == nil
+      d = HacLong.Game.Engine.derived(pa)
+
+      foe = %{id: lb.id, x: 17, y: 15, tag: pb.guild.tag, safe: false, level: pb.level}
+      snap = %{players: [foe], monsters: []}
+      assert {:slay, lb.id} == HacLong.Bots.Brain.bf_play(pa, d, snap, la.id)
+
+      # không ai trong tầm: đi về phía một trụ (lệnh đi) hoặc đứng giữ
+      cmd = HacLong.Bots.Brain.bf_play(pa, d, %{players: [], monsters: []}, la.id)
+      assert cmd == nil or match?(%{"act" => _}, cmd) or is_tuple(cmd)
+      refute match?({:slay, _}, cmd)
+    end
+  end
 end

@@ -4286,3 +4286,19 @@ Số ở `RULES.arena.season`, `revenge_hours`, `revenge_gold_mult`.
   thông báo. Không Phục thù lại một lần Phục thù (tránh vòng lặp).
 - **Xếp hạng Chiến Trường theo mùa** dùng chung lịch mùa: thắng 3, hòa 1, thua 0; bằng nhau xếp theo tổng điểm trận. Chỉ để xem (chưa
   có thưởng mùa cho bang).
+
+## Bot vào Chiến Trường, xem trận (2026-12-05, anh duyệt Đợt 3)
+
+Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`.
+
+- **Bang bot nhận lời:** lời tuyên chiến tới bang có bang chủ là bot (`users.role = "bot"`, bang bot `RULES.bots.guilds`) được
+  nhận ngay trong cùng lần gọi (vẫn qua kiểm kín phòng như người nhận). Đánh ngay vẫn cần bang bot có đủ người online.
+- **Vào trận:** bang bot có trận đang đánh thì bot đủ `min_level`, đủ máu (`bots.play.event_hp`) bấm Vào chiến trường như người;
+  bang đã đủ người trong bản đồ thì thôi (đếm người đang đứng trong đó, không xin vào mãi). Bot offline được gọi online như
+  Công Thành Chiến. Hết trận / trận không phải của bang mình thì về Làng.
+- **Đánh:** chờ hồi sinh thì đứng; máu < 45% uống bình; người bang địch trong tầm (không ở trại họ, không đang được bảo vệ) →
+  đồ sát; khoảng `raid` (30%) số bot (chọn theo tên, cố định) đi phá Linh Thạch trại địch; còn lại tới trụ gần nhất chưa thuộc
+  bang mình (giữ cả ba thì trụ gần nhất), đứng trong vòng chiếm.
+- **Xem trận:** Bang hội có thẻ **👁 Xem trận Chiến Trường** (cả người chưa vào bang): mọi trận đang đánh (trừ trận của bang mình,
+  đã có thẻ riêng) với tỉ số, chủ ba trụ, 3 dòng diễn biến; tự làm mới mỗi 5 giây khi đang mở Bang hội (kênh `bf_watch`, giới hạn
+  40 lần / phút). Không có xem bản đồ trực tiếp (không vào bản đồ trận).

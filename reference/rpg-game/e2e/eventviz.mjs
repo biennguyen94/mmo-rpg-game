@@ -1,6 +1,6 @@
 // Sự kiện, đấu trường, chiến bang trực quan — Đợt 1 hiển thị (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan"):
 // trùm thế giới to trên Tế Đàn + thanh sự kiện (máu %, top sát thương), ⚡ đánh trùm ngay trên bản đồ; chiến bang:
-// thanh tỉ số, vòng đỏ người bang địch; Công Thành Chiến: thanh Vương Miện, màu bang; điểm trên bản đồ nhỏ.
+// Chiến Trường: thanh tỉ số, trụ; Công Thành Chiến: thanh Vương Miện, màu bang; điểm trên bản đồ nhỏ.
 // Chạy: node e2e/eventviz.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, adminSession, send, shot, meetNpc, leaveNpc, fightMode } from './lib.mjs';
 
@@ -58,25 +58,29 @@ for (let i = 0; i < 20; i++) {
   await send(A.page, { act: b.over ? 'leave' : 'flee' }).catch(() => null);
 }
 
-// ---------- F1: chiến bang ----------
+// ---------- F1: Chiến Trường (thay chiến bang cũ, DECISIONS "Chiến trường bang") ----------
 // ký hiệu ngẫu nhiên (3 số cuối giờ hay trùng bang của lần chạy trước trong cùng database)
 const sfx = Math.random().toString(36).slice(2, 5).toUpperCase(), tagA = 'A' + sfx, tagC = 'C' + sfx;
 await send(A.page, { act: 'guild_create', name: 'Bang ' + tagA, tag: tagA });
 await send(C.page, { act: 'guild_create', name: 'Bang ' + tagC, tag: tagC });
-const war = await A.page.evaluate((t) => window.Net.guild('war_declare', { tag: t }).then(() => 'ok', (e) => e.msg), tagC);
-const acc = await C.page.evaluate(() => window.Net.guild('war_accept').then(() => 'ok', (e) => e.msg));
+const at = Math.floor(Date.now() / 1000) + 7200;
+const war = await A.page.evaluate(([t, at]) => window.Net.guild('bf_declare', { tag: t, mode: 'at', at, size: 5 }).then(() => 'ok', (e) => e.msg), [tagC, at]);
+const bfId = await C.page.evaluate(() => window.Net.guild('info').then((r) => ((r.guild.bf || {}).list || [])[0].id));
+const acc = await C.page.evaluate((id) => window.Net.guild('bf_accept', { bf: id }).then(() => 'ok', (e) => e.msg), bfId);
 R.check('tuyên chiến + nhận', war === 'ok' && acc === 'ok', `${war} / ${acc}`);
+const go = await admin('bf_start', A.name);
+R.check('quản trị bắt đầu trận ngay', /Đã bắt đầu/.test(go.msg || ''), JSON.stringify(go));
 for (const X of [A, C]) {
-  await X.page.waitForFunction(() => !!(window.__hl.player().guild || {}).war, null, { timeout: 8000 }).catch(() => null);
-  await send(X.page, { act: 'travel', to: 'forest_2' }).catch(() => null);
-  await X.page.waitForFunction(() => window.__hl.player().pos.map === 'forest_2', null, { timeout: 8000 }).catch(() => null);
+  await X.page.waitForFunction(() => !!(window.__hl.player().view || {}).bf, null, { timeout: 8000 }).catch(() => null);
+  await send(X.page, { act: 'bf_enter' }).catch(() => null);
+  await X.page.waitForFunction(() => /^chien_truong/.test(window.__hl.player().pos.map), null, { timeout: 8000 }).catch(() => null);
   await X.page.click('#tabs [data-tab="map"]').catch(() => null);
 }
-await A.page.waitForTimeout(800);
+await A.page.waitForTimeout(1500);
 h = await hud(A);
-R.check('thanh chiến bang: "⚔ [A] 0 – 0 [C]"', h.some((l) => l.includes(`[${tagA}] 0 – 0 [${tagC}]`)), JSON.stringify(h));
-await A.page.waitForFunction((n) => window.__hl.world().players.some((o) => o.name === n), C.name, { timeout: 8000 }).catch(() => null);
+R.check('thanh Chiến Trường: "⚔ [A] 0 – 0 [C]"', h.some((l) => l.includes(`[${tagA}] 0 – 0 [${tagC}]`)), JSON.stringify(h));
 await shot(A.page, 'eventviz-war.png');
+for (const X of [A, C]) await send(X.page, { act: 'bf_leave' }).catch(() => null);
 
 // ---------- D1 / D2: Công Thành Chiến ----------
 await admin('open_cs', A.name);
@@ -91,7 +95,8 @@ for (const X of [A, C]) {
 }
 await A.page.waitForTimeout(900);
 h = await hud(A);
-R.check('Công Thành: thanh "👑 Vương Miện chưa có chủ" + giờ', h.some((l) => /👑 Vương Miện chưa có chủ.*\d+:\d\d/.test(l)), JSON.stringify(h));
+// bang bot có thể đã giữ Vương Miện ngay khi mở (bot vào Công Thành Chiến): "👑 [TAG] giữ Vương Miện"
+R.check('Công Thành: thanh "👑 … Vương Miện" + giờ', h.some((l) => /👑 .*Vương Miện.*\d+:\d\d/.test(l)), JSON.stringify(h));
 const crown = await A.page.evaluate(() => window.__hl.world().monsters.some((q) => q.kind === window.GAME_DATA.RULES.castleSiege.crownKind));
 R.check('Vương Miện có trên bản đồ', crown);
 await shot(A.page, 'eventviz-cs.png');

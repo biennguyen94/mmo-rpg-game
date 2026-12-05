@@ -406,7 +406,7 @@ defmodule HacLong.Bots.Bot do
     end
   end
 
-  defp arena_over?(%{pos: %{map: m}}, uid) do
+  defp arena_over?(%{pos: %{map: m}} = p, uid) do
     cond do
       HacLong.ChaosCastle.map?(m) ->
         HacLong.ChaosCastle.status().phase == "idle" or
@@ -415,17 +415,35 @@ defmodule HacLong.Bots.Bot do
       m == HacLong.CastleSiege.map_id() ->
         not HacLong.CastleSiege.fighting?()
 
+      # Chiến Trường đã kết thúc (hoặc trận ở đây không phải của bang bot): về Làng
+      HacLong.Battlefield.map?(m) ->
+        bf = HacLong.Battlefield.live_at(m)
+        bf == nil or p[:guild] == nil or HacLong.Battlefield.side_of(bf, p.guild.id) == nil
+
       true ->
         false
     end
   end
 
   # Công Thành Chiến đang đánh và bot ở trong bang (bang bot, DECISIONS "Bang của bot")
-  defp sieging?(p), do: p != nil and p[:guild] != nil and HacLong.CastleSiege.fighting?()
+  defp sieging?(p),
+    do:
+      p != nil and p[:guild] != nil and
+        (HacLong.CastleSiege.fighting?() or HacLong.Battlefield.live_for(p.guild.id) != nil)
 
   # bot offline: Công Thành Chiến đang đánh và bot ở trong bang (đọc database chỉ lúc đang đánh)
   defp siege_call?(uid),
-    do: HacLong.CastleSiege.fighting?() and HacLong.Guilds.member_of(uid) != nil
+    do:
+      (HacLong.CastleSiege.fighting?() and HacLong.Guilds.member_of(uid) != nil) or
+        (HacLong.Battlefield.any_live?() and bf_guild_live?(uid))
+
+  # bang của bot có trận Chiến Trường đang đánh
+  defp bf_guild_live?(uid) do
+    case HacLong.Guilds.brief(uid) do
+      %{id: gid} -> HacLong.Battlefield.live_for(gid) != nil
+      _ -> false
+    end
+  end
 
   # có cực đang bị Tiên nhân đánh (`Poles.tien_maps/0`, đọc nhanh)
   defp invading?, do: HacLong.Poles.tien_maps() != []

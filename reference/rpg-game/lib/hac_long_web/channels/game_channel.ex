@@ -471,6 +471,15 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # xem trận Chiến Trường đang đánh (DECISIONS "Chiến trường: xem trận"): ai cũng xem được điểm, trụ, diễn biến
+  def handle_in("bf_watch", _payload, socket) do
+    with :ok <- limit({:bf_watch, socket.assigns.user_id}, 40, :timer.minutes(1)) do
+      {:reply, {:ok, %{live: HacLong.Battlefield.watch()}}, socket}
+    else
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
   def handle_in("arena_find", %{"q" => q}, socket) when is_binary(q) do
     uid = socket.assigns.user_id
 
@@ -1795,6 +1804,28 @@ defmodule HacLongWeb.GameChannel do
   defp admin("open_cs", _p, _s) do
     :ok = HacLong.CastleSiege.start_now(true)
     {:ok, %{msg: "Đã mở 🏰 Công Thành Chiến (mọi bang vào được)."}}
+  end
+
+  # Chiến Trường: trận hẹn / lời mời của bang người `uid` bắt đầu ngay (thử trên máy dev, xử lý trận kẹt giờ)
+  defp admin("bf_start", %{"uid" => uid}, _s) when is_integer(uid) do
+    import Ecto.Query
+
+    gid = (HacLong.Guilds.member_of(uid) || %{})[:id]
+
+    id =
+      gid &&
+        HacLong.Repo.one(
+          from x in "battlefields",
+            where: (x.a_id == ^gid or x.b_id == ^gid) and x.status in ["scheduled", "pending"],
+            order_by: [desc: x.id],
+            limit: 1,
+            select: x.id
+        )
+
+    case id && HacLong.Battlefield.start_now(id) do
+      :ok -> {:ok, %{msg: "Đã bắt đầu trận Chiến Trường ##{id}."}}
+      _ -> {:error, "Bang người này không có trận hẹn / lời tuyên chiến nào."}
+    end
   end
 
   # B-20: xâm lăng mở ngay (tự báo kênh chat)

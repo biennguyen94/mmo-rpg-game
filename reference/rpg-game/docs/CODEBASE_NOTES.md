@@ -515,9 +515,11 @@ giới, đấu trường), nhật ký trận ghi "(−x% vì cao hơn quái n c�
 
 - **PK cược (đã bỏ 2026-10-25, `DECISIONS.md` "Bỏ PK cược vàng"; code đã xóa):** `HacLong.Game.PkFight` (thuần), `HacLong.PkBet` (GenServer lời mời; `execute/1` chạy ở tiến trình kênh của
   người nhận, giữ hai Session như `HacLong.Trade`). Bảng `pk_matches`. Kênh `"pk"`.
-- **Chiến bang:** `HacLong.GuildWars` (GenServer giữ lời tuyên chiến; trận ở bảng `guild_wars`). `Guilds.brief/1` kèm `war`,
-  `war_pending` — **GuildWars không được gọi `Guilds.brief/1`** (vòng gọi lại chính nó), dùng `Guilds.member_of/1`.
-  Điểm: `Session.battle_over` (trận đấu trường) gọi `GuildWars.record/2`.
+- **Chiến Trường** (thay `HacLong.GuildWars` đã xóa): `HacLong.Battlefield` (GenServer + ETS `:battlefield`: `{:map, m}`,
+  `{:guild, gid}` có thêm `side`, `{:dead, uid}`). Đọc nhanh không gọi tiến trình: `live_for/1`, `live_at/1`, `respawn_left/1`,
+  `room?/2`, `watch/0`, `any_live?/0`. Đồ sát trong chiến trường: `Slay` gọi `slay_check/2`, `kill/4`; quái Linh Thạch: World gọi
+  `stone_blocked/2`, `stone_defeated/4`. Mỗi giây đẩy `{:bf, live, dead}` / `{:bf_end, tổng_kết}` qua `Guilds.topic(gid)`.
+  Bot: `Brain.bf_job/1` (vào), `Brain.bf_play/4` (đánh), `Bot.arena_over?/2` (về Làng khi hết trận).
 - **Xếp hạng:** `Leaderboard.boards/0` (ETS, `init_cache/0` lúc khởi động; `config :hac_long, :leaderboard_cache, false` trong test).
 - **Session:** `Party.away/back` khi hết / có tab; đóng hết tab thì hủy giao dịch + lời mời cược; đổi bản đồ / vào trận thì
   `Trade.left/2` (`left_trade/3`); `Session.online/1` cho quản trị.

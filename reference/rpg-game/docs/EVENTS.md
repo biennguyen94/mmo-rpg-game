@@ -217,7 +217,9 @@ Làm mới lúc 0h mỗi ngày.
 
 - **Tháp Vô Tận** (Người Gác Tháp): leo từng tầng, hạ hết quái để lên; cứ 5 tầng có trùm; máu không tự hồi trong tháp.
 - **Ban đêm:** quái hiếm xuất hiện nhiều hơn (12 %).
-- **Chiến bang:** bang chủ / phó tuyên chiến bang khác, trận 60 phút; bang thắng nhận 5.000 vào quỹ, thành viên có ít nhất 1 điểm nhận 500 vàng qua thư.
+- **Chiến Trường** (thay chiến bang cũ): bang chủ / phó tuyên chiến bang khác, hẹn giờ hoặc đánh ngay, 5v5 / 10v10 trên bản đồ
+  riêng; chiếm 3 trụ, hạ người bang địch, phá Linh Thạch; 25 phút hoặc 300 điểm. Thưởng quỹ, vàng, ngọc qua thư; xếp hạng theo
+  mùa đấu trường. Ai cũng xem trận được (Bang hội → 👁 Xem trận). Xem `USER_GUIDE.md` §12.
 - **Đồ sát** (từ cấp 10, ngoài Làng): tấn công người khác; giết người bị tên đỏ 30 phút.
 - **Tiến Lên Miền Nam** (Bà Chủ Sòng ở Làng): chơi vui hoặc cược vàng (cược S cần ít nhất 2×S vàng).
 

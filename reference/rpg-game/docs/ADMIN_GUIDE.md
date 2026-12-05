@@ -465,8 +465,17 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   (người mời, người nhận, cược, người thắng; `winner_id` trống = hòa); nhật ký vàng lý do `PK_BET`, ref `pk:<id>`. Không phí và
   không giới hạn cấp nên cược cũng là một đường chuyển vàng giữa hai tài khoản (như giao dịch): tra `gold_log` theo `PK_BET`
   nếu nghi chuyển vàng cho nick phụ.
-- **Chiến bang:** bảng `guild_wars` (`result` trống = đang chiến; `a` / `b` / `draw`). Thưởng (`RULES.guild_war`): quỹ bang thắng
-  +5 000, người có điểm nhận 500 vàng qua thư "Thưởng chiến bang".
+- **Chiến Trường** (thay chiến bang cũ từ 2026-12, `RULES.battlefield`, `DECISIONS.md` "Chiến trường bang"): bảng `battlefields`
+  (`status` pending / scheduled / live / done / declined / cancelled / expired; `result` a / b / draw; `room` = bản đồ
+  `chien_truong*`). Tiến trình `HacLong.Battlefield` giữ trận đang đánh (ETS `:battlefield`), đặt hẹn lại sau khi khởi động
+  lại server; trận `live` lúc server tắt thành `cancelled` (không thưởng). Thưởng qua thư (`event_rewards` event `bf`).
+  Bảng `guild_wars` cũ giữ để xem lịch sử, không ghi thêm. Bang có bang chủ là bot thì tự nhận lời (`RULES.bots.events.battlefield`;
+  tắt thì bang bot không nhận, bot không vào chiến trường). Lệnh quản trị `bf_start` (`Net.admin('bf_start', {uid})`, chưa có
+  nút): trận hẹn / lời tuyên chiến mới nhất của bang người đó bắt đầu ngay (thử trên máy dev, gỡ trận kẹt giờ). Trong iex:
+  `Battlefield.start_now(id)`, `Battlefield.finish_now(map)`, `Battlefield.tick_now(giây)`. Máy dev cần `HL_BOTS=20` mới có bot.
+- **Mùa đấu trường** (`RULES.arena.season`): chốt mùa tự chạy lần đầu có người mở Đấu trường / đánh xong một trận sau giờ hết
+  mùa; mỗi mùa một dòng ở `arena_seasons` (không chốt hai lần), thưởng qua `event_rewards` event `arena_season`. Nhật ký phòng thủ / Phục thù ở
+  `arena_log` (`revenge`: trận này là Phục thù; `revenged`: đã Phục thù dòng này).
 - **Hộp thư:** giữ 100 thư, thư quá 30 ngày tự xóa trừ thư còn quà chưa nhận (`RULES.mail.keep`, `expire_days`).
 - **Giao dịch:** lời mời 30 s, mở tối đa 180 s, hai người cách ≤ 8 ô cùng bản đồ (`RULES.trade`).
 

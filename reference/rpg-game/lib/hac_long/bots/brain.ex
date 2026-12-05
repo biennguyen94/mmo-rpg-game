@@ -333,6 +333,7 @@ defmodule HacLong.Bots.Brain do
 
   # ---------- Sự kiện (DECISIONS "Bot đi sự kiện") ----------
   @ev Data.rules().bots.events
+  @bf_raid Data.rules().bots.battlefield.raid
 
   @doc "Cổ Long còn sống (`opts.world_boss`): bot đủ cấp, đủ máu về Tế Đàn, bước vào ô trùm (vào trận luôn)."
   def world_boss_job(p, d, opts) do
@@ -1304,7 +1305,10 @@ defmodule HacLong.Bots.Brain do
   # ---------- Hỗn Chiến Thành, Công Thành Chiến (DECISIONS "Bot vào Hỗn Chiến Thành, Công Thành Chiến") ----------
 
   @doc "Bản đồ `id` là Hỗn Chiến Thành (phòng nào cũng được) hoặc Thành Hắc Long (Công Thành Chiến)."
-  def arena_map?(id), do: HacLong.ChaosCastle.map?(id) or id == HacLong.CastleSiege.map_id()
+  def arena_map?(id),
+    do:
+      HacLong.ChaosCastle.map?(id) or id == HacLong.CastleSiege.map_id() or
+        HacLong.Battlefield.map?(id)
 
   @doc """
   Việc ở Người Gác Tháp cho Hỗn Chiến Thành / Công Thành Chiến (`{"tower", lệnh}` hoặc nil):
@@ -1315,7 +1319,17 @@ defmodule HacLong.Bots.Brain do
   """
   def arena_job(p) do
     spare = spare_gold(p)
-    cc_job(p, spare) || siege_job(p, spare)
+    cc_job(p, spare) || siege_job(p, spare) || bf_job(p)
+  end
+
+  # Chiến trường bang (DECISIONS "Bot vào Chiến Trường"): bang mình đang đánh, đủ cấp → vào (đủ người thì server từ chối)
+  defp bf_job(p) do
+    g = p[:guild]
+    m = @ev[:battlefield] == true && g && HacLong.Battlefield.live_for(g.id)
+
+    if m && p.level >= HacLong.Battlefield.rules().min_level && p.pos.map != m.map &&
+         HacLong.Battlefield.room?(m, m.side),
+       do: {nil, %{"act" => "bf_enter"}}
   end
 
   defp arena_cost("cc_buy"), do: HacLong.ChaosCastle.rules().ticket_price
@@ -1370,6 +1384,87 @@ defmodule HacLong.Bots.Brain do
   - Hỗn Chiến Thành: đánh quái gần nhất, hết quái thì đi về phía người gần nhất.
   """
   def arena_play(p, d, snap, me) do
+    if HacLong.Battlefield.map?(p.pos.map),
+      do: bf_play(p, d, snap, me),
+      else: castle_play(p, d, snap, me)
+  end
+
+  @doc """
+  Bot ở Chiến Trường: chờ hồi sinh thì đứng; máu thấp uống bình; người bang địch trong tầm (không ở trại bang họ, không
+  được bảo vệ) → đồ sát; khoảng `bots.battlefield.raid` phần bot (theo tên) đi phá Linh Thạch trại địch; còn lại đi
+  chiếm / giữ trụ gần nhất chưa thuộc bang mình (giữ hết thì về trụ gần trại địch nhất).
+  """
+  def bf_play(p, d, snap, me) do
+    m = HacLong.Battlefield.live_at(p.pos.map)
+    side = m && p[:guild] && HacLong.Battlefield.side_of(m, p.guild.id)
+    pot = p.hp < d.maxHp * 0.45 && Engine.best_potion(p, d.maxHp - p.hp)
+
+    cond do
+      side == nil or snap == nil -> nil
+      HacLong.Battlefield.respawn_left(me) > 0 -> nil
+      pot -> %{"act" => "use", "id" => pot}
+      true -> bf_fight(p, snap, me, m, side)
+    end
+  end
+
+  defp bf_fight(p, snap, me, m, side) do
+    r = HacLong.Battlefield.rules()
+    enemy = if side == "a", do: "b", else: "a"
+    etag = m[String.to_existing_atom(enemy)].tag
+    at = fn {x, y} -> max(abs(x - p.pos.x), abs(y - p.pos.y)) end
+    min = Data.rules().slay.min_level
+    map = Maps.get(p.pos.map)
+
+    foes =
+      snap.players
+      |> Enum.filter(
+        &(&1.id != me and &1[:tag] == etag and not &1.safe and &1.level >= min and
+            not HacLong.Battlefield.in_camp?(enemy, &1.x, &1.y))
+      )
+      |> Enum.sort_by(&at.({&1.x, &1.y}))
+
+    stone = Enum.find(snap.monsters, &(&1.id == m.stones[enemy] and not &1.busy))
+    raider? = :erlang.phash2(p.name, 1000) < round(@bf_raid * 1000)
+
+    pillar =
+      m.pillars
+      |> Enum.sort_by(fn x -> {x.owner == side, at.(List.to_tuple(x.at))} end)
+      |> List.first()
+
+    cond do
+      foes != [] and at.({hd(foes).x, hd(foes).y}) <= Gear.reach(p) ->
+        {:slay, hd(foes).id}
+
+      raider? and stone && at.({stone.x, stone.y}) <= Gear.reach(p) ->
+        engage_cmd({stone.x, stone.y})
+
+      raider? and stone ->
+        walk(p, map, around(map, {stone.x, stone.y}), snap) || wander(p)
+
+      pillar ->
+        {px, py} = List.to_tuple(pillar.at)
+
+        if at.({px, py}) <= r.radius,
+          do: nil,
+          else:
+            walk(p, map, ring(map, {px, py}, r.radius), snap) ||
+              (foes != [] && walk(p, map, [{hd(foes).x, hd(foes).y}], snap)) || wander(p)
+
+      true ->
+        wander(p)
+    end
+  end
+
+  # các ô đi được trong vòng `rad` quanh (x, y)
+  defp ring(map, {x, y}, rad) do
+    for dx <- -rad..rad,
+        dy <- -rad..rad,
+        {dx, dy} != {0, 0},
+        plain?(map, {x + dx, y + dy}),
+        do: {x + dx, y + dy}
+  end
+
+  defp castle_play(p, d, snap, me) do
     cc? = HacLong.ChaosCastle.map?(p.pos.map)
     on? = if cc?, do: HacLong.ChaosCastle.fighting?(), else: HacLong.CastleSiege.fighting?()
     pot = p.hp < d.maxHp * 0.45 && Engine.best_potion(p, d.maxHp - p.hp)

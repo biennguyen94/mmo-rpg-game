@@ -416,6 +416,8 @@
     arena() { return push('arena', {}); },
     // Tìm đối thủ đấu trường theo tên: { found: [{ user_id, name, cls, level, rating }] }
     arenaTop(band) { return push('arena_top', { band }); },
+    // Chiến Trường: mọi trận đang đánh (xem trận)
+    bfWatch() { return push('bf_watch', {}); },
     arenaFind(q) { return push('arena_find', { q: q || '' }); },
     // Chợ: { listings, fee, max }. Rao bán/mua/rút về là lệnh market_sell/market_buy/market_cancel.
     market(q) { return push('market', { q: q || '' }); },

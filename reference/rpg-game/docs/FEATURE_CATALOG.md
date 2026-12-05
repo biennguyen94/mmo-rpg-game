@@ -158,7 +158,7 @@
 | H2 | **Lời mời hết hạn 30 s** (tổ đội / bang / giao dịch) | Kiểm | 🟡 | S | | [x] ✅ P5 |
 | H3 | **Trưởng nhóm rời → người vào sớm nhất lên thay; còn 1 người thì tan** | Kiểm | 🟡 | S | | [x] ✅ P5 |
 | H4 | **Vai trò bang:** chủ / phó (tối đa 2) / thành viên; phó mời được, chỉ đuổi thành viên thường | Kiểm | 🟡 | S | | [x] ✅ P5 |
-| H5 | **Chiến bang** (tuyên chiến, 60 s nhận, 20 điểm hoặc 30 phút, đầu hàng) | Không | 🟡 | M | Biến thể: **chiến bang trên đấu trường** (điểm theo trận đấu trường giữa hai bang trong 1 giờ) | [x] ✅ P5 |
+| H5 | **Chiến bang** (tuyên chiến, 60 s nhận, 20 điểm hoặc 30 phút, đầu hàng) | Không | 🟡 | M | Biến thể P5: chiến bang trên đấu trường. **2026-12: thay bằng Chiến Trường** (bản đồ riêng, đồ sát trực tiếp, trụ, Linh Thạch, xem trận, bot; `DECISIONS.md` "Chiến trường bang") | [x] ✅ P5 |
 | H6 | **Tên bang trên đầu nhân vật** | Kiểm | ✅ | S | | [x] ✅ P5 |
 | H7 | **PK mở** (điểm PK, tên cam / đỏ, tự vệ 30 s, rơi đồ khi chết, Sát nhân bị cấm NPC) | Không | ✅ (chốt lại 2026-10-04) | M | **Chốt:** làm thành **PK = trận đấu trường có cược vàng** (không đánh nhau tự do trên bản đồ). `archive/PHASE_PLAN.md` Phase 5 | [x] ✅ P5 |
 | H8 | **Thách đấu trực tiếp** (3 phút, 1 HP thua) | Khác: đấu trường bản sao | ✅ (chốt lại 2026-10-04) | S | **Chốt:** thách đấu trực tiếp = mời một người cụ thể vào trận đấu trường cược vàng (gộp với H7) | [x] ✅ P5 |

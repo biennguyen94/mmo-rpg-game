@@ -2499,7 +2499,32 @@
       <button class="btn block" data-act="guild-open">${g ? 'Xem bang' : 'Tìm hoặc lập bang'}</button></div>`;
   }
 
+  // Xem trận Chiến Trường (DECISIONS "Chiến trường: xem trận"): danh sách trận đang đánh, làm mới mỗi 5 giây lúc mở Bang hội
+  let bfWatch = null;
+  async function loadBfWatch() {
+    try { bfWatch = (await Net.bfWatch()).live || []; } catch (e) { bfWatch = bfWatch || []; }
+    const card = $('#bf-watch');
+    if (card) card.outerHTML = viewBfWatch();
+  }
+  setInterval(() => { if (guildUi.open && document.visibilityState !== 'hidden' && $('#bf-watch')) loadBfWatch(); }, 5000);
+  function viewBfWatch() {
+    const list = (bfWatch || []).filter((m) => !(P.view && P.view.bf && P.view.bf.id === m.id));
+    if (!list.length) return '<div id="bf-watch"></div>';
+    const tag = (g) => `<span class="guild-tag">[${esc(g.tag)}]</span>`;
+    const pc = (x) => (x.owner === 'a' ? 'good' : x.owner === 'b' ? 'bad' : '');
+    return `<div class="card" id="bf-watch"><h3>👁 Xem trận Chiến Trường</h3><div class="list">${list.map((m) => {
+      const left = Math.max(0, Math.ceil((m.ends_at * 1000 - Date.now()) / 60000));
+      return `<div class="item"><div class="grow">
+        <div>${tag(m.a)} ${esc(m.a.name)} <b class="num">${m.points.a} – ${m.points.b}</b> ${tag(m.b)} ${esc(m.b.name)}</div>
+        <div class="small muted">${m.size}v${m.size} · còn ${left} phút · ${m.target} điểm thắng</div>
+        <div class="small">${(m.pillars || []).map((x) => `<span class="tag ${pc(x)}">🚩 ${esc(x.name)}${x.owner ? ` [${esc(m[x.owner].tag)}]` : ''}</span>`).join(' ')}</div>
+        ${(m.feed || []).length ? `<div class="small muted">${m.feed.slice(0, 3).map((f) => esc(f.text)).join('<br>')}</div>` : ''}
+      </div></div>`;
+    }).join('')}</div></div>`;
+  }
+
   async function loadGuild() {
+    loadBfWatch();
     try {
       if (P.guild) { guildUi.info = (await Net.guild('info')).guild; }
       else { const r = await Net.guild('list', { q: guildUi.q }); guildUi.list = r.guilds; guildUi.requested = r.requested; guildUi.info = null; }
@@ -2539,7 +2564,8 @@
                 ${asked ? `<button class="btn" data-act="guild-op" data-op="cancel" data-id="${g.id}">Rút đơn</button>`
                   : `<button class="btn primary" data-act="guild-op" data-op="join" data-id="${g.id}" ${full ? 'disabled' : ''}>${full ? 'Đủ người' : g.open ? 'Vào' : 'Xin vào'}</button>`}</div>`;
             }).join('')}</div>`}
-        </div>`;
+        </div>
+        ${viewBfWatch()}`;
     }
     const g = guildUi.info;
     if (!g) return head + '<p class="small muted">Đang tải…</p>';
@@ -2571,6 +2597,7 @@
       </div>
       ${viewGuildQuest(g.quest)}
       ${viewGuildWar(g, staff)}
+      ${viewBfWatch()}
       ${staff ? `<div class="card"><h3>Quản lý</h3>
         <form id="guild-settings" class="gift-form">
           <input type="text" name="notice" maxlength="120" placeholder="Thông báo cho cả bang" value="${esc(g.notice || '')}">
