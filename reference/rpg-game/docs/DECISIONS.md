@@ -4137,3 +4137,40 @@ Theo đợt rà soát (anh duyệt B1–B8). Chỉ là giao diện, không đổ
 - **B8:** Menu 4 nhóm (Chiến đấu / Xã hội / Sưu tầm / Hệ thống; mục mới chưa xếp nhóm vào Hệ thống). Điện thoại 4 cột;
   máy tính ≥ 900px có mô tả ngắn dưới mỗi ô.
 
+
+## Tính năng C1–C6 (2026-12-05)
+
+Kèm hiệu ứng E1–E3.
+
+Theo đợt rà soát (anh duyệt). Số liệu ở `rules.json` `ui_prefs`, `event_nav`. Không đổi gameplay (thưởng, xác suất).
+
+- **C1 Báo trước sự kiện:** client tải ngầm lịch sự kiện (`events_schedule`, như Menu → Sự kiện) mỗi 60 giây khi tab đang mở;
+  sắp mở thì báo một lần ở mỗi mốc `event_nav.alert_min` (5, 1 phút), lúc mở báo một lần nếu lần tải trước còn chưa mở (vào game
+  giữa lúc sự kiện đang mở thì không báo dồn). Dải báo trên cùng, tự tắt sau 25 giây, có **Đi ngay** (nếu có đường đi) hoặc
+  **Xem**. Công tắc trong Cài đặt → Hiển thị (`hl-ev-alert`, mặc định bật); tắt thì cũng ẩn đếm ngược E1. Giờ theo đồng hồ server
+  (`now` trong trả lời) để máy lệch giờ vẫn đúng.
+- **C2 Đi tới:** `event_nav.go` = `{id sự kiện: {map, npc?}}` (Quảng Trường Quỷ / Lâu Đài Máu / Hỗn Chiến Thành / Công Thành
+  Chiến → Người Gác Tháp; Trùm thế giới → Tế Đàn; Huyết Nguyệt → Quan Giám Trảm; Múa lân / Giao thừa → Người Tổ Chức Hội).
+  Bấm thì `travel` (luật dịch chuyển của server như thường, thiếu vàng / cấp thì báo lỗi) rồi đi tới NPC bằng đường đi thường,
+  bước vào NPC là mở thẻ. Golden Invasion, Tứ Cực, xâm lăng không có chỗ cố định nên không có nút.
+- **C3 Cài đặt theo tài khoản:** cột `users.ui_prefs` (map) trên dòng tài khoản; chỉ nhận khóa trong `ui_prefs.keys`, giá trị
+  chuỗi dài ≤ `max_len` (còn lại bỏ). Vào game (`join` trả `prefs`, `prefs_keys`): server có thì chép đè về máy (đổi ngôn ngữ /
+  âm thanh thì tải lại trang một lần, chặn lặp bằng `sessionStorage`), server chưa có thì gửi bản của máy lên. Đổi cài đặt thì gửi
+  `prefs_save` sau 3 giây, thêm mỗi 30 giây / khi rời tab nếu khác bản đã gửi. Giới hạn 12 lần / phút.
+  Không đồng bộ: vị trí cài đặt tự đánh (`hl-auto`, server đã lưu theo nhân vật), mã nhân vật / token.
+- **C4 So sánh đồ:** bảng chi tiết và dòng đồ ở cửa hàng ghi riêng ⚔↑/↓ tấn công và 🛡↑/↓ phòng thủ so với món đang mặc cùng ô
+  (nhẫn: so với nhẫn yếu hơn). Ô túi đồ có dấu ▲ xanh khi món mặc được mạnh hơn (tổng). Chỉ tính chỉ số món + phần cộng thêm
+  server gửi (`view.bonus`), không tính bộ / dòng hoàn hảo.
+- **C5 Hồ sơ Nổi bật:** thẻ Nổi bật: tối đa 3 thành tựu đã đạt khó nhất (có danh hiệu trước, rồi đứng sau trong danh sách), số đạt
+  / tổng, bang, điểm đấu trường. Ngoại hình đã có ở đầu hồ sơ. Không thêm chọn thành tựu tay (cần lưu thêm, để sau nếu anh muốn).
+- **C6 Thưởng của tôi:** bảng `event_rewards` (nhân vật, sự kiện, hạng, vàng, đồ, ghi chú), giữ `event_nav.history_keep` (30)
+  dòng mới nhất mỗi nhân vật. Ghi khi gửi thư thưởng có khóa `event` (`Mailbox.send`): Quảng Trường Quỷ (hạng), Hỗn Chiến Thành
+  (người trụ cuối là hạng 1), Huyết Nguyệt (hạng), Công Thành Chiến, Tứ Cực Tranh Bá, đẩy lùi Tiên nhân; và khi hạ Trùm thế giới
+  (hạng theo sát thương, chỉ top 3 có hạng). Lâu Đài Máu trả thưởng thẳng trong trận (không qua thư) nên chưa ghi.
+  Menu → Sự kiện → **🎁 Thưởng của tôi** (bấm Xem mới tải, lệnh `event_history`, 20 lần / phút).
+- **E1 Đếm ngược:** dưới thanh máu / MP / EXP: sự kiện đang cho vào (đóng sau mm:ss) hoặc sắp mở trong 60 phút; bấm mở Menu → Sự
+  kiện. Cập nhật mỗi giây, chỉ thay đúng ô đó.
+- **E2 Đồ hiếm rơi:** ngoài cột sáng trong trận (đã có), bản đồ vẽ cột sáng + vòng lan ở chỗ nhân vật, màu theo độ hiếm (Thần /
+  hoàn hảo); âm thanh riêng `drop_anc` / `drop_exc` thay tiếng `rare` chung.
+- **E3 Lên cấp / chuyển sinh:** cột vàng cũ thêm 2 vòng sáng lan; chuyển sinh: cột tím cao + 3 vòng, âm `rebirth` riêng (hợp âm đi
+  lên + cồng). Tắt Hiệu ứng động thì không vẽ.

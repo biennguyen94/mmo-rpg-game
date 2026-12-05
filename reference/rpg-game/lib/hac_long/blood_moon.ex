@@ -496,6 +496,8 @@ defmodule HacLong.BloodMoon do
     for {{e, items}, i} <- gifts do
       Mailbox.send(e.uid, %{
         subject: "🩸 Huyết Nguyệt: hạng #{i}",
+        event: "blood_moon",
+        rank: i,
         body:
           "Bạn đứng hạng #{i} đêm Huyết Nguyệt ở Pháp Trường với #{fmt_pt(e.points)} điểm (#{e.kills} mạng). Quan Giám Trảm ban thưởng ngọc quý.",
         items: for({id, n} <- items, n > 0, into: %{}, do: {to_string(id), n})

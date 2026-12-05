@@ -456,6 +456,8 @@ defmodule HacLong.ChaosCastle do
       safe(fn ->
         Mailbox.send(uid, %{
           subject: "⚔ Thưởng Hỗn Chiến Thành",
+          event: "cc",
+          rank: if(winner?, do: 1),
           body: "#{body} Hạ #{pl.pkills} người, #{pl.kills} quái.",
           gold: gold,
           items: items

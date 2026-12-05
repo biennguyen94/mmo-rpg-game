@@ -640,3 +640,18 @@ Lịch, giờ còn lại và hướng dẫn từng sự kiện: Menu → Sự ki
 - **Làng** (không có quái, không đồ sát): ẩn thanh tự đánh.
 - **Sòng bài:** thanh tab dưới cùng vẫn hiện; bấm tab nào là đóng sòng và sang tab đó (ván đang chơi vẫn giữ, mở lại Sòng bài là vào
   lại bàn).
+
+## Sự kiện, hồ sơ, so sánh đồ (2026-12-05)
+
+- **Báo trước sự kiện:** 5 phút và 1 phút trước khi một sự kiện mở (và lúc mở), trên cùng màn hình hiện dải báo, bấm **Đi ngay**
+  để tự dịch chuyển và đi tới NPC vào sự kiện. Dưới thanh EXP có đồng hồ đếm ngược sự kiện gần nhất (bấm để xem lịch). Tắt ở
+  Cài đặt → Hiển thị → **Báo trước sự kiện**.
+- **Menu → Sự kiện:** mỗi sự kiện có chỗ vào cố định có nút **📍 Đi tới**. Mục **🎁 Thưởng của tôi** ghi các lần nhận thưởng sự
+  kiện gần đây (hạng, vàng, đồ).
+- **Cài đặt theo tài khoản:** giao diện, âm thanh, ngôn ngữ… lưu theo tài khoản; đăng nhập máy khác cũng giữ như cũ.
+- **So sánh đồ:** bảng chi tiết món đồ ghi ⚔↑ / ⚔↓ tấn công và 🛡↑ / 🛡↓ phòng thủ so với món đang mặc; ô túi đồ có dấu ▲ xanh
+  khi món đó mạnh hơn.
+- **Hồ sơ:** thẻ **Nổi bật** với các thành tựu khó nhất đã đạt, số thành tựu, bang, điểm đấu trường.
+- **Hiệu ứng:** đồ Thần / hoàn hảo rơi có cột sáng màu và tiếng riêng; lên cấp có vòng sáng, chuyển sinh có cột sáng tím và tiếng
+  cồng.
+

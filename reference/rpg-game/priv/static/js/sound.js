@@ -98,6 +98,13 @@
     firework() { noise(0.12, { freq: 4000, vol: 0.25 }); tone(1400, 0.25, { type: 'sine', to: 400, vol: 0.08, at: 0.02 }); },
     encounter() { tone(98, 0.12, { type: 'triangle', vol: 0.4 }); tone(98, 0.14, { type: 'triangle', vol: 0.4, at: 0.14 }); noise(0.1, { freq: 300, vol: 0.2, type: 'lowpass', at: 0.14 }); },
     notice() { tone(880, 0.12, { type: 'sine', vol: 0.18 }); },
+    // C1 báo trước sự kiện: chuông hai tiếng
+    ev_bell() { [0, 0.22].forEach((at) => { tone(1319, 0.5, { at, type: 'sine', vol: 0.16 }); tone(1976, 0.3, { at, type: 'sine', vol: 0.05 }); }); },
+    // E3 chuyển sinh: hợp âm đi lên + cồng
+    rebirth() { notes([392, 523, 659, 784, 1047, 1319], 0.09, { type: 'triangle', vol: 0.16, dur: 0.4 }); [196, 392].forEach((f) => tone(f, 1.4, { at: 0.55, type: 'sine', vol: 0.22 })); },
+    // E2 đồ hiếm rơi: excellent (xanh lá) leng keng, đồ thần (vàng) ngân dài hơn
+    drop_exc() { notes([1175, 1568, 2093], 0.07, { type: 'sine', vol: 0.14, dur: 0.3 }); },
+    drop_anc() { notes([784, 1047, 1319, 1568, 2093], 0.08, { type: 'triangle', vol: 0.15, dur: 0.5 }); tone(2637, 0.9, { at: 0.42, type: 'sine', vol: 0.06 }); },
     // ---------- Sòng bài (DECISIONS "Sòng bài: âm thanh") ----------
     // xào bài: hai xấp lá bật vào nhau (chuỗi tách tách dày dần rồi thưa), cuối "bẹp" khi gõ xấp xuống bàn
     shuffle() {

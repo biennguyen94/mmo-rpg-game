@@ -1,5 +1,25 @@
 {
   "RULES": {
+    "ui_prefs": {
+      "_doc": "DECISIONS \"Tính năng C1–C6\" (C3): cài đặt giao diện lưu theo tài khoản. Client gửi các khóa localStorage trong keys (chuỗi, dài tối đa max_len); vào game ở máy khác thì chép về máy đó. Chỉ là giao diện, không ảnh hưởng gameplay.",
+      "keys": ["hl-theme", "hl-fx", "hl-mobname", "hl-doll-gear", "hl-doll-anim", "hl-players", "hl-selfname", "hl-wide", "hl-minimap", "hl-icons", "hl-setgrp", "hl-lang", "hac-long-sound", "hl-tl-theme", "hl-lt-voice", "hl-lt-board", "hl-zoom", "hl-ev-alert", "hl-tet-petals", "hl-minimap-pos"],
+      "max_len": 300
+    },
+    "event_nav": {
+      "_doc": "DECISIONS \"Tính năng C1–C6\" (C1, C2, E1): nút Đi tới / Đi ngay của sự kiện (id như lịch sự kiện): dịch chuyển tới map rồi đi tới NPC npc (không có npc thì chỉ dịch chuyển). Sự kiện không có ở đây thì không có nút. alert_min: báo trước bao nhiêu phút khi sắp mở (kèm một lần lúc mở), chỉ khi bật trong Cài đặt.",
+      "alert_min": [5, 1],
+      "history_keep": 30,
+      "go": {
+        "ds": {"map": "village", "npc": "tower_guard"},
+        "bc": {"map": "village", "npc": "tower_guard"},
+        "cc": {"map": "village", "npc": "tower_guard"},
+        "cs": {"map": "village", "npc": "tower_guard"},
+        "world_boss": {"map": "altar"},
+        "blood_moon": {"map": "phap_truong", "npc": "executioner"},
+        "lion": {"map": "village", "npc": "festival"},
+        "giao_thua": {"map": "village", "npc": "festival"}
+      }
+    },
     "admin_tools": {
       "anomaly_gold_day": 20000000,
       "_anomaly_gold_day_doc": "DECISIONS \"Quản trị: 13 tính năng\": thẻ 📊 Kinh tế cảnh báo nhân vật người chơi (không tính bot) tăng ròng hơn số vàng này trong 24 giờ (gold_log)."
@@ -1239,7 +1259,7 @@
       "_raids_doc": "DECISIONS \"Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng\": xâm lăng đang chạy thì bot sang bản đồ còn quái xâm lăng hợp cấp (như Golden Invasion), đánh lính trước; con đầu đàn chỉ đánh khi cấp ≤ cấp bot + leader_over.",
       "max_rebirths": 100,
       "_max_rebirths_doc": "DECISIONS \"Bot chuyển sinh quá 10, chọn vùng theo thang\": bot chuyển sinh tới max_rebirths (quá character.max_rebirths thì như người: hạ lại chúa tể vùng cuối đủ số lần, tối đa rebirth_per_day lần / ngày). Ở cấp tối đa mà chưa chuyển sinh được (đủ trần, hết lượt trong ngày): luyện ở vùng chuyển sinh hợp sức theo thang vùng co giãn (vùng cao nhất đã mở có mức ≤ CS + ladder_margin).",
-       "_schedule_doc": "DECISIONS \"Bot chơi theo phiên\": mỗi phiên online online_h giờ (ngẫu nhiên trong khoảng) rồi thoát hẳn offline_h giờ; khởi động server thì start_offline phần bot đang offline; trong phiên mỗi afk_every_min phút đứng treo afk_min phút ở chỗ không có trận.", "schedule": {"online_h": [2, 6], "offline_h": [1, 4], "start_offline": 0.3, "afk_every_min": [20, 60], "afk_min": [2, 6]}, "_fit_doc": "DECISIONS \"Bot chọn bãi theo sức thật\": bot chỉ luyện ở bản đồ vùng chuyển sinh mà với con quái mạnh nhất (chỉ số sau thang vùng) số đòn quái cần để hạ bot ≥ margin × số đòn bot cần để hạ quái (đòn bot × skill_mult vì có kỹ năng); không thì lùi bản đồ / vùng thấp hơn, tới bản đồ thường. Gục avoid.deaths lần trong window_min phút ở cùng một vùng (khác bản đồ cũng tính) thì tránh cả vùng.", "fit": {"margin": 3},
+       "_schedule_doc": "DECISIONS \"Bot chơi theo phiên\": mỗi phiên online online_h giờ (ngẫu nhiên trong khoảng) rồi thoát hẳn offline_h giờ; khởi động server thì start_offline phần bot đang offline; trong phiên mỗi afk_every_min phút đứng treo afk_min phút ở chỗ không có trận.", "schedule": {"online_h": [2, 6], "offline_h": [1, 4], "start_offline": 0.3, "afk_every_min": [20, 60], "afk_min": [2, 6]}, "_fit_doc": "DECISIONS \"Bot chọn bãi theo sức thật\": bot chỉ luyện ở bản đồ vùng chuyển sinh mà với con quái mạnh nhất (chỉ số sau thang vùng) số đòn quái cần để hạ bot ≥ margin × số đòn bot cần để hạ quái; không thì lùi bản đồ / vùng thấp hơn, tới bản đồ thường. Gục avoid.deaths lần trong window_min phút ở cùng một vùng (khác bản đồ cũng tính) thì tránh cả vùng.", "fit": {"margin": 3},
       "vit_share": 0.3,
       "_vit_share_doc": "DECISIONS \"Máu theo chuyển sinh\": bot cộng điểm sao cho khoảng vit_share số điểm đã cộng vào Thể lực, còn lại vào chỉ số chính.",
       "count": 0,

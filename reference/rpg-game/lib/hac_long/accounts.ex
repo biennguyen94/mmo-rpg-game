@@ -125,6 +125,47 @@ defmodule HacLong.Accounts do
 
   def account_id(_), do: nil
 
+  @ui_prefs HacLong.Game.Data.rules().ui_prefs
+
+  @doc """
+  Cài đặt giao diện của tài khoản chứa `uid` (DECISIONS "Tính năng C1–C6"): `%{khóa => chuỗi}`, rỗng nếu chưa lưu.
+  """
+  def ui_prefs(uid) when is_integer(uid) do
+    case account_id(uid) do
+      nil -> %{}
+      a -> Repo.one(from u in User, where: u.id == ^a, select: u.ui_prefs) || %{}
+    end
+  end
+
+  @doc """
+  Lưu cài đặt giao diện cho tài khoản chứa `uid`. Chỉ giữ khóa trong `RULES.ui_prefs.keys`, giá trị là chuỗi dài tối đa
+  `max_len` (khóa / giá trị khác bị bỏ). Trả `{:ok, prefs}`.
+  """
+  def save_ui_prefs(uid, prefs) when is_integer(uid) and is_map(prefs) do
+    clean = clean_ui_prefs(prefs)
+
+    case account_id(uid) do
+      nil ->
+        {:error, "Không tìm thấy tài khoản."}
+
+      a ->
+        from(u in User, where: u.id == ^a) |> Repo.update_all(set: [ui_prefs: clean])
+        {:ok, clean}
+    end
+  end
+
+  def save_ui_prefs(_, _), do: {:error, "Dữ liệu không hợp lệ."}
+
+  @doc "Bỏ khóa lạ, giá trị không phải chuỗi hoặc quá dài."
+  def clean_ui_prefs(prefs) do
+    for {k, v} <- prefs,
+        k in @ui_prefs.keys,
+        is_binary(v),
+        String.length(v) <= @ui_prefs.max_len,
+        into: %{},
+        do: {k, v}
+  end
+
   @doc "Tài khoản (dòng đăng nhập) của `user`."
   def account(%User{account_id: nil} = u), do: u
   def account(%User{account_id: a}), do: get_user(a)

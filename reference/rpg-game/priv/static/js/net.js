@@ -426,6 +426,10 @@
     leaderboard() { return push('leaderboard', {}); },
     // Menu → Sự kiện: lịch sự kiện đang mở / sắp mở
     eventsSchedule() { return push('events_schedule', {}); },
+    // C3: cài đặt giao diện theo tài khoản (server chỉ giữ khóa trong `prefs_keys`)
+    savePrefs(prefs) { return push('prefs_save', { prefs }); },
+    // C6: lịch sử thưởng sự kiện của nhân vật
+    eventHistory() { return push('event_history', {}); },
 
     // Chặn / bỏ chặn chat của một người (trả { blocked }); báo cáo một tin nhắn.
     block(uid) { return push('block', { uid }); },

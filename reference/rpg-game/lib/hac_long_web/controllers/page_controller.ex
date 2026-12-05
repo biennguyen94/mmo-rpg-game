@@ -103,6 +103,8 @@ defmodule HacLongWeb.PageController do
         botStuckMin: Data.rules().bots.play.stuck_min,
         # Huyết Nguyệt ở Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): thẻ NPC, quản trị
         bloodMoon: blood_moon_info(),
+        # nút Đi tới / báo trước sự kiện (DECISIONS "Tính năng C1–C6")
+        eventNav: Map.delete(Data.rules().event_nav, :_doc),
         # thang vùng co giãn (thẻ quản trị)
         # Võ Đường (DECISIONS "Võ Đường: sân tập đánh thử")
         # kỹ năng thú (DECISIONS "Kỹ năng thú: Hắc Long Hỏa Chưởng"): hiệu ứng khi đối thủ dùng, thẻ quản trị

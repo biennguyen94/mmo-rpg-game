@@ -33,6 +33,15 @@ defmodule HacLong.Mailbox do
     with {:ok, row} <- row(attrs) do
       Repo.insert_all("mails", [Map.put(row, :user_id, user_id)])
       notify(user_id)
+      # C6: thư thưởng sự kiện (`event`, `rank`) thì ghi lịch sử thưởng
+      if is_map(attrs) and is_binary(attrs[:event]),
+        do:
+          HacLong.EventRewards.record(
+            user_id,
+            attrs.event,
+            Map.put(attrs, :note, attrs[:subject])
+          )
+
       :ok
     end
   end

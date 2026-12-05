@@ -116,6 +116,9 @@ defmodule HacLongWeb.GameChannel do
       party: party_view(uid),
       trade: Trade.of(uid),
       dm: Friends.unread(uid),
+      # cài đặt giao diện theo tài khoản (DECISIONS "Tính năng C1–C6", C3)
+      prefs: HacLong.Accounts.ui_prefs(uid),
+      prefs_keys: HacLong.Game.Data.rules().ui_prefs.keys,
       player: present(player)
     }
 
@@ -156,6 +159,17 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # cài đặt giao diện theo tài khoản (DECISIONS "Tính năng C1–C6", C3): client gửi cả bộ khi có thay đổi
+  def handle_in("prefs_save", %{"prefs" => prefs}, socket) when is_map(prefs) do
+    with :ok <- RateLimit.hit({:prefs_save, socket.assigns.user_id}, 12, :timer.minutes(1)),
+         {:ok, saved} <- HacLong.Accounts.save_ui_prefs(socket.assigns.user_id, prefs) do
+      {:reply, {:ok, %{prefs: saved}}, socket}
+    else
+      {:error, msg} when is_binary(msg) -> {:reply, {:error, %{msg: msg}}, socket}
+      {:error, _} -> {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
+    end
+  end
+
   # Menu → Sự kiện (DECISIONS "Menu Sự kiện"): lịch sự kiện đang mở / sắp mở như thẻ quản trị 📅 Lịch sự kiện
   def handle_in("events_schedule", _payload, socket) do
     case RateLimit.hit({:events_schedule, socket.assigns.user_id}, 20, :timer.minutes(1)) do
@@ -168,6 +182,14 @@ defmodule HacLongWeb.GameChannel do
 
       {:error, _} ->
         {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
+    end
+  end
+
+  # C6 (DECISIONS "Tính năng C1–C6"): Menu → Sự kiện → Thưởng của tôi
+  def handle_in("event_history", _payload, socket) do
+    case RateLimit.hit({:event_history, socket.assigns.user_id}, 20, :timer.minutes(1)) do
+      :ok -> {:reply, {:ok, %{list: HacLong.EventRewards.list(socket.assigns.user_id)}}, socket}
+      {:error, _} -> {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
     end
   end
 
@@ -473,6 +495,8 @@ defmodule HacLongWeb.GameChannel do
           pole: HacLong.Poles.held_by(target),
           champ: HacLong.Poles.champion?(target),
           guild: guild && %{name: guild.name, tag: guild.tag},
+          # C5: thành tựu nổi bật
+          highlights: Achievements.highlights(p),
           gear: Map.new(p.equip, fn {slot, id} -> {slot, name.(id)} end),
           arena: Arena.stats(target),
           blocked: target in socket.assigns.blocked,

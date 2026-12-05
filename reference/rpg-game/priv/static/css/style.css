@@ -1963,3 +1963,20 @@ details.skill-tower > summary h4 { display: inline; }
 .set-group > summary::-webkit-details-marker { display: none; }
 .set-group > summary::after { content: '▾'; float: right; color: var(--dim); }
 .set-group:not([open]) > summary::after { content: '▸'; }
+
+/* C1 báo trước sự kiện, C2 Đi tới, E1 đếm ngược HUD (DECISIONS "Tính năng C1–C6") */
+.ev-alert { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 24px)); padding: 8px 10px; border-radius: 10px; background: var(--ink-2); border: 1px solid var(--gold); box-shadow: 0 6px 20px rgba(0,0,0,.45); animation: ev-in .35s ease-out; }
+.ev-alert .grow { flex: 1; min-width: 0; font-size: 14px; }
+@keyframes ev-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+#hud-ev:empty { display: none; }
+#hud-ev { margin-top: 6px; }
+.hud-ev { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--ink-3); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.hud-ev .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-ev.open { border-color: var(--good); }
+.ev-go { margin-left: 4px; }
+/* C4 so sánh đồ */
+.down { color: var(--bad); font-weight: 600; }
+.cell .better { position: absolute; right: 2px; top: 1px; font-size: 10px; line-height: 1; color: var(--good); text-shadow: 0 0 2px #000; pointer-events: none; }
+/* C5 hồ sơ: Nổi bật */
+.hl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.hl-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-size: 12px; }

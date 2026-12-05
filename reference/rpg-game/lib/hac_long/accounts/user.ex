@@ -23,6 +23,9 @@ defmodule HacLong.Accounts.User do
     # nhân vật thêm của tài khoản (DECISIONS "Nhiều nhân vật"): dòng `users` riêng, trỏ về tài khoản đăng nhập;
     # nil = chính là tài khoản (đăng nhập được, có thể giữ nhân vật đầu tiên)
     belongs_to :account, __MODULE__
+
+    # cài đặt giao diện theo tài khoản (DECISIONS "Tính năng C1–C6"): khóa → chuỗi, chỉ khóa trong `RULES.ui_prefs.keys`
+    field :ui_prefs, :map, default: %{}
     timestamps(type: :utc_datetime)
   end
 

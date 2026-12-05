@@ -36,6 +36,8 @@
   // FX đợt 3 (hướng C): quái trên bản đồ bị đánh (máu tụt: tia chém) / gục (tan thành hạt); suy ra từ sự kiện "map"
   let mobFx = [];
   let levelAt = 0; // vừa lên cấp: cột sáng vàng ở chỗ nhân vật (FX_PLAN đợt 4)
+  // E2 / E3 (DECISIONS "Tính năng C1–C6"): cột sáng màu theo độ hiếm khi rơi đồ hiếm, vòng sáng lan khi lên cấp / chuyển sinh
+  let beams = []; // { t0, life, col, w, h, ring }
   // B4 (DECISIONS "Bản đồ đẹp hơn"): vừa vào bản đồ (`enter.at`): mở dần từ tối + xoáy sáng, tên bản đồ to giữa màn
   let enter = { map: null, at: 0 };
   // B7: dấu chân lâu trên tuyết / cát (5 giây), cỏ bắn lên khi bước qua bụi cỏ, gợn nước khi đứng ven hồ
@@ -1298,6 +1300,7 @@
       if (meO && meO.champ) labels.push(['👑 Thiên Hạ Đệ Nhất', lx, ly - (pl ? 24 : 12), '#ffd24a', 'p']);
     }
     if (fx && levelAt && now - levelAt < 1600) levelColumn(px, py, (now - levelAt) / 1600);
+    if (fx && beams.length) { beams = beams.filter((b) => now - b.t0 < b.life); for (const b of beams) beamAt(px, py, (now - b.t0) / b.life, b); }
     const mine = bubbleOf(userId, now);
     if (mine) talk.push([mine, px + TILE / 2, py]);
     // câu cá: cần, dây, phao, cá bay lên (chỉ phía mình)
@@ -1665,6 +1668,25 @@
       ctx.fillStyle = `rgba(255, 240, 170, ${a * (1 - kk)})`;
       ctx.fillRect(x + Math.sin(i * 1.7) * 12, y - kk * 90, 2, 2);
     }
+  }
+
+  // cột sáng + vòng lan (k: 0..1) ở chỗ nhân vật; màu `b.col` (đồ hiếm: theo độ hiếm; chuyển sinh: tím)
+  function beamAt(px, py, k, b) {
+    const x = px + TILE / 2, y = py + TILE - 4, h = b.h * Math.min(1, k * 5), a = k < 0.6 ? 1 : (1 - k) / 0.4;
+    ctx.save();
+    if (b.h) {
+      const g = ctx.createLinearGradient(0, y - h, 0, y);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.6, b.col); g.addColorStop(1, '#ffffff');
+      ctx.globalAlpha = 0.65 * a; ctx.fillStyle = g; ctx.fillRect(x - b.w / 2, y - h, b.w, h);
+      ctx.globalAlpha = 0.9 * a; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1.5, y - h, 3, h);
+    }
+    if (b.ring) for (let i = 0; i < b.ring; i++) {
+      const kk = Math.min(1, Math.max(0, k * 1.6 - i * 0.22));
+      if (kk <= 0 || kk >= 1) continue;
+      ctx.globalAlpha = (1 - kk) * a; ctx.strokeStyle = b.col; ctx.lineWidth = 3 * (1 - kk) + 1;
+      ctx.beginPath(); ctx.ellipse(x, y, 10 + kk * 70, 4 + kk * 24, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // vệt chém chéo (k: 0..1) ở tâm (x, y)
@@ -3303,7 +3325,17 @@
     kiteAt: () => kiting && [kiting.tx, kiting.ty],
     kiteCheck() { const P = getPlayer(), m = P && cur(P); return kiteCheck(m, P ? P.pos.x : 0, P ? P.pos.y : 0); },
     // vừa lên cấp (ui.js celebrate): cột sáng vàng ở chỗ nhân vật
-    levelUp() { levelAt = performance.now(); draw(); },
+    levelUp(kind) {
+      levelAt = performance.now();
+      beams.push(kind === 'rebirth' ? { t0: levelAt, life: 2400, col: '#c49bff', w: 34, h: 180, ring: 3 } : { t0: levelAt, life: 1600, col: '#ffd75a', w: 0, h: 0, ring: 2 });
+      draw();
+    },
+    // E2: đồ hiếm rơi — `tier` 'anc' (Thần, vàng cam) / 'exc' (hoàn hảo, xanh lá); màu theo `col` nếu có
+    dropBeam(tier, col) {
+      const t0 = performance.now();
+      beams.push({ t0, life: tier === 'anc' ? 2200 : 1600, col: col || (tier === 'anc' ? '#ffb347' : '#7fe08a'), w: tier === 'anc' ? 26 : 16, h: tier === 'anc' ? 200 : 130, ring: tier === 'anc' ? 2 : 1 });
+      draw();
+    },
     // vòng sáng ở ô vừa chạm để đi tới (ui.js walkTo)
     mark(x, y) { const P = getPlayer(); if (P && P.pos) { mark = { x, y, map: P.pos.map, t0: performance.now() }; draw(); } },
     // ô phao rơi khi bấm nút Câu cá (ô nước cạnh / cách một ô)

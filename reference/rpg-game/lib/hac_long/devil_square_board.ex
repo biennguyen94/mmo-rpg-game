@@ -72,6 +72,8 @@ defmodule HacLong.DevilSquareBoard do
     for {w, {prize, i}} <- Enum.zip(winners, Enum.with_index(@top, 1)) do
       Mailbox.send(w.user_id, %{
         subject: "Quảng Trường Quỷ: hạng #{i} ngày #{date}",
+        event: "ds",
+        rank: i,
         body: "Bạn đứng hạng #{i} Quảng Trường Quỷ ngày #{date} với #{w.score} điểm.",
         gold: prize.gold,
         # khóa đồ trong rules.json bị đọc thành atom: đổi lại thành id chuỗi

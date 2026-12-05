@@ -288,6 +288,7 @@
     if ((p.rebirths || 0) > (old.rebirths || 0)) {
       if (window.TetFx) setTimeout(() => window.TetFx.playerFx('rebirth'), 600);
       Celebrate.rebirth(p.rebirths, window.Doll.url(p.view.look), p.name);
+      Map_.levelUp('rebirth');
       return;
     }
     if (p.level > old.level) {
@@ -2186,6 +2187,7 @@
       ev.push({ type: 'kill', delay: delay + 120 });
       const items = lootFx(b.reward);
       if (items.length) ev.push({ type: 'loot', delay: delay + 650, items });
+      dropBeams(items);
     }
     if (!ev.length) { swings.forEach(([f, d]) => f(d)); return; }
     // đánh người: lượt mới tới khi hiệu ứng lượt trước chưa xong thì xếp hàng phía sau (tối đa trễ ~1,5 giây, quá thì
@@ -2523,6 +2525,17 @@
     const pole = o.pole && (window.GAME_DATA.POLES || {})[o.pole];
     return `${o.champ ? '<span class="title-tag champ-tag">👑 Thiên Hạ Đệ Nhất</span> ' : ''}${pole ? `<span class="title-tag" style="color:${esc(pole.color || '#f0cf7a')}">✦ ${esc(pole.title)}</span> ` : ''}${o.title ? `<span class="title-tag">${esc(o.title)}</span>` : ''}`;
   }
+  // C5 (DECISIONS "Tính năng C1–C6"): thẻ Nổi bật: thành tựu khó nhất đã đạt, số thành tựu, hạng đấu trường, bang
+  function profHighlights(o) {
+    const h = o.highlights;
+    if (!h) return '';
+    const ar = o.arena || {};
+    const chips = h.top.map((a) => `<span class="hl-chip" title="${esc(a.name)}">🏅 ${esc(a.title || a.name)}</span>`).join('');
+    return `<div class="card prof-hl"><div class="row"><h3 class="grow">Nổi bật</h3><span class="tag gold num">🏅 ${h.done}/${h.total}</span></div>
+      ${chips ? `<div class="hl-chips">${chips}</div>` : '<p class="small muted">Chưa đạt thành tựu nào.</p>'}
+      ${o.guild ? `<div class="small">🏯 Bang <b>${esc(o.guild.name)}</b> [${esc(o.guild.tag)}]</div>` : ''}
+      ${ar.rating != null ? `<div class="small">⚔ Đấu trường: <b class="num">${fmt(ar.rating)}</b> điểm</div>` : ''}</div>`;
+  }
   function viewProfile() {
     const o = profileUi.info;
     const head = `<div class="row menu-head"><button class="btn" data-act="profile-close">‹ Quay lại</button><span class="grow"></span></div>`;
@@ -2558,6 +2571,7 @@
         <img class="sprite prof-doll${auraCls(o.look)}" ${window.Doll.src(o.look)} alt="">
         <div class="small muted">${pr.online ? `🟢 Đang online${pr.where ? ` @ ${esc(pr.where)}` : ''}` : `Lần cuối: ${day(pr.last_seen)}`}</div>
       </div>
+      ${profHighlights(o)}
       <div class="prof-boxes">
         <div class="prof-box">Hạng: <b>#${pr.rank || '—'}</b></div>
         <div class="prof-box">${esc(c.name || '')}: <b>#${pr.class_rank || '—'}</b></div>
@@ -2872,7 +2886,8 @@
         ${bar('hp', P.hp, d.maxHp, `❤ ${fmt(P.hp)} / ${fmt(d.maxHp)}`)}
         ${bar('mp', P.mp || 0, d.maxMp, `💧 ${fmt(P.mp || 0)} / ${fmt(d.maxMp)}`)}
         ${P.level >= RULES.maxLevel ? bar('xp', 1, 1, 'Cấp tối đa') : bar('xp', P.xp, need, `⭐ ${Math.floor((P.xp / need) * 100)}%`)}
-      </div>`;
+      </div>
+      <div id="hud-ev">${evHudHtml()}</div>`;
   }
 
   // ---------- Hộp thư ----------
@@ -3253,7 +3268,49 @@
   function setPref(k, v) {
     try { localStorage.setItem(k, v); } catch (e) { /* bị chặn: chỉ đổi lần này */ }
     if (window.MapView && window.MapView.prefsChanged) window.MapView.prefsChanged();
+    prefsDirty();
   }
+
+  // C3 (DECISIONS "Tính năng C1–C6"): cài đặt giao diện theo tài khoản. Server giữ bản theo danh sách khóa
+  // `prefs_keys` (RULES.ui_prefs); vào game: server có thì chép về máy này (đổi ngôn ngữ / âm thanh thì tải lại
+  // trang một lần), chưa có thì gửi bản của máy lên. Đổi gì thì gửi lại sau ít giây (và mỗi 30 giây, khi rời tab).
+  let prefsLast = null, prefsTimer = null;
+  function prefsSnap() {
+    const o = {};
+    for (const k of Net.prefsKeys || []) { try { const v = localStorage.getItem(k); if (v != null) o[k] = v; } catch (e) { /* bị chặn */ } }
+    return o;
+  }
+  function prefsPush() {
+    if (!Net.prefsKeys || prefsLast == null) return;
+    const s = prefsSnap(), j = JSON.stringify(s);
+    if (j === prefsLast) return;
+    prefsLast = j;
+    Net.savePrefs(s).catch(() => { prefsLast = ''; });
+  }
+  function prefsDirty() { clearTimeout(prefsTimer); prefsTimer = setTimeout(prefsPush, 3000); }
+  function prefsIn(r) {
+    if (!r || !r.prefs_keys) return false;
+    Net.prefsKeys = r.prefs_keys;
+    const sp = r.prefs || {};
+    if (!Object.keys(sp).length) { prefsLast = ''; prefsPush(); return false; }
+    let reload = false;
+    for (const k of Net.prefsKeys) {
+      if (!(k in sp)) continue;
+      let cur = null; try { cur = localStorage.getItem(k); } catch (e) { /* bị chặn */ }
+      if (cur === sp[k]) continue;
+      try { localStorage.setItem(k, sp[k]); } catch (e) { continue; }
+      if (k === 'hl-lang' || k === 'hac-long-sound') reload = true;
+    }
+    prefsLast = JSON.stringify(prefsSnap());
+    let again = false; try { again = sessionStorage.getItem('hl-prefs-reload') === '1'; } catch (e) { again = true; }
+    if (reload && !again) { try { sessionStorage.setItem('hl-prefs-reload', '1'); } catch (e) { /* */ } location.reload(); return true; }
+    try { sessionStorage.removeItem('hl-prefs-reload'); } catch (e) { /* */ }
+    applyWide();
+    if (window.MapView && window.MapView.prefsChanged) window.MapView.prefsChanged();
+    return false;
+  }
+  setInterval(prefsPush, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) prefsPush(); });
 
   // MP ở cấp thông thạo hiện tại do server tính (`view.mastery`); kỹ năng chưa mở thì theo công thức (cấp thông thạo 1)
   const mastery = (id) => (P.view.mastery || {})[id];
@@ -3293,6 +3350,9 @@
         <div class="row"><span class="grow small">Tên quái trên đầu (bản đồ, tháp, sự kiện)</span>
           ${toggle('mob-names', Map_.mobNames())}</div>
         <p class="small muted">Tắt cho bản đồ gọn hơn; vẫn thấy cấp và thanh máu của quái.</p>
+        <div class="row"><span class="grow small">Báo trước sự kiện (sắp mở, lúc mở) và đếm ngược trên đầu màn hình</span>
+          ${toggle('ev-alert', evAlertOn())}</div>
+        <p class="small muted">Hiện ${(RULES.eventNav.alert_min || []).join(', ')} phút trước khi mở, kèm nút Đi ngay.</p>
         <div class="row"><span class="grow small">Hình nhân vật theo đồ đang mặc</span>
           ${toggle('doll-gear', window.Doll.gearOn())}</div>
         <p class="small muted">Tắt: mọi người hiện bộ đồ đặc trưng của lớp (Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ). Chỉ đổi màn hình của bạn.</p>
@@ -3721,10 +3781,79 @@
   async function loadEventsMenu(force) {
     if (evMenu.busy || (!force && evMenu.list && Date.now() - evMenu.at < 60000)) return;
     evMenu.busy = true;
-    try { const r = await Net.eventsSchedule(); evMenu.list = r.events; evMenu.guides = r.guides || {}; evMenu.at = Date.now(); } catch (e) { if (force) toast(e.msg || 'Không tải được.', true); }
+    try { const r = await Net.eventsSchedule(); evMenu.list = r.events; evMenu.guides = r.guides || {}; evMenu.at = Date.now(); if (r.now) evMenu.skew = r.now * 1000 - Date.now(); evCheck(); } catch (e) { if (force) toast(e.msg || 'Không tải được.', true); }
     evMenu.busy = false;
     if (onMenu('events')) refresh();
   }
+
+  // ---------- C1 báo trước sự kiện, C2 nút Đi tới, E1 đếm ngược trên HUD (DECISIONS "Tính năng C1–C6") ----------
+  // Lịch tải ngầm mỗi 60 giây (cùng lệnh Menu → Sự kiện). Báo một lần ở mỗi mốc `RULES.eventNav.alert_min` phút trước khi mở
+  // và một lần lúc mở (chỉ khi lần tải trước còn chưa mở, khỏi báo dồn lúc mới vào game). Tắt trong Cài đặt → Hiển thị.
+  const evAlertOn = () => pref('hl-ev-alert', '1') !== '0';
+  const evNav = (id) => ((RULES.eventNav || {}).go || {})[id] || null;
+  const evNow = () => Date.now() + (evMenu.skew || 0);
+  const evSeen = { said: new Set(), open: null };
+  function evCheck() {
+    const l = evMenu.list || [], now = evNow() / 1000, mins = (RULES.eventNav || {}).alert_min || [];
+    const openNow = new Set(l.filter((x) => x.until && x.state).map((x) => x.id));
+    if (evAlertOn() && P && !P.battle) {
+      for (const x of l) {
+        if (x.until && x.state) {
+          if (evSeen.open && !evSeen.open.has(x.id)) { evSeen.open.add(x.id); evBanner(x, null); return evDone(openNow); }
+          continue;
+        }
+        if (!x.at || x.at <= now) continue;
+        const left = (x.at - now) / 60;
+        const m = mins.filter((k) => left <= k).sort((a, b) => a - b)[0];
+        const key = `${x.id}:${x.at}:${m}`;
+        if (m != null && !evSeen.said.has(key)) { evSeen.said.add(key); evBanner(x, Math.max(1, Math.ceil(left))); return evDone(openNow); }
+      }
+    }
+    evDone(openNow);
+  }
+  function evDone(openNow) { evSeen.open = openNow; evHudTick(); }
+  let evBannerT = null;
+  function evBanner(x, left) {
+    clearTimeout(evBannerT);
+    let b = $('#ev-alert');
+    if (!x) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'ev-alert'; b.className = 'ev-alert'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    const msg = left == null ? `${esc(x.name)} đang mở!` : `${esc(x.name)} mở sau ${left} phút`;
+    b.innerHTML = `<span class="grow">⏰ ${msg}</span>${evNav(x.id) ? `<button class="btn primary small-btn" data-act="ev-go" data-id="${esc(x.id)}">Đi ngay</button>` : `<button class="btn small-btn" data-act="ev-open">Xem</button>`}<button class="btn small-btn" data-act="ev-alert-x" aria-label="Đóng">✕</button>`;
+    Sound.play('ev_bell');
+    evBannerT = setTimeout(() => evBanner(null), 25000);
+  }
+  // dịch chuyển tới bản đồ của sự kiện rồi đi tới NPC (bước vào NPC là mở thẻ của sự kiện)
+  async function goEvent(id) {
+    const g = evNav(id);
+    if (!g || !P) return;
+    if (P.battle) { toast('Đang trong trận.', true); return; }
+    if (P.pos.map !== g.map) { await travelTo(g.map); if (!P || P.pos.map !== g.map) return; }
+    goTab('map');
+    const n = g.npc && ((WORLD.maps[g.map] || {}).npcs || []).find((q) => q.id === g.npc);
+    if (n) walkTo(n.at[0], n.at[1]);
+  }
+  // E1: sự kiện gần nhất (đang cho vào thì giờ đóng, không thì giờ mở trong 60 phút tới) — chữ đếm ngược trên HUD
+  function evNext() {
+    if (!evAlertOn()) return null;
+    const now = evNow() / 1000;
+    let best = null;
+    for (const x of evMenu.list || []) {
+      const open = x.until && x.state, t = open ? x.until : x.at;
+      if (!t || t <= now || (!open && t - now > 3600)) continue;
+      if (!best || (open && !best.open) || (open === best.open && t < best.t)) best = { x, t, open };
+    }
+    return best;
+  }
+  function evHudHtml() {
+    const b = evNext();
+    if (!b) return '';
+    const s = Math.max(0, Math.round(b.t - evNow() / 1000)), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0');
+    return `<button class="hud-ev${b.open ? ' open' : ''}" data-act="ev-open" aria-label="Lịch sự kiện">⏰ <span class="nm">${esc(b.x.name.replace(/^\S+\s/, ''))}</span> <span class="num">${b.open ? 'đóng sau ' : ''}${mm}:${ss}</span></button>`;
+  }
+  function evHudTick() { const h = $('#hud-ev'); if (h) { const v = evHudHtml(); if (h.innerHTML !== v) h.innerHTML = v; } }
+  setInterval(evHudTick, 1000);
+  setInterval(() => { if (P && document.visibilityState === 'visible') loadEventsMenu(); }, 60000);
   function viewEventsMenu() {
     const l = evMenu.list;
     return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
@@ -3732,9 +3861,27 @@
       ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${evRows(l, (x) => {
         const g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
         const nm = g ? `<button class="ev-help" data-act="ev-help" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="Hướng dẫn ${esc(x.name)}">${esc(x.name)} <span class="help-i" aria-hidden="true">ⓘ</span></button>` : esc(x.name);
-        const row = `<tr${open ? ' class="open"' : ''}><td>${nm}</td>${evCells(x)}</tr>`;
+        const go = evNav(x.id) ? ` <button class="btn small-btn ev-go" data-act="ev-go" data-id="${esc(x.id)}" aria-label="Đi tới ${esc(x.name)}">📍 Đi tới</button>` : '';
+        const row = `<tr${open ? ' class="open"' : ''}><td>${nm}${go}</td>${evCells(x)}</tr>`;
         return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b><ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
-      }, 3)}</table>`}</div>`;
+      }, 3)}</table>`}</div>${viewEvHistory()}`;
+  }
+  // C6 (DECISIONS "Tính năng C1–C6"): các lần nhận thưởng sự kiện gần nhất (hạng, vàng, đồ) — mở thì mới tải
+  const evHist = { open: false, list: null };
+  async function loadEvHistory() {
+    try { evHist.list = (await Net.eventHistory()).list; } catch (e) { toast(e.msg || 'Không tải được.', true); evHist.list = evHist.list || []; }
+    if (onMenu('events')) refresh();
+  }
+  function viewEvHistory() {
+    const names = Object.fromEntries((evMenu.list || []).map((x) => [x.id, x.name]));
+    const l = evHist.list;
+    const body = !evHist.open ? '' : l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Chưa nhận thưởng sự kiện nào.</p>'
+      : `<div class="list">${l.map((r) => {
+        const got = [r.gold ? `${icon('two-coins')}${fmt(r.gold)}` : '', ...Object.entries(r.items || {}).map(([k, n]) => `${esc(itName(k))} ×${fmt(n)}`)].filter(Boolean).join(' · ');
+        return `<div class="item ev-hist"><div class="grow"><div class="name">${esc(names[r.event] || r.note || r.event)}${r.rank ? ` <span class="tag gold">Hạng ${r.rank}</span>` : ''}</div>
+          <div class="small">${got || '<span class="muted">—</span>'}</div><div class="small muted">${new Date(r.at).toLocaleString('vi-VN')}</div></div></div>`;
+      }).join('')}</div>`;
+    return `<div class="card"><div class="row"><h3 class="grow">🎁 Thưởng của tôi</h3><button class="btn small-btn" data-act="ev-hist" aria-expanded="${evHist.open}">${evHist.open ? 'Ẩn' : 'Xem'}</button></div>${body}</div>`;
   }
 
   // ---------- Menu ----------
@@ -4114,13 +4261,34 @@
   }
 
   // ---------- Túi đồ ----------
-  function compare(it, id) {
-    const curId = P.equip[it.slot];
-    // như bot mô phỏng: mỗi điểm chỉ số cộng thêm tính bằng 2 tấn công/phòng thủ
-    const v = (x) => { const t = x && itemOf(x); return t ? (t.atk || 0) + (t.def || 0) + (P.view.bonus[x] || 0) : 0; };
-    const diff = v(id) - v(curId);
-    return diff > 0 ? `<span class="up">▲ ${diff}</span>` : '';
+  // C4 (DECISIONS "Tính năng C1–C6"): so với món đang mặc cùng ô, tách tấn công ⚔ / phòng thủ 🛡 (↑ hơn, ↓ kém);
+  // nhẫn so với nhẫn yếu hơn trong 2 ô. Phần cộng thêm (`P.view.bonus`) tính vào tấn công nếu món có tấn công, không thì phòng thủ.
+  function cmpVals(x) {
+    const t = x && itemOf(x);
+    if (!t) return { atk: 0, def: 0 };
+    const b = P.view.bonus[x] || 0;
+    return { atk: (t.atk || 0) + (t.atk ? b : 0), def: (t.def || 0) + (t.atk ? 0 : b) };
   }
+  function cmpDiff(it, id) {
+    if (!WEAR_KINDS.includes(it.slot)) return null;
+    let curId = P.equip[it.slot];
+    if (it.slot === 'ring') {
+      const [a, b] = [P.equip.ring1, P.equip.ring2];
+      const sum = (x) => { const v = cmpVals(x); return v.atk + v.def; };
+      curId = !a || !b ? null : sum(a) <= sum(b) ? a : b;
+    }
+    if (curId === id) return null;
+    const n = cmpVals(id), c = cmpVals(curId);
+    return { atk: n.atk - c.atk, def: n.def - c.def };
+  }
+  function compare(it, id) {
+    const d = cmpDiff(it, id);
+    if (!d) return '';
+    const part = (v, ic, nm) => (v > 0 ? `<span class="up" title="${nm} hơn">${ic}↑${fmt(v)}</span>` : v < 0 ? `<span class="down" title="${nm} kém">${ic}↓${fmt(-v)}</span>` : '');
+    return [part(d.atk, '⚔', 'Tấn công'), part(d.def, '🛡', 'Phòng thủ')].filter(Boolean).join(' ');
+  }
+  // ô túi: dấu ▲ xanh khi món mặc được mạnh hơn đồ đang mặc (tổng ⚔ + 🛡)
+  const betterMark = (it, id) => { if (cantWear(it)) return ''; const d = cmpDiff(it, id); return d && d.atk + d.def > 0 ? '<span class="better" aria-hidden="true">▲</span>' : ''; };
 
   // Túi đồ theo bố cục MU Web: lưới trang bị 3×4 (10 ô, ô chưa có trong Hắc Long hiện 🔒),
   // lưới túi 8 cột tự xếp (Hắc Long không lưu vị trí ô), bấm ô xem chi tiết + nút, kéo thả để
@@ -4281,7 +4449,7 @@
       const wearable = WEAR_KINDS.includes(it.slot);
       return `<button class="cell${it.kind ? ` b-${it.kind}` : ''}${upClass(upLevel(id))}${cantWear(it) ? ' low' : ''}${freshCls(id)}" data-act="bag-tip" data-id="${esc(id)}"
           ${wearable ? `draggable="true" data-drag-id="${esc(id)}"` : ''} aria-label="${esc(it.name)}">
-        ${cellIcon(it, upLevel(id))}${n > 1 ? `<span class="qty num">${n}</span>` : ''}${upLevel(id) ? `<span class="lvl">+${upLevel(id)}</span>` : ''}${it.locked ? '<span class="lockb">🔒</span>' : ''}
+        ${cellIcon(it, upLevel(id))}${n > 1 ? `<span class="qty num">${n}</span>` : ''}${upLevel(id) ? `<span class="lvl">+${upLevel(id)}</span>` : ''}${it.locked ? '<span class="lockb">🔒</span>' : ''}${betterMark(it, id)}
       </button>`;
     }).join('');
     return `
@@ -4368,7 +4536,7 @@
           if (it.tier >= RULES.setBonus.min_tier) h.push(`<div class="mu-set ${mine && sb.active ? 'on' : ''}">Đủ bộ: phòng thủ +${lsPct(RULES.setBonus.def_pct)}%, tấn công +${lsPct(RULES.setBonus.atk_pct)}%, máu +${RULES.setBonus.hp_per_tier * it.tier}</div>`);
         }
       }
-      if (!at.slot && !at.view) h.push(`<div class="small">${compare(it, id) || '<span class="muted">Không mạnh hơn đồ đang mặc</span>'}</div>`);
+      if (!at.slot && !at.view) h.push(`<div class="small">${compare(it, id) ? `So với đồ đang mặc: ${compare(it, id)}` : '<span class="muted">Ngang đồ đang mặc</span>'}</div>`);
     }
     if (it.locked) h.push('<div class="small muted">🔒 Đã khóa: không bán, rao chợ, giao dịch, vứt, bỏ vào máy ghép được.</div>');
     if (at.slot || at.view) h.push('<div class="small" style="color:var(--good)">Đang mặc</div>');
@@ -5804,12 +5972,18 @@
     if (b.over && b.result === 'win') ev.push({ type: 'kill', delay: 320 });
     const items = b.over && b.result === 'win' ? lootFx(b.reward) : [];
     if (items.length) ev.push({ type: 'loot', delay: 650, items });
+    dropBeams(items);
     return ev;
   }
 
   // FX đợt 2: cột sáng đồ rơi theo độ quý (Thần vàng, Excellent xanh lá, có dòng cộng xanh dương, ngọc theo màu ngọc)
   const LOOT_COL = { anc: '#ffd24a', exc: '#5fe08a', opt: '#6fa8ff', normal: '#e8e0d0' };
   const JEWEL_COL = { jewel_bless: '#cfe8ff', jewel_soul: '#c49bff', jewel_chaos: '#ff8a5a', jewel_life: '#7ee08a' };
+  // E2: đồ Thần / hoàn hảo rơi thì thêm cột sáng màu theo độ hiếm ở chỗ nhân vật trên bản đồ (âm thanh ở js/fx.js `loot`)
+  function dropBeams(items) {
+    const b = items.find((x) => x.tier === 'anc') || items.find((x) => x.tier === 'exc');
+    if (b && Map_.dropBeam) Map_.dropBeam(b.tier, b.col);
+  }
   function lootFx(rw) {
     if (!rw) return [];
     const gear = (rw.gear_ids || []).map((id) => {
@@ -6211,6 +6385,7 @@
 
   function enter(r) {
     secQ = undefined; secForm = false;
+    if (prefsIn(r)) return;
     if (r && r.select) { charSel = { del: null }; P = null; loading = false; busy = false; npc = null; dialog = null; render(); return; }
     charSel = null;
     // dữ liệu theo người (chợ, danh sách online, quản trị): đổi tài khoản / nhân vật trên cùng tab thì bỏ, khỏi hiện của người cũ
@@ -6221,6 +6396,7 @@
     loading = false;
     render();
     // đang ngồi bàn bài (tải lại trang / ra app khác lâu): tự mở lại bàn, không cần bấm
+    if (r && !r.select) loadEventsMenu(true);
     if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); if (window.BC && BC.resume) BC.resume(); if (window.LT && LT.resume) LT.resume(); }
   }
 
@@ -6291,6 +6467,11 @@
     if (act === 'theme') { setPref('hl-theme', t.dataset.theme); render(); return; }
     if (act === 'icon-set') { setPref('hl-icons', t.dataset.set); render(); return; }
     if (act === 'loot-filter') { const f = (P.view.autoCfg || {}).filter || {}; sendCommand({ act: 'loot_filter', on: f.on !== true, keep: Array.isArray(f.keep) ? f.keep : (AUTO.keep_default || []) }); return; }
+    if (act === 'ev-alert') { setPref('hl-ev-alert', evAlertOn() ? '0' : '1'); evBanner(null); render(); return; }
+    if (act === 'ev-go') { evBanner(null); goEvent(t.dataset.id); return; }
+    if (act === 'ev-alert-x') { evBanner(null); return; }
+    if (act === 'ev-hist') { evHist.open = !evHist.open; if (evHist.open) { evHist.list = null; loadEvHistory(); } refresh(); return; }
+    if (act === 'ev-open') { goTab('menu'); menuSec = 'events'; loadEventsMenu(true); render(); return; }
     if (act === 'mob-names') { setPref('hl-mobname', Map_.mobNames() ? '0' : '1'); render(); return; }
     if (act === 'doll-gear') { setPref('hl-doll-gear', window.Doll.gearOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
     if (act === 'doll-anim') { setPref('hl-doll-anim', window.Doll.animOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
@@ -6989,6 +7170,8 @@
       // e2e: nạp trạng thái Huyết Nguyệt (như server đẩy `blood_moon`) để chụp dải với tên dài
       bloodMoon: (st) => onBloodMoon(st),
       closeNpc: () => { npc = null; render(); },
+      // C1: hiện dải báo sự kiện như lúc sắp mở (e2e)
+      evAlert: (id, left) => evBanner((evMenu.list || []).find((x) => x.id === id) || { id, name: id }, left),
       inspect: (uid) => openPlayer({ id: uid }),
     };
   }

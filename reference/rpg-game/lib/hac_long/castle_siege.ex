@@ -381,6 +381,8 @@ defmodule HacLong.CastleSiege do
       safe(fn ->
         Mailbox.send(uid, %{
           subject: "🏰 Chủ Thành Hắc Long",
+          event: "cs",
+          rank: 1,
           body:
             "Bang [#{g.tag}] #{g.name} giữ được thành trong Công Thành Chiến. Phần thưởng cho mọi thành viên.",
           gold: @r.reward.gold,

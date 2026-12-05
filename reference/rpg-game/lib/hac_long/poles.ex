@@ -1065,6 +1065,8 @@ defmodule HacLong.Poles do
             Map.merge(
               %{
                 subject: "🏆 #{r.title}",
+                event: "tranh_ba",
+                rank: 1,
                 body: "Hình nhân của bạn thắng Tứ Cực Tranh Bá tuần này (#{top.wins} trận thắng)."
               },
               chest(r.reward, top.dir)
@@ -1321,7 +1323,11 @@ defmodule HacLong.Poles do
         HacLong.Mailbox.send(
           uid,
           Map.merge(
-            %{subject: subject, body: "#{info(dir).name} đã đẩy lùi Tiên nhân ngoại lục."},
+            %{
+              subject: subject,
+              body: "#{info(dir).name} đã đẩy lùi Tiên nhân ngoại lục.",
+              event: "tien_nhan"
+            },
             chest(c, dir)
           )
         )

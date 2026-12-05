@@ -407,6 +407,25 @@ defmodule HacLong.Game.Achievements do
     Enum.map(all(), &%{id: &1.id, done: &1.id in got, have: min(value(p, &1.stat), &1.goal)})
   end
 
+  @doc """
+  C5 (DECISIONS "Tính năng C1–C6"): thành tựu nổi bật trên hồ sơ: tối đa `n` thành tựu đã đạt, khó nhất trước
+  (đứng sau trong danh sách là khó hơn; có danh hiệu thì ưu tiên), kèm số đã đạt / tổng.
+  """
+  def highlights(p, n \\ 3) do
+    got = have(p)
+    list = all()
+
+    top =
+      list
+      |> Enum.with_index()
+      |> Enum.filter(fn {a, _} -> a.id in got end)
+      |> Enum.sort_by(fn {a, i} -> {if(a[:title], do: 0, else: 1), -i} end)
+      |> Enum.take(n)
+      |> Enum.map(fn {a, _} -> Map.take(a, [:id, :name, :title]) end)
+
+    %{top: top, done: Enum.count(list, &(&1.id in got)), total: length(list)}
+  end
+
   @doc "Danh sách cho client (không có hàm tính)."
   def client_data, do: Enum.map(all(), &Map.take(&1, [:id, :name, :desc, :title, :goal]))
 end

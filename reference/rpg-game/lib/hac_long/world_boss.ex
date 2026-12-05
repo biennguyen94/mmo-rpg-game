@@ -217,8 +217,23 @@ defmodule HacLong.WorldBoss do
         case outcome do
           {:killed, killer} ->
             case b.damage[uid] do
-              nil -> %{result: "win", reward: nil}
-              d -> %{result: "win", reward: reward(d.dmg, b.max_hp, uid in top, uid == killer)}
+              nil ->
+                %{result: "win", reward: nil}
+
+              d ->
+                rw = reward(d.dmg, b.max_hp, uid in top, uid == killer)
+                rank = Enum.find_index(top, &(&1 == uid))
+
+                # C6: lịch sử thưởng sự kiện (hạng theo sát thương, chỉ ghi top 3)
+                Task.start(fn ->
+                  HacLong.EventRewards.record(uid, "world_boss", %{
+                    rank: rank && rank + 1,
+                    gold: rw.gold,
+                    note: "Hạ Trùm thế giới"
+                  })
+                end)
+
+                %{result: "win", reward: rw}
             end
 
           :escaped ->

@@ -761,7 +761,7 @@ window.GroundFx = (function () {
         if (big) {
           ring(x, y, it.col, { r1: 110, life: 700, w: 4 });
           text(x, Math.max(36, y - 150), it.tier === 'anc' ? `★ ${it.name}` : `✦ ${it.name}`, it.col, 18);
-          if (!rare) { rare = true; flash(it.col, 0.25, 300); shake(true); if (window.Sound) window.Sound.play('rare'); }
+          if (!rare) { rare = true; flash(it.col, 0.25, 300); shake(true); if (window.Sound) window.Sound.play(items.some((q) => q.tier === 'anc') ? 'drop_anc' : 'drop_exc'); }
         }
       }, i * 160));
     },
@@ -1329,7 +1329,7 @@ window.GroundFx = (function () {
       const el = mount('rebirth-fx', `<div class="rb-swirl"></div><img class="rb-doll" src="${doll}" alt=""><div class="rb-t">CHUYỂN SINH</div>
         <div class="rb-n">Lần thứ ${n}</div><div class="rb-name">${esc(name || '')}</div>`, 4200);
       el.addEventListener('click', () => el.remove());
-      sound('levelup');
+      sound('rebirth');
     },
     boss(name) {
       // B8: pháo sáng — 4 chùm nổ lệch giờ quanh chữ, mỗi chùm 14 tia
