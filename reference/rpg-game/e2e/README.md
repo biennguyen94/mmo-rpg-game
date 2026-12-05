@@ -19,7 +19,7 @@ Playwright: máy đã có sẵn (`/opt/node-tools`, Chromium `/opt/pw-browsers/c
 ## Chạy
 
 ```bash
-node e2e/run.mjs                     # cả 5 kịch bản, in PASS / FAIL từng bước
+node e2e/run.mjs                     # mọi kịch bản trong danh sách `names` của run.mjs (CI chạy cái này), in PASS / FAIL từng bước
 node e2e/smoke.mjs                   # từng kịch bản
 HL_SHOTS_DOCS=1 node e2e/run.mjs     # chạy xong chép ảnh chọn lọc sang docs/screenshots (ảnh trong tài liệu)
 SOAK_BOTS=30 SOAK_MINUTES=10 node e2e/soak.mjs   # soak
@@ -50,6 +50,22 @@ không vào git).
 | `soak.mjs` | N bot WebSocket (không cần trình duyệt): đi, đánh, chat, xem chợ; đo p50 / p95 / max, lỗi, mất kết nối, bộ nhớ |
 
 Mọi kịch bản Playwright còn kiểm **không có lỗi JS** trên trang.
+
+Bảng trên chỉ tả vài kịch bản chính; danh sách đủ là `names` trong `run.mjs` (mỗi file mở đầu bằng chú thích kiểm gì).
+
+**Không nằm trong `run.mjs`** (DECISIONS "Dọn dẹp sau rà soát"):
+
+| File | Vì sao |
+|---|---|
+| `bots_toggle.mjs` | cần server chạy với `HL_BOTS` > 0 (CI không có bot) |
+| `effigy.mjs` | cần tham số thứ 3: script `.exs` đặt chủ cực + Tiên nhân qua rpc (server `--sname hl --cookie hl`) |
+| `app_icons.mjs`, `tint_sprites.mjs` | công cụ dựng hình (icon ứng dụng, tô màu sprite), không phải kiểm thử |
+| `i18n_sweep.mjs` | công cụ: gom chữ tiếng Việt trên các màn cho `scripts/i18n_check.cjs` |
+| `perf_battle.mjs`, `perf_walk.mjs` | đo hiệu năng (khung hình, thời gian vẽ), in số liệu, không PASS / FAIL |
+| `soak.mjs` | chạy riêng ở bước soak của CI |
+
+`adminSession` lưu phiên quản trị (token) vào thư mục tạm của máy và dùng lại tối đa 1 giờ: server chỉ cho đăng nhập 10 lần / 5
+phút mỗi tài khoản, chạy liền nhiều kịch bản quản trị sẽ bị chặn.
 
 ## Hook test `window.__hl`
 

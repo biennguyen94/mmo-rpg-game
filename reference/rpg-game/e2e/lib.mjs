@@ -12,6 +12,7 @@
 // Server cần TRUSTED_PROXIES=127.0.0.1: mỗi người chơi test gửi X-Forwarded-For riêng để không
 // chạm giới hạn đăng ký theo IP (5 / giờ).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const BASE = process.argv[2] || process.env.HL_URL || 'http://localhost:4000';
@@ -82,15 +83,23 @@ export async function newPlayer(browser, { cls = 'dk', viewport = { width: 1280,
 }
 
 // Đăng nhập tài khoản quản trị (scripts/e2e_seed.exs) để tặng vàng / đồ cho người chơi test qua lệnh quản trị.
+// Phiên quản trị lưu lại (token trong localStorage) để các kịch bản sau không đăng nhập lại: server giới hạn 10 lần đăng nhập
+// / 5 phút mỗi tài khoản (`AuthController @login_per_name`), chạy liền nhiều kịch bản quản trị sẽ bị chặn. Phiên hết hạn / bị
+// đăng xuất thì đăng nhập lại như cũ.
+const ADMIN_STATE = path.join(os.tmpdir(), `hl-e2e-admin-${Buffer.from(BASE).toString('hex').slice(-24)}.json`);
 export async function adminSession(browser) {
-  const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': ip() } });
+  const saved = fs.existsSync(ADMIN_STATE) && Date.now() - fs.statSync(ADMIN_STATE).mtimeMs < 3600e3 ? ADMIN_STATE : undefined;
+  const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': ip() }, storageState: saved });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?test=1`);
-  await page.waitForSelector('#auth');
-  await page.fill('#auth-user', process.env.HL_E2E_ADMIN || 'e2e_admin');
-  await page.fill('#auth-pass', process.env.HL_E2E_ADMIN_PASS || 'e2e-admin-pass');
-  await page.click('#auth button[type="submit"]');
-  await page.waitForFunction(() => window.__hl && window.__hl.ui().logged && !window.__hl.ui().loading);
+  await page.waitForFunction(() => (window.__hl && window.__hl.ui().logged && !window.__hl.ui().loading) || (document.querySelector('#auth') && !document.querySelector('#auth').hidden && document.querySelector('#auth').offsetParent), null, { timeout: 30000 });
+  if (!(await page.evaluate(() => window.__hl && window.__hl.ui().logged))) {
+    await page.fill('#auth-user', process.env.HL_E2E_ADMIN || 'e2e_admin');
+    await page.fill('#auth-pass', process.env.HL_E2E_ADMIN_PASS || 'e2e-admin-pass');
+    await page.click('#auth button[type="submit"]');
+    await page.waitForFunction(() => window.__hl && window.__hl.ui().logged && !window.__hl.ui().loading);
+    await ctx.storageState({ path: ADMIN_STATE }).catch(() => null);
+  }
   // tab Quản trị chỉ hiện khi đã có nhân vật: tài khoản quản trị mới thì tạo một nhân vật; có rồi thì chọn
   await page.waitForSelector('#hero-name, #tabs:not([hidden]), .char-row');
   if (await page.$('.char-row')) await enterFirst(page);

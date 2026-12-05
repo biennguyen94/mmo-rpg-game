@@ -115,7 +115,8 @@ R.check('cổng phía nam: về Làng', (await player(p)).pos.map === 'village')
 
 // quản trị: vòng tròn (luật đồ sát)
 const rr = await adm.page.evaluate(() => window.Net.admin('training_rr', { k: 3, mode: 'typical', n: 2 }).catch((e) => ({ msg: 'ERR ' + e.msg })));
-R.check('quản trị: vòng tròn ra tỉ lệ 4 lớp', /Kiếm Sĩ \d+% · Phù Thủy \d+% · Tiên Nữ \d+% · Đấu Sĩ \d+%/.test(rr.msg || ''), rr.msg);
+// vòng tròn nay chạy nền rồi báo kết quả (kết quả 4 lớp kiểm ở e2e/training_rr.mjs)
+R.check('quản trị: vòng tròn nhận lệnh (chạy nền)', /đang chạy|Kiếm Sĩ \d+% · Phù Thủy \d+% · Tiên Nữ \d+% · Đấu Sĩ \d+%/.test(rr.msg || ''), rr.msg);
 await adm.page.evaluate(() => window.Net.admin('training_cfg', { max_k: 10 }).catch(() => null));
 R.check('không lỗi JS', X.errors.length === 0, X.errors.join(' | '));
 await R.done(browser);
