@@ -109,6 +109,7 @@ Người Tổ Chức Hội (`mon/unique/eustachio`).
 52 lá và mặt sau (`1B.svg`) của **Adrian Kennard** (https://www.me.uk/cards/), phát hành
 **CC0** (public domain); lấy từ repo `biennguyen94/Tien-Len-Mien-Nam` (cũng dùng bộ này).
 NPC Bà Chủ Sòng (`npcs/dealer.png`) và icon `icons/card-fan.svg`: tự vẽ cho game này (CC0).
+Icon `icons/gear.svg` (Menu → Cài đặt): tự vẽ cho game này (CC0).
 
 ## Âm thanh
 

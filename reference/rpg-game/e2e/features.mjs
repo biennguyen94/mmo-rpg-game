@@ -18,8 +18,9 @@ await page.waitForFunction(() => window.__hl.player().level >= 8 && (window.__hl
 // ---------- Tự đánh ----------
 await send(page, { act: 'travel', to: 'village' }).catch(() => null);
 await act(page, '[data-tab="map"]').catch(() => null);
-await page.waitForSelector('#auto-bar', { timeout: 5000 }).catch(() => null);
-R.check('Làng: thanh tự đánh báo không có quái', ((await page.textContent('#auto-bar').catch(() => '')) || '').includes('không có quái'));
+await page.waitForSelector('#auto-bar', { state: 'attached', timeout: 5000 }).catch(() => null);
+// B6 (DECISIONS "Giao diện B1–B8"): Làng không có quái thì ẩn cả thanh tự đánh
+R.check('Làng: ẩn thanh tự đánh (không có quái)', await page.evaluate(() => { const b = document.querySelector('#auto-bar'); return !!b && b.hidden; }));
 
 await send(page, { act: 'travel', to: 'forest_1' });
 await page.waitForFunction(() => window.__hl.player().pos.map === 'forest_1', null, { timeout: 5000 }).catch(() => null);

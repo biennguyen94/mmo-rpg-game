@@ -4116,3 +4116,24 @@ Rà soát toàn bộ game tìm phần thừa của các phase trước (anh duy�
   chuyển kế hoạch / báo cáo phase cũ vào `docs/archive/`.
 - **e2e mồ côi**: script chạy được thì thêm vào `e2e/run.mjs`; script cần tham số riêng (rpc elixir) hoặc là công cụ thì ghi
   rõ trong `e2e/README.md`.
+
+## Giao diện B1–B8 (2026-12-05)
+
+Theo đợt rà soát (anh duyệt B1–B8). Chỉ là giao diện, không đổi gameplay / protocol.
+
+- **B1 Hướng dẫn:** thông báo "Hướng dẫn x/4" (server `notice`) không bật toast khi thẻ hướng dẫn đang hiện ở tab Bản đồ; thẻ nháy
+  sáng (`.card.tut.flash`) và vẫn có tiếng. Ở tab khác vẫn toast như cũ.
+- **B2:** Menu → Cài đặt dùng icon bánh răng `icons/gear.svg` (tự vẽ, CC0).
+- **B3:** công tắc gạt `toggle(act, on)`: vẫn là `<button aria-pressed>` (giữ tương thích e2e / bàn phím), chữ Bật / Tắt bên cạnh.
+  Bảng quản trị giữ nút cũ.
+- **B4:** Thành tựu: 8 cái chưa đạt gần xong nhất, phần còn lại và phần đã đạt trong `<details>`. Kỹ năng: chưa mở thì bỏ mô tả,
+  phần hướng dẫn + Tháp Vô Tận thu gọn. Cài đặt: 4 thẻ **Hiển thị / Âm thanh / Đánh quái / Tài khoản** (đề xuất ghi "Bang", nhưng
+  Cài đặt không có mục bang; Tự hủy đồ rơi tách thành thẻ Đánh quái). Thẻ đang chọn lưu `localStorage` `hl-setgrp`.
+- **B5:** lịch sự kiện (Menu và quản trị) có dòng tiêu đề ngày; sự kiện đang diễn ra xếp vào hôm nay; ô giờ chỉ ghi HH:MM.
+- **B6:** ẩn thanh tự đánh khi bản đồ không có quái **và** là vùng an toàn (`RULES.slay.safe_maps`, hiện chỉ Làng). Bản đồ đồ sát
+  được mà không có quái vẫn giữ thanh (chọn kiểu đánh khi đồ sát).
+- **B7:** lớp phủ sòng bài (`.tl-overlay`) chừa chiều cao thanh tab (`--tabs-h`, tính sau mỗi render và khi đổi cỡ cửa sổ); bấm
+  tab đóng mọi lớp phủ sòng (TL / XD / BC / LT `close()`), ván vẫn chạy ở server.
+- **B8:** Menu 4 nhóm (Chiến đấu / Xã hội / Sưu tầm / Hệ thống; mục mới chưa xếp nhóm vào Hệ thống). Điện thoại 4 cột;
+  máy tính ≥ 900px có mô tả ngắn dưới mỗi ô.
+

@@ -386,6 +386,7 @@
   function render() {
     const t0 = performance.now();
     try { return render0(); } finally {
+      syncTabsH();
       const d = performance.now() - t0;
       renderStats.n++; renderStats.ms += d; if (d > renderStats.max) renderStats.max = d;
     }
@@ -679,7 +680,26 @@
   const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} giờ ${min % 60} phút` : `${min} phút`);
   // ô "Lúc" / "Trạng thái" của một dòng lịch sự kiện (Menu → Sự kiện, Quản trị 📅): đang mở thì ghi giờ đóng và còn bao lâu
   // (`until`), không thì giờ mở lần sau (DECISIONS "Lịch sự kiện: giờ đóng")
-  const evTime = (t) => new Date(t * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+  const evTime = (t) => new Date(t * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  // B5: lịch chỉ ghi ngày ở dòng đầu mỗi ngày (dòng tiêu đề ngày), các dòng chỉ ghi giờ (DECISIONS "Giao diện B1–B8")
+  const evDayKey = (t) => { const d = new Date(t * 1000); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+  function evDayLabel(t) {
+    const d = new Date(t * 1000), today = new Date();
+    const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+    const dm = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    const w = diff === 0 ? 'Hôm nay' : diff === 1 ? 'Ngày mai' : ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][d.getDay()];
+    return `<span>${w}</span> <span class="num">${dm}</span>`;
+  }
+  // các dòng lịch kèm dòng tiêu đề ngày khi sang ngày khác; `rowFn(x)` trả HTML các dòng của sự kiện
+  function evRows(l, rowFn, cols) {
+    let day = null;
+    return l.map((x) => {
+      const t = x.until ? Date.now() / 1000 : x.at, k = t ? evDayKey(t) : day; // đang diễn ra: nhóm vào hôm nay
+      const head = t && k !== day ? `<tr class="ev-day"><td colspan="${cols}">${evDayLabel(t)}</td></tr>` : '';
+      day = k;
+      return head + rowFn(x);
+    }).join('');
+  }
   function evCells(x) {
     const mins = (t) => Math.max(0, Math.round((t * 1000 - Date.now()) / 60000));
     if (x.until) return `<td>tới ${evTime(x.until)}</td><td class="small"><b>${esc(x.state)}</b><br>còn ${hm(mins(x.until))}</td>`;
@@ -710,7 +730,7 @@
       <h4>Vàng vào / ra theo nguồn</h4>${e.flow.by_reason.length ? `<table class="adm-table"><tr><th>Nguồn</th><th>Thu</th><th>Chi</th><th>Số lần</th></tr>${e.flow.by_reason.map((r) => `<tr><td>${esc(r.reason)}</td><td class="n" style="color:var(--good)">+${fmt(r.in || 0)}</td><td class="n" style="color:var(--bad)">${fmt(r.out || 0)}</td><td class="n">${fmt(r.n)}</td></tr>`).join('')}</table>` : '<p class="small muted">Chưa có.</p>'}
       <h4>⚠ Tăng vàng bất thường (24 giờ)</h4><p class="small muted">Nhân vật tăng ròng hơn ${fmt(e.anomaly_limit)} vàng trong 24 giờ (đổi ở rules.json <code>admin_tools.anomaly_gold_day</code>).</p>
       ${e.anomalies.length ? e.anomalies.map((a) => `<div class="btn-row"><span class="grow">${esc(a.name || '#' + a.user_id)}: <b style="color:var(--bad)">+${fmt(a.net)}</b></span>${a.name ? `<button class="btn small-btn" data-adm="online-lookup" data-name="${esc(a.name)}">Tra</button>` : ''}</div>`).join('') : '<p class="small" style="color:var(--good)">Không có ai.</p>'}`),
-    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => `<tr><td>${esc(x.name)}</td>${evCells(x)}</tr>`).join('')}</table>`,
+    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${evRows(l, (x) => `<tr><td>${esc(x.name)}</td>${evCells(x)}</tr>`, 3)}</table>`,
     stats: (s) => !s ? tLoading('stats') : `<p class="small muted">${fmt(s.players)} nhân vật người chơi (không tính bot).</p>
       <h4>Theo lớp</h4><table class="adm-table"><tr><th>Lớp</th><th>Số nhân vật</th><th>Gục TB</th><th>Đồ sát</th><th>Tỉ lệ thắng</th></tr>${Object.keys(CLASSES).map((c) => { const a = s.by_cls[c] || { n: 0, deaths: 0 }, p = s.pvp[c]; return `<tr><td>${esc(clsName(c))}</td><td class="n">${fmt(a.n)}</td><td class="n">${fmt(a.deaths)}</td><td class="n">${p ? fmt(p.n) : 0}</td><td class="n">${p ? Math.round(p.win * 100) + '%' : '—'}</td></tr>`; }).join('')}</table>
       <p class="small muted">Đồ sát thật: ${fmt(s.pk_total)} trận có thắng thua.</p>
@@ -1805,6 +1825,13 @@
     </div>`;
   }
 
+  // thẻ hướng dẫn đang (hoặc sắp, khi state mới tới) hiện ở tab Bản đồ
+  const tutCardShown = () => !!(P && P.view && P.view.tutorial && tab === 'map' && !npc && !(P.battle && !P.battle.over) && !(trade && trade.status !== 'pending'));
+  function flashTut() {
+    // thẻ được vẽ lại sau lượt render tới (state mới): đợi một nhịp rồi mới thêm lớp nháy
+    setTimeout(() => { const el = $('#tut'); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }, 60);
+  }
+
   // ---------- Trùm thế giới ----------
   const clock = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
@@ -2355,6 +2382,8 @@
       const m = P.battle.monster;
       text = `${a ? `🤖 đã hạ <b class="num">${fmt(autoKills())}</b> · ` : ''}${handFight() ? '🎮' : '⚡'} Đang đánh <b>${esc(m.name)}</b> · ❤ ${Math.max(0, Math.round((m.hp * 100) / Math.max(1, m.maxHp)))}%`;
     } else if (a) text = `🤖 ${esc(autoTargetName(a))} · đã hạ <b class="num">${fmt(autoKills())}</b> · ${esc(autoRangeLabel(a.range))}`;
+    // B6: bản đồ an toàn không có quái (Làng…): ẩn cả thanh; bản đồ đồ sát được vẫn giữ thanh (chọn kiểu đánh) (DECISIONS "Giao diện B1–B8")
+    else if (!am.ok && RULES.slay.safe.includes(P.pos.map)) return `<div class="auto-bar" id="auto-bar" data-key="${esc(autoBarKey())}" hidden></div>`;
     else if (!am.ok) text = '🤖 Bản đồ này không có quái để tự đánh.';
     else text = `${esc(autoTargetName(autoUi).replace(/^./, (c) => c.toUpperCase()))} · ${esc(autoRangeLabel(autoUi.range))} · máu dưới ${autoUi.hp}%`;
     return `<div class="auto-bar ${on ? 'on' : ''}" id="auto-bar" data-key="${esc(autoBarKey())}">
@@ -3235,16 +3264,23 @@
     const f = (P.view.autoCfg || {}).filter || {}, on = f.on === true, keep = Array.isArray(f.keep) ? f.keep : (AUTO.keep_default || []);
     const keepLabel = (k) => (k === 'opt' ? `Từ ${AUTO.keep_opt_min || 2} dòng cộng thêm` : AUTO_KEEP[k] || k);
     return `<div class="card set" id="loot-filter-card"><div class="row"><h3 class="grow">Tự hủy đồ rơi</h3>
-        <button class="btn ${on ? 'primary' : ''}" data-act="loot-filter" aria-pressed="${on}">${on ? 'Đang bật' : 'Đang tắt'}</button></div>
+        ${toggle('loot-filter', on)}</div>
       <p class="small muted">Bật thì món rơi ra không thuộc loại nào được chọn dưới đây sẽ bị hủy ngay, không vào túi (cả khi đánh tay lẫn tự đánh). Ngọc và đồ trùm rơi lần đầu luôn giữ.</p>
       <fieldset class="auto-keep"><legend class="small">Giữ lại</legend>${(AUTO.keep || []).map((k) => `<label class="small"><input type="checkbox" data-loot-keep="${k}" ${keep.includes(k) ? 'checked' : ''}> ${esc(keepLabel(k))}</label>`).join('')}</fieldset></div>`;
   }
 
+  // B3: công tắc gạt cho Cài đặt (DECISIONS "Giao diện B1–B8"); vẫn là nút `aria-pressed`, chữ Bật / Tắt bên cạnh
+  const toggle = (act, on) => `<button class="switch" data-act="${act}" aria-pressed="${!!on}"><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span><span class="sw-text">${on ? 'Bật' : 'Tắt'}</span></button>`;
+  const SET_GROUPS = [['display', '🖥 Hiển thị'], ['sound', '🔊 Âm thanh'], ['fight', '⚔ Đánh quái'], ['account', '👤 Tài khoản']];
+  const setGrp = () => pref('hl-setgrp', 'display');
   function viewSettings() {
     const lg = window.I18N ? window.I18N.lang : 'vi';
     // câu hỏi bảo mật đang đặt: tải một lần (nhắc đặt nếu chưa có)
     if (secQ === undefined) { secQ = false; Net.me().then((r) => { secQ = r.question || null; render(); }).catch(() => { secQ = undefined; }); }
-    return `
+    // B4: 4 nhóm, mỗi lần hiện một nhóm (nhớ nhóm đang chọn ở trình duyệt; DECISIONS "Giao diện B1–B8")
+    const g = SET_GROUPS.some((x) => x[0] === setGrp()) ? setGrp() : 'display';
+    const sec = (id, html) => `<div class="set-pane" data-g="${id}" ${g === id ? '' : 'hidden'}>${html}</div>`;
+    const display = `
       <div class="card set" data-notr><div class="row"><h3 class="grow">Ngôn ngữ / Language</h3>
         <div class="btn-row"><button class="btn ${lg === 'vi' ? 'primary' : ''}" data-act="lang" data-lang="vi" aria-pressed="${lg === 'vi'}">Tiếng Việt</button>
         <button class="btn ${lg === 'en' ? 'primary' : ''}" data-act="lang" data-lang="en" aria-pressed="${lg === 'en'}">English</button></div></div></div>
@@ -3252,40 +3288,42 @@
         <div class="btn-row">${[['day', '☀️ Sáng'], ['night', '🌙 Tối'], ['auto', '🕒 Tự động']].map(([k, l]) => `<button class="btn ${pref('hl-theme', 'auto') === k ? 'primary' : ''}" data-act="theme" data-theme="${k}" aria-pressed="${pref('hl-theme', 'auto') === k}">${l}</button>`).join('')}</div></div>
         <p class="small muted">Tự động: sáng tối theo giờ trong game.</p>
         <div class="row"><span class="grow small">Hiệu ứng động (nước, cây, thời tiết, đom đóm, Làng, màn gặp trùm, pháo sáng)</span>
-          <button class="btn" data-act="map-fx" aria-pressed="${Map_.fxOn()}">${Map_.fxOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('map-fx', Map_.fxOn())}</div>
         <p class="small muted">Máy yếu hoặc muốn tiết kiệm pin thì tắt.</p>
         <div class="row"><span class="grow small">Tên quái trên đầu (bản đồ, tháp, sự kiện)</span>
-          <button class="btn" data-act="mob-names" aria-pressed="${Map_.mobNames()}">${Map_.mobNames() ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('mob-names', Map_.mobNames())}</div>
         <p class="small muted">Tắt cho bản đồ gọn hơn; vẫn thấy cấp và thanh máu của quái.</p>
         <div class="row"><span class="grow small">Hình nhân vật theo đồ đang mặc</span>
-          <button class="btn" data-act="doll-gear" aria-pressed="${window.Doll.gearOn()}">${window.Doll.gearOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('doll-gear', window.Doll.gearOn())}</div>
         <p class="small muted">Tắt: mọi người hiện bộ đồ đặc trưng của lớp (Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ). Chỉ đổi màn hình của bạn.</p>
         <div class="row"><span class="grow small">Nhân vật chuyển động (quay theo hướng đi, bước chân, ra đòn đúng lớp)</span>
-          <button class="btn" data-act="doll-anim" aria-pressed="${window.Doll.animOn()}">${window.Doll.animOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('doll-anim', window.Doll.animOn())}</div>
         <p class="small muted">Tắt: nhân vật đứng yên nhìn xuống (nhẹ máy hơn).</p>
         <div class="row"><span class="grow small">Người chơi khác trên bản đồ</span>
           <div class="btn-row">${[['all', 'Tất cả'], ['team', 'Tổ đội & bang'], ['off', 'Tắt']].map(([k, l]) => `<button class="btn small-btn ${Map_.playersMode() === k ? 'primary' : ''}" data-act="players-mode" data-mode="${k}" aria-pressed="${Map_.playersMode() === k}">${l}</button>`).join('')}</div></div>
         <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn và đồng đội luôn hiện. Xem đủ danh sách ở tab Quanh đây.</p>
         <div class="row"><span class="grow small">Tên và danh hiệu của mình trên bản đồ</span>
-          <button class="btn" data-act="self-name" aria-pressed="${Map_.selfNameOn()}">${Map_.selfNameOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('self-name', Map_.selfNameOn())}</div>
         <div class="row"><span class="grow small">Khung game rộng trên màn hình lớn (máy tính bảng, máy tính)</span>
-          <button class="btn" data-act="wide-ui" aria-pressed="${wideOn()}">${wideOn() ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('wide-ui', wideOn())}</div>
         <p class="small muted">Tắt: khung hẹp như trên điện thoại, hai bên để trống. Điện thoại không đổi.</p>
         <div class="row"><span class="grow small">Bản đồ thu nhỏ ở góc (bấm vào mở bản đồ thế giới)</span>
-          <button class="btn" data-act="mini-map" aria-pressed="${Map_.miniOn()}">${Map_.miniOn() ? 'Đang bật' : 'Đang tắt'}</button></div></div>
-      ${lootFilterCard()}
+          ${toggle('mini-map', Map_.miniOn())}</div></div>
       <div class="card set"><div class="row"><h3 class="grow">Hình đồ</h3>
         <div class="btn-row">${(HAS_MU ? [['mu', 'MU']] : []).concat([['pixel', '🗡 Pixel'], ['svg', '◆ Biểu tượng']]).map(([k, l]) => `<button class="btn ${iconSet() === k ? 'primary' : ''}" data-act="icon-set" data-set="${k}" aria-pressed="${iconSet() === k}">${l}</button>`).join('')}</div></div>
-        <p class="small muted">Pixel: hình vẽ điểm ảnh từ Dungeon Crawl Stone Soup (CC0). Biểu tượng: hình nét đơn giản.${HAS_MU ? ' MU: hình gốc máy chủ đặt riêng.' : ''}</p></div>
+        <p class="small muted">Pixel: hình vẽ điểm ảnh từ Dungeon Crawl Stone Soup (CC0). Biểu tượng: hình nét đơn giản.${HAS_MU ? ' MU: hình gốc máy chủ đặt riêng.' : ''}</p></div>`;
+    const fight = `
+      ${lootFilterCard()}`;
+    const sound = `
       <div class="card set">
         <div class="row">${icon(Sound.on ? 'speaker' : 'speaker-off', 'lg')}<h3 class="grow">Âm thanh</h3>
-          <button class="btn" data-act="sound-toggle" aria-pressed="${Sound.on}">${Sound.on ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('sound-toggle', Sound.on)}</div>
         <label class="small volume">Âm lượng <input type="range" id="volume" min="0" max="100" value="${Math.round(Sound.volume * 100)}" ${Sound.on ? '' : 'disabled'}></label>
         <div class="row" style="margin-top:10px"><span class="grow">🎵 Nhạc nền <span class="small muted">(đổi theo nơi đang đứng, ngày đêm, trận đánh)</span></span>
-          <button class="btn" data-act="music-toggle" aria-pressed="${Sound.musicOn}">${Sound.musicOn ? 'Đang bật' : 'Đang tắt'}</button></div>
+          ${toggle('music-toggle', Sound.musicOn)}</div>
         <label class="small volume">Âm lượng nhạc <input type="range" id="music-volume" min="0" max="100" value="${Math.round(Sound.musicVolume * 100)}" ${Sound.musicOn ? '' : 'disabled'}></label>
-      </div>
-
+      </div>`;
+    const account = `
       <div class="card set">
         <h3>Dữ liệu</h3>
         <p class="small muted">Nhân vật lưu trên máy chủ, tài khoản <b>${esc(Net.username)}</b>.</p>
@@ -3312,6 +3350,8 @@
         <button class="btn" data-act="logout-all" style="margin-bottom:8px">Đăng xuất mọi thiết bị</button>
         ${blocked.length ? `<p class="small muted">Đã chặn chat:</p><div class="list">${blocked.map((b) => `<div class="item"><span class="grow">${esc(b.name)}</span><button class="btn small-btn" data-act="unblock" data-uid="${b.id}">Bỏ chặn</button></div>`).join('')}</div>` : ''}
       </div>`;
+    return `<div class="seg set-tabs" role="tablist" aria-label="Nhóm cài đặt">${SET_GROUPS.map(([id, l]) => `<button class="btn ${g === id ? 'primary' : ''}" role="tab" aria-selected="${g === id}" data-act="set-grp" data-g="${id}">${l}</button>`).join('')}</div>
+      ${sec('display', display)}${sec('sound', sound)}${sec('fight', fight)}${sec('account', account)}`;
   }
 
   // ---------- Bang hội ----------
@@ -3658,16 +3698,18 @@
       const why = k.fx === 'dragons' ? 'dắt Hắc Long Chân Thân để dùng' : k.floor ? `mở khi kỷ lục tháp đạt tầng ${k.floor} (đang ${P.tower_best || 0})` : `mở ở cấp ${k.level}`;
       return `<div class="item ${locked ? 'locked' : ''}">${icon(k.icon, 'lg')}<div class="grow">
           <div class="name">${elTag(k.element)} ${esc(k.name)}${k.floor ? ` <span class="tag">Tầng ${k.floor}</span>` : ''}${slot >= 0 ? ` <span class="tag gold">Ô ${slot + 1}</span>` : ''}${locked ? ` <span class="small" style="color:var(--bad)">· ${why}</span>` : ''}</div>
-          <div class="small muted">${esc(skillDesc(k))} Tốn ${skillMp(k)} MP, ${k.cooldown ? `hồi chiêu ${mastery(k.id) ? mastery(k.id).cd : k.cooldown} lượt` : 'không hồi chiêu'}.</div>
+          ${locked ? '' : `<div class="small muted">${esc(skillDesc(k))} Tốn ${skillMp(k)} MP, ${k.cooldown ? `hồi chiêu ${mastery(k.id) ? mastery(k.id).cd : k.cooldown} lượt` : 'không hồi chiêu'}.</div>`}
           ${locked ? '' : masteryRow(k)}</div></div>`;
     };
     const c = CLASSES[P.cls];
+    // B4: kỹ năng chưa mở chỉ ghi tên + điều kiện; Tháp Vô Tận thu gọn khi chưa mở cái nào (DECISIONS "Giao diện B1–B8")
+    const towerOpen = (c.tower_skills || []).some((k) => open.includes(k.id));
     return `
       <div class="card"><div class="row"><h3 class="grow">Kỹ năng</h3><button class="btn small-btn primary" data-act="skill-pick-open">⚙ Chọn bộ kỹ năng</button></div>
-        <p class="small muted">Dùng kỹ năng khi đánh quái để luyện lên cấp (tối đa ${(RULES.skillMastery || {}).max || 10}, cấp càng cao càng mạnh, ít MP, hồi chiêu nhanh hơn); quái thấp hơn mình quá ${(RULES.skillMastery || {}).level_gap || 10} cấp không cho điểm, trùm cho nhiều hơn, tự đánh được một nửa. Cấp 5 và 10 cần đột phá bằng Bí Kíp (rơi từ trùm) hoặc Ngọc Tâm Linh.<br>
-        Mang tối đa ${(RULES.towerSkills || {}).loadout || 4} kỹ năng vào trận. Nguyên tố (kỹ năng khắc quái +${Math.round((EL.strong || 0) * 100)}% sát thương, bị quái khắc −${Math.round((EL.weak || 0) * 100)}%):<br>${elOrder().map((e) => `${elTag(e)} khắc ${(EL.beats[e] || []).map(elTag).join('')}`).join('<br>')}</p>
+        <details class="skill-help"><summary class="small">Cách luyện kỹ năng, nguyên tố</summary><p class="small muted">Dùng kỹ năng khi đánh quái để luyện lên cấp (tối đa ${(RULES.skillMastery || {}).max || 10}, cấp càng cao càng mạnh, ít MP, hồi chiêu nhanh hơn); quái thấp hơn mình quá ${(RULES.skillMastery || {}).level_gap || 10} cấp không cho điểm, trùm cho nhiều hơn, tự đánh được một nửa. Cấp 5 và 10 cần đột phá bằng Bí Kíp (rơi từ trùm) hoặc Ngọc Tâm Linh.<br>
+        Mang tối đa ${(RULES.towerSkills || {}).loadout || 4} kỹ năng vào trận. Nguyên tố (kỹ năng khắc quái +${Math.round((EL.strong || 0) * 100)}% sát thương, bị quái khắc −${Math.round((EL.weak || 0) * 100)}%):<br>${elOrder().map((e) => `${elTag(e)} khắc ${(EL.beats[e] || []).map(elTag).join('')}`).join('<br>')}</p></details>
         <h4>Kỹ năng lớp</h4><div class="list">${c.skills.map(row).join('')}</div>
-        <h4>Kỹ năng Tháp Vô Tận</h4><div class="list">${(c.tower_skills || []).map(row).join('')}</div>
+        <details class="skill-tower" ${towerOpen ? 'open' : ''}><summary><h4>Kỹ năng Tháp Vô Tận</h4></summary><div class="list">${(c.tower_skills || []).map(row).join('')}</div></details>
         ${RULES.petSkill ? `<h4>Kỹ năng thú</h4><div class="list">${row(((P.view.petSkills || [])[0]) || RULES.petSkill)}</div>` : ''}
       </div>${viewCombo()}${viewSkillPick()}`;
   }
@@ -3687,12 +3729,12 @@
     const l = evMenu.list;
     return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
       <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Bấm ⓘ để xem cách tham gia, cách chơi, thưởng.</p>
-      ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${l.map((x) => {
+      ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${evRows(l, (x) => {
         const g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
         const nm = g ? `<button class="ev-help" data-act="ev-help" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="Hướng dẫn ${esc(x.name)}">${esc(x.name)} <span class="help-i" aria-hidden="true">ⓘ</span></button>` : esc(x.name);
         const row = `<tr${open ? ' class="open"' : ''}><td>${nm}</td>${evCells(x)}</tr>`;
         return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b><ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
-      }).join('')}</table>`}</div>`;
+      }, 3)}</table>`}</div>`;
   }
 
   // ---------- Menu ----------
@@ -3708,8 +3750,21 @@
     ['bestiary', 'skull-crossed-bones', 'Sổ quái'],
     ['library', 'open-book', 'Thư viện'],
     ['tienlen', 'card-fan', 'Sòng bài'],
-    ['settings', 'speaker', 'Cài đặt'],
+    ['settings', 'gear', 'Cài đặt'],
   ];
+  const MENU_GROUPS = [
+    ['Chiến đấu', ['quests', 'arena', 'events', 'skills']],
+    ['Xã hội', ['guild', 'board', 'tienlen']],
+    ['Sưu tầm', ['stats', 'pets', 'bestiary', 'library']],
+    ['Hệ thống', ['settings', 'admin']],
+  ];
+  const MENU_DESC = {
+    quests: 'Việc làng, nhận thưởng', arena: 'Thách đấu người chơi', events: 'Lịch, giờ vào, phần thưởng', skills: 'Học, nâng, bộ kỹ năng',
+    guild: 'Bang, chiến bang', board: 'Bảng xếp hạng', tienlen: 'Bài, Bầu Cua, Lô tô', stats: 'Thành tựu, danh hiệu',
+    pets: 'Thú cưng, dắt theo', bestiary: 'Quái đã gặp', library: 'Đồ, quái, bản đồ', settings: 'Hiển thị, âm thanh, tài khoản', admin: 'Công cụ quản trị',
+  };
+  // chấm đỏ cảnh báo quản trị (D4); rỗng khi không có
+  const adminDot = () => '';
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
   const MENU_VIEW = { quests: () => viewQuests(), arena: () => viewArena(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => viewAdmin() };
@@ -3721,7 +3776,15 @@
       const it = items.find((x) => x[0] === menuSec);
       return `<div class="row menu-head"><button class="btn" data-act="menu-back">‹ Menu</button><h2 class="display grow">${it ? it[2] : ''}</h2></div>${MENU_VIEW[menuSec]()}`;
     }
-    return `<h2 class="display">Menu</h2><div class="menu-grid">${items.map(([id, ic, label]) => `<button class="menu-item" data-menu="${id}">${icon(ic, 'lg')}<span>${label}${id === 'quests' && questReady() ? `<span class="points-dot">${questReady()}</span>` : ''}</span></button>`).join('')}</div>`;
+    const by = Object.fromEntries(items.map((x) => [x[0], x]));
+    const cell = ([id, ic, label]) => `<button class="menu-item" data-menu="${id}">${icon(ic, 'lg')}<span class="mi-label">${label}${id === 'quests' && questReady() ? `<span class="points-dot">${questReady()}</span>` : ''}${id === 'admin' ? adminDot() : ''}</span><span class="mi-desc">${MENU_DESC[id] || ''}</span></button>`;
+    // B8: chia nhóm (DECISIONS "Giao diện B1–B8"); mục không thuộc nhóm nào (vd mục mới) vào Hệ thống
+    const grouped = new Set(MENU_GROUPS.flatMap((g) => g[1]));
+    const groups = MENU_GROUPS.map(([name, ids]) => [name, ids.concat(name === 'Hệ thống' ? items.map((x) => x[0]).filter((id) => !grouped.has(id)) : [])]);
+    return `<h2 class="display">Menu</h2>${groups.map(([name, ids]) => {
+      const row = ids.map((id) => by[id]).filter(Boolean);
+      return row.length ? `<section class="menu-group"><h3 class="menu-group-h">${name}</h3><div class="menu-grid">${row.map(cell).join('')}</div></section>` : '';
+    }).join('')}`;
   }
 
   // ---------- Chọn bản đồ (Phase 15a, U2) ----------
@@ -4031,7 +4094,7 @@
       ${titles.length ? `<div class="chips">${titles.map((a) => `<button class="chip ${P.title === a.id ? 'on' : ''}" data-act="title_set" data-id="${P.title === a.id ? '' : a.id}" aria-pressed="${P.title === a.id}">${esc(a.title)}</button>`).join('')}</div>`
         : '<p class="small muted">Chưa có danh hiệu nào. Đạt thành tựu để nhận.</p>'}
     </div>`;
-    const list = ACHIEVEMENTS.map((a) => {
+    const row = (a) => {
       const pr = prog[a.id] || { done: false, have: 0 };
       const pct = Math.min(100, Math.round((pr.have / a.goal) * 100));
       return `<div class="item ach ${pr.done ? 'done' : ''}">${icon('medal', 'lg')}
@@ -4039,10 +4102,15 @@
           <div class="small muted">${esc(a.desc)}</div>
           ${pr.done ? '' : a.goal > 1 ? `<div class="mini-bar"><i style="width:${pct}%"></i></div><div class="small muted num">${fmt(pr.have)} / ${fmt(a.goal)}</div>` : ''}
         </div>${pr.done ? '<span class="tag good">Đã đạt</span>' : ''}</div>`;
-    }).join('');
+    };
+    // B4: chưa đạt hiện trước (gần xong lên đầu), đã đạt gom vào một mục thu gọn (DECISIONS "Giao diện B1–B8")
+    const ratio = (a) => { const pr = prog[a.id] || { have: 0 }; return pr.have / (a.goal || 1); };
+    const open = ACHIEVEMENTS.filter((a) => !(prog[a.id] && prog[a.id].done)).sort((a, b) => ratio(b) - ratio(a));
     return `${titleCard}
       <div class="card"><div class="row"><h3 class="grow">Thành tựu</h3><span class="tag gold num">${done.length}/${ACHIEVEMENTS.length}</span></div>
-        <div class="list">${list}</div></div>`;
+        ${open.length ? `<div class="list">${open.slice(0, 8).map(row).join('')}</div>` : '<p class="small muted">Đã đạt mọi thành tựu!</p>'}
+        ${open.length > 8 ? `<details class="ach-done"><summary>Chưa đạt khác (${open.length - 8})</summary><div class="list">${open.slice(8).map(row).join('')}</div></details>` : ''}
+        ${done.length ? `<details class="ach-done"><summary>Đã đạt (${done.length})</summary><div class="list">${done.map(row).join('')}</div></details>` : ''}</div>`;
   }
 
   // ---------- Túi đồ ----------
@@ -6195,11 +6263,20 @@
   }
 
   // 3 nút trên cùng (Bạn bè, Thông báo, Hộp thư): mở bảng này thì đóng bảng kia (màn hình chỉ hiện một bảng)
+  const closeCasino = () => ['TL', 'XD', 'BC', 'LT'].forEach((k) => { if (window[k] && window[k].close) window[k].close(); });
+  // chiều cao thanh tab cho lớp phủ Sòng bài (CSS `--tabs-h`)
+  function syncTabsH() {
+    const tb = $('#tabs');
+    document.documentElement.style.setProperty('--tabs-h', `${tb && !tb.hidden ? tb.offsetHeight : 0}px`);
+  }
+  window.addEventListener('resize', syncTabsH);
   const hudClose = () => { friendsUi.open = false; notes.open = false; mail.open = false; };
   function onClick(e) {
     const t = e.target.closest('button, [role="button"][data-act]');
     if (!t) return;
     if (t.dataset.cls) { pickCls = t.dataset.cls; document.querySelectorAll('.class-opt').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cls === pickCls)); return; }
+    // B7: Sòng bài (lớp phủ) chừa thanh tab; bấm tab là đóng sòng rồi sang tab đó (DECISIONS "Giao diện B1–B8")
+    if (t.dataset.tab && document.body.classList.contains('tl-on')) { closeCasino(); goTab(t.dataset.tab); return; }
     // V4: bấm lại icon dock đang mở thì đóng, về Bản đồ
     if (t.dataset.tab) { const open = tab === t.dataset.tab && t.dataset.tab !== 'map' && !profileUi.open && !mail.open && !notes.open && !guildUi.open && !friendsUi.open; goTab(open ? 'map' : t.dataset.tab); return; }
     // Tiến Lên (Phase 17) mở lớp phủ riêng (tienlen.js), không phải một mục Menu
@@ -6217,6 +6294,7 @@
     if (act === 'mob-names') { setPref('hl-mobname', Map_.mobNames() ? '0' : '1'); render(); return; }
     if (act === 'doll-gear') { setPref('hl-doll-gear', window.Doll.gearOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
     if (act === 'doll-anim') { setPref('hl-doll-anim', window.Doll.animOn() ? '0' : '1'); window.Doll.prefsChanged(); render(); return; }
+    if (act === 'set-grp') { setPref('hl-setgrp', t.dataset.g); render(); return; }
     if (act === 'map-fx') { setPref('hl-fx', Map_.fxOn() ? '0' : '1'); render(); return; }
     if (act === 'auto-set') { autoUi.open = !autoUi.open; render(); return; }
     if (act === 'auto-reset') { Object.assign(autoUi, autoDefaults()); saveAutoUi(); render(); return; }
@@ -6734,6 +6812,8 @@
       note(msg, /hết hạn|từ chối|hủy/.test(msg) ? 'info' : 'good');
       // FX đợt 4: thành tựu / danh hiệu mới: thẻ huy hiệu trượt xuống (có âm riêng)
       if (/Thành tựu mới|Danh hiệu mới/.test(msg)) Celebrate.badge(msg);
+      // bước hướng dẫn mới: thẻ hướng dẫn đang hiện thì chỉ cho thẻ nháy sáng, không bật toast đè lên nó (DECISIONS "Giao diện B1–B8")
+      else if (/^Hướng dẫn \d/.test(msg) && tutCardShown()) { Sound.play('notice'); flashTut(); }
       else { toast(msg); Sound.play('notice'); }
     });
     window.Doll.onReady(() => { if (P) refresh(); else if (charSel) render(); });

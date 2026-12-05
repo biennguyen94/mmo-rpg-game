@@ -36,7 +36,11 @@ await page.click('.chat-btn');
 // U3: Menu có Cài đặt (âm thanh, đăng xuất)
 await page.click('#tabs [data-tab="menu"]');
 await page.click('[data-menu="settings"]');
-R.check('Menu → Cài đặt có âm thanh và đăng xuất', !!(await page.$('[data-act="sound-toggle"]')) && !!(await page.$('[data-act="logout"]')));
+// Cài đặt chia nhóm (DECISIONS "Giao diện B1–B8"): âm thanh ở nhóm Âm thanh, đăng xuất ở nhóm Tài khoản
+await page.click('[data-act="set-grp"][data-g="sound"]');
+const hasSound = !!(await page.$('[data-act="sound-toggle"]'));
+await page.click('[data-act="set-grp"][data-g="account"]');
+R.check('Menu → Cài đặt có âm thanh và đăng xuất', hasSound && !!(await page.$('[data-act="logout"]')));
 // Phase 14: Thư viện — tìm không dấu, mở chi tiết, bấm liên kết sang mục khác
 await page.click('[data-act="menu-back"]');
 await page.click('[data-menu="library"]');

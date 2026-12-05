@@ -42,6 +42,7 @@ R.check('mật khẩu cũ hết dùng được, mật khẩu mới đăng nhập
 // Cài đặt: mục câu hỏi bảo mật
 await page.click('#tabs [data-tab="menu"]');
 await page.click('[data-menu="settings"]');
+await page.click('[data-act="set-grp"][data-g="account"]');
 await page.waitForSelector('[data-act="sq-toggle"]', { timeout: 5000 }).catch(() => null);
 const hasBtn = !!(await page.$('[data-act="sq-toggle"]'));
 if (hasBtn) {

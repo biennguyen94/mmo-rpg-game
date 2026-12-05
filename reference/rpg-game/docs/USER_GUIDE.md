@@ -45,6 +45,9 @@
 - Thanh trên cùng (HUD): tên, cấp, vàng, máu (đỏ), MP (xanh), kinh nghiệm; nút 👥 bạn bè, 🔔 thông báo, ✉ hộp thư.
 - Thanh dưới cùng (dock): **Bản đồ**, **Nhân vật**, **Túi đồ**, **Chọn map** (sắp có), **Menu** (Nhiệm vụ — có thẻ "Mục tiêu kế tiếp" và giờ trùm thế giới, Đấu trường,
   Xếp hạng, Bang hội, Thành tựu, Thú cưng, Kỹ năng, Sổ quái, **Cài đặt**: âm thanh, nhạc, đăng xuất, đổi mật khẩu…). Phím **Tab** mở Menu.
+  Menu chia 4 nhóm **Chiến đấu / Xã hội / Sưu tầm / Hệ thống** (máy tính: mỗi ô có mô tả ngắn). **Cài đặt** chia 4 thẻ
+  **🖥 Hiển thị** (ngôn ngữ, bản đồ, hình đồ), **🔊 Âm thanh**, **⚔ Đánh quái** (Tự hủy đồ rơi), **👤 Tài khoản** (đổi nhân
+  vật, đăng xuất, mật khẩu, câu hỏi bảo mật, bỏ chặn chat); máy nhớ thẻ đang chọn. Bật / tắt bằng công tắc gạt.
 
 ## 2. Bốn lớp nhân vật
 
@@ -626,3 +629,14 @@ Lịch, giờ còn lại và hướng dẫn từng sự kiện: Menu → Sự ki
 - Nút **📍 Đi tới** cạnh mỗi việc / nhiệm vụ: dịch chuyển thẳng tới bản đồ của việc (tốn vàng như bảng Chọn bản đồ).
 - Tab **Menu** hiện số việc đã xong chờ nhận thưởng.
 
+## Giao diện gọn hơn (2026-12-05)
+
+- **Hướng dẫn người mới:** bước mới chỉ làm thẻ hướng dẫn trên bản đồ nháy sáng, không bật thêm bong bóng đè lên thẻ.
+- **Thành tựu:** 8 thành tựu gần xong nhất hiện trước; còn lại trong mục **Chưa đạt khác**, thành tựu đã đạt trong mục **Đã đạt**
+  (bấm để mở).
+- **Kỹ năng:** cách luyện và bảng nguyên tố thu vào dòng **Cách luyện kỹ năng, nguyên tố**; kỹ năng chưa mở chỉ ghi tên và điều
+  kiện mở; **Kỹ năng Tháp Vô Tận** thu gọn khi chưa mở cái nào.
+- **Lịch sự kiện:** mỗi ngày một dòng tiêu đề (Hôm nay / Ngày mai / Thứ…), các dòng chỉ ghi giờ; nút ⓘ to hơn.
+- **Làng** (không có quái, không đồ sát): ẩn thanh tự đánh.
+- **Sòng bài:** thanh tab dưới cùng vẫn hiện; bấm tab nào là đóng sòng và sang tab đó (ván đang chơi vẫn giữ, mở lại Sòng bài là vào
+  lại bàn).

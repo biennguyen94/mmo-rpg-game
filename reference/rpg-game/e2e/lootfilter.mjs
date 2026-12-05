@@ -6,6 +6,7 @@ const browser = await launch();
 const { page, name, errors } = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
 await page.click('#tabs [data-tab="menu"]');
 await page.click('[data-menu="settings"]');
+await page.click('[data-act="set-grp"][data-g="fight"]');
 const btn = () => page.locator('[data-act="loot-filter"]');
 R.check('Cài đặt có thẻ Tự hủy đồ rơi, mặc định tắt', (await btn().getAttribute('aria-pressed')) === 'false');
 await btn().click();
@@ -23,6 +24,7 @@ const f2 = await page.evaluate(() => window.__hl.player().view.autoCfg?.filter);
 R.check('tải lại: vẫn bật, giữ lại rỗng', f2?.on === true && Array.isArray(f2.keep) && f2.keep.length === 0, JSON.stringify(f2));
 await page.click('#tabs [data-tab="menu"]');
 await page.click('[data-menu="settings"]');
+await page.click('[data-act="set-grp"][data-g="fight"]');
 await shot(page, 'lootfilter.png');
 
 // Đánh thật đến khi rơi trang bị (quái cấp 1 không rơi: lên cấp, sang Rừng Mê 2). Trả dòng nhật ký 🎁 / 🗑 đầu tiên.
@@ -37,7 +39,12 @@ await page.click('#tabs [data-tab="map"]');
 await travel(page, 'village');
 await travel(page, 'forest_1');
 await travel(page, 'forest_2');
+// số trang bị trong túi (không tính đồ đang mặc)
+const bagGear = (p) => Object.values(p.view.gear || {}).filter((g) => !Object.values(p.equip).includes(g.uid)).length;
+// chỉ xét trang bị: dòng tự hủy nguyên liệu (ô "Nguyên liệu" bỏ chọn) và dòng nhặt nguyên liệu không tính;
+// `bag` là số trang bị tăng thêm so với lúc bắt đầu săn
 async function huntDrop(tries = 100) {
+  let bag0 = bagGear(await player(page));
   for (let i = 0; i < tries; i++) {
     if ((await player(page)).pos.map !== 'forest_2') {
       for (const m of ['village', 'forest_1', 'forest_2']) if ((await player(page)).pos.map !== 'forest_2') await travel(page, m).catch(() => null);
@@ -45,8 +52,11 @@ async function huntDrop(tries = 100) {
     if (!(await engage(page))) continue;
     const r = await fight(page);
     const p = await player(page);
-    const line = r === 'win' && (p.battle?.log || []).find((l) => /🎁|🗑/.test(l.text));
-    if (line) return { line: line.text, bag: Object.values(p.view.gear || {}).filter((g) => !Object.values(p.equip).includes(g.uid)).length };
+    // đồ trùm rơi lần đầu ("… để lại …") luôn giữ: không tính, đếm lại từ đây
+    if (r === 'win' && (p.battle?.log || []).some((l) => /để lại/.test(l.text))) { bag0 = bagGear(p); await act(page, 'leave').catch(() => null); continue; }
+    const bag = bagGear(p) - bag0;
+    const line = r === 'win' && (p.battle?.log || []).find((l) => (/🗑/.test(l.text) && !/nguyên liệu/.test(l.text)) || (/🎁/.test(l.text) && bag > 0));
+    if (line) return { line: line.text, bag };
     await act(page, 'leave').catch(() => null);
   }
   return null;
@@ -59,6 +69,7 @@ await act(page, 'leave').catch(() => null);
 // tắt: món rơi vào túi như thường
 await page.click('#tabs [data-tab="menu"]');
 await page.click('[data-menu="settings"]');
+await page.click('[data-act="set-grp"][data-g="fight"]');
 await btn().click();
 await page.waitForFunction(() => window.__hl.player().view.autoCfg?.filter?.on === false, null, { timeout: 5000 }).catch(() => {});
 await page.click('#tabs [data-tab="map"]');

@@ -13,6 +13,7 @@ const rows = (pg) => pg.$$('.char-row');
 async function toSelect(pg) {
   await pg.click('#tabs [data-tab="menu"]');
   await pg.click('[data-menu="settings"]');
+  await pg.click('[data-act="set-grp"][data-g="account"]');
   await pg.click('[data-act="char-switch"]');
   await pg.waitForSelector('.char-row');
 }
