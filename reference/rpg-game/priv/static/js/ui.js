@@ -5720,7 +5720,7 @@
       render();
       return;
     }
-    if (act === 'quick-filter') { tab = 'menu'; menuSec = 'settings'; render(); const c = $('#loot-filter-card'); if (c) c.scrollIntoView({ block: 'start' }); return; }
+    if (act === 'quick-filter') { tab = 'menu'; menuSec = 'settings'; setPref('hl-setgrp', 'fight'); render(); const c = $('#loot-filter-card'); if (c) c.scrollIntoView({ block: 'start' }); return; }
     if (act === 'quick-log') { quickLogOpen = !quickLogOpen; render(); return; }
     if (act === 'quick-combo') { tab = 'menu'; menuSec = 'skills'; render(); const c = $('#combo-card'); if (c) c.scrollIntoView({ block: 'start' }); return; }
     if (act === 'combo-add') { const st = (comboEdit || comboSteps()).slice(); if (st.length < QUICK.max_steps) st.push({ id: (mySkills()[0] || {}).id || 'attack', once: false }); comboEdit = st; render(); return; }
@@ -6304,7 +6304,15 @@
     document.addEventListener('input', (e) => {
       if (e.target.id === 'chat-input') chatDraft = e.target.value;
       if (e.target.id === 'travel-q') { travelQ = e.target.value; const l = $('#travel-list'); if (l) l.innerHTML = travelList(); }
-      if (e.target.id === 'adm-search') { A.admQ = e.target.value; A.admFilter(); }
+      // Tìm nhanh tìm qua mọi tab: lúc ô tìm chuyển giữa trống / có chữ thì vẽ lại (đưa thẻ các tab khác vào), giữ con trỏ
+      if (e.target.id === 'adm-search') {
+        const was = !!A.admQ.trim();
+        A.admQ = e.target.value;
+        if (was === !!A.admQ.trim()) { A.admFilter(); return; }
+        render();
+        const s = $('#adm-search');
+        if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+      }
       if (e.target.id === 'lib-q') { libUi.q = e.target.value; libUi.open = null; libRefresh(); }
       if (e.target.dataset.selQ) { selQ[e.target.dataset.selQ] = e.target.value; filterSel(e.target.dataset.selQ); if (e.target.dataset.selQ === 'adm-gear') syncGearForm(); }
     });

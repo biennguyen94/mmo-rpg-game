@@ -46,7 +46,8 @@ window.HLAdmin = function (C) {
       </div>
       ${isAdminRole() && u.character ? viewCharEdit(u) + viewMaxBuild(u) : ''}${viewAdmUserTools(u)}`;
     const S = admSec;
-    return `<h2 class="display">Quản trị</h2>
+    // mở từ Menu thì dòng "‹ Menu  Quản trị" đã có tiêu đề: không lặp lại
+    return `${C.menuSec ? '' : '<h2 class="display">Quản trị</h2>'}
       ${viewAdmFind()}
       ${viewAdmTabs()}
       ${S('players', `${viewAdmAlerts()}<div class="card"><div class="row"><h3 class="grow">Báo cáo chưa xử lý</h3><button class="btn small-btn" data-adm="reload">Tải lại</button></div>${reports}</div>

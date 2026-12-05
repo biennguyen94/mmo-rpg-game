@@ -2010,7 +2010,8 @@ details.skill-tower > summary h4 { display: inline; }
 .hl-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-size: 12px; }
 
 /* Quản trị D1–D4 */
-.adm-tabs { flex-wrap: wrap; position: sticky; top: 0; z-index: 3; background: var(--ink); padding: 6px 0; }
+/* dính sát mép trên vùng cuộn (#view có đệm trên 14px): không để chữ bên dưới lọt qua khe trên thanh tab */
+.adm-tabs { flex-wrap: wrap; position: sticky; top: -14px; z-index: 3; background: var(--ink); padding: 20px 0 6px; margin-top: -14px; }
 .adm-tabs .btn { position: relative; }
 .adm-alerts { border-color: var(--bad); }
 .adm-alog-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-bottom: 6px; }

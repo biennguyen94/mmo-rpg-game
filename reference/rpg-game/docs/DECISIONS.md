@@ -4404,3 +4404,8 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - (bổ sung) Tra cứu người chơi (quản trị) tìm gần đúng: đúng tên thì mở luôn; không thì tìm tên nhân vật / tên đăng nhập
   chứa chữ gõ vào (không phân biệt hoa thường, khớp đầu tên xếp trước, tối đa 10). Một người khớp thì mở luôn, nhiều thì
   liệt kê để bấm Xem. Ô "Tài khoản đã đăng ký" vốn đã tìm theo chữ chứa trong tên.
+- (bổ sung) Rà soát toàn bộ e2e (2026-12-05): sửa 4 lỗi giao diện — (1) thanh tab Quản trị dính sát mép trên vùng cuộn
+  (`top: -14px`, bù đệm), không còn khe để chữ bên dưới lọt qua; (2) Tìm nhanh trong Quản trị tìm qua mọi tab (ô tìm chuyển
+  trống ↔ có chữ thì vẽ lại, giữ con trỏ); (3) nút 🗑 trên thanh ⚡ mở thẳng nhóm "⚔ Đánh quái" của Cài đặt (trước đó nhóm
+  đang chọn khác thì không thấy phần Tự hủy đồ rơi); (4) mở Quản trị từ Menu thì không lặp tiêu đề "Quản trị". Thêm bản
+  dịch tiếng Anh còn thiếu ở Quản trị và tên bang bot.
