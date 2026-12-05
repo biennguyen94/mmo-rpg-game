@@ -1230,12 +1230,19 @@ defmodule HacLong.Poles do
     # chừa quanh đài canh (Tiên nhân không đứng đè lối tới hình nhân)
     {gx, gy} = (Enum.find(map.npcs, &(&1.role == "pole_guard")) || %{at: {0, 0}}).at
 
+    # không thả đè lên quái đang đứng (Tiên Tôn đè lính thì bấm Tiên Tôn lại đánh trúng lính)
+    taken =
+      safe(fn -> MapSet.new(HacLong.World.MapServer.snapshot(i.map).monsters, &{&1.x, &1.y}) end)
+
+    taken = if is_struct(taken, MapSet), do: taken, else: MapSet.new()
+
     spots =
       for y <- 2..(map.height - 3),
           x <- 2..(map.width - 3),
           HacLong.World.Maps.walkable?(map, x, y),
           HacLong.World.Maps.portal_at(map, x, y) == nil,
           abs(x - gx) > 2 or abs(y - gy) > 2,
+          not MapSet.member?(taken, {x, y}),
           do: {x, y}
 
     spots

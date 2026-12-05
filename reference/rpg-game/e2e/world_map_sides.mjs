@@ -1,6 +1,7 @@
 // Bản đồ thế giới la bàn (DECISIONS "Tứ Cực: bản đồ 4 hướng"): Làng ở giữa; Đông (Rừng Mê, Trại Goblin) bên phải, Tây
 // (Núi Khổng Lồ, Đầm Lầy Rồng) bên trái, Bắc (Hang Hắc Long) phía trên, Nam (Nghĩa Địa Cổ) phía dưới; mỗi hướng kết thúc
-// ở bản đồ cực; Thiên Giới Hỗn Mang (cõi 10) nằm ở nhánh Bắc, trước Bắc Cực; các ô không chồng nhau. Chụp ảnh tmp/e2e/world-map-sides.png.
+// ở bản đồ cực; Thiên Giới Hỗn Mang (cõi 10) nằm ở nhánh Bắc, trước Bắc Cực; các ô không chồng nhau; dây bẻ vuông không
+// đi xuyên ô. Chụp ảnh tmp/e2e/world-map-sides.png.
 // Chạy: node e2e/world_map_sides.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, shot } from './lib.mjs';
 
@@ -38,6 +39,20 @@ for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++
   if (Math.abs(x1 - x2) < 118 && Math.abs(y1 - y2) < 30) overlap.push(`${a} / ${b}`);
 }
 R.check('không ô nào chồng nhau', overlap.length === 0, overlap.slice(0, 4).join('; '));
+// dây bẻ vuông (DECISIONS "Chọn map: dây bẻ vuông"): mọi đoạn dây ngang / dọc, không đoạn nào đi xuyên qua ô tên
+const segs = await page.evaluate(() => [...document.querySelectorAll('#wm-box .wm-edges path.ln')].map((e) => e.getAttribute('d')));
+const curved = segs.filter((d) => /C/.test(d)).length;
+const cut = [];
+for (const d of segs) {
+  const pts = [...d.matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+  for (let i = 1; i < pts.length; i++) {
+    const [[x1, y1], [x2, y2]] = [pts[i - 1], pts[i]];
+    const [lx, hx, ly, hy] = [Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2), Math.max(y1, y2)];
+    for (const [n, [bx, by]] of boxes) if (hx > bx + 1 && lx < bx + 117 && hy > by + 1 && ly < by + 29) cut.push(n);
+  }
+}
+R.check('dây bẻ vuông: không dây cong', curved === 0, `${curved}/${segs.length}`);
+R.check('không dây nào đi xuyên ô tên bản đồ', cut.length === 0, [...new Set(cut)].slice(0, 6).join('; '));
 // ảnh cả bản đồ: chép SVG (kèm CSS trang) sang trang riêng đủ rộng
 const html = await page.evaluate(() => `<!doctype html><html><head>${[...document.querySelectorAll('link[rel=stylesheet],style')].map((e) => e.outerHTML).join('')}</head><body style="margin:0;background:#120d16"><div class="wm-box" style="max-height:none;overflow:visible">${document.querySelector('#wm-box').innerHTML}</div></body></html>`);
 const full = await browser.newPage({ viewport: { width: info.w + 20, height: 1200 } });

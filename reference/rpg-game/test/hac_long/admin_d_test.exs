@@ -70,7 +70,10 @@ defmodule HacLong.AdminDTest do
 
     assert [%{op: "gift_all"}, %{op: "mute"}] = Admin.search(%{"admin" => "locx"})
     assert [%{admin: "admlocx"}] = Admin.search(%{"admin" => "locx", "cmd" => "mut"})
-    today = Date.utc_today() |> Date.to_iso8601()
+    # bộ lọc ngày theo giờ VN (UTC+7): sau 17:00 UTC đã sang ngày VN hôm sau
+    today =
+      DateTime.utc_now() |> DateTime.add(7 * 3600) |> DateTime.to_date() |> Date.to_iso8601()
+
     assert length(Admin.search(%{"admin" => "adm", "from" => today, "to" => today})) >= 3
     assert Admin.search(%{"admin" => "locx", "to" => "2000-01-01"}) == []
     assert length(Admin.search(%{"admin" => "adm", "limit" => 1})) == 1

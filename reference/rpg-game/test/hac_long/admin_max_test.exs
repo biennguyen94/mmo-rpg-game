@@ -317,4 +317,30 @@ defmodule HacLong.AdminMaxTest do
     assert [%{uid: ^old, up: 7}] = p2.mail_out
     refute Map.has_key?(p2.upgrades, old)
   end
+
+  test "đặt cấp / chuyển sinh kèm tự chia điểm: điểm đúng theo cấp + chuyển sinh, chia hết, đủ chỉ số đồ đang mặc" do
+    {_, p} = Commands.run(nil, %{"act" => "create", "name" => "AutoDk", "cls" => "dk"})
+
+    p =
+      p
+      |> op("set_level", %{"level" => 60})
+      |> op("give_gear", %{"base" => "item_0_19", "equip" => true})
+
+    p =
+      p
+      |> op("set_rebirths", %{"n" => 12, "auto" => true})
+      |> op("set_level", %{"level" => 100, "auto" => true})
+
+    total = 99 * Engine.points_per_level("dk") + Engine.rebirth_bonus(12)
+    base = Data.class("dk").base
+    assert p.points == 0
+    assert Enum.sum(Map.values(p.stats)) - Enum.sum(Map.values(base)) == total
+
+    for {k, v} <- Data.item("item_0_19").req || %{}, do: assert(p.stats[k] >= v)
+    # tỉ lệ của lớp: Sức mạnh nhiều nhất
+    assert p.stats.str > p.stats.vit and p.stats.vit > p.stats.ene
+    # không tick: giữ kiểu cũ (điểm tự do, chưa chia)
+    p2 = op(p, "set_level", %{"level" => 90})
+    assert p2.points == 0 and p2.stats == p.stats
+  end
 end

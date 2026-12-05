@@ -2,6 +2,8 @@
 // thường an toàn (nút đồ sát khóa); quản trị bấm 🩸 Mở ngay ở tab Quản trị → dải đếm giờ hiện ở mọi người, bản đồ phủ
 // trăng máu; A đồ sát B: B gục không mất vàng, về Làng, chưa vào lại được; bảng xếp hạng ở Bảng Huyết Nguyệt;
 // 🤖 Gọi tất cả bot vào (nếu server có bot); 🌕 Đóng sớm → top 1 nhận thư ngọc.
+// Server có bot (HL_BOTS > 0): tạm tắt bot trong các bước đồ sát A / B (bot đi ngang đồ sát A làm lệch kết quả), bật lại
+// ở bước gọi bot rồi trả công tắc như cũ.
 // Chạy: node e2e/bloodmoon.mjs [url] [thư_mục_ảnh]. Cần scripts/e2e_seed.exs (tài khoản quản trị).
 import { launch, reporter, newPlayer, adminSession, player, act, travel, meetNpc, leaveNpc, walkTo, shot } from './lib.mjs';
 
@@ -21,6 +23,8 @@ const uidB = await adm.lookup(B.name);
 const MAP = await A.page.evaluate(() => window.GAME_DATA.RULES.bloodMoon.map);
 // sự kiện còn mở từ lần chạy trước: đóng
 await ap.evaluate(() => window.Net.admin('blood_moon_close').catch(() => null));
+const flags0 = await ap.evaluate(() => window.Net.admin('flags').catch(() => ({})));
+if (flags0.bots_on) await ap.evaluate(() => window.Net.admin('bots_on', { on: false }));
 
 // ---------- bản đồ: cổng phía nam Làng, 60×40, không quái, an toàn ----------
 for (const X of [A, B]) R.check(`${X === A ? 'A' : 'B'} qua cổng Làng tới Pháp Trường`, await travel(X.page, MAP));
@@ -138,12 +142,16 @@ const inv1 = await A.page.evaluate(() => { const p = window.__hl.player(); retur
 R.check('đứng một mình đủ giây trên Bàn thờ: nhận 1 ngọc', inv1 === inv0 + 1, `${inv0} → ${inv1}`);
 
 // ---------- gọi bot ----------
+if (flags0.bots_on) {
+  await ap.evaluate(() => window.Net.admin('bots_on', { on: true }));
+  await ap.waitForTimeout(3000);
+}
 await ap.click('[data-adm="blood_moon_bots"]');
 await ap.waitForTimeout(800);
 await ap.$eval('#adm-bm', (e) => e.scrollIntoView({ block: 'center' }));
 await shot(ap, 'bloodmoon-admin-open.png');
 const st = await ap.evaluate(() => window.Net.admin('blood_moon').then((x) => x.blood_moon));
-R.check('🤖 gọi bot: báo số bot đã gọi', st.bots >= 0, JSON.stringify({ bots: st.bots }));
+R.check('🤖 gọi bot: báo số bot đã gọi', flags0.bots_running > 0 ? st.bots > 0 : st.bots === 0, JSON.stringify({ bots: st.bots, running: flags0.bots_running }));
 if (st.bots > 0) {
   await A.page.waitForFunction(() => (window.__hl.world().players || []).length > 1, null, { timeout: 30000 }).catch(() => null);
   R.check('bot vào Pháp Trường', (await A.page.evaluate(() => (window.__hl.world().players || []).length)) > 1);

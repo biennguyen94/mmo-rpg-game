@@ -190,7 +190,7 @@
       "verified": false
     },
     {
-      "id": "long_vuong",
+      "id": "long_vuong", "emoji": "🐉",
       "name": "Long Vương",
       "rare": true,
       "price": 0,
@@ -220,7 +220,7 @@
       "per_level": 0.08
     },
     {
-      "id": "chim_lac",
+      "id": "chim_lac", "emoji": "🐦",
       "name": "Chim Lạc",
       "rare": true,
       "price": 0,
@@ -246,7 +246,7 @@
       "per_level": 0.08
     },
     {
-      "id": "hac_long",
+      "id": "hac_long", "emoji": "🖤",
       "name": "Hắc Long",
       "rare": true,
       "price": 0,
@@ -278,7 +278,7 @@
       "per_level": 0.08
     },
     {
-      "id": "hac_long_chan",
+      "id": "hac_long_chan", "emoji": "💜",
       "name": "Hắc Long Chân Thân",
       "rare": true,
       "price": 0,

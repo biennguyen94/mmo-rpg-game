@@ -7,13 +7,14 @@ defmodule HacLongWeb.PolesTest do
   alias HacLongWeb.{ClientVersion, UserSocket}
 
   setup do
-    # ghế về thần thú, bỏ chiếm đóng (test kết thúc Tiên nhân để lại cực bị chiếm đóng 24 giờ)
+    # ghế về thần thú, bỏ chiếm đóng (test kết thúc Tiên nhân để lại cực bị chiếm đóng 24 giờ), quên lượt thưởng ngày
+    # (thưởng theo ghế, 1 lần / ngày: test khác gọi `payout` trước thì ghế đã "trả hôm nay")
     clean = fn ->
       Poles.end_invasion()
 
       for d <- Poles.dirs() do
         Poles.admin_reset(d)
-        Poles.update_seat(d, fn s -> %{s | occupied_until: nil} end)
+        Poles.update_seat(d, fn s -> %{s | occupied_until: nil, paid_on: nil} end)
       end
     end
 
@@ -319,19 +320,26 @@ defmodule HacLongWeb.PolesTest do
     # quái trên bản đồ đi lại: ô nhắm có thể vừa có con khác bước vào (lính thay Tiên Tôn) → thử lại tới khi đúng loại
     fight = fn kind ->
       # (quái tinh anh được cộng chỉ số: bỏ qua, thử con / lần khác)
+      # lính có thể đứng chồng ô với Tiên Tôn (nhắm ô đó luôn trúng lính): trúng lính khi đang nhắm Tiên Tôn thì hạ con lính đó
       Enum.reduce_while(1..40, nil, fn _, _ ->
         m = Enum.find(tien.("dong_cuc"), &(&1.kind == kind))
         hero = %{p | rebirths: 99, battle: nil, pos: %{map: "dong_cuc", x: m.x - 1, y: m.y}}
         {r, h} = HacLong.World.engage(hero, user.id, m.x, m.y, true)
         assert r.ok, inspect(r)
         mon = h.battle.monster
-        HacLong.World.MapServer.release("dong_cuc", user.id, h.battle.encounter.mid)
+        mid = h.battle.encounter.mid
+
+        if mon.id == "tien_earth" and kind != "tien_earth",
+          do: HacLong.World.MapServer.defeat("dong_cuc", user.id, mid),
+          else: HacLong.World.MapServer.release("dong_cuc", user.id, mid)
+
         if mon.id == kind and mon[:elite] != true, do: {:halt, mon}, else: {:cont, mon}
       end)
     end
 
     minion = fight.("tien_earth")
     boss = fight.("tien_ton_earth")
+
     assert minion.id == "tien_earth" and boss.id == "tien_ton_earth"
 
     assert boss.maxHp > 4 * minion.maxHp and boss.atk > 2 * minion.atk,

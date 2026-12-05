@@ -696,8 +696,8 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 /* B11: bản đồ thế giới (tab Chọn map → Thế giới), bản đồ thu nhỏ trên khung bản đồ */
 .wm-box { overflow: auto; max-height: min(62vh, 560px); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(circle at 20% 30%, #241a2c, #120d16); -webkit-overflow-scrolling: touch; }
 .wm { display: block; }
-.wm-edges path { fill: none; stroke-linecap: round; }
-.wm-edges path.case { stroke: #120d16; stroke-width: 5; opacity: 0.9; }
+.wm-edges path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wm-edges path.case { stroke: #120d16; stroke-width: 4; opacity: 0.9; }
 .wm-edges path.ln { stroke: rgba(240, 207, 122, 0.5); stroke-width: 2; }
 .wm-edges path.ln.on { stroke: #f0cf7a; stroke-width: 2.8; filter: drop-shadow(0 0 3px rgba(240, 207, 122, 0.6)); }
 .wm-edges circle.end { fill: rgba(240, 207, 122, 0.7); }

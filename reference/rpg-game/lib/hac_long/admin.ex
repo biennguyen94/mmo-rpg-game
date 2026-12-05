@@ -27,7 +27,7 @@ defmodule HacLong.Admin do
   alias HacLong.Repo
   alias HacLong.Game.{Data, Engine, Gear, Kite, Pets, Session}
 
-  @char_ops ~w(give_xp set_level add_gold give_item give_gear give_pet add_points add_stats reset_stats grant_respec clear_bag heal set_tower set_rebirths set_mastery set_qi)
+  @char_ops ~w(give_xp set_level add_gold give_item give_gear give_pet add_points add_stats reset_stats auto_stats grant_respec clear_bag heal set_tower set_rebirths set_mastery set_qi)
   @max_xp 1_000_000_000
   @max_gold 1_000_000_000_000
   @max_count 9_999
@@ -111,7 +111,7 @@ defmodule HacLong.Admin do
       else: {:error, "Cấp thông thạo phải từ 1 tới #{max}."}
   end
 
-  def build("set_rebirths", %{"n" => n}) when is_integer(n) do
+  def build("set_rebirths", %{"n" => n} = a) when is_integer(n) do
     # chuyển sinh vô hạn: giới hạn chỉ để chặn nhập nhầm
     max = 999
 
@@ -119,19 +119,19 @@ defmodule HacLong.Admin do
       do:
         {:ok,
          fn p ->
-           {:ok, Map.put(p, :rebirths, n),
-            "Chuyển sinh: #{Map.get(p, :rebirths) || 0} → #{n} lần."}
+           msg = "Chuyển sinh: #{Map.get(p, :rebirths) || 0} → #{n} lần"
+           auto(Map.put(p, :rebirths, n), a, msg)
          end},
       else: {:error, "Số lần chuyển sinh phải từ 0 tới #{max}."}
   end
 
-  def build("set_level", %{"level" => lv}) when is_integer(lv) do
+  def build("set_level", %{"level" => lv} = a) when is_integer(lv) do
     if lv in 1..Engine.max_level() do
       {:ok,
        fn p ->
          points = max(0, p.points + (lv - p.level) * Engine.points_per_level(p.cls))
          p = %{p | level: lv, xp: 0, points: points}
-         {:ok, %{p | hp: Engine.derived(p).maxHp}, "Đã đặt cấp #{lv}."}
+         auto(%{p | hp: Engine.derived(p).maxHp}, a, "Đã đặt cấp #{lv}")
        end}
     else
       {:error, "Cấp phải từ 1 tới #{Engine.max_level()}."}
@@ -354,6 +354,20 @@ defmodule HacLong.Admin do
 
          {:ok, Map.merge(p, %{hp: min(p.hp, d.maxHp), mp: min(p.mp || 0, d.maxMp)}),
           "Đặt lại chỉ số gốc, #{points} điểm tiềm năng chưa cộng."}
+       end}
+
+  # tự chia điểm như Dựng nhân vật tối đa (DECISIONS "Quản trị: đặt cấp / chuyển sinh tự chia điểm"): chỉ số về gốc, điểm
+  # đúng theo cấp / chuyển sinh rồi chia hết — đủ chỉ số yêu cầu của đồ đang mặc trước, còn lại theo tỉ lệ của lớp
+  # (`admin_max_build.share`), phần lẻ vào chỉ số đầu
+  def build("auto_stats", _a),
+    do:
+      {:ok,
+       fn p ->
+         p = auto_stats(p)
+         text = Enum.map_join(p.stats, ", ", fn {k, v} -> "#{k} #{v}" end)
+
+         {:ok, p,
+          "Tự chia điểm theo cấp #{p.level}, chuyển sinh #{Map.get(p, :rebirths) || 0}: #{text}."}
        end}
 
   # cho lại một lượt đặt lại điểm miễn phí (DECISIONS "Chí mạng chủ yếu từ đồ"; người chơi tự bấm ở tab Nhân vật)
@@ -605,4 +619,57 @@ defmodule HacLong.Admin do
   end
 
   defp vn_day(_, _), do: nil
+
+  # đặt cấp / chuyển sinh kèm `"auto" => true`: chia lại điểm luôn như Dựng nhân vật tối đa
+  defp auto(p, %{"auto" => true}, msg) do
+    p = auto_stats(p)
+    text = Enum.map_join(p.stats, ", ", fn {k, v} -> "#{k} #{v}" end)
+    {:ok, p, "#{msg}; tự chia điểm: #{text}."}
+  end
+
+  defp auto(p, _a, msg), do: {:ok, p, msg <> "."}
+
+  @doc "Chỉ số chia sẵn như Dựng nhân vật tối đa (xem `build(\"auto_stats\", _)`)."
+  def auto_stats(p) do
+    total =
+      (p.level - 1) * Engine.points_per_level(p.cls) +
+        Engine.rebirth_bonus(Map.get(p, :rebirths) || 0)
+
+    base = Data.class(p.cls).base
+
+    need =
+      for uid <- Map.values(p.equip || %{}),
+          g = Gear.find(p, uid),
+          g != nil,
+          {k, v} <- (Data.item(g.base) || %{})[:req] || %{},
+          reduce: %{} do
+        acc -> Map.update(acc, k, v - Map.get(base, k, 0), &max(&1, v - Map.get(base, k, 0)))
+      end
+
+    {add, left} =
+      Enum.reduce(need, {%{}, total}, fn {k, v}, {add, left} ->
+        n = min(max(0, v), left)
+        {Map.put(add, k, n), left - n}
+      end)
+
+    share =
+      Enum.map(Data.rules().admin_max_build.share[String.to_existing_atom(p.cls)], fn [k, r] ->
+        {String.to_existing_atom(k), r}
+      end)
+
+    rest = left
+
+    {add, left} =
+      Enum.reduce(share, {add, left}, fn {k, r}, {add, left} ->
+        n = floor(rest * r)
+        {Map.update(add, k, n, &(&1 + n)), left - n}
+      end)
+
+    {first, _} = hd(share)
+    add = Map.update(add, first, left, &(&1 + left))
+    stats = Map.new(base, fn {k, v} -> {k, v + Map.get(add, k, 0)} end)
+    p = %{p | stats: stats, points: 0}
+    d = Engine.derived(p)
+    Map.merge(p, %{hp: d.maxHp, mp: d.maxMp})
+  end
 end

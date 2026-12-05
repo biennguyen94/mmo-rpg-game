@@ -306,8 +306,16 @@ defmodule HacLongWeb.BloodMoonTest do
     assert left > 170_000
     assert_push "blood_moon", %{open: true}
 
+    # server không chạy bot nào (`HL_BOTS` = 0): không báo gọi được tài khoản bot trong DB
+    if HacLong.Bots.running() == 0 do
+      Repo.get!(Accounts.User, create_user().id)
+      |> Ecto.Changeset.change(role: "bot")
+      |> Repo.update!()
+    end
+
     ref = push(sa, "admin", %{"op" => "blood_moon_bots"})
-    assert_reply ref, :ok, %{msg: "Đã gọi " <> _}
+    assert_reply ref, :ok, %{msg: "Đã gọi " <> _, blood_moon: bm}
+    if HacLong.Bots.running() == 0, do: assert(bm.bots == 0)
 
     ref = push(sa, "admin", %{"op" => "blood_moon_close"})
     assert_reply ref, :ok, %{blood_moon: %{open: false}}
@@ -349,7 +357,11 @@ defmodule HacLongWeb.BloodMoonTest do
     old = :persistent_term.get(key, :unset)
     :persistent_term.put(key, true)
 
+    # server có chạy bot (`Bots.running/0` > 0; bot đang nghỉ vẫn có tiến trình): giả một tiến trình trong Bots.Sup
+    {:ok, fake} = DynamicSupervisor.start_child(HacLong.Bots.Sup, {Agent, fn -> nil end})
+
     on_exit(fn ->
+      DynamicSupervisor.terminate_child(HacLong.Bots.Sup, fake)
       if old == :unset, do: :persistent_term.erase(key), else: :persistent_term.put(key, old)
     end)
 

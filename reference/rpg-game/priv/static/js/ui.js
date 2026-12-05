@@ -3119,7 +3119,7 @@
   // Bản đồ thế giới la bàn (DECISIONS "Tứ Cực: bản đồ 4 hướng"): Làng ở giữa, mỗi nhánh vẽ về hướng cổng của nó ở Làng
   // (mép phải → Đông, mép dưới → Nam, mép trái → Tây, mép trên → Bắc). Đông / Tây: cột là số bước đi từ Làng, nhánh xếp
   // chồng theo hàng; Bắc / Nam: hàng là số bước, nhánh xếp ngang. Con nối thẳng hàng với cha khi còn chỗ.
-  const WM = { w: 118, h: 30, dx: 132, dy: 40, dyv: 46, pad: 16, gap: 0.35 };
+  const WM = { w: 118, h: 30, dx: 146, dy: 44, dyv: 54, pad: 16, gap: 0.35, lane: 5 };
   function worldGraph() {
     if (worldLayout) return worldLayout;
     const pub = (id) => WORLD.maps[id] && !WORLD.maps[id].private && !WORLD.maps[id].event && !WORLD.maps[id].secret && id !== 'tower';
@@ -3179,7 +3179,9 @@
     const edges = [], dashed = [];
     for (const id of order) for (const p of WORLD.maps[id].portals || []) if (pos[p.to] && id < p.to) edges.push([id, p.to]);
     const xs = Object.values(pos).map((q) => q[0]), ys = Object.values(pos).map((q) => q[1]);
-    worldLayout = { pos, edges, dashed, frames: [], w: Math.max(...xs) + WM.w + WM.pad, h: Math.max(...ys) + WM.h + WM.pad };
+    const side = { village: 'C' }, dep = { village: 0 };
+    for (const [id, [d]] of Object.entries(grid)) { side[id] = sideOf(root[id]); dep[id] = d; }
+    worldLayout = { pos, edges, dashed, side, dep, frames: [], w: Math.max(...xs) + WM.w + WM.pad, h: Math.max(...ys) + WM.h + WM.pad };
     return worldLayout;
   }
   function worldMap() {
@@ -3196,19 +3198,76 @@
       return `<g class="${cls}"${act} transform="translate(${x},${y})"><title>${esc(tip)}</title><rect width="118" height="30" rx="7"/>
         <text x="59" y="13" text-anchor="middle" class="wm-name" data-notr>${esc(A.wmName(m.name))}</text><text x="59" y="25" text-anchor="middle" class="wm-lv">${here ? '📍 Đang ở' : !open ? (poleLocked(id) ? `🔒 Cánh cấp ${POLE_WING}` : m.cs ? `🔒 CS ${m.cs}` : `🔒 Cấp ${m.min}`) : lv || 'An toàn'}</text></g>`;
     }).join('');
-    // nối hai ô: cùng cột thì đường dọc, khác cột thì đường cong từ cạnh gần nhau (nhánh bên trái đi ngược)
-    const link = ([a, b]) => {
-      let [x1, y1] = pos[a], [x2, y2] = pos[b];
-      if (Math.abs(x2 - x1) < 2) { if (y2 < y1) [y1, y2] = [y2, y1]; return seg([a, b], x1 + WM.w / 2, y1 + WM.h, x2 + WM.w / 2, y2, `L${x2 + WM.w / 2} ${y2}`); }
-      // Bắc / Nam: nối từ cạnh dưới ô trên xuống cạnh trên ô dưới
-      if (Math.abs(y2 - y1) > Math.abs(x2 - x1) * 0.6) {
-        if (y2 < y1) [x1, y1, x2, y2] = [x2, y2, x1, y1];
-        const sx = x1 + WM.w / 2, sy = y1 + WM.h, ex = x2 + WM.w / 2, ey = y2, my = (sy + ey) / 2;
-        return seg([a, b], sx, sy, ex, ey, `C${sx} ${my} ${ex} ${my} ${ex} ${ey}`);
+    // nối hai ô kiểu bẻ vuông (DECISIONS "Chọn map: dây bẻ vuông"): đoạn dọc chạy trong khe giữa hai cột ô, đoạn ngang
+    // trong khe giữa hai hàng → dây không đi xuyên ô tên. Tính theo trục "sâu" của phía (Đông / Tây: x; Bắc / Nam: y),
+    // P = trục sâu, S = trục ngang của phía. Dây cùng xuất phát một ô dùng chung một làn (thân chung), dây khác chia làn.
+    const { side: sideOf, dep } = worldGraph();
+    const axis = (sd) => (sd === 'N' || sd === 'S'
+      ? { bp: WM.h, bs: WM.w, D: WM.dyv, L: WM.dx, pt: (P, S) => [S, P], P: (q) => q[1], S: (q) => q[0] }
+      : { bp: WM.w, bs: WM.h, D: WM.dx, L: WM.dy, pt: (P, S) => [P, S], P: (q) => q[0], S: (q) => q[1] });
+    // mỗi dây: danh sách điểm theo (P, S); `ch` = đoạn chạy trong khe giữa hai lớp sâu, chờ chia làn
+    const plans = edges.map(([a, b]) => {
+      const sd = sideOf[a] === 'C' ? sideOf[b] : sideOf[a];
+      if (!sd || (sideOf[b] !== 'C' && sideOf[b] !== sd)) return { ab: [a, b], curve: true };
+      const X = axis(sd);
+      let [u, v] = X.P(pos[a]) <= X.P(pos[b]) ? [a, b] : [b, a];
+      const pu = X.P(pos[u]), pv = X.P(pos[v]), su = X.S(pos[u]) + X.bs / 2, sv = X.S(pos[v]) + X.bs / 2;
+      const gp = X.D - X.bp, gs = X.L - X.bs;
+      // ô gần Làng hơn làm gốc thân chung
+      const grp = (dep[a] ?? 9) <= (dep[b] ?? 9) ? a : b;
+      if (Math.abs(pv - pu) < 2) {
+        // cùng lớp sâu: kề nhau thì nối thẳng cạnh với cạnh; xa thì vòng qua khe phía ngoài
+        if (su > sv) [u, v] = [v, u];
+        const s1 = X.S(pos[u]) + X.bs / 2, s2 = X.S(pos[v]) + X.bs / 2;
+        if (s2 - s1 <= X.L + 1) return { X, ab: [a, b], pts: [[pu + X.bp / 2, s1 + X.bs / 2], [pu + X.bp / 2, s2 - X.bs / 2]] };
+        const c = pu + X.bp + gp / 2;
+        return { X, ab: [a, b], pts: [[pu + X.bp, s1], null, [pu + X.bp, s2]], ch: [{ c, lo: s1, hi: s2, grp: u }] };
       }
-      if (x2 < x1) [x1, y1, x2, y2] = [x2, y2, x1, y1];
-      const sx = x1 + WM.w, sy = y1 + WM.h / 2, ex = x2, ey = y2 + WM.h / 2, mx = (sx + ex) / 2;
-      return seg([a, b], sx, sy, ex, ey, `C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`);
+      const near = Math.abs((dep[a] ?? 0) - (dep[b] ?? 0)) <= 1;
+      if (near) {
+        // bẻ ở khe sát ô con (xa Làng hơn): khe quanh Làng rộng, đi giữa dễ cắt qua ô của phía bên cạnh
+        const c = (dep[v] ?? 0) >= (dep[u] ?? 0) ? pv - gp / 2 : pu + X.bp + gp / 2;
+        return { X, ab: [a, b], pts: [[pu + X.bp, su], null, [pv, sv]], ch: [{ c, lo: Math.min(su, sv), hi: Math.max(su, sv), grp }] };
+      }
+      // cách nhiều lớp: lên khe sau ô gốc, đi ngang trong khe giữa hai hàng (sát hàng ô đích), xuống khe trước ô đích
+      const cs = sv <= su ? X.S(pos[v]) + X.bs + gs / 2 : X.S(pos[v]) - gs / 2;
+      const c1 = pu + X.bp + gp / 2, c2 = pv - gp / 2;
+      return { X, ab: [a, b], pts: [[pu + X.bp, su], null, null, [pv, sv]], cs,
+        ch: [{ c: c1, lo: Math.min(su, cs), hi: Math.max(su, cs), grp: u }, { c: c2, lo: Math.min(cs, sv), hi: Math.max(cs, sv), grp: v + '>' }] };
+    });
+    // chia làn trong từng khe: cùng nhóm thì chung làn (nối dài), khác nhóm chồng đoạn thì làn mới
+    const lanes = {};
+    for (const pl of plans) for (const c of pl.ch || []) (lanes[Math.round(c.c)] = lanes[Math.round(c.c)] || []).push(c);
+    for (const list of Object.values(lanes)) {
+      const rows = []; // {grp, lo, hi}[] mỗi làn
+      const byGrp = {};
+      for (const c of list) { const g = byGrp[c.grp] = byGrp[c.grp] || { grp: c.grp, lo: c.lo, hi: c.hi, items: [] }; g.lo = Math.min(g.lo, c.lo); g.hi = Math.max(g.hi, c.hi); g.items.push(c); }
+      for (const g of Object.values(byGrp).sort((x, y) => x.lo - y.lo)) {
+        let k = rows.findIndex((r) => r.every((o) => o.hi < g.lo - 3 || o.lo > g.hi + 3));
+        if (k < 0) { rows.push([]); k = rows.length - 1; }
+        rows[k].push(g); g.k = k;
+      }
+      for (const g of Object.values(byGrp)) for (const c of g.items) c.off = (g.k - (rows.length - 1) / 2) * WM.lane;
+    }
+    const link = (pl) => {
+      if (pl.curve) {
+        const [a, b] = pl.ab; let [x1, y1] = pos[a], [x2, y2] = pos[b];
+        if (x2 < x1) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+        const sx = x1 + WM.w, sy = y1 + WM.h / 2, ex = x2, ey = y2 + WM.h / 2, mx = (sx + ex) / 2;
+        return seg(pl.ab, sx, sy, ex, ey, `C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`);
+      }
+      const { X } = pl, Q = pl.pts;
+      let pts;
+      if (!pl.ch) pts = Q;
+      else if (Q.length === 3) {
+        const c = pl.ch[0].c + pl.ch[0].off;
+        pts = [Q[0], [c, Q[0][1]], [c, Q[2][1]], Q[2]];
+      } else {
+        const c1 = pl.ch[0].c + pl.ch[0].off, c2 = pl.ch[1].c + pl.ch[1].off;
+        pts = [Q[0], [c1, Q[0][1]], [c1, pl.cs], [c2, pl.cs], [c2, Q[3][1]], Q[3]];
+      }
+      const xy = pts.map(([p, q]) => X.pt(p, q));
+      return seg(pl.ab, xy[0][0], xy[0][1], xy[xy.length - 1][0], xy[xy.length - 1][1], xy.slice(1).map(([x, y]) => `L${x} ${y}`).join(' '));
     };
     // mỗi dây: viền tối bên dưới (chỗ giao nhau tách bạch) + dây; dây nối với bản đồ đang đứng sáng vàng, có chấm hai đầu
     function seg(ab, sx, sy, ex, ey, rest) {
@@ -3216,8 +3275,8 @@
       return `<path class="case" d="${d}"/><path class="ln${on ? ' on' : ''}" d="${d}"/><circle class="end${on ? ' on' : ''}" cx="${sx}" cy="${sy}" r="${on ? 3 : 2.2}"/><circle class="end${on ? ' on' : ''}" cx="${ex}" cy="${ey}" r="${on ? 3 : 2.2}"/>`;
     }
     // dây của bản đồ đang đứng vẽ sau cùng (nằm trên)
-    const lines = edges.filter((e) => !e.includes(P.pos.map)).map(link).join('') + edges.filter((e) => e.includes(P.pos.map)).map(link).join('');
-    const dash = (worldGraph().dashed || []).map(link).join('');
+    const lines = plans.filter((e) => !e.ab.includes(P.pos.map)).map(link).join('') + plans.filter((e) => e.ab.includes(P.pos.map)).map(link).join('');
+    const dash = '';
     const boxes = '';
     setTimeout(() => {
       const box = document.getElementById('wm-box'), me = pos[P.pos.map];

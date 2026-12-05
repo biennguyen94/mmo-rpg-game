@@ -1,7 +1,8 @@
 // Tứ Cực: chủ cực mượn sức hình nhân lúc Tiên nhân (DECISIONS "Tứ Cực: chủ cực mượn sức hình nhân"): ở cực khác (Tây Cực)
 // gặp Sứ Giả thấy lựa chọn dùng sức hình nhân / giữ sức hiện tại; bấm dùng thì cấp / CS theo hình nhân; trả sức về như cũ.
-// Chủ cực + Tiên nhân đặt qua rpc (script elixir, server chạy --sname hl --cookie hl). Chụp tmp/e2e/effigy-*.png.
-// Chạy: node e2e/effigy.mjs [url] [thư_mục_ảnh] [đường_dẫn_holder.exs]
+// Chủ cực + Tiên nhân đặt qua rpc (scripts/effigy_holder.exs; server chạy `elixir --sname mu --cookie hl -S mix phx.server`,
+// tên node khác thì đặt HL_NODE). Chụp tmp/e2e/effigy-*.png.
+// Chạy: node e2e/effigy.mjs [url] [thư_mục_ảnh] [đường_dẫn_holder.exs, mặc định scripts/effigy_holder.exs]
 import { execFileSync } from 'node:child_process';
 import { launch, reporter, newPlayer, adminSession, shot, send, meetNpc, act } from './lib.mjs';
 
@@ -23,7 +24,7 @@ await p.waitForFunction(() => window.__hl.player().rebirths >= 1, null, { timeou
 const uid = await p.evaluate(() => window.Net.userId);
 const before = await p.evaluate(() => { const q = window.__hl.player(); return { level: q.level, rebirths: q.rebirths }; });
 
-execFileSync('elixir', ['--sname', 'e2e' + Date.now() % 100000, '--cookie', 'hl', process.argv[4], String(uid)], { stdio: 'pipe', env: { ...process.env, ELIXIR_ERL_OPTIONS: '+fnu' } });
+execFileSync('elixir', ['--sname', 'e2e' + Date.now() % 100000, '--cookie', 'hl', process.argv[4] || new URL('../scripts/effigy_holder.exs', import.meta.url).pathname, String(uid)], { stdio: 'pipe', env: { ...process.env, ELIXIR_ERL_OPTIONS: '+fnu' } });
 
 await send(p, { act: 'travel', to: 'tay_cuc' });
 await p.waitForFunction(() => window.__hl.player().pos.map === 'tay_cuc', null, { timeout: 8000 }).catch(() => null);

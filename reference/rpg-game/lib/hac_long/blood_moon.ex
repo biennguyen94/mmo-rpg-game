@@ -533,8 +533,9 @@ defmodule HacLong.BloodMoon do
 
   # mọi bot khi bot đang bật: bot đang offline thấy mình được gọi thì vào lại (kiểm mỗi phút, `HacLong.Bots.Bot`);
   # trước đây chỉ lấy bot đang online nên bot đang nghỉ không bao giờ tới
+  # chỉ khi có bot đang chạy (bật bot mà server không chạy con nào — `HL_BOTS` = 0 — thì không báo "đã gọi N bot")
   defp bot_ids do
-    if Bots.on?(), do: Bots.user_ids(), else: []
+    if Bots.on?() and Bots.running() > 0, do: Bots.user_ids(), else: []
   catch
     _, _ -> []
   end

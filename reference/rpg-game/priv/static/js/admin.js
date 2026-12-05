@@ -805,14 +805,16 @@ window.HLAdmin = function (C) {
     const up = `<label class="small">+ <input type="number" name="up" min="0" max="${C.UPGRADE.max}" value="0"></label>`;
     const line = (op, label, inner, btn = 'Làm') => `<form class="adm-char gift-form" data-op="${op}" data-uid="${u.id}"><div class="btn-row"><span class="small grow">${label}</span>${inner}<button class="btn small-btn" type="submit">${btn}</button></div></form>`;
     const num = (name, value, attrs = '') => `<input type="number" name="${name}" value="${value}" ${attrs}>`;
+    // DECISIONS "Quản trị: đặt cấp / chuyển sinh tự chia điểm": chỉ số về gốc, điểm đúng theo cấp / chuyển sinh, chia hết như Dựng tối đa
+    const autoChk = '<label class="small" title="Chỉ số về gốc, điểm tiềm năng tính đúng theo cấp và chuyển sinh rồi chia hết như Dựng nhân vật tối đa (đủ chỉ số yêu cầu của đồ đang mặc trước, còn lại theo tỉ lệ của lớp)"><input type="checkbox" name="auto" checked> Tự chia điểm</label>';
     const show0 = C.gearShow(gearBases[0] && gearBases[0][0]);
     return `<div class="card"><h3>Chỉnh nhân vật</h3>
       <p class="small muted">Sửa ngay (người chơi đang online thấy liền), ghi vào nhật ký quản trị và nhật ký vàng/đồ với lý do ADMIN.</p>
       ${line('give_xp', 'Kinh nghiệm', num('xp', 1000, 'min="1"'), 'Cộng')}
-      ${line('set_level', 'Đặt cấp', num('level', u.character.level, `min="1" max="${C.RULES.maxLevel || 100}"`), 'Đặt')}
+      ${line('set_level', 'Đặt cấp', num('level', u.character.level, `min="1" max="${C.RULES.maxLevel || 100}"`) + autoChk, 'Đặt')}
       ${line('add_gold', 'Vàng (âm để trừ)', num('amount', 1000), 'Cộng')}
       ${line('set_tower', 'Kỷ lục tháp (mở kỹ năng tháp)', num('floor', 100, 'min="0" max="1000"'), 'Đặt')}
-      ${line('set_rebirths', 'Số lần chuyển sinh (mở vùng đất chuyển sinh; quá 10 là chuyển sinh vô hạn)', num('n', 0, 'min="0" max="999"'), 'Đặt')}
+      ${line('set_rebirths', 'Số lần chuyển sinh (mở vùng đất chuyển sinh; quá 10 là chuyển sinh vô hạn)', num('n', u.character.rebirths || 0, 'min="0" max="999"') + autoChk, 'Đặt')}
       ${line('set_mastery', 'Cấp thông thạo mọi kỹ năng đang có', num('lv', 10, `min="1" max="${(C.RULES.skillMastery || {}).max || 10}"`), 'Đặt')}
       ${line('set_qi', 'Long Khí (Biển Long Vương) / Phong Khí (Đồi Sáo Diều)', `<label class="small">🐉 ${num('long', C.RULES.dragon.long_khi_max, `min="0" max="${C.RULES.dragon.long_khi_max}"`)}</label><label class="small">🐦 ${num('phong', ((C.RULES.sky || {}).bird || {}).phong_khi_max, `min="0" max="${((C.RULES.sky || {}).bird || {}).phong_khi_max}"`)}</label>`, 'Đặt')}
       ${line('add_points', 'Điểm tiềm năng (âm để trừ)', num('n', 10), 'Cộng')}
@@ -822,7 +824,7 @@ window.HLAdmin = function (C) {
         <div class="adm-lines small">${[['luck', 'May mắn'], ['skill', 'Kỹ năng (vũ khí)'], ['anc', 'Đồ Thần (bộ giáp)']].map(([k, l]) => `<label${k === 'luck' ? '' : ` data-gear-show="${k}"${show0[k] ? '' : ' hidden'}`}><input type="checkbox" name="${k}"> ${l}</label>`).join(' ')}
           ${C.woptSelect(gearBases[0] && gearBases[0][0])}</div>
         ${[['weapon', 'Excellent vũ khí / dây chuyền'], ['armor', 'Excellent giáp / khiên / nhẫn']].map(([t, l]) => `<div class="adm-lines small" data-gear-show="${t}"${show0[t] ? '' : ' hidden'}><span class="muted">${l}:</span> ${Object.entries((C.RULES.excOptions || {})[t] || {}).map(([id, v]) => `<label><input type="checkbox" name="exc" value="${id}"> ${(C.EXC_TEXT[id] || (() => id))(v)}</label>`).join(' ')}</div>`).join('')}`, 'Tặng')}
-      ${line('give_pet', 'Thú cưng (cả Long Vương), đặt cấp thú, dắt theo luôn', `<select name="id">${[...C.PETS].sort((a, b) => (b.rare ? 1 : 0) - (a.rare ? 1 : 0) || a.price - b.price).map((pt) => `<option value="${pt.id}">${pt.rare ? '🐉 ' : ''}${C.esc(pt.name)}</option>`).join('')}</select><label class="small">Cấp ${num('level', C.RULES.petMaxLevel, `min="1" max="${Math.max(C.RULES.petMaxLevel, ...C.PETS.map((x) => x.max_level || 0))}"`)}</label>`, 'Tặng')}
+      ${line('give_pet', 'Thú cưng (cả Long Vương), đặt cấp thú, dắt theo luôn', `<select name="id">${[...C.PETS].sort((a, b) => (b.rare ? 1 : 0) - (a.rare ? 1 : 0) || a.price - b.price).map((pt) => `<option value="${pt.id}">${pt.emoji ? pt.emoji + ' ' : ''}${C.esc(pt.name)}</option>`).join('')}</select><label class="small">Cấp ${num('level', C.RULES.petMaxLevel, `min="1" max="${Math.max(C.RULES.petMaxLevel, ...C.PETS.map((x) => x.max_level || 0))}"`)}</label>`, 'Tặng')}
       <div class="btn-row"><button class="btn small-btn" data-adm="heal" data-uid="${u.id}">Hồi đầy máu</button><button class="btn small-btn" data-adm="goto_player" data-uid="${u.id}" title="Nhân vật của mình dịch chuyển tới bản đồ và ô của người này">📍 Đến chỗ</button>${isAdminRole() ? `<button class="btn small-btn" data-act="dm-open" data-uid="${u.id}">💬 Nhắn riêng</button>` : ''}<button class="btn small-btn" data-adm="training_vs" data-uid="${u.id}" title="Võ Đường: đánh thử với bản sao nhân vật này (vào Võ Sư ở Làng, chọn &quot;Nhân vật đã chọn&quot;)">🥋 Làm đối thủ Võ Đường</button><button class="btn small-btn" data-adm="to_village" data-uid="${u.id}" title="Gỡ kẹt: kết thúc trận như bỏ chạy (không mất gì), rời tháp / sự kiện, về Đá Dịch Chuyển ở Làng">🏠 Về Làng</button><button class="btn small-btn" data-adm="reset_stats" data-uid="${u.id}" title="Chỉ số về gốc của lớp; điểm tiềm năng = (cấp − 1) × điểm mỗi cấp + chuyển sinh × 25, chưa cộng">Đặt lại chỉ số</button><button class="btn small-btn" data-adm="grant_respec" data-uid="${u.id}" title="Cho một lượt đặt lại điểm miễn phí: người chơi tự bấm ở tab Nhân vật, chỉ số về gốc, giữ nguyên tổng điểm">↺ Cho lượt đặt lại điểm</button><button class="btn small-btn danger" data-adm="clear_bag" data-uid="${u.id}" title="Hủy mọi thứ trong túi: trang bị (cả món khóa), bình, ngọc, nguyên liệu, vé…; đồ đang mặc và đồ cất Tủ Đồ giữ nguyên">Hủy đồ trong túi</button>
         <button class="btn small-btn" data-adm="gold_log" data-uid="${u.id}">Nhật ký vàng</button>
         <button class="btn small-btn" data-adm="admin_log" data-uid="${u.id}">Nhật ký quản trị</button></div>
@@ -859,6 +861,7 @@ window.HLAdmin = function (C) {
     const n = (k) => Math.trunc(+f.get(k) || 0);
     if (op === 'give_xp') payload.xp = n('xp');
     if (op === 'set_level') payload.level = n('level');
+    if ((op === 'set_level' || op === 'set_rebirths') && f.get('auto')) payload.auto = true;
     if (op === 'add_gold') payload.amount = n('amount');
     if (op === 'set_tower') payload.floor = n('floor');
     if (op === 'set_rebirths') payload.n = n('n');
