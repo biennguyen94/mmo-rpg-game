@@ -4339,3 +4339,9 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - Mục **🗡 Đồ sát** (vừa tách từ thẻ Đấu trường) chỉ có 2 câu luật + lịch sử: luật đã có ở menu chạm người chơi (nút Đồ sát có
   lý do khi bị khóa) và Hướng dẫn; còn lịch sử đồ sát chuyển xuống **Menu → Thành tựu**, ngay dưới thẻ Thành tích (`#pk-history`).
 - Lịch sử tải tối đa một lần / 30 giây (trước đây gọi `slay_history` mỗi lần vẽ lại khi đang mở mục).
+
+## Quản trị: Hủy đồ trong túi hủy hết (2026-12-05, anh: "hủy tất cả đồ trong túi k riêng trang bị")
+
+- `clear_bag` (nút đổi tên **Hủy đồ trong túi**) xóa cả đồ xếp chồng (`p.inv`: bình, ngọc, nguyên liệu, vé, thú dạng vật phẩm…)
+  ngoài trang bị. Đồ đang mặc và Tủ Đồ (`storage`) giữ nguyên như cũ. Thay mục "bình, ngọc, nguyên liệu không đụng" ở
+  "Quản trị `clear_bag`" (2026-10-18).

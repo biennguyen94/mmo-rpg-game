@@ -163,10 +163,11 @@ defmodule HacLong.AdminMaxTest do
     assert {:ok, _, _} = give.("wing_dk_3", [])
   end
 
-  test "clear_bag: hủy mọi trang bị trong túi (cả món khóa, cấp ép), giữ đồ đang mặc và đồ cất tủ" do
+  test "clear_bag: hủy mọi thứ trong túi (trang bị cả món khóa, cấp ép; bình, ngọc…), giữ đồ đang mặc và đồ cất tủ" do
     {_, p} = Commands.run(nil, %{"act" => "create", "name" => "Don", "cls" => "dk"})
     worn = p.equip
     p = p |> Engine.add_item("item_1_1", 3) |> Engine.add_item("potion_s", 2)
+    p = %{p | storage: %{p.storage | inv: %{"potion_s" => 4}}}
     [a, b, c] = Gear.bag(p)
 
     p =
@@ -179,7 +180,8 @@ defmodule HacLong.AdminMaxTest do
     assert Gear.bag(p) == [] and p.equip == worn
     assert [%{uid: uid}] = Enum.filter(Gear.list(p), & &1[:stored])
     assert uid == b.uid and Gear.find(p, c.uid) == nil
-    assert p.upgrades == %{b.uid => 3} and p.inv["potion_s"] == 5
+    assert p.upgrades == %{b.uid => 3} and p.inv == %{}
+    assert p.storage.inv == %{"potion_s" => 4}
   end
 
   # thẻ Quản trị → Dựng nhân vật tối đa: bộ đồ ở RULES.admin_max_build, `give_gear` `equip: true` mặc luôn,

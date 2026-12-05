@@ -365,7 +365,8 @@ defmodule HacLong.Admin do
           "Cho một lượt đặt lại điểm miễn phí (người chơi bấm ở tab Nhân vật)."}
        end}
 
-  # hủy mọi trang bị trong túi trang bị (cả món khóa, kèm cấp ép); đồ đang mặc và đồ cất Tủ Đồ giữ nguyên
+  # hủy mọi thứ trong túi: trang bị (cả món khóa, kèm cấp ép) và đồ xếp chồng (bình, ngọc, nguyên liệu, vé, thú dạng
+  # vật phẩm…); đồ đang mặc và đồ cất Tủ Đồ giữ nguyên (DECISIONS "Quản trị: Hủy đồ trong túi hủy hết")
   def build("clear_bag", _a),
     do:
       {:ok,
@@ -373,12 +374,15 @@ defmodule HacLong.Admin do
          bag = Gear.bag(p)
          uids = Enum.map(bag, & &1.uid)
 
+         stacks = p.inv |> Map.values() |> Enum.sum()
+
          p =
            p
            |> Map.put(:gear, Enum.reject(Gear.list(p), &(&1.uid in uids)))
            |> Map.update(:upgrades, %{}, &Map.drop(&1 || %{}, uids))
+           |> Map.put(:inv, %{})
 
-         {:ok, p, "Đã hủy #{length(bag)} trang bị trong túi."}
+         {:ok, p, "Đã hủy #{length(bag)} trang bị và #{stacks} vật phẩm khác trong túi."}
        end}
 
   # Long Khí (`RULES.fishing.dragon.long_khi_max`) / Phong Khí (`RULES.sky.bird.phong_khi_max`): số hoặc "max"
