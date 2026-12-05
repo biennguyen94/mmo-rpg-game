@@ -9,7 +9,7 @@
   --dim: #a89cae;      /* chữ phụ */
   --gold: #e9c46a;     /* nhấn: vàng, icon */
   --blood: #c8432f;    /* máu */
-  --xp: #5ea8bd;       /* kinh nghiệm */
+  --xp: #e08a2e;       /* kinh nghiệm (cam, anh đổi 2026-12-05) */
   --good: #86b56d;
   --bad: #e0705b;
   --display: 'Grenze Gotisch', 'Palatino Linotype', Georgia, serif;
@@ -92,7 +92,7 @@ p { margin: 0; }
 .bar { position: relative; height: 16px; border-radius: 99px; background: #0e0b12; border: 1px solid var(--line); overflow: hidden; }
 .bar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; transition: width 0.35s ease; }
 .bar.hp > i { background: linear-gradient(#e0583f, var(--blood)); }
-.bar.xp > i { background: linear-gradient(#78c0d3, var(--xp)); }
+.bar.xp > i { background: linear-gradient(#f4b562, var(--xp)); }
 .bar.mp > i { background: linear-gradient(#5b8de0, #2e4fa8); }
 .bar.boss > i { background: linear-gradient(#b86be0, #7b3aa5); }
 .bar > span { position: relative; display: block; text-align: center; font-size: 0.7rem; font-weight: 600; line-height: 14px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 1px #000; }
@@ -1941,6 +1941,23 @@ button.lt-cell { cursor: pointer; }
 .switch[aria-pressed="true"] .sw-text { color: var(--gold); }
 .switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .switch .sw-track, .switch .sw-knob { transition: none; } }
+/* ô tick ở Quản trị (và ô dòng đồ khi tặng quà) vẽ thành công tắc gạt như Cài đặt (anh yêu cầu 2026-12-05); vẫn là checkbox
+   thật nên form, nhãn bấm được, bàn phím (Space) giữ nguyên */
+.adm-root input[type="checkbox"], .adm-lines input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; position: relative; flex: none; display: inline-block; vertical-align: middle;
+  width: 36px !important; height: 20px; min-height: 0; margin: 0 6px 0 0; padding: 0; border-radius: 10px;
+  background: var(--ink-3); border: 1px solid var(--line); cursor: pointer; transition: background .15s, border-color .15s;
+}
+.adm-root input[type="checkbox"]::before, .adm-lines input[type="checkbox"]::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--dim);
+  transition: transform .15s, background .15s;
+}
+.adm-root input[type="checkbox"]:checked, .adm-lines input[type="checkbox"]:checked { background: #5b4a1f; border-color: var(--gold); }
+.adm-root input[type="checkbox"]:checked::before, .adm-lines input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--gold); }
+.adm-root input[type="checkbox"]:focus-visible, .adm-lines input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.adm-root input[type="checkbox"]:disabled, .adm-lines input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
+.adm-root label:has(> input[type="checkbox"]), .adm-lines label { display: inline-flex; align-items: center; gap: 2px; }
+@media (prefers-reduced-motion: reduce) { .adm-root input[type="checkbox"], .adm-root input[type="checkbox"]::before, .adm-lines input[type="checkbox"], .adm-lines input[type="checkbox"]::before { transition: none; } }
 
 /* B4: mục thu gọn (Thành tựu đã đạt, Kỹ năng Tháp, hướng dẫn kỹ năng, nhóm Cài đặt) */
 details.ach-done, details.skill-help, details.skill-tower { margin-top: 8px; }

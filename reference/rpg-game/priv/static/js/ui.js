@@ -1629,10 +1629,6 @@
         ${pr.equip.length ? '' : '<p class="small muted" style="text-align:center">Chưa mặc gì.</p>'}
       </div>
       <div class="card">
-        ${kv('🐾 Thú cưng', pr.pet ? `${esc(pr.pet)} cấp ${pr.pet_lv} <span class="muted">(${pr.pets} con)</span>` : pr.pets ? `${pr.pets} con` : '—')}
-        ${kv('🏪 Đang bán ở chợ', `${pr.market} món`)}
-      </div>
-      <div class="card">
         ${kv('Nhiệm vụ đã xong', fmt(pr.counts.quests))}
         ${kv('Quái đã hạ', fmt(pr.counts.kills))}
         ${kv('Tháp cao nhất', `Tầng ${pr.counts.tower}`)}
@@ -3031,7 +3027,7 @@
   const adminDot = () => { const a = A.admAlert.data; return a && a.n ? `<span class="points-dot" title="Cảnh báo quản trị">${a.n}</span>` : ''; };
   let menuSec = null; // mục Menu đang mở (null: lưới biểu tượng)
   const onMenu = (sec) => tab === 'menu' && menuSec === sec;
-  const MENU_VIEW = { quests: () => viewQuests(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => A.viewAdmin() };
+  const MENU_VIEW = { quests: () => viewQuests(), board: () => viewBoard(), events: () => viewEventsMenu(), guild: () => viewGuildCard(), stats: () => viewStats(), pets: () => viewPets(), skills: () => viewSkills(), bestiary: () => viewBestiary(), library: () => viewLibrary(), settings: () => viewSettings(), admin: () => `<div class="adm-root">${A.viewAdmin()}</div>` };
   function viewMenu() {
     // Sòng bài chỉ hiện khi quản trị mở (anh yêu cầu 2026-11-21)
     const casino = !!(window.TetFx && window.TetFx.info && window.TetFx.info.casino);

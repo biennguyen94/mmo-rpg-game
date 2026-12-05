@@ -4359,3 +4359,8 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
   rương, chợ, giao dịch, thư, quản trị, bot); `view.bag = %{max, base, next}` cho client.
 - Kèm: **Xếp hạng** — danh hiệu dài ("Đón Xuân Đinh Mùi 2027") đè lên cột "CS · Cấp": danh hiệu một dòng riêng trên tên,
   quá dài thì "…"; lưới bảng không nở theo chữ dài (`grid-template-columns: minmax(0, 1fr)`), cột giá trị không co.
+
+## Giao diện: công tắc Quản trị, thanh kinh nghiệm cam, bỏ thẻ Thú cưng/Đang bán (2026-12-05, anh yêu cầu)
+- Ô tick trong Quản trị (và các dòng Excellent khi tặng trang bị) hiển thị như công tắc ở Cài đặt (CSS thuần, vẫn là `<input type=checkbox>` nên form không đổi).
+- Thanh kinh nghiệm đổi sang màu cam (`--xp`).
+- Hồ sơ nhân vật bỏ thẻ "🐾 Thú cưng" (túi đồ đã hiện) và "🏪 Đang bán ở chợ".
