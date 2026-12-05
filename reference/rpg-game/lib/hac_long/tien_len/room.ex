@@ -166,9 +166,6 @@ defmodule HacLong.TienLen.Room do
     end
   end
 
-  @doc "The bot level of a seat, or `nil` for a human."
-  def bot_level(room, seat), do: room.seats[seat] && Map.get(room.seats[seat], :bot)
-
   defp bot_numbers(room),
     do: for({_s, %{player_id: {:bot, n}}} <- room.seats, into: %{}, do: {n, true})
 

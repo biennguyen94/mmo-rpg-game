@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.HacLong.Items.Build do
   @shortdoc "Dựng đồ Hắc Long từ Item.txt theo item_pick.json (--preview: chỉ ghi bảng xem trước)"
   @moduledoc """
-  Phase 15b (`docs/ITEMS_PHASE15B.md`):
+  Phase 15b (`docs/archive/ITEMS_PHASE15B.md`):
 
       mix hac_long.items.fetch            # tải Item.txt (một lần mỗi máy)
       mix hac_long.items.import           # Item.txt → assets_src/private/items/items_from_txt.json
@@ -94,7 +94,7 @@ defmodule Mix.Tasks.HacLong.Items.Build do
 
     > Sinh bằng `mix hac_long.items.build --preview` từ `priv/game_data/item_pick.json`
     > (req_mult #{pick["req_mult"]}, set_def_mult #{get_in(pick, ["stats", "set_def_mult"])}).
-    > **Đừng sửa tay file này**: sửa `item_pick.json` rồi chạy lại. Giải thích: `docs/ITEMS_PHASE15B.md`.
+    > **Đừng sửa tay file này**: sửa `item_pick.json` rồi chạy lại. Giải thích: `docs/archive/ITEMS_PHASE15B.md`.
 
     Tổng #{length(items)} món: #{Enum.map_join(@slot_vi, ", ", fn {k, v} -> "#{v} #{count[k] || 0}" end)}.
 

@@ -102,7 +102,7 @@ defmodule HacLong.Game.Data do
   @map_moved (raw["SIDE_MAP_MOVED"] || %{})
              |> Map.merge(raw["REALM_MAP_MOVED"] || %{})
              |> Map.merge(raw["BOSS_ROOM_MOVED"] || %{})
-  # Phase 15b (`docs/ITEMS_PHASE15B.md`): đồ dựng từ Item.txt (`items_mu.json`, khóa `ITEMS_MU`,
+  # Phase 15b (`docs/archive/ITEMS_PHASE15B.md`): đồ dựng từ Item.txt (`items_mu.json`, khóa `ITEMS_MU`,
   # `mix hac_long.items.build`) gộp vào ITEMS. Khi có đồ mới, đồ cũ trong `ITEM_PICK.legacy` mang
   # `legacy: %{kind, tier}`: thôi bán / rơi, nhân vật nạp lên thì đổi sang đồ mới cùng ô, cùng bậc.
   @pick raw["ITEM_PICK"] || %{}

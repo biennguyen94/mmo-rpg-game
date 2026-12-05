@@ -84,7 +84,7 @@ node e2e/run.mjs   # e2e trình duyệt thật (chuẩn bị: e2e/README.md)
 - Quản trị viên: xử lý báo cáo, cấm chat, khóa tài khoản, thông báo cả server, tặng quà qua
   hộp thư, gọi trùm thế giới
 
-Thêm từ đợt 8 phase 2026-10 (`docs/PHASE_PLAN.md`):
+Thêm từ đợt 8 phase 2026-10 (`docs/archive/PHASE_PLAN.md`):
 
 - 10 kỹ năng Tháp Thử Thách mỗi lớp (mở ở tầng 10 … 100), **nguyên tố** khắc nhau, mang **bộ 4 kỹ năng** vào trận
 - **10 vùng đất chuyển sinh** cấp quái 52–150 (cần chuyển sinh 1…10), rơi đồ quý hơn; Tháp tầng 61–160 dùng quái các vùng này
@@ -359,8 +359,8 @@ tham gia các sự kiện: [docs/EVENTS.md](docs/EVENTS.md).
 
 ## Hướng phát triển tiếp
 
-Kế hoạch hiện tại: [docs/PHASE_PLAN.md](docs/PHASE_PLAN.md) (các phase tiếp theo, lấy từ các mục đã chọn trong
-[docs/FEATURE_CATALOG.md](docs/FEATURE_CATALOG.md)). Lịch sử: [docs/ROADMAP.md](docs/ROADMAP.md).
+Kế hoạch các phase đã làm (lưu trữ): [docs/archive/PHASE_PLAN.md](docs/archive/PHASE_PLAN.md) (các phase tiếp theo, lấy từ các mục đã chọn trong
+[docs/FEATURE_CATALOG.md](docs/FEATURE_CATALOG.md)). Lịch sử: [docs/archive/ROADMAP.md](docs/archive/ROADMAP.md).
 
 ## Bản quyền hình ảnh
 

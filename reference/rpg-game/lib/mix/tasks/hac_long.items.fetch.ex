@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.HacLong.Items.Fetch do
   @shortdoc "Tải Item.txt và chép hình đồ vào assets_src/private/ — không vào git"
   @moduledoc """
-  Lấy dữ liệu đồ gốc MU về máy (anh chốt nguồn 2026-10-10, `docs/ITEMS_PHASE15B.md`):
+  Lấy dữ liệu đồ gốc MU về máy (anh chốt nguồn 2026-10-10, `docs/archive/ITEMS_PHASE15B.md`):
 
       mix hac_long.items.fetch                       # Item.txt từ nguồn mặc định
       mix hac_long.items.fetch --url https://…/Item.txt

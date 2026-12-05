@@ -1,7 +1,7 @@
 # Báo cáo cân bằng (sinh tự động)
 
 > Sinh bằng `mix hac_long.balance` từ `priv/game_data/` (rules.json, upgrade.json, chaos.json). **Đừng sửa tay**: đổi số
-> trong dữ liệu rồi chạy lại. Giải thích các khóa: `docs/ITEMS_PHASE15B.md`.
+> trong dữ liệu rồi chạy lại. Giải thích các khóa: `docs/archive/ITEMS_PHASE15B.md`.
 
 ## 1. Đồ rơi mỗi lần hạ một quái
 

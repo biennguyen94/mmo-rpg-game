@@ -1,6 +1,6 @@
 defmodule HacLong.Game.Balance do
   @moduledoc """
-  Báo cáo cân bằng (mục 8, `docs/ITEMS_PHASE15B.md` §12): tính thẳng từ dữ liệu game (`RULES`, `UPGRADE`, `CHAOS`)
+  Báo cáo cân bằng (mục 8, `docs/archive/ITEMS_PHASE15B.md` §12): tính thẳng từ dữ liệu game (`RULES`, `UPGRADE`, `CHAOS`)
   tỉ lệ rơi đồ / dòng đặc biệt theo loại quái, tỉ lệ ép ngọc, tỉ lệ Máy Hỗn Nguyên; kèm kết quả simulator nếu có.
   Hàm thuần (không ngẫu nhiên, trừ phần simulator do `mix hac_long.balance` chạy). Đổi số trong `priv/game_data/`
   rồi chạy lại `mix hac_long.balance` là bảng tự cập nhật.
@@ -138,7 +138,7 @@ defmodule HacLong.Game.Balance do
     # Báo cáo cân bằng (sinh tự động)
 
     > Sinh bằng `mix hac_long.balance` từ `priv/game_data/` (rules.json, upgrade.json, chaos.json). **Đừng sửa tay**: đổi số
-    > trong dữ liệu rồi chạy lại. Giải thích các khóa: `docs/ITEMS_PHASE15B.md`.
+    > trong dữ liệu rồi chạy lại. Giải thích các khóa: `docs/archive/ITEMS_PHASE15B.md`.
 
     ## 1. Đồ rơi mỗi lần hạ một quái
 

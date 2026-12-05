@@ -1,6 +1,6 @@
 defmodule HacLong.Game.BloodCastle do
   @moduledoc """
-  Lâu Đài Máu (Phase 18 M2, `docs/EVENTS_PHASE18.md`; số ở `RULES.blood_castle`). Hàm thuần.
+  Lâu Đài Máu (Phase 18 M2, `docs/archive/EVENTS_PHASE18.md`; số ở `RULES.blood_castle`). Hàm thuần.
 
   Như Quảng Trường Quỷ (`HacLong.Game.DevilSquare`), chạy trên bản đồ riêng `tower` với trạng thái
   `p.tower.bc: %{level, ends_at, stage, guards, killed, done}` (cột `tower` sẵn có, không đổi schema).

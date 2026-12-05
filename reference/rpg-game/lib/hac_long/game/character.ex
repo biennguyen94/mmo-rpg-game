@@ -2,7 +2,7 @@ defmodule HacLong.Game.Character do
   @moduledoc "Bảng `characters`: trạng thái nhân vật đã lưu của một tài khoản."
   use Ecto.Schema
 
-  @fields ~w(name cls level xp gold hp mp points stats equip inv bosses kills deaths victory battle map_id x y quests victory_at name_key daily tower tower_best tutorial upgrades fish_caught long_khi achievements title gear bestiary rebirths chest_day pet pets pet_xp daily_done boss_top food drink crafting festival storage visited skill_set skill_mastery auto_cfg secret sky respec_v)a
+  @fields ~w(name cls level xp gold hp mp points stats equip inv bosses kills deaths victory battle map_id x y quests victory_at name_key daily tower tower_best tutorial upgrades fish_caught long_khi achievements title gear bestiary rebirths pet pets pet_xp daily_done boss_top food drink crafting festival storage visited skill_set skill_mastery auto_cfg secret sky respec_v)a
 
   schema "characters" do
     belongs_to :user, HacLong.Accounts.User
@@ -40,11 +40,8 @@ defmodule HacLong.Game.Character do
     field :gear, {:array, :map}, default: []
     field :bestiary, :map, default: %{}
     field :rebirths, :integer, default: 0
-    field :chest_day, :string
     field :pet, :string
     field :pets, {:array, :string}, default: []
-    field :furniture, :map, default: %{}
-    field :decor, {:array, :map}, default: []
     field :storage, :map, default: %{}
     # Phase 15a: bản đồ phụ đã tới
     field :visited, {:array, :string}, default: []

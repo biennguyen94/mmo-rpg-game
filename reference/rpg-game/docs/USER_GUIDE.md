@@ -32,7 +32,7 @@
 - **Nhiều nhân vật:** mỗi tài khoản tối đa 5 nhân vật, chơi một nhân vật một lúc. Như MU, mở game (tab / ứng dụng mới) hoặc đăng
   nhập thì hiện **màn chọn nhân vật** (theo thứ tự tạo); F5 / mất mạng nối lại thì vào thẳng nhân vật đang chơi. Đổi ở
   Menu → Cài đặt → **Đổi nhân vật**. Thùng đồ ở **Thủ Kho** (đồ, vàng, chỗ mở rộng) dùng
-  chung mọi nhân vật; Rương Gia Truyền và quà quản trị gửi mọi người mỗi tài khoản một phần. Bạn bè, bang, thư, chợ, đồ sát
+  chung mọi nhân vật; quà quản trị gửi mọi người mỗi tài khoản một phần. Bạn bè, bang, thư, chợ, đồ sát
   tính riêng từng nhân vật. Xóa nhân vật phải gõ lại tên và mật khẩu; đồ trên nhân vật đó mất hẳn (thùng chung giữ nguyên).
   Vào nhân vật khác ở máy / tab khác thì máy / tab đang chơi về màn chọn nhân vật.
 - **Quên mật khẩu:** ở màn đăng nhập bấm "Quên mật khẩu?", nhập tên đăng nhập, trả lời câu hỏi bảo mật (không phân biệt
@@ -309,7 +309,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 | Bảng Tin | 4 việc hằng ngày, đổi mới mỗi ngày |
 | Người Gác Tháp | Vào Tháp Vô Tận |
 | Lão Hỗn Nguyên | Máy Hỗn Nguyên |
-| Thủ Kho, Rương Gia Truyền | Gửi / lấy đồ và vàng (Tủ Đồ); quà mỗi ngày |
+| Thủ Kho | Gửi / lấy đồ và vàng (Tủ Đồ) |
 | Người Nuôi Thú, Bác Đầu Bếp | Thú cưng, nấu ăn |
 | Người Tổ Chức Hội | Đổi quà lễ hội (khi có sự kiện) |
 | Chủ Chợ | Rao bán, mua đồ của người khác (phí 5 %, tiền bán gửi qua thư) |
@@ -318,8 +318,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 
 ## 9. Thủ Kho, thú cưng, câu cá, nấu ăn
 
-- **Thủ Kho** (giữa Làng, cạnh Rương Gia Truyền và giếng): gửi / lấy đồ và vàng. **Rương Gia Truyền**: quà mỗi ngày. Giếng
-  giữa Làng hồi đầy máu, MP. (Nhà riêng và đồ trang trí đã bỏ.)
+- **Thủ Kho** (giữa Làng, cạnh giếng): gửi / lấy đồ và vàng. Giếng giữa Làng hồi đầy máu, MP.
 - **Thú cưng**: mua ở Người Nuôi Thú, hoặc hạ đủ 100 con một loài quái thường (vùng chính, bản đồ phụ, bản đồ cuối game; trừ trùm,
   chúa tể) để thuần phục. Thú đi theo và **chỉ cộng % chỉ số** (kiểu MU: không đánh trong trận, không có kỹ năng), chia ba nhóm:
   ⚔️ **Chiến** (tấn công, chí mạng: Chó Săn, Quạ Đen, Bằng Mã Lửa, Quỷ Satan, Ác Quỷ Daemon, thú thuần), 🛡️ **Hộ vệ** (máu,
@@ -349,12 +348,10 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   - **Mưa sao băng** 🌠 ban đêm: Mảnh Sao rơi trên đồi trong 2 phút; chạm vào là đi tới nhặt (ai tới trước được).
   - **Ông Lão Làm Diều**: việc mỗi ngày (thả thành công 20 lần ở đồi → vàng, kinh nghiệm, +20 Phong Khí) và ghép **Sáo Đồng**
     (2 Mảnh Sao + 5 Lông Hạc).
-- **Hắc Long** 🐉 — linh vật Con Rồng Cháu Tiên: Long Vương (Lạc Long Quân) và Chim Lạc (Âu Cơ) kết duyên sinh **Bọc Trăm Trứng**.
-  Khi Long Vương nổi ở hồ và Chim Lạc lượn ở đồi **cùng lúc**, cả server được báo **Long Phượng Hội**: vòng sáng mở ở **Tế Đàn**
-  5 phút. Có đủ Long Vương và Chim Lạc **cấp 30**, Long Khí và Phong Khí **đầy**, **đã hạ Hắc Long** thì bước vào vòng bấm
-  **🐉🐦 Làm lễ**: mất hết Long Khí / Phong Khí, nhận Bọc Trăm Trứng. Người khác vào vòng bấm **✨ Hưởng lộc** được +10 Long Khí và
-  Phong Khí (mỗi hội một lần). Trứng (Menu → Thú cưng) nở khi hạ đủ 500 quái, hoặc sau 3 ngày, hoặc hạ Hắc Long thêm một lần;
-  10 % nở ra **Hắc Long Chân Thân**. Hắc Long cộng như Long Vương nhỉnh hơn một chút, thêm né và **Long Huyết** (đánh Hắc Long và
+- **Hắc Long** 🐉 — linh vật Con Rồng Cháu Tiên: Long Vương (Lạc Long Quân) và Chim Lạc (Âu Cơ). Có đủ Long Vương và Chim Lạc
+  **cấp tối đa** thì gặp **Lão Hỗn Nguyên** ở Làng → **Ghép Hắc Long**: hai thú hòa làm một, 10 % ra **Hắc Long Chân Thân**
+  (đã có rồi thì con mới vào túi dạng Ấn). Ai còn **Bọc Trăm Trứng** từ trước vẫn ấp được (Menu → Thú cưng): nở khi hạ đủ 500
+  quái, sau 3 ngày, hoặc hạ Hắc Long thêm một lần. Hắc Long cộng như Long Vương nhỉnh hơn một chút, thêm né và **Long Huyết** (đánh Hắc Long và
   quái hệ Bóng Tối +10 %, Chân Thân +15 %). Người đầu tiên của server thuần phục Hắc Long được báo riêng; Bia Hắc Long ở đồi.
 - **Câu cá** ở hồ, **hái thảo dược / quặng** ngoài vùng; **nấu ăn** ở Bác Đầu Bếp, **pha đồ uống** ở Bà Lang (hiệu ứng trong một số trận; món ăn và đồ uống cộng dồn, mỗi loại một món một lúc).
 

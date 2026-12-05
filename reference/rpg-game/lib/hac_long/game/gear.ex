@@ -488,8 +488,6 @@ defmodule HacLong.Game.Gear do
     end
   end
 
-  def ancient_rules, do: @anc
-
   # ---------- Dòng phụ của cánh (Phase 15e) ----------
 
   @doc "Giá trị dòng cánh `id` (`hp` / `mp` / `ignore_def`) của cánh bậc `tier` (0 nếu bậc đó không có dòng)."

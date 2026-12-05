@@ -3,8 +3,8 @@ defmodule HacLong.Game.CsScale do
   Quái bản đồ thường co giãn theo số lần chuyển sinh của người đánh (DECISIONS "Quái co giãn theo chuyển sinh người
   đánh"; số ở `RULES.cs_scale`). Hàm thuần, gọi lúc vào trận.
 
-  Người chuyển sinh k (k ≥ 1) gặp quái cấp L "bản CS k": mức hiệu lực `e = k_hl(k) × ramp(L)` (`k_hl`: thang vùng co
-  giãn theo server, `HacLong.RealmLadder.k/1`; `ramp(L)` = min(1, L / `full_level`): mới chuyển sinh về cấp thấp, đồ cấp
+  Người chuyển sinh k (k ≥ 1) gặp quái cấp L "bản CS k": mức hiệu lực `e = k_hl(k) × ramp(L)` (`k_hl(k)` = k từ khi bỏ
+  thang vùng co giãn; `ramp(L)` = min(1, L / `full_level`): mới chuyển sinh về cấp thấp, đồ cấp
   thấp nên quái chỉ mạnh lên dần, tới cấp `full_level` thì đủ mức). Máu, thủ × đường cong máu của thang vùng ở mức e,
   công × đường cong công, kinh nghiệm × đường cong kinh nghiệm, rơi đồ / ngọc như vùng chuyển sinh mức e; máu thêm
   × (1 + `hp_extra` × e) (chỉ máu). Cấp hiện không đổi.

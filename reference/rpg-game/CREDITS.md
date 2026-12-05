@@ -10,7 +10,7 @@ các họa sĩ của Dungeon Crawl Stone Soup và dự án RLTiles.
 Danh sách họa sĩ: https://github.com/crawl/tiles/blob/master/ARTISTS.md
 
 Ba hình quái xâm lăng (B-20) là hình trên tô lại màu bằng `e2e/tint_sprites.mjs` (vẫn CC0): `red_dragon.png` (từ
-`golden_dragon`), `white_wizard.png` (từ `ancient_lich`), `orc_soldier.png` (từ `orc_warrior`). `nodes/ore_rare.png` (Quặng Mithril) cũng tô lại từ `nodes/ore.png` cùng script. `tiles/blessing.png` (Đài Phúc Lành) tô lại từ `tiles/waystone.png`. 40 hình quái vùng đất chuyển sinh `monsters/r1_…` → `r10_…` (Phase 6) tô lại từ các hình quái CC0 ở trên, danh sách ở `priv/game_data/realms.json` (`REALM_TINTS`).
+`golden_dragon`), `white_wizard.png` (từ `ancient_lich`), `orc_soldier.png` (từ `orc_warrior`). `nodes/ore_rare.png` (Quặng Mithril) cũng tô lại từ `nodes/ore.png` cùng script. 40 hình quái vùng đất chuyển sinh `monsters/r1_…` → `r10_…` (Phase 6) tô lại từ các hình quái CC0 ở trên, danh sách ở `priv/game_data/realms.json` (`REALM_TINTS`).
 
 26 hình quái bản đồ chất Việt `monsters/vn_…` (DECISIONS "Bản đồ đẹp hơn") tô lại từ các hình quái CC0 ở trên bằng
 `e2e/tint_sprites.mjs`, danh sách ở `priv/game_data/side.json` (`VN_TINTS`, do `scripts/gen_vn_maps.py` ghi).
@@ -64,7 +64,7 @@ Tác giả:
   broadsword, campfire, checked-shield, crossed-swords, crowned-skull, dragon-breath,
   dripping-knife, envelope, hammer-drop, lamellar, laurels, leather-vest, medal, open-book,
   relic-blade, scale-mail, scroll-unfurled, shield-reflect, shouting, skull-crossed-bones,
-  spiked-mace, sprint, star-cycle, sword-clash, sword-spin, trophy, visored-helm, winged-sword
+  spiked-mace, sprint, star-cycle, sword-spin, trophy, visored-helm, winged-sword
 - **Delapouite** (https://delapouite.com): backpack, cave-entrance, dragon-shield, dungeon-gate,
   fishing-pole, forest, health-potion, hill-fort, leather-armor, magic-potion, mountain-cave,
   person, shield-bash, shop, speaker, speaker-off, spiked-shield, two-coins, two-handed-sword,
@@ -83,30 +83,26 @@ Từ 2026-11-15 hình nhân vật và NPC người dùng **Universal LPC Sprites
 `scripts/lpc/build.py`. Giấy phép theo từng file (OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0, CC0…); tác giả, giấy phép, nguồn của
 mọi file dùng tới: `priv/static/assets/lpc/CREDITS.txt`. Hình nhân vật Dungeon Crawl cũ (`assets/doll/`) đã bỏ.
 
-## Thú cưng, đồ trang trí (`pets/`, `decor/`)
+## Thú cưng (`pets/`)
 
-Cũng từ bộ tile Dungeon Crawl Stone Soup ở trên (CC0): thú (`mon/animals`, `mon/hippogriff`), tượng, đài phun
-nước, cây, đồ vật (`dngn/`, `item/misc`, `mon/fungi_plants`), NPC Thợ Mộc (`deep_dwarf`) và
+Cũng từ bộ tile Dungeon Crawl Stone Soup ở trên (CC0): thú (`mon/animals`, `mon/hippogriff`), NPC Thợ Mộc (`deep_dwarf`) và
 Người Nuôi Thú (`halfling`). Hình dự phòng cho 6 thú theo MU (`pets/panda`, `raven`, `angel`, `satan`, `spirit`,
 `daemon`): `mon/animals/black_bear`, `mon/animals/caustic_shrike`, `mon/holy/cherub`, `mon/demons/red_devil`,
 `mon/nonliving/insubstantial_wisp`, `mon/demons/crimson_imp` (hình MU thật của anh nằm ở `assets_src/private/`, không vào git). Đã đối chiếu từng file với danh sách chưa rõ giấy phép
 (`TILES_UNDER_UNKNOWN_LICENSE.md`) và chỉ dùng file không có trong danh sách đó.
 
-## Món ăn, quà lễ hội, NPC mới (`food/`, `items/`, `decor/`, `npcs/`)
+## Món ăn, quà lễ hội, NPC mới (`food/`, `items/`, `npcs/`)
 
 Cũng từ bộ tile Dungeon Crawl Stone Soup ở trên (CC0), đã đối chiếu với danh sách chưa rõ giấy
 phép: món ăn (`item/food`: meat_ration, bread_ration, pizza, fruit), quà lễ hội
-(`item/food/lump_of_royal_jelly`, `item/food/orange`, `item/misc/misc_box`, `item/food/apple`),
-đồ trang trí lễ hội (`item/misc/misc_lamp`, `dngn/statues/statue_snail`,
-`dngn/statues/statue_elephant`, `dngn/sparkling_fountain`), NPC Bác Đầu Bếp (`mon/human`) và
+(`item/food/lump_of_royal_jelly`, `item/food/orange`, `item/misc/misc_box`, `item/food/apple`), NPC Bác Đầu Bếp (`mon/human`) và
 Người Tổ Chức Hội (`mon/unique/eustachio`).
 
-## Hình cá, rương (`priv/static/assets/items/`)
+## Hình cá (`priv/static/assets/items/`)
 
 - `fish_gold.png` (giant_goldfish), `fish_eel.png` (electric_eel), `old_boot.png` (boots1_brown):
   từ bộ tile Dungeon Crawl Stone Soup ở trên (CC0).
-- `fish_small.png`, `fish_carp.png`, `chest_wood.png`, `chest_silver.png`, `chest_gold.png`
-  (và `npcs/home_chest.png`): tự vẽ cho game này (CC0).
+- `fish_small.png`, `fish_carp.png`: tự vẽ cho game này (CC0).
 
 ## Lá bài Tiến Lên (`priv/static/assets/cards/`, Phase 17)
 

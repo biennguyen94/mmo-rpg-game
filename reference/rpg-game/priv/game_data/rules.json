@@ -482,29 +482,7 @@
         }
       ],
       "price_ratio": 0.4,
-      "min_level": 3,
-      "daily": {
-        "gold_base": 20,
-        "gold_per_level": 8,
-        "potions": 2,
-        "materials": 2,
-        "rare_material_level": 18,
-        "gear_chance": 0.2,
-        "gear_weights": [
-          [
-            3,
-            2
-          ],
-          [
-            2,
-            18
-          ],
-          [
-            1,
-            80
-          ]
-        ]
-      }
+      "min_level": 3
     },
     "elements": {
       "_doc": "Phase 3 (B-29): nguyên tố. Kỹ năng có `element`; quái mang nguyên tố theo cấp (`by_level`: [cấp từ, nguyên tố], lấy dòng cuối có cấp ≤ cấp quái) hoặc `element` riêng. `beats`: hệ khắc (vòng Lửa > Băng > Gió > Đất > Sét > Lửa; Ánh Sáng và Bóng Tối khắc nhau). Kỹ năng khắc quái: × (1 + strong); quái khắc kỹ năng: × (1 − weak). Đòn thường không nguyên tố.",
@@ -577,7 +555,7 @@
       "verified": false
     },
     "realms": {
-      "_doc": "Phase 6 (B-30): 10 vùng đất chuyển sinh (scripts/gen_realms.py). Vùng k cần chuyển sinh ≥ k và cấp ≥ min_level. Phương án (a): giữ cấp tối đa 50; chỉ số quái tính ở cấp stat_level × mult (1 + mult_per_realm × k, chúa tể × boss_mult), riêng công × (1 + atk_mult_per_realm × k) (× boss_mult) cho phòng thủ còn ý nghĩa (version 2, DECISIONS \"Cân bằng cuối game\"), cấp hiện trên quái 50+10k−8 … 50+10k (vàng theo cấp hiện); kinh nghiệm tính ở stat_level × (1 + xp_mult_per_realm × k) (× boss_mult), trước tính theo cấp hiện nên cấp 40 → 50 chỉ vài con (version 3, DECISIONS \"Cân bằng ngọc, cánh, kinh nghiệm vùng chuyển sinh\"). Rơi đồ nhiều hơn: tỉ lệ ra đồ × (1 + loot_per_realm × rich), tối đa loot_max (Excellent / May mắn / đồ Thần trên món đã rơi giữ tỉ lệ gốc, version 2); ngọc jewel_base + jewel_per_realm × k mỗi quái (chúa tể × 5). Mỗi vùng maps_per_realm bản đồ (version 4, DECISIONS \"Vùng chuyển sinh 5 bản đồ\"): bản đồ thứ n đánh như vùng k + depth_step × (n − 1) (máu, công, kinh nghiệm, rơi đồ, ngọc, cấp hiện +10 × depth_step mỗi bản đồ); chúa tể (lord) ở bản đồ cuối, sức vùng k. Sửa số rồi chạy python3 scripts/gen_realms.py và node e2e/tint_sprites.mjs realm (hình).",
+      "_doc": "Hiện tại (DECISIONS \"Bỏ bản đồ chuyển sinh: 10 bản đồ thường cấp 46–50\", \"Cấp tối đa 100\"): 10 bản đồ realm_KK là bản đồ thường; số dưới đây dùng cho quái chúa tể vùng, đường cong `HacLong.RealmLadder`, rơi đồ / ngọc theo vùng, và cho scripts/gen_realms.py (maps_per_realm, depth_step chỉ dùng lúc sinh dữ liệu). Lịch sử: Phase 6 (B-30): 10 vùng đất chuyển sinh (scripts/gen_realms.py). Vùng k cần chuyển sinh ≥ k và cấp ≥ min_level. Phương án (a): giữ cấp tối đa 50; chỉ số quái tính ở cấp stat_level × mult (1 + mult_per_realm × k, chúa tể × boss_mult), riêng công × (1 + atk_mult_per_realm × k) (× boss_mult) cho phòng thủ còn ý nghĩa (version 2, DECISIONS \"Cân bằng cuối game\"), cấp hiện trên quái 50+10k−8 … 50+10k (vàng theo cấp hiện); kinh nghiệm tính ở stat_level × (1 + xp_mult_per_realm × k) (× boss_mult), trước tính theo cấp hiện nên cấp 40 → 50 chỉ vài con (version 3, DECISIONS \"Cân bằng ngọc, cánh, kinh nghiệm vùng chuyển sinh\"). Rơi đồ nhiều hơn: tỉ lệ ra đồ × (1 + loot_per_realm × rich), tối đa loot_max (Excellent / May mắn / đồ Thần trên món đã rơi giữ tỉ lệ gốc, version 2); ngọc jewel_base + jewel_per_realm × k mỗi quái (chúa tể × 5). Mỗi vùng maps_per_realm bản đồ (version 4, DECISIONS \"Vùng chuyển sinh 5 bản đồ\"): bản đồ thứ n đánh như vùng k + depth_step × (n − 1) (máu, công, kinh nghiệm, rơi đồ, ngọc, cấp hiện +10 × depth_step mỗi bản đồ); chúa tể (lord) ở bản đồ cuối, sức vùng k. Sửa số rồi chạy python3 scripts/gen_realms.py và node e2e/tint_sprites.mjs realm (hình).",
       "min_level": 40,
       "stat_level": 50,
       "mult_per_realm": 0.28,
@@ -591,13 +569,9 @@
       "jewel_base": 0.02,
       "jewel_per_realm": 0.01,
       "ladder": {
-        "_doc": "DECISIONS \"Thang vùng co giãn theo server\": mỗi ngày recompute_at (giờ Việt Nam) lấy mẫu nhân vật chơi trong sample_days ngày, cấp ≥ min_level, không bot / quản trị, mỗi tài khoản nhân vật nhiều chuyển sinh nhất; vùng r nhận mức k_hl(r) = max(r, CS ở phân vị percentiles[r−1], k_hl(r−1) + 1), mỗi lần đổi tối đa ±max_step so với lần trước, không dưới r. Mẫu dưới min_sample thì giữ thang gốc. Quái vùng chuyển sinh đánh như mức ke + (k_hl − r) (ke: mức bản đồ đã có, k + depth_step × (n − 1)); máu, thủ × (1 + mult_per_realm × min(ke, 10) + hp_after × max(0, ke − 10)), công tương tự atk_mult_per_realm / atk_after, kinh nghiệm xp_mult_per_realm / xp_after; rơi đồ, ngọc theo ke (ngọc tối đa jewel_max). Người đánh chuyển sinh thấp hơn mức của bản đồ: công quái chỉ tính tới CS người đánh + underdog_margin (máu quái giữ nguyên).",
+        "_doc": "DECISIONS \"Bỏ thang vùng, thay bằng quái thích ứng\": thang vùng co giãn theo server (lấy mẫu chuyển sinh mỗi ngày) đã bỏ cùng bản đồ chuyển sinh; mức hiệu lực của chuyển sinh k luôn là k (`HacLong.RealmLadder`). Còn dùng: số mức = độ dài percentiles (10); đường cong sau mức 10: máu, thủ × (1 + mult_per_realm × min(ke, 10) + hp_after × max(0, ke − 10)), công tương tự với atk_mult_per_realm / atk_after, kinh nghiệm với xp_mult_per_realm / xp_after; jewel_max, underdog_margin như cũ. Khóa lấy mẫu (sample_days, min_sample, max_step, recompute_at) gỡ ở lần dọn 2026-12-06.",
         "percentiles": [0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.97],
-        "sample_days": 7,
         "min_level": 40,
-        "min_sample": 20, "min_sample_bots": 1, "_bots_doc": "DECISIONS \"Thang vùng: tính cả bot\": quản trị bật tính cả bot thì mẫu gồm cả nhân vật bot (mỗi bot một tài khoản), chỉ cần min_sample_bots nhân vật thay vì min_sample người thật.",
-        "max_step": 2,
-        "recompute_at": "05:00",
         "hp_after": 0.025,
         "atk_after": 0.05,
         "xp_after": 0.05,
@@ -766,7 +740,6 @@
         3,
         5
       ],
-      "rare_gather_zone": 3,
       "reward": {
         "level_pct": {"kill": 0.09, "map": 0.11, "gather": 0.07, "fish": 0.07},
         "gold_kills": {"kill": 1.2, "map": 1.2, "gather": 8, "fish": 6},
@@ -1266,7 +1239,7 @@
       "_raids_doc": "DECISIONS \"Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng\": xâm lăng đang chạy thì bot sang bản đồ còn quái xâm lăng hợp cấp (như Golden Invasion), đánh lính trước; con đầu đàn chỉ đánh khi cấp ≤ cấp bot + leader_over.",
       "max_rebirths": 100,
       "_max_rebirths_doc": "DECISIONS \"Bot chuyển sinh quá 10, chọn vùng theo thang\": bot chuyển sinh tới max_rebirths (quá character.max_rebirths thì như người: hạ lại chúa tể vùng cuối đủ số lần, tối đa rebirth_per_day lần / ngày). Ở cấp tối đa mà chưa chuyển sinh được (đủ trần, hết lượt trong ngày): luyện ở vùng chuyển sinh hợp sức theo thang vùng co giãn (vùng cao nhất đã mở có mức ≤ CS + ladder_margin).",
-      "ladder_margin": 1, "_schedule_doc": "DECISIONS \"Bot chơi theo phiên\": mỗi phiên online online_h giờ (ngẫu nhiên trong khoảng) rồi thoát hẳn offline_h giờ; khởi động server thì start_offline phần bot đang offline; trong phiên mỗi afk_every_min phút đứng treo afk_min phút ở chỗ không có trận.", "schedule": {"online_h": [2, 6], "offline_h": [1, 4], "start_offline": 0.3, "afk_every_min": [20, 60], "afk_min": [2, 6]}, "_fit_doc": "DECISIONS \"Bot chọn bãi theo sức thật\": bot chỉ luyện ở bản đồ vùng chuyển sinh mà với con quái mạnh nhất (chỉ số sau thang vùng) số đòn quái cần để hạ bot ≥ margin × số đòn bot cần để hạ quái (đòn bot × skill_mult vì có kỹ năng); không thì lùi bản đồ / vùng thấp hơn, tới bản đồ thường. Gục avoid.deaths lần trong window_min phút ở cùng một vùng (khác bản đồ cũng tính) thì tránh cả vùng.", "fit": {"margin": 3, "skill_mult": 1.5},
+       "_schedule_doc": "DECISIONS \"Bot chơi theo phiên\": mỗi phiên online online_h giờ (ngẫu nhiên trong khoảng) rồi thoát hẳn offline_h giờ; khởi động server thì start_offline phần bot đang offline; trong phiên mỗi afk_every_min phút đứng treo afk_min phút ở chỗ không có trận.", "schedule": {"online_h": [2, 6], "offline_h": [1, 4], "start_offline": 0.3, "afk_every_min": [20, 60], "afk_min": [2, 6]}, "_fit_doc": "DECISIONS \"Bot chọn bãi theo sức thật\": bot chỉ luyện ở bản đồ vùng chuyển sinh mà với con quái mạnh nhất (chỉ số sau thang vùng) số đòn quái cần để hạ bot ≥ margin × số đòn bot cần để hạ quái (đòn bot × skill_mult vì có kỹ năng); không thì lùi bản đồ / vùng thấp hơn, tới bản đồ thường. Gục avoid.deaths lần trong window_min phút ở cùng một vùng (khác bản đồ cũng tính) thì tránh cả vùng.", "fit": {"margin": 3},
       "vit_share": 0.3,
       "_vit_share_doc": "DECISIONS \"Máu theo chuyển sinh\": bot cộng điểm sao cho khoảng vit_share số điểm đã cộng vào Thể lực, còn lại vào chỉ số chính.",
       "count": 0,
@@ -1280,7 +1253,7 @@
       "potion_heal_min": 0.3,
       "inn_gold_mult": 2,
       "_forge_doc": "DECISIONS \"Bot ép đồ, chuyển sinh\": lúc rảnh ở Làng bot ép đồ đang mặc (cấp thấp nhất trước) bằng ngọc như người thật, giữ lại gold_keep_per_level × cấp vàng; bước có thể hỏng (+7 trở lên) chỉ ép khi còn dư ít nhất `spare` viên mỗi loại ngọc cần; Ngọc Sinh Mệnh thêm dòng cho `life_slots`; ghép / nâng cánh ở Máy Hỗn Nguyên; +10 / +11 chỉ bot \"liều\" (seed chia hết cho daring_every). Cấp tối đa đã đủ điều kiện thì chuyển sinh; cần hạ chúa tể thì đi vùng chuyển sinh, qua từng bản đồ của vùng khi đã hạ realm_kills quái ở bản đồ trước.",
-      "forge": {"_exc_doc": "DECISIONS \"Bot pha Excellent\": đủ nguyên liệu, vàng thì bot pha thêm dòng Excellent (công thức add_exc) cho món đang mặc ép từ min_up, món đáng giá trước (focus_slots), ít dòng trước; giữ lại Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp. Khi so đồ, mỗi dòng Excellent tính bằng exc_line_worth dòng cộng thêm.", "exc_line_worth": 3, "gold_keep_per_level": 100, "spare": 2, "life_slots": ["weapon", "armor"], "daring_every": 10, "realm_kills": 30, "focus_slots": ["weapon", "armor", "wing", "shield"], "focus_lead": 3, "chaos_from_rebirths": 5, "spare_better": 0.3, "risk_reserve": 12, "session_max_min": 10, "cooldown_min": 30, "_session_doc": "DECISIONS \"Bot rèn có giới hạn thời gian\" (anh yêu cầu 2026-11-22): bot rèn liên tục (ép, pha dòng, ghép cánh…) quá session_max_min phút thì nghỉ rèn cooldown_min phút, đi làm việc khác; hết ngọc / vàng thì tự hết việc rèn.", "_risk_doc": "DECISIONS \"Bot chỉ liều ép khi dư ngọc\": bước ép có thể hỏng về +0 (+7 … +11) bot chỉ thử khi còn dư risk_reserve Ngọc Ước Nguyện ngoài số bước đó tốn (đủ ép lại từ +0 lên +6 hai lần); không thì giữ +6.", "_spare_doc": "DECISIONS \"Bot ép món dự bị, để dành ngọc ghép cánh\": món trong túi chỉ số gốc ≥ (1 + spare_better) × món đang mặc (chưa hơn kể cả cấp ép) là món dự bị: bot ép nó trước món đang mặc ở ô đó, hơn thì thay; mỗi ô giữ một món dự bị tốt nhất. Cánh đủ cấp ép ghép bậc kế thì thôi ép."},
+      "forge": {"_exc_doc": "DECISIONS \"Bot pha Excellent\": đủ nguyên liệu, vàng thì bot pha thêm dòng Excellent (công thức add_exc) cho món đang mặc ép từ min_up, món đáng giá trước (focus_slots), ít dòng trước; giữ lại Ngọc Hỗn Nguyên đủ ghép cánh kế tiếp. Khi so đồ, mỗi dòng Excellent tính bằng exc_line_worth dòng cộng thêm.", "exc_line_worth": 3, "gold_keep_per_level": 100, "spare": 2, "life_slots": ["weapon", "armor"], "daring_every": 10,  "focus_slots": ["weapon", "armor", "wing", "shield"], "focus_lead": 3, "chaos_from_rebirths": 5, "spare_better": 0.3, "risk_reserve": 12, "session_max_min": 10, "cooldown_min": 30, "_session_doc": "DECISIONS \"Bot rèn có giới hạn thời gian\" (anh yêu cầu 2026-11-22): bot rèn liên tục (ép, pha dòng, ghép cánh…) quá session_max_min phút thì nghỉ rèn cooldown_min phút, đi làm việc khác; hết ngọc / vàng thì tự hết việc rèn.", "_risk_doc": "DECISIONS \"Bot chỉ liều ép khi dư ngọc\": bước ép có thể hỏng về +0 (+7 … +11) bot chỉ thử khi còn dư risk_reserve Ngọc Ước Nguyện ngoài số bước đó tốn (đủ ép lại từ +0 lên +6 hai lần); không thì giữ +6.", "_spare_doc": "DECISIONS \"Bot ép món dự bị, để dành ngọc ghép cánh\": món trong túi chỉ số gốc ≥ (1 + spare_better) × món đang mặc (chưa hơn kể cả cấp ép) là món dự bị: bot ép nó trước món đang mặc ở ô đó, hơn thì thay; mỗi ô giữ một món dự bị tốt nhất. Cánh đủ cấp ép ghép bậc kế thì thôi ép."},
       "_hac_doc": "DECISIONS \"Bot ưu tiên rèn đồ, săn Hắc Long\": bot từ min_rebirths lần chuyển sinh chưa có Hắc Long thì săn Long Vương mỗi lần Ngài nổi và Chim Lạc mỗi lần chim lượn (không chờ lượt ra hồ); có rồi thì dắt con chưa cấp tối đa, cho ăn khi vàng dư > feed_mult × giá; đủ hai con cấp tối đa thì ghép ở Lão Hỗn Nguyên.",
       "hac": {"min_rebirths": 1, "feed_mult": 3},
       "_play_doc": "DECISIONS \"Bot chơi như người thật\": hồi máu tới event_hp × tối đa rồi vào Quảng Trường Quỷ / Lâu Đài Máu đang mở (ghép vé từ mảnh hoặc mua) và Kalima (ghép Bản Đồ Thất Lạc); thú cưng mạnh hơn pet_better × thú đang có mà giá ≤ pet_budget × vàng dư thì mua / thuần phục, dắt con mạnh nhất, vàng dư > feed_mult × giá cho ăn thì cho ăn; từ cấp tower_level, mỗi tower_every_min phút (ngẫu nhiên trong khoảng) hồi máu tới tower_enter_hp rồi vào Tháp Vô Tận từ tầng bắt đầu cao nhất, leo tới hết chặng 10 tầng hoặc máu < tower_hp sau một tầng; trong tháp / sự kiện hết bình mà máu < leave_hp thì ra cổng.",

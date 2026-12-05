@@ -213,10 +213,6 @@ defmodule HacLong.Game.Commands do
       "chest_buy" ->
         at_npc(p, ["shop"], "Thợ Rèn ở Làng", fn _ -> Chests.buy(p, c["tier"]) end)
 
-      # Rương Gia Truyền đã bỏ (DECISIONS "Bỏ Rương Gia Truyền, Đài Phúc Lành")
-      "chest_open" ->
-        {%{ok: false, msg: "Rương Gia Truyền đã bỏ."}, p}
-
       "upgrade" ->
         at_npc(p, ["shop"], "Thợ Rèn ở Làng", fn _ ->
           Engine.upgrade(p, c["id"] || c["slot"], c["confirm"] == true)

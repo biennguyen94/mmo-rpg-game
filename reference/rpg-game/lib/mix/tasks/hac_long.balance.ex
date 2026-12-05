@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.HacLong.Balance do
   @shortdoc "Ghi docs/BALANCE_REPORT.md: tỉ lệ rơi đồ, ép ngọc, Máy Hỗn Nguyên, kết quả simulator"
   @moduledoc """
-  Báo cáo cân bằng (`HacLong.Game.Balance`, `docs/ITEMS_PHASE15B.md` §12):
+  Báo cáo cân bằng (`HacLong.Game.Balance`, `docs/archive/ITEMS_PHASE15B.md` §12):
 
       mix hac_long.balance            # chỉ bảng tính từ dữ liệu (nhanh)
       mix hac_long.balance --sim 3    # thêm simulator: 3 ván mỗi lớp mỗi cách chơi (vài phút)

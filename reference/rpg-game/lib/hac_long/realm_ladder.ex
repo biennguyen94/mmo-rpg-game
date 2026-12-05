@@ -17,9 +17,6 @@ defmodule HacLong.RealmLadder do
   @doc "Mức hiệu lực các vùng 1..10 (thang gốc)."
   def ks, do: base()
 
-  @doc "Mức hiệu lực vùng `r`: chính r."
-  def k(r), do: r
-
   @doc """
   Hệ số theo mức `ke` (hàm thuần), đường cong hai đoạn: tới mức 10 `1 + per × ke` như vùng cũ, sau 10 dốc riêng `after`.
   `kind`: :hp (máu, thủ), :atk, :xp.

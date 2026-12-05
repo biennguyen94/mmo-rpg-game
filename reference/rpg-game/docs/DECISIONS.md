@@ -199,7 +199,7 @@ Nguồn: repo `biennguyen94/Tien-Len-Mien-Nam` @ `c1f3f07` (của anh, Elixir/Ph
 ## Phase 15b — Đồ từ Item.txt, M1 (2026-10-10, anh chốt)
 - **I15b-1** Nguồn `afrokick/muonlinejs` (`tools/Item.txt`, `public/items`); anh bỏ qua license. Vẫn giữ CLAUDE.md §7 phần "không vào git / Docker": file và hình ở `assets_src/private/`, hình chép ra `priv/static/assets/mu_items/` (thư mục `items/` cũ là hình tự vẽ, vẫn trong git); CI `private-assets` kiểm cả đường dẫn Hắc Long.
 - **I15b-2** Chọn theo bậc (114 món: vũ khí 7 bậc × 3 dòng lớp, khiên 3, bộ giáp 5 món × 6 bậc × 3 dòng lớp; Đấu Sĩ dùng chung đồ DK, không mũ). Yêu cầu chỉ số × 0,35; bậc 1 không đòi chỉ số.
-- **I15b-3** Item.txt quyết định món gì (tên, hình, lớp, tỉ lệ), Hắc Long quyết định mạnh cỡ nào (đường cong công / thủ / giá cũ) để giữ cân bằng. Mọi hệ số trong `priv/game_data/item_pick.json`, giải thích từng khóa ở `docs/ITEMS_PHASE15B.md` §3.
+- **I15b-3** Item.txt quyết định món gì (tên, hình, lớp, tỉ lệ), Hắc Long quyết định mạnh cỡ nào (đường cong công / thủ / giá cũ) để giữ cân bằng. Mọi hệ số trong `priv/game_data/item_pick.json`, giải thích từng khóa ở `docs/archive/ITEMS_PHASE15B.md` §3.
 - **I15b-4** Lệnh tải thư mục hình tự động bị chặn trong môi trường cloud (clone repo ngoài) → hình chép tay vào `assets_src/private/item_icons/`.
 - **I15b-5 (M2)** Đồ dựng ra ghi file riêng `items_mu.json` (`ITEMS_MU`), không sửa `items.json` / `shop.json` / bản đồ: `Data` gộp vào `ITEMS`, gắn `legacy` cho đồ cũ trong `ITEM_PICK.legacy`, tự thay đồ cũ trong cửa hàng và hàng Thợ Rèn. Đồ cũ vẫn còn định nghĩa (thư, chợ, Tủ Đồ cũ vẫn mở được) và được đổi khi nạp nhân vật.
 - **I15b-6** Giá món trong bộ giáp chia theo tỉ lệ thủ (`piece_weight: "def"`): đủ bộ = giá giáp cũ cùng bậc, để giữ kinh tế (trọng số tay làm tổng bộ đắt gấp 3,4).
@@ -1339,7 +1339,7 @@ test `mix test --only balance` kiểm cả hai chế độ.
 ## Tỉ lệ ô đồ rơi (2026-10-26, anh yêu cầu "làm 3")
 
 `RULES.loot.gear_slots`: vũ khí 38 → 25%, giáp (bộ) 43 → 55%, khiên 13 → 7%, trang sức 6 → 13%. Lý do (audit
-`docs/BALANCE_AUDIT_2026-10-26.md`): giáp lên rất chậm (cấp 1 → 12 → 17 qua 10 lần chuyển sinh) trong khi vũ khí đã cấp
+`docs/archive/BALANCE_AUDIT_2026-10-26.md`): giáp lên rất chậm (cấp 1 → 12 → 17 qua 10 lần chuyển sinh) trong khi vũ khí đã cấp
 47 từ r0; trang sức gần như không rơi.
 
 ## Đấu trường / chiến bang: nói rõ kết quả (2026-10-26, anh duyệt)
@@ -4092,3 +4092,27 @@ Tab Quản trị thêm các thẻ công cụ (`HacLong.AdminTools`, op đọc n�
 
 ## Sự kiện: ghi lý do không vào được (2026-12-05)
 Người chơi có vé nhưng nút vào Loạn Chiến Đài bị khóa mà không biết vì sao (lúc đó đã qua `entry_minutes` phút cho vào, đang hỗn chiến). Quyết định: mọi thẻ sự kiện (Quảng Trường Quỷ, Lâu Đài Máu, Loạn Chiến Đài, Công Thành Chiến, Kalima) khi nút vào bị khóa hiện thêm một dòng "🔒 lý do" dưới nút — lấy điều kiện đầu tiên chưa đạt theo thứ tự: chưa mở / hết giờ vào (kèm giờ mở lượt sau), đã vào đợt này, thiếu vé (kèm cách có vé), bang chưa đăng ký (Công Thành), hết máu. Thiếu cấp đã có dòng riêng nên không lặp. Chỉ là hiển thị: server vẫn kiểm như cũ, không đổi luật.
+
+## Dọn dẹp sau rà soát (2026-12-05)
+
+Rà soát toàn bộ game tìm phần thừa của các phase trước (anh duyệt danh sách A1–A12; giữ ứng dụng MU gốc ở thư mục gốc repo).
+
+- **Rương Gia Truyền** (đã bỏ ở Phase 5): xóa `Chests.open_daily`, `Accounts.sibling_chest?`, cờ `chestReady`, lệnh
+  `chest_open`, `RULES.chests.daily`, NPC role `chest`, hình rương gỗ / bạc / vàng và `npcs/home_chest.png`.
+- **Nhà / Đài Phúc Lành** (đã bỏ): migration `drop_removed_feature_columns` xóa cột `characters.chest_day`, `furniture`,
+  `decor`, `blessing` và bảng `home_likes` (down tạo lại cột rỗng). Xóa `assets/decor/`, `tiles/waystone.png`,
+  `tiles/blessing.png`, mục tương ứng trong `CREDITS.md`, chữ còn sót trong mã / trợ giúp chỉ số.
+- **Thang vùng**: bỏ khóa không còn đọc (`realms.ladder.sample_days`, `min_sample`, `min_sample_bots`, `max_step`,
+  `recompute_at`, `_bots_doc`) và hàm `RealmLadder.k/1`; viết lại `_doc`. Giữ `maps_per_realm`, `depth_step` (script
+  `gen_realms.py` dùng).
+- **Khóa rules không đọc**: `daily.rare_gather_zone`, `bots.ladder_margin`, `bots.fit.skill_mult`, `bots.forge.realm_kills`.
+- **Hàm chết**: `Engine.worn_slot/2`, `Maps.water_tiles`, `Gear.ancient_rules`, `TienLen.Shop.default_back`,
+  `TienLen.Room.bot_level`, JS `canKite`, `pc0`, `wearLines`, `seaTile`. CSS: bỏ ~30 lớp không còn phần tử nào dùng.
+- **Hình không dùng**: `icons/sword-clash.svg`.
+- **Từ điển EN**: bỏ 269 câu và 109 tên không còn trong mã / dữ liệu (câu có đoạn chữ ≥ 4 từ không tìm thấy). Giữ tên
+  quái Tháp ghép tiền tố ("… Cổ Đại", "… Hắc Ám"…) và "Đón …" (thành tựu Tết theo năm). `i18n_check` còn báo 5 câu cũ
+  có trong file quét cũ (`tmp/e2e/i18n_vi_strings.json`), không còn trong game; quét lại là hết.
+- **Tài liệu**: sửa chỗ cũ trong USER_GUIDE (Hắc Long ghép ở Lão Hỗn Nguyên, bỏ Rương Gia Truyền), ADMIN_GUIDE, EVENTS;
+  chuyển kế hoạch / báo cáo phase cũ vào `docs/archive/`.
+- **e2e mồ côi**: script chạy được thì thêm vào `e2e/run.mjs`; script cần tham số riêng (rpc elixir) hoặc là công cụ thì ghi
+  rõ trong `e2e/README.md`.

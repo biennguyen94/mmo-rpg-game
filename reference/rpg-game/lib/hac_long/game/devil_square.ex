@@ -1,6 +1,6 @@
 defmodule HacLong.Game.DevilSquare do
   @moduledoc """
-  Quảng Trường Quỷ (Phase 18 M1, `docs/EVENTS_PHASE18.md`; số ở `RULES.devil_square`). Hàm thuần, như `Tower`.
+  Quảng Trường Quỷ (Phase 18 M1, `docs/archive/EVENTS_PHASE18.md`; số ở `RULES.devil_square`). Hàm thuần, như `Tower`.
 
   Là một **chế độ của Tháp Vô Tận**: chạy trên bản đồ riêng `tower` của từng người, trạng thái nằm trong
   `p.tower` (cột `tower` sẵn có, không đổi schema) với thêm `ds: %{level, ends_at, score, waves}`; `floor` là số đợt.

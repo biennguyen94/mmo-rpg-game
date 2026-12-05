@@ -14,7 +14,6 @@ defmodule HacLong.RealmLadderTest do
 
   test "thang cố định: mức vùng r là r" do
     assert RealmLadder.ks() == @base
-    assert RealmLadder.k(7) == 7
   end
 
   test "đường cong: tới mức 10 như vùng cũ, sau 10 dốc riêng" do

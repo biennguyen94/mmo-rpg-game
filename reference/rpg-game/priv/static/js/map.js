@@ -1056,7 +1056,6 @@
         // theo ô; cầu tàu, thuyền, dừa vẽ sau cùng đè lên
         if (m.style === 'sea' && SEA_KINDS[kind]) continue;
         if (kind !== 'floor') {
-          // ô W: Đài Phúc Lành (Phase 2, thay đá dịch chuyển)
           const im = image('tiles/' + kind);
           const sway = fx && (kind === 'tree' || kind === 'tree_autumn') ? Math.sin(now / 900 + x * 0.8 + y * 0.5) * 0.045 : 0;
           if ((m.style === 'bamboo' || m.style === 'arena') && (kind === 'tree' || kind === 'tree_autumn')) {
@@ -1236,7 +1235,7 @@
       }
       if (fx) npcAct(n.id, px, py, now);
       labels.push([n.name, px + TILE / 2, py - (tall ? 16 : 14), n.role === 'quests' ? '#f0cf7a' : '#c8f0b0']);
-      if ((n.role === 'quests' && P.view.questReady) || (n.role === 'daily' && P.view.dailyReady) || (n.role === 'chest' && P.view.chestReady)) label('!', px + TILE - 4, py - 2, '#f0cf7a');
+      if ((n.role === 'quests' && P.view.questReady) || (n.role === 'daily' && P.view.dailyReady)) label('!', px + TILE - 4, py - 2, '#f0cf7a');
     }
 
     // trùm thế giới: vẽ to gấp đôi, có thanh máu chung
@@ -2508,31 +2507,6 @@
     }
     ctx.fillStyle = '#6a4a22'; ctx.beginPath(); ctx.arc(tx - 1, ty + 2, 1.8, 0, Math.PI * 2); ctx.arc(tx + 2, ty + 3, 1.8, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-  }
-  function seaTile(m, kind, px, py, gx, gy, t) {
-    if (kind === 'sand') return sandTile(px, py, gx, gy);
-    if (kind === 'palm') return palmTile(px, py, gx, gy, t, m);
-    // nước: nông (xanh ngọc) → sâu (lam thẫm) theo khoảng cách tới bờ; lấy trung bình 3 cột cạnh nhau và chuyển dần
-    // từ mép trên xuống mép dưới ô, nên không thành sọc / bậc theo từng ô
-    const dd = (y) => {
-      let sum = 0;
-      for (let k = -1; k <= 1; k++) { const kk = kindAt(m, gx + k, y); sum += isSea(kk) || kk === 'pier_v' || kk === 'pier_h' ? seaDepth(m, gx + k, y) : -0.6; }
-      return Math.max(0, Math.min(1, (sum / 3 + 0.3) / 7));
-    };
-    const d = dd(gy), d2 = dd(gy + 1) || d;
-    const col = (k) => { const c0 = [64, 196, 204], c1 = [18, 58, 112]; return `rgb(${c0.map((v, i) => Math.round(v + (c1[i] - v) * k)).join(',')})`; };
-    const g = ctx.createLinearGradient(0, py, 0, py + TILE);
-    g.addColorStop(0, col(d)); g.addColorStop(1, col(Math.max(d, d2)));
-    ctx.fillStyle = g; ctx.fillRect(px, py, TILE + 0.5, TILE + 0.5);
-    if (!t) return;
-    // gợn sóng dài trôi ngang + đốm nắng lấp lánh
-    for (let k = 0; k < 3; k++) {
-      const ph = (t / (2200 + k * 500) + gx * 0.21 + gy * 0.47 + k * 0.33) % 1;
-      ctx.fillStyle = `rgba(230, 250, 255, ${(0.16 - d * 0.08) * Math.sin(ph * Math.PI)})`;
-      ctx.fillRect(px + ph * TILE - 6, py + 5 + k * 10, 14, 1.5);
-    }
-    const tw = rnd(gx * 7 + gy * 3, 50);
-    if (tw < 0.3) { const a = Math.max(0, Math.sin(t / 300 + tw * 40)); ctx.fillStyle = `rgba(255, 255, 240, ${a * 0.55})`; ctx.fillRect(px + tw * 90 % TILE, py + (tw * 170) % TILE, 2, 2); }
   }
   // sóng dạt vào bờ: dải bọt trắng ở mép nước giáp cát, dâng lên cát rồi rút (để lại vệt cát ướt), lệch nhịp theo cột
   function seaShore(m, cx, cy, x0, y0, x1, y1, t, gullsOnly) {

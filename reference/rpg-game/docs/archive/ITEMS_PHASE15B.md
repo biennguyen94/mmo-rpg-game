@@ -2,7 +2,7 @@
 
 > Anh chốt 2026-10-10: tải Item.txt + hình từ `afrokick/muonlinejs`, **không vào git**; lấy theo bậc (không lấy hết);
 > yêu cầu chỉ số × 0,35. Mọi lựa chọn và con số nằm trong **một file**: `priv/game_data/item_pick.json`.
-> Bảng xem trước (tự sinh): [`docs/ITEMS_PICK.md`](ITEMS_PICK.md).
+> Bảng xem trước (tự sinh): [`docs/ITEMS_PICK.md`](../ITEMS_PICK.md).
 
 ## 1. Quy trình (mỗi máy chạy một lần)
 

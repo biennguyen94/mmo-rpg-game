@@ -90,8 +90,6 @@ defmodule HacLong.Game.Engine do
 
   def equip_slot(_p, it), do: String.to_existing_atom(it.slot)
 
-  @doc "Ô đang mặc món `id` (atom) hoặc nil."
-  def worn_slot(p, id), do: Enum.find_value(p.equip, fn {slot, v} -> if v == id, do: slot end)
   @doc "Điểm tiềm năng mỗi lần lên cấp của lớp `cls` (Đấu Sĩ 7, lớp khác 5)."
   def points_per_level(cls), do: Data.class(cls).points
 
@@ -138,7 +136,6 @@ defmodule HacLong.Game.Engine do
           rebirths: 0,
           # nhân vật mới không cần lượt đặt lại điểm miễn phí (luật chí mạng đã đổi trước khi tạo)
           respec_v: free_respec_version(),
-          chest_day: nil,
           pet: nil,
           pets: [],
           pet_xp: %{},
@@ -498,8 +495,7 @@ defmodule HacLong.Game.Engine do
       petSkills: HacLong.Game.PetSkill.for(p),
       # cài đặt tự đánh đã lưu (lần bật gần nhất), để bảng cài đặt mở lại đúng như cũ
       autoCfg: Map.get(p, :auto_cfg),
-      # Phase 2: Đài Phúc Lành đang có (phúc lành + điểm hồi sinh)
-      # thú cưng đã có (cấp, cắn, kỹ năng, giá cho ăn) và loài thuần được / đang hạ dở
+      # thú cưng đã có (cấp, kỹ năng, giá cho ăn) và loài thuần được / đang hạ dở
       pets: Pets.view(p),
       tameable: Pets.tameable(p),
       taming: Pets.taming(p),
@@ -3238,7 +3234,7 @@ defmodule HacLong.Game.Engine do
   end
 
   @doc """
-  Hào quang theo đồ (chỉ để vẽ, docs/FX_PLAN.md đợt 3, giống MU): mặc đủ bộ giáp (`set_bonus/1`: đủ món của bộ cho lớp
+  Hào quang theo đồ (chỉ để vẽ, docs/archive/FX_PLAN.md đợt 3, giống MU): mặc đủ bộ giáp (`set_bonus/1`: đủ món của bộ cho lớp
   này) và mọi món của bộ đều từ +7 → 7 (xanh dương), +9 → 9 (vàng), +11 → 11 (cam đỏ); không thì 0.
   """
   def aura(p) do

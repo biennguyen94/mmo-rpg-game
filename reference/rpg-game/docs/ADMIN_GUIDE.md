@@ -3,7 +3,7 @@
 Tài liệu cho người vận hành server: cấp quyền, dùng tab **Quản trị** trong game, lệnh dòng lệnh,
 nhật ký vàng / đồ hiếm / quản trị, và công thức dựng nhân vật admin.
 
-> Viết theo mẫu `docs/ADMIN_GUIDE.md` của MU Web. Thiết kế: `docs/INTEGRATION_PLAN.md` mục 1–2;
+> Viết theo mẫu `docs/ADMIN_GUIDE.md` của MU Web. Thiết kế: `docs/archive/INTEGRATION_PLAN.md` mục 1–2;
 > code: `lib/hac_long/admin.ex`, `lib/hac_long/audit.ex`, `game_channel.ex` (phần `# ---------- Quản trị`).
 
 ## Mục lục
@@ -73,7 +73,7 @@ Thứ tự các khối trong tab:
    đúng chủ tài khoản rồi bấm **Đặt lại mật khẩu**: ra mật khẩu tạm 8 ký tự (chỉ hiện một lần, không ghi vào nhật ký quản trị),
    mọi thiết bị của họ bị đăng xuất; báo mật khẩu cho người chơi, nhắc họ đổi lại. Ở thẻ tra cứu người chơi cũng có nút
    **🔑 Đặt lại mật khẩu**. Lệnh: `pw_requests`, `reset_password` (`uid`), `pw_dismiss` (`id`).
-6. **Sự kiện** (admin): gọi trùm thế giới Cổ Long (**🕊 Cổ Long bay đi** cho trùm đang có bay đi ngay, không ai được thưởng — lệnh `world_boss_off`), bắt đầu Golden Invasion, **mở ngay Quảng Trường Quỷ / Lâu Đài Máu** (một đợt ngoài lịch, cho vào trong `entry_minutes` = 10 phút, báo cả server; người chơi vẫn cần vé và đủ cấp, ai đã vào đợt thường vẫn vào được; giữ trong bộ nhớ — khởi động lại server là mất). **⚔ Mở Hỗn Chiến Thành** mở một lượt ngay (cho vào 5 phút rồi hỗn chiến 10 phút). **🐲 Rồng Đỏ / 🧙 Phù Thủy Trắng xâm lăng** bắt đầu ngay ở bản đồ ngẫu nhiên. Lệnh: `world_boss`, `invasion`, `open_ds`, `open_bc`, `open_cc`, `raid_red_dragon`, `raid_white_wizard`, `lake_summon` (**🐉 Gọi Long Vương nổi**: Ngài nổi ngay ở một ô nước ngẫu nhiên của Hồ Long Vương trong 3 phút, như lần nổi theo giờ), `lake_school` (**✨ Gọi Đàn Cá Vàng**: hiện ngay 2 phút), `sky_bird` / `sky_flock` / `sky_meteor` / `sky_hoi` (**🐦 Gọi Chim Lạc**, **🕊 Gọi Đàn Hạc**, **🌠 Mưa sao băng** ở Đồi Sáo Diều, **🐉🐦 Mở Long Phượng Hội** ở Tế Đàn 5 phút), `open_cs` (**🏰 Mở Công Thành Chiến**: bắt đầu ngay, mọi bang vào được, kết quả Chủ Thành tính thật).
+6. **Sự kiện** (admin): gọi trùm thế giới Cổ Long (**🕊 Cổ Long bay đi** cho trùm đang có bay đi ngay, không ai được thưởng — lệnh `world_boss_off`), bắt đầu Golden Invasion, **mở ngay Quảng Trường Quỷ / Lâu Đài Máu** (một đợt ngoài lịch, cho vào trong `entry_minutes` = 10 phút, báo cả server; người chơi vẫn cần vé và đủ cấp, ai đã vào đợt thường vẫn vào được; giữ trong bộ nhớ — khởi động lại server là mất). **⚔ Mở Hỗn Chiến Thành** mở một lượt ngay (cho vào 5 phút rồi hỗn chiến 10 phút). **🐲 Rồng Đỏ / 🧙 Phù Thủy Trắng xâm lăng** bắt đầu ngay ở bản đồ ngẫu nhiên. Lệnh: `world_boss`, `invasion`, `open_ds`, `open_bc`, `open_cc`, `raid_red_dragon`, `raid_white_wizard`, `lake_summon` (**🐉 Gọi Long Vương nổi**: Ngài nổi ngay ở một ô nước ngẫu nhiên của Hồ Long Vương trong 3 phút, như lần nổi theo giờ), `lake_school` (**✨ Gọi Đàn Cá Vàng**: hiện ngay 2 phút), `sky_bird` / `sky_flock` / `sky_meteor` / `sky_hoi` (**🐦 Gọi Chim Lạc**, **🕊 Gọi Đàn Hạc**, **🌠 Mưa sao băng** ở Đồi Sáo Diều), `open_cs` (**🏰 Mở Công Thành Chiến**: bắt đầu ngay, mọi bang vào được, kết quả Chủ Thành tính thật).
 6b. **🩸 Huyết Nguyệt (Pháp Trường)** (admin; DECISIONS "Pháp Trường Huyết Nguyệt"): thẻ hiện trạng thái (đang mở / còn bao
    lâu, số người trên bản đồ, số bot được gọi, ngọc đã rơi, lịch, top 10 trực tiếp). **🩸 Mở ngay** (ô **Số phút**, 1..60,
    mặc định 10; báo cả server), **🌕 Đóng sớm** (chốt bảng, top 3 người thật nhận ngọc qua thư), **🤖 Gọi tất cả bot vào**
@@ -353,7 +353,7 @@ người tự câu / cảm hóa / ấp được); danh hiệu Long Vương Chủ
 thì có (thành tựu tính theo thú đang có).
 
 Không có trong công thức: thành tựu, nhiệm vụ, Bọc Trăm Trứng (tặng món `boc_tram_trung` thì không ấp được vì chưa có trứng
-đang ấp: phải làm lễ ở Long Phượng Hội, tab Quản trị → **🐉🐦 Mở Long Phượng Hội**; công thức đã cho sẵn Hắc Long Chân Thân).
+đang ấp; Long Phượng Hội đã bỏ, Hắc Long ghép ở Lão Hỗn Nguyên; công thức đã cho sẵn Hắc Long Chân Thân).
 Kỹ năng thường mở theo cấp (cấp 50 là đủ), kỹ năng tháp mở bằng `set_tower`, thông thạo bằng `set_mastery`.
 
 ## 7. Giao dịch trực tiếp an toàn (cho người vận hành)
@@ -510,7 +510,7 @@ mix hac_long.items.import đường/dẫn/Item.txt
 - Ghi `priv/items_raw.json` (nguyên số trong file) và `priv/items_from_txt.json` (đồ dạng Hắc Long: `id item_{nhóm}_{số}`,
   `ref`, ô, đòn thấp / cao, phòng thủ, cấp, yêu cầu STR / AGI / VIT / ENE, lớp mặc được).
 - In số món theo nhóm và cảnh báo dòng hỏng (thiếu cột, chữ ở chỗ số…).
-- Đưa đồ này vào game (cửa hàng, rơi theo vùng, đồ theo lớp, đủ 10 ô trang bị) là **Phase 6** trong `docs/PHASE_PLAN.md`.
+- Đưa đồ này vào game (cửa hàng, rơi theo vùng, đồ theo lớp, đủ 10 ô trang bị) là **Phase 6** trong `docs/archive/PHASE_PLAN.md`.
 
 ## 11. Chỉnh số luật chơi, từ cấm khi đặt tên
 
@@ -577,7 +577,7 @@ Từ Phase 1, dữ liệu game nằm ở thư mục `priv/game_data/` (mỗi lo�
 
 ## Quảng Trường Quỷ (Phase 18)
 
-- Lịch, vé, thưởng: `RULES.devil_square` (`priv/game_data/rules.json`), giải thích ở `docs/EVENTS_PHASE18.md`.
+- Lịch, vé, thưởng: `RULES.devil_square` (`priv/game_data/rules.json`), giải thích ở `docs/archive/EVENTS_PHASE18.md`.
 - Thử ngoài giờ: khởi động với `HL_DS_OPEN=1` (luôn mở; vẫn mỗi người một lần mỗi đợt).
 - Tặng vé: `give_item` với `id: "ds_ticket"`.
 - Gửi thưởng top 3 một ngày bằng tay (vd. server khởi động lại trước 0h05): trong iex
@@ -585,7 +585,7 @@ Từ Phase 1, dữ liệu game nằm ở thư mục `priv/game_data/` (mỗi lo�
 
 ## Lâu Đài Máu (Phase 18 M2)
 
-- Lịch, vé, thưởng: `RULES.blood_castle`, giải thích ở `docs/EVENTS_PHASE18.md` §M2. `HL_DS_OPEN=1` mở luôn cả Lâu Đài.
+- Lịch, vé, thưởng: `RULES.blood_castle`, giải thích ở `docs/archive/EVENTS_PHASE18.md` §M2. `HL_DS_OPEN=1` mở luôn cả Lâu Đài.
 - Tặng vé: `give_item` với `id: "bc_ticket"`; tặng lông vũ (bù lỗi): `id: "condor_feather"`.
 
 ## 12. Đợt 8 phase 2026-10

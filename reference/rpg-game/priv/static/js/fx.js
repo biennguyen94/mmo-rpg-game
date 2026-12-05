@@ -834,7 +834,7 @@ window.GroundFx = (function () {
       add({ k: 'dragon', W, y: H * 0.32, life: 1500 });
       flash('#ffd24a', 0.18, 400);
     },
-    // rương bật nắp (Rương Gia Truyền / mua rương): nắp mở, sáng vàng, vật phẩm bay ra
+    // rương bật nắp (mua rương ở Thợ Rèn): nắp mở, sáng vàng, vật phẩm bay ra
     chest() {
       const W = canvas.width / dpr, H = canvas.height / dpr, x = W / 2, y = H * 0.45;
       add({ k: 'chest', x, y, life: 1300 });

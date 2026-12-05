@@ -2,7 +2,7 @@
 
 > Sinh bằng `mix hac_long.items.build --preview` từ `priv/game_data/item_pick.json`
 > (req_mult 0.35, set_def_mult 1.0).
-> **Đừng sửa tay file này**: sửa `item_pick.json` rồi chạy lại. Giải thích: `docs/ITEMS_PHASE15B.md`.
+> **Đừng sửa tay file này**: sửa `item_pick.json` rồi chạy lại. Giải thích: `docs/archive/ITEMS_PHASE15B.md`.
 
 Tổng 414 món: Vũ khí 119, Khiên 21, Mũ 47, Giáp 54, Quần 54, Găng 54, Giày 54, Nhẫn 6, Dây chuyền 5.
 

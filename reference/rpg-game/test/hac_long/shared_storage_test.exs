@@ -83,17 +83,14 @@ defmodule HacLong.SharedStorageTest do
     assert Enum.filter(Audit.run().problems, &(&1[:user_id] == acct.id)) == []
   end
 
-  test "Rương Gia Truyền và quà gửi mọi người: mỗi tài khoản một phần" do
+  test "quà gửi mọi người: mỗi tài khoản một phần" do
     acct = account("motphan")
     {:ok, a} = Accounts.character_slot(acct)
     hero(a, "Mo Ruong", %{pos: %{map: "village", x: 13, y: 13}})
     {:ok, b} = Accounts.character_slot(acct)
     hero(b, "Mo Lai", %{pos: %{map: "village", x: 13, y: 13}})
 
-    # Rương Gia Truyền đã bỏ (DECISIONS "Bỏ Rương Gia Truyền, Đài Phúc Lành")
-    assert {%{ok: false, msg: "Rương Gia Truyền đã bỏ."}, _} =
-             Session.command(a, %{"act" => "chest_open"})
-
+    assert {%{ok: true}, _} = Session.command(a, %{"act" => "move", "dir" => "up"})
     Session.stop(a)
     assert {%{ok: true}, _} = Session.command(b, %{"act" => "move", "dir" => "up"})
     Session.stop(b)

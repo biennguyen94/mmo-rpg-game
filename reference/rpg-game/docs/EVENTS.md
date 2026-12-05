@@ -2,7 +2,7 @@
 
 Tài liệu cho người chơi: các sự kiện hiện có, giờ mở, cách tham gia và phần thưởng. Mọi giờ là **giờ Việt Nam**.
 Số liệu lấy từ `priv/game_data/rules.json` (khóa ghi trong ngoặc) và `priv/game_data/events.json`; đổi số ở đó thì sửa
-lại tài liệu này. Chi tiết kỹ thuật của Quảng Trường Quỷ và Lâu Đài Máu: `docs/EVENTS_PHASE18.md`. Cày hay mua vé / nguyên liệu (xấp xỉ
+lại tài liệu này. Chi tiết kỹ thuật của Quảng Trường Quỷ và Lâu Đài Máu: `docs/archive/EVENTS_PHASE18.md`. Cày hay mua vé / nguyên liệu (xấp xỉ
 bao nhiêu quái): [`ECONOMY.md`](ECONOMY.md).
 
 ## Mục lục
@@ -208,7 +208,6 @@ Tự bật theo ngày trong năm, không cần quản trị viên làm gì:
 Làm mới lúc 0h mỗi ngày.
 
 - **Bảng Tin** (Làng): 4 việc — diệt quái, đánh ở một vùng, nhặt nguyên liệu, câu cá; xong việc nhận vàng + kinh nghiệm.
-- **Rương Gia Truyền** (ở Nhà): mở **một lần mỗi ngày** — vàng, bình máu, nguyên liệu, 20 % có thêm một món đồ.
 - **Trùm vùng:** lần đầu mỗi ngày hạ một trùm vùng được thêm ngọc (vùng 1–3: Ngọc Ước Nguyện, vùng 4–6: Ngọc Tâm Linh).
   Lần đầu tiên hạ mỗi trùm: chắc chắn một món đồ đúng lớp có dòng +8 / +12 và danh hiệu "Diệt <tên trùm>".
 - **Đấu trường:** tối đa **15 trận** mỗi ngày, thắng lên điểm xếp hạng, thua không mất gì.
@@ -219,7 +218,7 @@ Làm mới lúc 0h mỗi ngày.
 - **Tháp Vô Tận** (Người Gác Tháp): leo từng tầng, hạ hết quái để lên; cứ 5 tầng có trùm; máu không tự hồi trong tháp.
 - **Ban đêm:** quái hiếm xuất hiện nhiều hơn (12 %).
 - **Chiến bang:** bang chủ / phó tuyên chiến bang khác, trận 60 phút; bang thắng nhận 5.000 vào quỹ, thành viên có ít nhất 1 điểm nhận 500 vàng qua thư.
-- **Đồ sát** (từ cấp 10, ngoài Làng và Nhà): tấn công người khác; giết người bị tên đỏ 30 phút.
+- **Đồ sát** (từ cấp 10, ngoài Làng): tấn công người khác; giết người bị tên đỏ 30 phút.
 - **Tiến Lên Miền Nam** (Bà Chủ Sòng ở Làng): chơi vui hoặc cược vàng (cược S cần ít nhất 2×S vàng).
 
 ## 9. Dành cho quản trị viên

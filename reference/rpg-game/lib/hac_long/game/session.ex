@@ -355,10 +355,10 @@ defmodule HacLong.Game.Session do
 
     case AccountStorage.merge_legacy(p, shared) do
       nil ->
-        p |> Map.put(:storage, shared) |> Map.put(:shared_storage, true) |> acct_chest(s)
+        p |> Map.put(:storage, shared) |> Map.put(:shared_storage, true)
 
       {p, st} ->
-        p = p |> Map.put(:storage, st) |> Map.put(:shared_storage, true) |> acct_chest(s)
+        p = p |> Map.put(:storage, st) |> Map.put(:shared_storage, true)
 
         {:ok, _} =
           HacLong.Repo.transaction(fn ->
@@ -368,16 +368,6 @@ defmodule HacLong.Game.Session do
 
         p
     end
-  end
-
-  # Rương Gia Truyền mỗi tài khoản một lần mỗi ngày: nhân vật khác cùng tài khoản đã mở hôm nay thì ghi
-  # `acct_chest_day` (chỉ trong bộ nhớ; chỉ đặt khi có, để nhân vật một mình không thêm khóa nào)
-  defp acct_chest(p, s) do
-    today = Daily.today()
-
-    opened = HacLong.Accounts.sibling_chest?(s.user_id, today)
-
-    if opened, do: Map.put(p, :acct_chest_day, today), else: Map.delete(p, :acct_chest_day)
   end
 
   @storage_acts ~w(store unstore gold_store gold_take storage_expand)
@@ -421,7 +411,7 @@ defmodule HacLong.Game.Session do
   defp fresh_storage(s),
     do: %{
       s
-      | player: s.player |> Map.put(:storage, AccountStorage.get(s.account)) |> acct_chest(s)
+      | player: s.player |> Map.put(:storage, AccountStorage.get(s.account))
     }
 
   # Bang hội không lưu trong bảng characters: đọc từ HacLong.Guilds.
@@ -1208,7 +1198,7 @@ defmodule HacLong.Game.Session do
   end
 
   @doc """
-  Vừa thắng trận (`old` đang đánh, `player` đã xong) và nhặt được đồ Thần: các dòng báo cả server (docs/FX_PLAN.md đợt 4,
+  Vừa thắng trận (`old` đang đánh, `player` đã xong) và nhặt được đồ Thần: các dòng báo cả server (docs/archive/FX_PLAN.md đợt 4,
   dải thông báo).
   """
   def anc_announce(

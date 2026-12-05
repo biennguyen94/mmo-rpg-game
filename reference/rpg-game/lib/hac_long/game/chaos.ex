@@ -8,7 +8,7 @@ defmodule HacLong.Game.Chaos do
   (không mặc, không khóa) ở ô `slots`, cấp nâng ≥ `min_up` (và cánh cấp `tier` nếu có); mỗi cấp
   trên `min_up` cộng `per_up` vào tỉ lệ, tối đa `max_rate`.
 
-  Công thức có `mode` (Phase 15f, `docs/ITEMS_PHASE15B.md` §9) không có `out`: thành công thì **chính món đồ**
+  Công thức có `mode` (Phase 15f, `docs/archive/ITEMS_PHASE15B.md` §9) không có `out`: thành công thì **chính món đồ**
   bỏ vào được thêm dòng (`"excellent"`: 1 dòng Excellent, tới đủ 6 dòng như MU (B-16); `"luck"`: dòng May mắn), giữ nguyên cấp nâng.
 
   Thất bại: mất nguyên liệu và phí; công thức ra món mới (ghép cánh…) mất cả món đồ bỏ vào, công thức `mode` (Pha

@@ -2160,8 +2160,6 @@ defmodule HacLongWeb.GameChannel do
           kinds: HacLong.Game.AutoHunt.kinds(player.pos.map)
         },
         achievements: Achievements.view(player),
-        chestReady:
-          player[:chest_day] != Daily.today() and player[:acct_chest_day] != Daily.today(),
         event: event_view(player),
         crafting: %{
           cook: HacLong.Game.Crafting.level(player, :cook),

@@ -11,13 +11,12 @@ defmodule HacLong.World.Maps do
   - `spawns`: `{monster, max, respawn}`: loại quái, số con tối đa, số giây hồi lại.
   - `boss`: `{at, respawn}`: chỗ trùm của vùng đứng (trùm không đi lang thang).
   - `entry`: `[x, y]`: chỗ đứng khi vào bản đồ mà vị trí lưu không còn đi được (Làng: chỗ xuất hiện / hồi sinh).
-    Trước là chỗ đứng cạnh Đài Phúc Lành (ô `W`), đài đã bỏ (DECISIONS "Bỏ hẳn Đài Phúc Lành").
-  - `private: true`: bản đồ riêng của mỗi người (Nhà), không có ai khác.
+  - `private: true`: bản đồ riêng của mỗi người (Tháp, Võ Đường), không có ai khác.
   - `world_boss`: `{at}`: chỗ trùm thế giới đứng khi xuất hiện (xem `HacLong.WorldBoss`).
   - `npcs`: `{id, name, sprite, at, role, lines, stock?}`. NPC đứng yên, chặn đường; bước vào
     thì mở hội thoại. `role`: `quests` (Trưởng Làng), `shop` (bán `stock`, mua lại đồ),
     `herbalist` (bán `stock`, mua lại đồ, pha thuốc), `inn` (nghỉ trọ), `talk` (chỉ nói chuyện),
-    `chest` (Rương Gia Truyền ở Nhà), `daily` (Bảng Tin), `tower` (Người Gác Tháp).
+    `daily` (Bảng Tin), `tower` (Người Gác Tháp).
   - `gather`: `{item, max, respawn}`: điểm thu thập (bụi thảo dược, mỏ quặng) mọc ngẫu nhiên;
     bước vào thì nhận một `item`, điểm đó biến mất và mọc lại sau `respawn` giây.
   """
@@ -198,7 +197,6 @@ defmodule HacLong.World.Maps do
 
   def water?(map, x, y), do: tile(map, x, y) in @water
   def sky?(map, x, y), do: tile(map, x, y) in @sky
-  def water_tiles, do: @water
 
   def walkable?(map, x, y), do: tile(map, x, y) in @walkable and npc_at(map, x, y) == nil
 

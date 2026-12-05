@@ -1,11 +1,11 @@
 # Danh mục tính năng MU Web có thể mang sang Hắc Long
 
 > Liệt kê **toàn bộ** tính năng của MU Web (server + client + vận hành), so với Hắc Long hiện tại, kèm đánh giá của Claude.
-> Anh đánh dấu cột **Chọn** (`[x]`) cho mục muốn làm. Mục đã chọn sẽ được đưa vào `docs/INTEGRATION_PLAN.md`
+> Anh đánh dấu cột **Chọn** (`[x]`) cho mục muốn làm. Mục đã chọn sẽ được đưa vào `docs/archive/INTEGRATION_PLAN.md`
 > (thiết kế chi tiết + câu hỏi) trước khi code.
 >
 > - Bản đồ code Hắc Long: `docs/CODEBASE_NOTES.md`.
-> - Mục có ★ đã có thiết kế trong `INTEGRATION_PLAN.md`.
+> - Mục có ★ đã có thiết kế trong `archive/INTEGRATION_PLAN.md`.
 
 ## Nguyên tắc giao diện (anh chốt 2026-10-04)
 
@@ -24,7 +24,7 @@
 | **Đánh giá** | ✅ **Nên làm**: hợp kiến trúc Hắc Long, có ích rõ · 🟡 **Cân nhắc**: hợp nhưng đổi cảm giác chơi / cân bằng, hoặc tốn công · ❌ **Không nên**: không hợp (Hắc Long đánh theo lượt, 1 tài khoản 1 nhân vật), hoặc Hắc Long đã có tương đương / tốt hơn |
 | **Công** | **S** nhỏ (vài giờ) · **M** vừa (1–2 ngày) · **L** lớn (nhiều ngày, đụng nhiều phần) |
 | **Hắc Long** | "Có", "Không", "Khác" (có nhưng cách khác), "Kiểm" (chưa xác minh hết, kiểm lại khi làm). Cột này ghi hiện trạng **lúc lập danh mục**; trạng thái mới nhất xem cột Chọn |
-| **Chọn** | `[x]` anh chọn làm · `✅ Đ1` … `Đ4` đã làm ở đợt 1 … 4 · `✅ P1` … đã làm ở Phase 1 … (`docs/PHASE_PLAN.md`) · `✅ Q` đã làm khi sắp xếp lại giao diện (mục Q) · `🔶` làm một phần (xem ghi chú ở "Tổng hợp") |
+| **Chọn** | `[x]` anh chọn làm · `✅ Đ1` … `Đ4` đã làm ở đợt 1 … 4 · `✅ P1` … đã làm ở Phase 1 … (`docs/archive/PHASE_PLAN.md`) · `✅ Q` đã làm khi sắp xếp lại giao diện (mục Q) · `🔶` làm một phần (xem ghi chú ở "Tổng hợp") |
 
 ## Mục lục
 
@@ -104,7 +104,7 @@
 | D1 ★ | **Ép +6 → +11 bằng ngọc**, có rủi ro (tụt cấp / mất đồ), bảng bước trong config | Khác: Thợ Rèn +5, chắc chắn | ✅ | M | `INTEGRATION_PLAN §3`. Nên làm C10 trước | [x] ✅ Đ3 |
 | D2 | **+10 / +11 cộng gấp đôi** | Không | ✅ | S | Đi cùng D1 | [x] ✅ Đ3 |
 | D3 | **Thông báo toàn server khi ép thành công từ +7** | Không | ✅ | S | Đi cùng D1 | [x] ✅ Đ3 |
-| D4 | **Ngọc Sinh Mệnh:** dòng tùy chọn +4 công / thủ, tối đa 4, 50 % | Khác: đồ ngẫu nhiên đã có dòng chỉ số | 🟡 | M | Đã chọn (câu 3-C chuyển từ "để sau" sang làm). `PHASE_PLAN.md` Phase 4 | [x] ✅ P4 |
+| D4 | **Ngọc Sinh Mệnh:** dòng tùy chọn +4 công / thủ, tối đa 4, 50 % | Khác: đồ ngẫu nhiên đã có dòng chỉ số | 🟡 | M | Đã chọn (câu 3-C chuyển từ "để sau" sang làm). `archive/PHASE_PLAN.md` Phase 4 | [x] ✅ P4 |
 | D5 ★ | **Máy ghép** (công thức: đầu vào theo loại / cấp / số lượng, phí, tỉ lệ cơ bản + theo cấp đồ, trần 60 %; xem trước tỉ lệ; thất bại mất hết) | Khác: công thức nấu / rèn chắc chắn | ✅ | M | `INTEGRATION_PLAN §4` | [x] ✅ Đ3 |
 | D6 ★ | **Cánh** (ô riêng, % sát thương / % hấp thụ, ép +N mỗi cấp +2 %, cấp 2 theo lớp, vẽ bằng code) | Không | ✅ | L | `INTEGRATION_PLAN §4` | [x] ✅ Đ3 |
 | D7 | **Ngọc rơi theo nhóm có trọng số** từ quái cấp cao, trùm, top 3 trùm thế giới | Khác: nguyên liệu chỉ từ điểm thu thập | ✅ | S | Đi cùng D1 | [x] ✅ Đ3 |
@@ -160,7 +160,7 @@
 | H4 | **Vai trò bang:** chủ / phó (tối đa 2) / thành viên; phó mời được, chỉ đuổi thành viên thường | Kiểm | 🟡 | S | | [x] ✅ P5 |
 | H5 | **Chiến bang** (tuyên chiến, 60 s nhận, 20 điểm hoặc 30 phút, đầu hàng) | Không | 🟡 | M | Biến thể: **chiến bang trên đấu trường** (điểm theo trận đấu trường giữa hai bang trong 1 giờ) | [x] ✅ P5 |
 | H6 | **Tên bang trên đầu nhân vật** | Kiểm | ✅ | S | | [x] ✅ P5 |
-| H7 | **PK mở** (điểm PK, tên cam / đỏ, tự vệ 30 s, rơi đồ khi chết, Sát nhân bị cấm NPC) | Không | ✅ (chốt lại 2026-10-04) | M | **Chốt:** làm thành **PK = trận đấu trường có cược vàng** (không đánh nhau tự do trên bản đồ). `PHASE_PLAN.md` Phase 5 | [x] ✅ P5 |
+| H7 | **PK mở** (điểm PK, tên cam / đỏ, tự vệ 30 s, rơi đồ khi chết, Sát nhân bị cấm NPC) | Không | ✅ (chốt lại 2026-10-04) | M | **Chốt:** làm thành **PK = trận đấu trường có cược vàng** (không đánh nhau tự do trên bản đồ). `archive/PHASE_PLAN.md` Phase 5 | [x] ✅ P5 |
 | H8 | **Thách đấu trực tiếp** (3 phút, 1 HP thua) | Khác: đấu trường bản sao | ✅ (chốt lại 2026-10-04) | S | **Chốt:** thách đấu trực tiếp = mời một người cụ thể vào trận đấu trường cược vàng (gộp với H7) | [x] ✅ P5 |
 | H9 | **Chat bằng lệnh:** `/w Tên`, `/m`, `/p`, `/g` | Khác: chọn kênh bằng nút | ✅ | S | Gõ nhanh trên máy tính | [x] ✅ P5 |
 | H10 | **Lọc từ cấm trong chat** (thay bằng `***`, danh sách trong config) | Không thấy | ✅ | S | | [ ] |
@@ -543,21 +543,21 @@ M1, M9. Câu 3-A, 3-B, 3-D, 4-A, 4-B, 4-C, 4-D chốt theo đề xuất; 3-C (Ng
 
 **Đợt 4 đã làm (2026-10-04): đổi sang 4 lớp MU** (Kiếm Sĩ, Phù Thủy, Tiên Nữ, Đấu Sĩ; STR / AGI / VIT / ENE + MP; xóa nhân vật
 cũ; mỗi tài khoản một nhân vật): B1, B3, B7; công cụ Item.txt + hình đổi theo cấp +N (M7 một phần). Chi tiết:
-`INTEGRATION_PLAN.md §9, §10`, `CODEBASE_NOTES.md §5, §9e`.
+`archive/INTEGRATION_PLAN.md §9, §10`, `CODEBASE_NOTES.md §5, §9e`.
 
 **Phase 1 đã làm (2026-10-04): nền dữ liệu và cấu hình** — J1, J2, J3, A3, B2, E7, B9, B11, O3. Dữ liệu tách thành
 `priv/game_data/*.json` (12 file), số luật chơi vào `rules.json` (`RULES`), kiểm tham chiếu lúc biên dịch, lọc từ cấm khi
 đặt tên nhân vật / bang, vị trí lưu hỏng → điểm vào bản đồ. Không đổi cân bằng (simulator cùng seed giống hệt). Chi tiết:
-`PHASE_PLAN.md` (Phase 1), `CODEBASE_NOTES.md §9f`, `DECISIONS.md`.
+`archive/PHASE_PLAN.md` (Phase 1), `CODEBASE_NOTES.md §9f`, `DECISIONS.md`.
 
 **Phase 2 đã làm (2026-10-04): lưới an toàn test** — N1, N2, N3, N5, M8, O4. E2E Playwright 5 kịch bản (`e2e/`), hook
 `window.__hl`, hàm thuần client tách ra `logic.js` + `node --test`, test chống nhân bản song song, soak bot WebSocket, ảnh
-tài liệu chụp từ e2e, workflow CI `hac-long-e2e.yml`. Chi tiết: `PHASE_PLAN.md` (Phase 2), `CODEBASE_NOTES.md §9g`,
+tài liệu chụp từ e2e, workflow CI `hac-long-e2e.yml`. Chi tiết: `archive/PHASE_PLAN.md` (Phase 2), `CODEBASE_NOTES.md §9g`,
 `e2e/README.md`.
 
 **Phase 3 đã làm (2026-10-04): công thức chiến đấu** — A1 (sát thương nhiều bước, đòn thấp ~ cao, sàn mềm 20 %), A2 (tỉ lệ
 trúng khi người đánh quái; kỹ năng luôn trúng), A4 (phạt EXP chênh cấp, chỉ quái thường), A15. Cân bằng lệch ≤ 2,7 %.
-Chi tiết: `INTEGRATION_PLAN.md §11`.
+Chi tiết: `archive/INTEGRATION_PLAN.md §11`.
 
 **Làm một phần (🔶):**
 - **B8** (Q2): có HP, công, thủ, chí mạng, né, % cánh; chưa có đòn min~max, tỉ lệ trúng, tốc độ.
@@ -582,7 +582,7 @@ Anh đồng ý tất cả (2026-10-04):
 
 ### Đã chọn, chưa làm → kế hoạch các phase
 
-Chi tiết từng phase (mục tiêu, việc, câu hỏi, tiêu chí xong): **`docs/PHASE_PLAN.md`**.
+Chi tiết từng phase (mục tiêu, việc, câu hỏi, tiêu chí xong): **`docs/archive/PHASE_PLAN.md`**.
 
 | Phase | Tên | Mục |
 |---|---|---|

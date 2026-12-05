@@ -240,7 +240,6 @@ defmodule HacLong.Game.Characters do
       gear: HacLong.Game.Gear.load(c.gear),
       bestiary: c.bestiary || %{},
       rebirths: c.rebirths || 0,
-      chest_day: c.chest_day,
       pets: Enum.filter(c.pets || [], &HacLong.Game.Pets.data/1),
       pet: if(c.pet && HacLong.Game.Pets.data(c.pet), do: c.pet),
       pet_xp: c.pet_xp || %{},

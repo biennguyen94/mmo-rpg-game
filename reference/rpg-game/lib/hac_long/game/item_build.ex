@@ -2,7 +2,7 @@ defmodule HacLong.Game.ItemBuild do
   @moduledoc """
   Phase 15b: dựng danh sách đồ Hắc Long từ nháp Item.txt (`HacLong.Game.ItemTxt.to_item/1`) theo
   bảng chọn `ITEM_PICK` (`priv/game_data/item_pick.json`). Hàm thuần; giải thích từng khóa ở
-  `docs/ITEMS_PHASE15B.md`.
+  `docs/archive/ITEMS_PHASE15B.md`.
 
   Nguyên tắc: **Item.txt cho tên gốc, hình (`ref`), tỉ lệ đòn thấp ~ cao, tỉ lệ phòng thủ giữa các
   món trong bộ, yêu cầu chỉ số; độ mạnh theo đường cong của Hắc Long** (bậc → cấp, công / thủ / giá

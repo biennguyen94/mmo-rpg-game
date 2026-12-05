@@ -145,19 +145,6 @@ defmodule HacLong.Accounts do
     end
   end
 
-  @doc "Nhân vật khác cùng tài khoản với `uid` đã mở Rương Gia Truyền ngày `day` chưa."
-  def sibling_chest?(uid, day) do
-    case siblings(uid) do
-      [] ->
-        false
-
-      ids ->
-        Repo.exists?(
-          from c in HacLong.Game.Character, where: c.user_id in ^ids and c.chest_day == ^day
-        )
-    end
-  end
-
   @doc "Tên đăng nhập của tài khoản cho từng mã người chơi: `%{uid => tên}`."
   def account_names([]), do: %{}
 
@@ -453,8 +440,7 @@ defmodule HacLong.Accounts do
               {"market_listings", [:seller_id]},
               {"pk_matches", [:a_id, :b_id]},
               {"pvp", [:user_id]},
-              {"rare_pets", [:user_id]},
-              {"home_likes", [:owner_id, :liker_id]}
+              {"rare_pets", [:user_id]}
             ],
             col <- cols do
           Repo.delete_all(from t in table, where: field(t, ^col) == ^cid)

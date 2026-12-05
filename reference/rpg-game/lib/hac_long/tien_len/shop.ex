@@ -47,9 +47,6 @@ defmodule HacLong.TienLen.Shop do
   ]
   @defaults %{"card_back" => "heo_dat", "table" => "felt"}
 
-  @doc "Mặt sau lá bài mặc định (người chưa chọn, máy chơi)."
-  def default_back, do: @defaults["card_back"]
-
   @doc "Món bán ở cửa hàng: mặt sau lá bài (có `price` vàng)."
   def items,
     do:
