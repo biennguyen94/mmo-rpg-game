@@ -1324,15 +1324,27 @@ defmodule HacLongWeb.GameChannel do
   # Tứ Cực (DECISIONS "Tứ Cực: canh cực"): xem 4 ghế; đưa một ghế về thần thú
   defp admin("poles", _p, _s), do: {:ok, %{poles: HacLong.Poles.view(0)}}
 
+  # Tranh Bá mô phỏng nhiều trận, có thể quá 10 giây chờ của lệnh (trước đây client báo "mất kết nối" dù server vẫn
+  # chạy xong): chạy nền, trả lời ngay, xong thì đẩy "admin_done" (DECISIONS "Tranh Bá chạy nền")
   defp admin("tranh_ba_run", _p, s) do
-    case HacLong.Poles.run_tranh_ba() do
-      {:error, m} ->
-        {:error, "Chưa Tranh Bá được: #{m}."}
+    me = self()
+    adm = admin_of(s)
 
-      res ->
-        HacLong.Admin.log!(admin_of(s), "tranh_ba_run", nil, %{}, nil)
-        {:ok, %{msg: "Tranh Bá xong: #{res.champion.name} vô địch.", tranh: res}}
-    end
+    Task.start(fn ->
+      done =
+        case HacLong.Poles.run_tranh_ba() do
+          {:error, m} ->
+            %{op: "tranh_ba_run", ok: false, msg: "Chưa Tranh Bá được: #{m}."}
+
+          res ->
+            HacLong.Admin.log!(adm, "tranh_ba_run", nil, %{}, nil)
+            %{op: "tranh_ba_run", ok: true, msg: "Tranh Bá xong: #{res.champion.name} vô địch."}
+        end
+
+      send(me, {:admin_done, done})
+    end)
+
+    {:ok, %{msg: "Đang chạy Tranh Bá… xong sẽ báo.", pending: true}}
   end
 
   defp admin("tien_start", _p, s) do
@@ -2040,6 +2052,11 @@ defmodule HacLongWeb.GameChannel do
   def handle_info(:kicked, socket) do
     push(socket, "kicked", %{msg: "Tài khoản vừa vào nhân vật khác ở nơi khác."})
     {:stop, :normal, socket}
+  end
+
+  def handle_info({:admin_done, done}, socket) do
+    push(socket, "admin_done", done)
+    {:noreply, socket}
   end
 
   def handle_info({:notice, msg}, socket) do

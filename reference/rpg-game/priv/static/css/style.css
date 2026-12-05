@@ -718,7 +718,8 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 .btn.wx-on { box-shadow: inset 0 0 0 1px rgba(159, 216, 255, 0.7), 0 0 8px rgba(159, 216, 255, 0.35); }
 .mini-map { position: absolute; left: 6px; top: 6px; z-index: 4; border: 1px solid rgba(240, 207, 122, 0.45); border-radius: 6px; background: rgba(12, 9, 16, 0.75); cursor: pointer; image-rendering: pixelated; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mini-map.dragging { cursor: grabbing; opacity: 0.85; box-shadow: 0 0 0 2px rgba(240, 207, 122, 0.6); }
-.zoom-btn { position: absolute; right: 6px; top: 6px; z-index: 4; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: rgba(12, 9, 16, 0.72); color: var(--text, #f1e6cf); font-size: 1.05rem; cursor: pointer; }
+.zoom-col { position: absolute; right: 6px; top: 6px; z-index: 4; display: flex; flex-direction: column; gap: 4px; }
+.zoom-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: rgba(12, 9, 16, 0.72); color: var(--text, #f1e6cf); font-size: 1.05rem; cursor: pointer; }
 .zoom-btn.on { background: linear-gradient(#f0cf7a, #d9ae4a); color: #2a1d06; border-color: #b58f35; }
 
 /* Phase 13: dock 👫, danh sách quanh đây, hồ sơ */
@@ -2045,3 +2046,4 @@ details.skill-tower > summary h4 { display: inline; }
 .adm-alert-list li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 
 .adm-pet-pic { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; margin-right: 6px; }
+.zoom-pct { font-size: 0.62rem; font-weight: 700; padding: 0; }

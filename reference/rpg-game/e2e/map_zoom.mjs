@@ -1,0 +1,35 @@
+// Bản đồ thu phóng (DECISIONS "Bản đồ thu phóng"): nút + / − / 100% cạnh "Vừa màn hình", Ctrl + lăn chuột, nhớ mức theo máy;
+// bấm + khi đang "Vừa màn hình" thì tắt nó. Chạy: node e2e/map_zoom.mjs [url] [thư_mục_ảnh]
+import { launch, reporter, newPlayer, shot } from './lib.mjs';
+
+const R = reporter('map_zoom');
+const browser = await launch();
+const { page, errors } = await newPlayer(browser, { viewport: { width: 390, height: 800 } });
+await page.evaluate(() => window.__hl.tab('map'));
+await page.waitForSelector('#map-canvas');
+const z = () => page.evaluate(() => window.MapView.zoomLevel());
+const pct = () => page.textContent('.zoom-pct');
+R.check('có 4 nút: vừa màn hình, +, −, 100%', (await page.$$('.zoom-col .zoom-btn')).length === 4);
+await page.click('[data-act="map-zoom-step"][data-z="in"]');
+R.check('+ phóng to 125%', (await z()) === 1.25 && (await pct()) === '125%', `${await z()} ${await pct()}`);
+await page.click('[data-act="map-zoom-step"][data-z="out"]');
+await page.click('[data-act="map-zoom-step"][data-z="out"]');
+R.check('− thu nhỏ 80%', (await z()) === 0.8, `${await z()}`);
+await shot(page, 'map-zoom-80.png');
+await page.hover('#map-canvas');
+await page.keyboard.down('Control');
+await page.mouse.wheel(0, -200);
+await page.keyboard.up('Control');
+await page.waitForTimeout(100);
+R.check('Ctrl + lăn chuột phóng to', (await z()) > 0.8, `${await z()}`);
+R.check('nhớ theo máy (hl-map-zoom)', Math.abs((await page.evaluate(() => +localStorage.getItem('hl-map-zoom'))) - (await z())) < 0.01);
+await page.click('[data-act="map-zoom"]');
+R.check('bật Vừa màn hình', await page.evaluate(() => localStorage.getItem('hl-zoom') === '1' && document.querySelector('[data-act="map-zoom"]').classList.contains('on')));
+await page.click('[data-act="map-zoom-step"][data-z="in"]');
+R.check('bấm + thì tắt Vừa màn hình', await page.evaluate(() => localStorage.getItem('hl-zoom') === '0' && !document.querySelector('[data-act="map-zoom"]').classList.contains('on')));
+await page.click('[data-act="map-zoom-step"][data-z="1"]');
+R.check('100% về cỡ gốc', (await z()) === 1 && (await pct()) === '100%');
+await page.click('[data-act="map-zoom-step"][data-z="in"]');
+await shot(page, 'map-zoom-125.png');
+R.check('không lỗi JS', errors.length === 0, errors.join('; '));
+await R.done(browser);

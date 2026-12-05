@@ -151,6 +151,7 @@
         ch.on('name_pack', (m) => { if (!window.I18N || window.I18N.pack !== m.pack) setTimeout(() => location.reload(), 1500); });
         ch.on('invasion', (m) => cb.invasion && cb.invasion(m));
         ch.on('notice', (m) => cb.notice && cb.notice(m.msg));
+        ch.on('admin_done', (m) => cb.adminDone && cb.adminDone(m));
         // tài khoản vừa vào nhân vật khác ở nơi khác: thôi, không tự nối lại
         ch.on('kicked', (m) => { close(); if (cb.kicked) cb.kicked(m.msg); });
         ch.on('mail', (m) => cb.mail && cb.mail(m.unread));
@@ -468,6 +469,7 @@
     onBfEnd(f) { cb.bfEnd = f; },
     onInvasion(f) { cb.invasion = f; },
     onNotice(f) { cb.notice = f; },
+    onAdminDone(f) { cb.adminDone = f; },
     // Số thư chưa mở thay đổi (có thư mới, vừa mở thư).
     onMail(f) { cb.mail = f; },
     // Bang của mình vừa đổi (vào, rời, bị đuổi, lên cấp): { id, name, tag, level, role } hoặc null.

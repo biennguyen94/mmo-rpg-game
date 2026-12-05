@@ -5641,7 +5641,8 @@
   }
 
   function onMapTap(e) {
-    if (e.target.id !== 'map-canvas' || !P || P.battle) return;
+    // ngón thứ hai (đang chụm thu phóng) không tính là bấm
+    if (e.target.id !== 'map-canvas' || !P || P.battle || e.isPrimary === false) return;
     const [x, y] = Map_.tileFromEvent(e);
     // người chơi khác ở ô bấm: một người → menu của người đó; nhiều người (hoặc có cả quái) → bảng chọn
     const ppl = Map_.playersNear(x, y);
@@ -5758,7 +5759,8 @@
     if (t.dataset.board) { board.kind = t.dataset.board; const el = $('#board'); if (el) el.outerHTML = viewBoard(); loadBoard(); return; }
     if (t.dataset.move) { walk = null; step(t.dataset.move); return; }
     const act = t.dataset.act;
-    if (act === 'map-zoom') { setPref('hl-zoom', pref('hl-zoom', '0') === '1' ? '0' : '1'); t.classList.toggle('on'); t.setAttribute('aria-pressed', t.classList.contains('on')); Map_.draw(); return; }
+    if (act === 'map-zoom') { setPref('hl-zoom', pref('hl-zoom', '0') === '1' ? '0' : '1'); t.classList.toggle('on'); t.setAttribute('aria-pressed', t.classList.contains('on')); const pc = document.querySelector('.zoom-pct'); if (pc) pc.textContent = t.classList.contains('on') ? '⤢' : Math.round(Map_.zoomLevel() * 100) + '%'; Map_.draw(); return; }
+    if (act === 'map-zoom-step') { Map_.zoomStep(t.dataset.z); return; }
     if (act === 'theme') { setPref('hl-theme', t.dataset.theme); render(); return; }
     if (act === 'icon-set') { setPref('hl-icons', t.dataset.set); render(); return; }
     if (act === 'loot-filter') { const f = (P.view.autoCfg || {}).filter || {}; sendCommand({ act: 'loot_filter', on: f.on !== true, keep: Array.isArray(f.keep) ? f.keep : (AUTO.keep_default || []) }); return; }
@@ -6298,6 +6300,7 @@
     document.addEventListener('drop', onDrop);
     document.addEventListener('dragend', () => { dragging = null; document.querySelectorAll('.over').forEach((x) => x.classList.remove('over')); });
     document.addEventListener('pointerdown', onMapTap);
+    if (Map_.useSetPref) Map_.useSetPref(setPref);
     window.addEventListener('resize', () => Map_.resize());
     Net.onPlayer((p) => {
       if (busy) return;
@@ -6324,6 +6327,8 @@
     Net.onBf(onBf);
     Net.onBfEnd(onBfEnd);
     Net.onInvasion(onInvasion);
+    // lệnh quản trị chạy nền xong (Tranh Bá): báo + tải lại Tứ Cực
+    Net.onAdminDone((d) => { toast(d.msg, !d.ok); if (d.op === 'tranh_ba_run') loadPoles(true); });
     Net.onNotice((msg) => {
       note(msg, /hết hạn|từ chối|hủy/.test(msg) ? 'info' : 'good');
       // FX đợt 4: thành tựu / danh hiệu mới: thẻ huy hiệu trượt xuống (có âm riêng)

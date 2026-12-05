@@ -966,7 +966,7 @@
     const m = cur(P);
     return `
       ${top(P)}
-      <div class="map-wrap"><canvas id="map-canvas" aria-label="Bản đồ ${m.name}"></canvas>${miniOn() && !m.tower ? '<canvas class="mini-map" id="mini-map" role="button" tabindex="0" data-act="world-map" title="Bấm: bản đồ thế giới · giữ và kéo: dời chỗ · kéo góc dưới phải: đổi cỡ" aria-label="Bản đồ thu nhỏ, bấm để mở bản đồ thế giới, giữ và kéo để dời chỗ, kéo góc dưới phải để đổi cỡ"></canvas>' : ''}<button class="zoom-btn ${zoomOn() ? 'on' : ''}" data-act="map-zoom" aria-pressed="${zoomOn()}" title="Vừa màn hình" aria-label="Vừa màn hình">⤢</button>${overlay || ''}</div>
+      <div class="map-wrap"><canvas id="map-canvas" aria-label="Bản đồ ${m.name}"></canvas>${miniOn() && !m.tower ? '<canvas class="mini-map" id="mini-map" role="button" tabindex="0" data-act="world-map" title="Bấm: bản đồ thế giới · giữ và kéo: dời chỗ · kéo góc dưới phải: đổi cỡ" aria-label="Bản đồ thu nhỏ, bấm để mở bản đồ thế giới, giữ và kéo để dời chỗ, kéo góc dưới phải để đổi cỡ"></canvas>' : ''}<div class="zoom-col"><button class="zoom-btn ${zoomOn() ? 'on' : ''}" data-act="map-zoom" aria-pressed="${zoomOn()}" title="Vừa màn hình" aria-label="Vừa màn hình">⤢</button><button class="zoom-btn" data-act="map-zoom-step" data-z="in" title="Phóng to (Ctrl + lăn chuột / chụm hai ngón)" aria-label="Phóng to bản đồ">+</button><button class="zoom-btn" data-act="map-zoom-step" data-z="out" title="Thu nhỏ (Ctrl + lăn chuột / chụm hai ngón)" aria-label="Thu nhỏ bản đồ">−</button><button class="zoom-btn zoom-pct" data-act="map-zoom-step" data-z="1" title="Về 100%" aria-label="Về cỡ gốc">${zoomOn() ? '⤢' : Math.round(userZ * 100) + '%'}</button></div>${overlay || ''}</div>
       <p class="small muted map-hint">Chạm vào ô để đi tới, bước vào quái để đánh.</p>`;
   }
 
@@ -983,6 +983,28 @@
   // V7: "Vừa màn hình" — thu cả bản đồ cho vừa khung (không phóng to quá 1); lưu ở trình duyệt
   let zoom = 1;
   const zoomOn = () => pref('hl-zoom', '0') === '1';
+  // thu / phóng tay (DECISIONS "Bản đồ thu phóng"): nút + / − / 100%, Ctrl + lăn chuột, chụm hai ngón; nhớ theo máy
+  // (localStorage `hl-map-zoom`); camera vẫn theo nhân vật nên tâm phóng là nhân vật. Bật "Vừa màn hình" thì mức tay tạm bỏ qua.
+  const MZ = { min: 0.5, max: 2, step: 1.25 };
+  const mzClamp = (z) => Math.min(MZ.max, Math.max(MZ.min, Math.round(z * 100) / 100));
+  let userZ = (() => { try { return mzClamp(parseFloat(localStorage.getItem('hl-map-zoom')) || 1); } catch (e) { return 1; } })();
+  let setPrefFn = null;
+  function setUserZoom(z) {
+    userZ = mzClamp(z);
+    try { localStorage.setItem('hl-map-zoom', String(userZ)); } catch (e) { /* chỉ lần này */ }
+    if (zoomOn()) {
+      // tắt "Vừa màn hình" qua setPref của ui.js (đồng bộ cài đặt tài khoản); chưa gắn thì ghi thẳng
+      if (setPrefFn) setPrefFn('hl-zoom', '0'); else { try { localStorage.setItem('hl-zoom', '0'); } catch (e) { /* */ } }
+      prefCache.delete('hl-zoom');
+      const f = document.querySelector('.zoom-btn[data-act="map-zoom"]');
+      if (f) { f.classList.remove('on'); f.setAttribute('aria-pressed', 'false'); }
+    }
+    const pct = document.querySelector('.zoom-pct');
+    if (pct) pct.textContent = Math.round(userZ * 100) + '%';
+    draw();
+  }
+  function zoomStep(k) { setUserZoom(k === 'in' ? userZ * MZ.step : k === 'out' ? userZ / MZ.step : 1); }
+  const zoomLevel = () => userZ;
   const VW = () => canvas.clientWidth / zoom, VH = () => canvas.clientHeight / zoom;
 
   function resize() {
@@ -1060,7 +1082,7 @@
     const m = cur(P);
     const now = performance.now();
     const [mx, my] = smooth('me', P.pos.x, P.pos.y, DUR.me, now);
-    zoom = zoomOn() ? Math.min(1, canvas.clientWidth / (m.tiles[0].length * TILE), canvas.clientHeight / (m.tiles.length * TILE)) : 1;
+    zoom = zoomOn() ? Math.min(1, canvas.clientWidth / (m.tiles[0].length * TILE), canvas.clientHeight / (m.tiles.length * TILE)) : userZ;
     zoom *= kiteZoom(now, my);
     const dpr = DPR();
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
@@ -1940,6 +1962,24 @@
   document.addEventListener('pointerup', miniEnd);
   document.addEventListener('pointercancel', miniEnd);
   // vừa kéo xong thì nuốt cú click đi kèm (không mở bản đồ thế giới)
+  // Ctrl / ⌘ + lăn chuột (chụm touchpad) và chụm hai ngón trên bản đồ → thu phóng tay
+  document.addEventListener('wheel', (e) => {
+    if ((!e.ctrlKey && !e.metaKey) || !e.target || e.target.id !== 'map-canvas') return;
+    e.preventDefault();
+    setUserZoom((zoomOn() ? zoom : userZ) * Math.exp(-e.deltaY * 0.0025));
+  }, { passive: false });
+  let mapPinch = null;
+  const pinchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2 && e.target && e.target.id === 'map-canvas') mapPinch = { d: pinchDist(e.touches), z: zoomOn() ? zoom : userZ };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!mapPinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    setUserZoom(mapPinch.z * pinchDist(e.touches) / mapPinch.d);
+  }, { passive: false });
+  document.addEventListener('touchend', (e) => { if (e.touches.length < 2) mapPinch = null; });
+
   document.addEventListener('click', (e) => {
     if (miniNoClick && e.target.closest && e.target.closest('#mini-map')) { miniNoClick = false; e.stopPropagation(); e.preventDefault(); }
   }, true);
@@ -3354,7 +3394,7 @@
 
   window.MapView = {
     setRelations(f) { relations = f; },
-    html, top, mount, resize, draw, tileFromEvent, nextStep, monsterAt, monsterById,
+    html, top, mount, resize, draw, tileFromEvent, nextStep, monsterAt, monsterById, zoomStep, setUserZoom, zoomLevel, useSetPref: (f) => { setPrefFn = f; },
     // người chơi khác (đang vẽ) đứng ở ô (x, y): bảng chọn khi bấm
     playersNear,
     // hướng / đòn đang vẽ của người `k` ('me', 'p<id>'): cho e2e

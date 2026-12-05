@@ -231,7 +231,12 @@ defmodule HacLong.Poles do
     do: next_invasion(now, %{days: [r.day], hour: r.hour, minute: r.minute})
 
   @doc "Quản trị / test: Tranh Bá ngay. Trả kết quả (`%{table, matches, champion}`) hoặc `{:error, msg}`."
-  def run_tranh_ba, do: call(:tranh_ba)
+  # mô phỏng nhiều trận có thể quá 15 giây (DECISIONS "Tranh Bá chạy nền"): chờ tới 2 phút
+  def run_tranh_ba do
+    GenServer.call(__MODULE__, :tranh_ba, 120_000)
+  catch
+    :exit, _ -> {:error, "Tứ Cực đang bận, thử lại sau"}
+  end
 
   @doc "Kết quả Tranh Bá gần nhất (nil nếu chưa có)."
   def tranh_ba, do: call(:tranh_ba_view)
