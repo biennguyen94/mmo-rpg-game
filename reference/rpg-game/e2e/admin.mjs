@@ -141,14 +141,15 @@ R.check('ô Quản trị tặng đồ: May mắn, Kỹ năng, +16, 2 dòng Excel
 {
   await page.click(`[data-tab="admin"]`).catch(() => null);
   await page.waitForSelector('[data-adm="mob_move"]');
-  const label = async () => (await page.textContent('[data-adm="mob_move"]')).trim();
+  // công tắc (DECISIONS 2026-12-05): aria-pressed = đang bật
+  const label = async () => ((await page.getAttribute('[data-adm="mob_move"]', 'aria-pressed')) === 'true' ? 'Bật' : 'Tắt');
   const was = await label();
   await page.click('[data-adm="mob_move"]');
-  await page.waitForFunction((w) => document.querySelector('[data-adm="mob_move"]').textContent.trim() !== w, was);
+  await page.waitForFunction((w) => (document.querySelector('[data-adm="mob_move"]').getAttribute('aria-pressed') === 'true' ? 'Bật' : 'Tắt') !== w, was);
   const off = await label();
   await page.click('[data-adm="mob_move"]');
-  await page.waitForFunction((w) => document.querySelector('[data-adm="mob_move"]').textContent.trim() !== w, off);
-  R.check('quản trị tắt rồi bật lại quái di chuyển', was === 'Tắt' && off === 'Bật' && (await label()) === 'Tắt', `${was} → ${off} → ${await label()}`);
+  await page.waitForFunction((w) => (document.querySelector('[data-adm="mob_move"]').getAttribute('aria-pressed') === 'true' ? 'Bật' : 'Tắt') !== w, off);
+  R.check('quản trị tắt rồi bật lại quái di chuyển', was === 'Bật' && off === 'Tắt' && (await label()) === 'Bật', `${was} → ${off} → ${await label()}`);
 }
 
 // sự kiện mở ngay: Quảng Trường Quỷ / Lâu Đài Máu (người chơi thấy đang mở, chat có thông báo)
