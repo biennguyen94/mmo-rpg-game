@@ -695,8 +695,8 @@ defmodule HacLong.Slay do
 
             if pl2.pos.map != pl.pos.map, do: World.leave(pl, loser)
 
-            # F2 (DECISIONS "Sự kiện, đấu trường, chiến bang trực quan"): hai bang đang chiến nhau → người thắng
-            # không bị tên đỏ, bang người thắng +1 điểm (giới hạn `same_target_max` lần một cặp như đấu trường)
+            # Chiến Trường (DECISIONS "Chiến trường bang"): điểm cho bang người thắng, không tên đỏ, không mất vàng,
+            # người thua về trại chờ hồi sinh; không báo kênh chung
             bf = if battlefield?(pw), do: battlefield_kill(f, winner, loser, pw, pl)
 
             cond do
@@ -887,7 +887,7 @@ defmodule HacLong.Slay do
   end
 
   # Đấu trường trực tiếp xong: không ai chết / mất vàng; hai bên trả lại máu trước trận; đổi Elo (`Arena.finish/3`,
-  # người mời là người thách đấu); chiến bang: thắng thành viên bang địch +1 điểm như đấu trường.
+  # người mời là người thách đấu).
   defp settle_duel(f, winner, loser, why) do
     with {:ok, rw, pw} <- Session.hold(winner) do
       case Session.hold(loser) do

@@ -322,7 +322,7 @@
       ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
       ctx.beginPath(); ctx.ellipse(px + TILE / 2 + off, py + TILE - 4, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
       if (hunted.has(o.id)) huntedMark(t, px + TILE / 2 + off, py);
-      // D2: Công Thành Chiến — vòng dưới chân theo màu bang; F1: người bang địch (chiến bang) — vòng đỏ nhấp nháy
+      // D2: Công Thành Chiến — vòng dưới chân theo màu bang; F1: người bang địch (Chiến Trường) — vòng đỏ nhấp nháy
       const enemy = rel.enemy && o.tag === rel.enemy;
       if ((csOn && o.tag) || enemy) {
         const k = 0.5 + 0.5 * Math.sin(t / 200);

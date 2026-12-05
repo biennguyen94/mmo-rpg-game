@@ -1736,7 +1736,7 @@
   }
 
   // một dòng đối thủ (gợi ý hoặc kết quả tìm theo tên)
-  // bang địch đang chiến tô đỏ như trên bản đồ (chỉ thắng người bang địch ở đây mới ghi điểm chiến bang)
+  // bang đang đánh Chiến Trường với bang mình tô đỏ như trên bản đồ (chỉ để nhận ra; thắng ở đấu trường không ghi điểm trận)
   const arenaRow = (o, left) => {
     const war = bfEnemyTag(), enemy = war && o.tag && o.tag === war;
     const color = window.HLLogic.nameColor(o, { tag: P && P.guild && P.guild.tag, enemy: war });
@@ -2516,7 +2516,7 @@
       const left = Math.max(0, Math.ceil((m.ends_at * 1000 - Date.now()) / 60000));
       return `<div class="item"><div class="grow">
         <div>${tag(m.a)} ${esc(m.a.name)} <b class="num">${m.points.a} – ${m.points.b}</b> ${tag(m.b)} ${esc(m.b.name)}</div>
-        <div class="small muted">${m.size}v${m.size} · còn ${left} phút · ${m.target} điểm thắng</div>
+        <div class="small muted">${m.size}v${m.size} · 👥 ${(m.inside || {}).a || 0} – ${(m.inside || {}).b || 0} · còn ${left} phút · ${m.target} điểm thắng</div>
         <div class="small">${(m.pillars || []).map((x) => `<span class="tag ${pc(x)}">🚩 ${esc(x.name)}${x.owner ? ` [${esc(m[x.owner].tag)}]` : ''}</span>`).join(' ')}</div>
         ${(m.feed || []).length ? `<div class="small muted">${m.feed.slice(0, 3).map((f) => esc(f.text)).join('<br>')}</div>` : ''}
       </div></div>`;
@@ -2678,7 +2678,7 @@
       const left = Math.max(0, Math.ceil((live.ends_at * 1000 - Date.now()) / 60000));
       const here = P.pos.map === live.map;
       const pil = (live.pillars || []).map((x) => `<span class="tag ${x.owner === me ? 'good' : x.owner ? 'bad' : ''}">🚩 ${esc(x.name)}${x.cap && x.pct ? ` ${x.pct}%` : ''}</span>`).join(' ');
-      liveHtml = `<p>Đang đánh với ${tagOf(enemy)}: <b class="num">${live.points[me]} – ${live.points[foe]}</b> <span class="small muted">· ${live.target} điểm thắng · còn ${left} phút</span></p>
+      liveHtml = `<p>Đang đánh với ${tagOf(enemy)}: <b class="num">${live.points[me]} – ${live.points[foe]}</b> <span class="small muted">· ${live.target} điểm thắng · còn ${left} phút · 👥 ${(live.inside || {})[me] || 0}/${live.size} người bang bạn trong trận</span></p>
         <p class="small">${pil}</p>
         ${(live.feed || []).length ? `<div class="small muted">${live.feed.slice(0, 4).map((f) => esc(f.text)).join('<br>')}</div>` : ''}
         <div class="btn-row">${here ? '<button class="btn" data-act="bf_leave">Rời chiến trường</button>' : '<button class="btn primary" data-act="bf_enter">⚔ Vào chiến trường</button>'}</div>
@@ -3088,7 +3088,7 @@
   ];
   const MENU_DESC = {
     quests: 'Việc làng, nhận thưởng', arena: 'Thách đấu người chơi', events: 'Lịch, giờ vào, phần thưởng', skills: 'Học, nâng, bộ kỹ năng',
-    guild: 'Bang, chiến bang', board: 'Bảng xếp hạng', tienlen: 'Bài, Bầu Cua, Lô tô', stats: 'Thành tựu, danh hiệu',
+    guild: 'Bang, Chiến Trường', board: 'Bảng xếp hạng', tienlen: 'Bài, Bầu Cua, Lô tô', stats: 'Thành tựu, danh hiệu',
     pets: 'Thú cưng, dắt theo', bestiary: 'Quái đã gặp', library: 'Đồ, quái, bản đồ', settings: 'Hiển thị, âm thanh, tài khoản', admin: 'Công cụ quản trị',
   };
   // chấm đỏ cảnh báo quản trị (D4); rỗng khi không có

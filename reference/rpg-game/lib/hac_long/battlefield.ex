@@ -1007,8 +1007,14 @@ defmodule HacLong.Battlefield do
         %{id: pl.id, name: pl.name, side: side, x: pl.x, y: pl.y, dead: dead?, cs: pl.rebirths}
       end
 
+    # số người mỗi bang đang đứng trong bản đồ trận (giao diện, người xem trận)
+    here = %{
+      "a" => Enum.count(people, &(&1.side == "a")),
+      "b" => Enum.count(people, &(&1.side == "b"))
+    }
+
     m =
-      Enum.reduce(people, m, fn pl, m ->
+      Enum.reduce(people, Map.put(m, :here, here), fn pl, m ->
         row = m.players[pl.id] || player_row(m, pl.id, pl.side)
         in_camp = in_camp?(pl.side, pl.x, pl.y) and not pl.dead
         streak = if in_camp, do: row.camp_streak + dt, else: 0
@@ -1344,10 +1350,7 @@ defmodule HacLong.Battlefield do
           }
         end,
       feed: m.feed,
-      inside: %{
-        "a" => Enum.count(m.players, fn {_, r} -> r.side == "a" end),
-        "b" => Enum.count(m.players, fn {_, r} -> r.side == "b" end)
-      }
+      inside: m[:here] || %{"a" => 0, "b" => 0}
     }
   end
 

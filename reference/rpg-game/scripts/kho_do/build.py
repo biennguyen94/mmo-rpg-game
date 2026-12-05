@@ -601,7 +601,8 @@ tower_rows = "".join(
     for r in D["tower_rows"])
 
 # ---------- PK, đồ sát ----------
-SL, AR, GW = R["slay"], R["arena"], R["guild_war"]
+SL, AR, BF = R["slay"], R["arena"], R["battlefield"]
+BFR = BF["reward"]
 REACHW = "theo cánh: không cánh đứng sát bên, cánh cấp 1 / 2 / 3 = " + " / ".join(str(x) for x in SL['reach_by_wing'][1:]) + " ô"
 pk_items = [
     ("Đồ sát", f"tấn công người khác trên bản đồ chung, trong tầm {REACHW} (bấm là đánh ngay, không cần chạy sát bên; xa hơn thì chạy lại gần cho vào tầm; Biển Long Vương / Đồi Sáo Diều chỉ từ lúc báo {SL['event_pk']['warn_min']} phút trước khi Long Vương nổi / Chim Lạc tới cho tới lúc xuất hiện) (không ở {', '.join(E(MAPN.get(x, x)) for x in SL['safe_maps'])}), cả hai từ cấp {SL['min_level']}. Người kia đang đánh quái vẫn bị đánh ngay (trận đánh quái bị cắt ngang, quái giữ máu); chỉ không đánh được người đang trong trận đồ sát khác, và mình phải không đang trong trận. Luân phiên lượt, mỗi lượt {SL['turn_s']} giây, quá giờ server ra đòn thay bằng kỹ năng mạnh nhất còn dùng được. Thua (hết máu hoặc bỏ chạy) là gục như thường: mất {pct(R['character']['death_gold_loss'])} vàng đang mang, số vàng đó về tay người thắng."),
@@ -609,7 +610,7 @@ pk_items = [
     ("Bảo vệ, giới hạn", f"vừa gục được bảo vệ {SL['protect_s']} giây (tự đi đồ sát thì mất bảo vệ); không giới hạn số lần đồ sát."),
     ("Đấu trường", f"đánh người khác do máy điều khiển (kỹ năng, thú cưng, buff, hồi máu của chính người đó), tối đa {AR['per_day']} trận mỗi ngày, điểm xếp hạng kiểu Elo (K = {AR['elo_k']}). "
                    f"Hạng theo số lần chuyển sinh ({', '.join(('CS ' + str(a) + '+') if b >= R['character']['max_rebirths'] else ('CS ' + str(a) + '–' + str(b)) for a, b in R['event_rooms']['bands'])}): chỉ thách đấu được người <b>cùng hạng hoặc hạng trên</b>, không thách nhân vật cùng tài khoản."),
-    ("Chiến bang", f"bang chủ / phó bang tuyên chiến bang khác (bang kia nhận trong {GW['answer_s']} giây), kéo dài {GW['minutes']} phút. Mỗi trận Đấu trường thắng thành viên bang địch +1 điểm (cùng một đối thủ tính tối đa {GW['same_target_max']} lần). Bang nhiều điểm thắng: quỹ +{n(GW['win_fund'])}, thành viên có điểm nhận {n(GW['win_gold'])} vàng qua thư; hai bang chờ {GW['rematch_hours']} giờ mới chiến lại."),
+    ("Chiến Trường", f"bang chủ / phó bang tuyên chiến bang khác, {' / '.join(f'{x}v{x}' for x in BF['sizes'])}, hẹn giờ (trước ít nhất {BF['lead_min_s'] // 60} phút) hoặc đánh ngay (mỗi bang ≥ {BF['now']['min_online']} người online, thưởng ×{n(BF['now']['reward_mult'])}). Trận {BF['minutes']} phút hoặc tới {BF['target']} điểm trên bản đồ riêng: chiếm trụ (+{BF['hold_points']} mỗi {BF['hold_every_s']} giây mỗi trụ), hạ người bang địch +{BF['kill_points']}, phá {E(BF['stone']['name'])} trại địch +{BF['stone']['points']}; gục chờ {BF['respawn_s']} giây ở trại. Thưởng qua thư: quỹ thắng / hòa / thua +{n(BFR['win_fund'])} / {n(BFR['draw_fund'])} / {n(BFR['lose_fund'])}, vàng theo chuyển sinh, MVP thêm ngọc. Hai bang chờ {BF['rematch_hours']} giờ mới đánh lại."),
 ]
 # ---------- Thú cưng ----------
 PR = R["pets"]
@@ -729,22 +730,22 @@ EVVIZ_HTML = f"""<h3>Thanh sự kiện (mép trên bản đồ)</h3>
     <tr><td>Hỗn Chiến Thành</td><td>⏳ Hỗn chiến sau … · số người → ⚔ Còn N người · M quái</td></tr>
     <tr><td>Công Thành Chiến</td><td>👑 [bang] giữ Vương Miện (bang mình: "bảo vệ nó!") / chưa có chủ / đang hiện lại · giờ còn</td></tr>
     <tr><td>Tế Đàn (Cổ Long)</td><td>🐉 máu % · số người đánh · giờ còn + top 3 sát thương (★ là mình, hạng 4–5 thêm "★ #4"); chưa xuất hiện: "xuất hiện sau …"</td></tr>
-    <tr><td>Chiến bang (mọi bản đồ, trừ Tháp)</td><td>⚔ [MÌNH] a – b [ĐỊCH] · giờ còn (thanh xanh / đỏ)</td></tr>
+    <tr><td>Chiến Trường (mọi bản đồ, trừ Tháp)</td><td>⚔ [MÌNH] a – b [ĐỊCH] · {BF['target']} điểm · giờ còn (thanh xanh / đỏ), dòng dưới: chủ các trụ hoặc diễn biến mới; chờ hồi sinh có thanh đếm ngược</td></tr>
   </tbody></table></div>
   <p>Băng rôn giữa màn khi sang đợt / bước mới (Cổng Thành vỡ, Hiệp Sĩ Máu, Kundun xuất hiện, hoàn thành) và khi Hỗn Chiến Thành bắt đầu.</p>
   <h3>Trên bản đồ</h3>
   <ul><li><b>Cổ Long</b>: quầng đỏ nhấp nháy, thanh máu to có %; bật ⚡ rồi chạm là đánh ngay trên bản đồ (số bay lên chỉ là sát thương của mình).</li>
     <li><b>Vương Miện</b> (Công Thành, ô {CSR['crown']['at'][0]}, {CSR['crown']['at'][1]}): quầng vàng + 👑; khuất thì mũi tên vàng ở mép chỉ hướng. Mỗi bang một màu vòng dưới chân, bang giữ Vương Miện vàng + 👑 trước tên.</li>
-    <li><b>Chiến bang</b>: người bang địch vòng đỏ nhấp nháy, ⚔ trước tên.</li>
+    <li><b>Chiến Trường</b>: người bang địch vòng đỏ nhấp nháy, ⚔ trước tên; viền đứt quanh hai trại, vòng chiếm quanh trụ theo màu bang, mũi tên ở mép chỉ trụ khuất, {E(BF['stone']['name'])} có quầng 💎.</li>
     <li><b>Bản đồ nhỏ</b>: Cổ Long (đỏ, to), Vương Miện (vàng), người chơi khác (hồng), đồng đội (vàng chanh), bang mình (xanh dương), bang địch (cam viền trắng).</li></ul>
   <h3>Chạm là đánh</h3>
   <p>Đang hỗn chiến (Hỗn Chiến Thành: ai cũng là đối thủ) hoặc Công Thành Chiến (người bang khác, ưu tiên bang đang giữ Vương Miện): chạm người là đồ sát ngay, không mở menu; bật ⚡ thì ở lại bản đồ.</p>
-  <h3>Chiến bang khi đồ sát</h3>
-  <p>Hai bang đang chiến: đồ sát thành viên bang địch trên bản đồ (bên nào thắng cũng được) <b>+1 điểm</b> cho bang người thắng (mỗi cặp tối đa {GW['same_target_max']} lần, chung với đấu trường), người thắng <b>không bị tên đỏ</b>; vàng mất / nhận và bảo vệ như đồ sát thường. Thắng chiến bang: quỹ +{n(GW['win_fund'])}, ai ghi điểm nhận {n(GW['win_gold'])} vàng.</p>
+  <h3>Đồ sát trong Chiến Trường</h3>
+  <p>Chỉ đánh người bang địch, không đánh được người đang đứng trong trại bang họ; hạ người +{BF['kill_points']} điểm (người bị hạ hạng chuyển sinh cao hơn thì thêm, tối đa ×{n(BF['max_mult'])}; hạ lại cùng người giảm dần). <b>Không mất vàng, không tên đỏ</b>; quá {BF['max_turns']} lượt thì ai còn nhiều % máu hơn thắng. Gục về trại đầy máu, chờ {BF['respawn_s']} giây, được bảo vệ thêm {BF['protect_s']} giây.</p>
   <h3>Đấu trường</h3>
   <ul><li>Thách đấu bản sao: màn <b>VS</b> chiếu xong (2 giây) trận mới bắt đầu (bấm đánh lúc đó thì chờ hết màn); <b>K.O.</b> hiện sau đòn cuối, khi trận đã xong hẳn. Đồ sát và đấu trực tiếp không có VS / K.O.</li>
     <li>Thách đấu bản sao, bật ⚡: server tự đánh từng lượt theo combo (thanh "⚡ Đang đánh theo combo", ✋ Đánh tay).</li>
-    <li><b>⚔ Đấu trực tiếp</b> (menu người trên bản đồ, hồ sơ): người kia nhận trong {AR['duel_invite_s']} giây; mời từ bản đồ nào cũng được, nhận thì cả hai được đưa tới hai đầu <b>{E(DUELN)}</b>, tự đi lại gần trong tầm đánh (theo cánh) rồi bấm Đồ sát nhau ({AR['duel_map']['wait_s']} giây không đánh thì về chỗ cũ); xong trận (thắng, thua, bỏ chạy, hủy) về đúng chỗ cũ; luân phiên lượt {SL['turn_s']} giây như đồ sát (⚡ tự đánh lượt ở màn trận). Vào trận đầy máu, xong trả lại máu cũ; không chết, không mất vàng, không tên đỏ; bỏ chạy = thua. Điểm đấu trường đổi như thách đấu (K = {AR['elo_k']}), tính vào {AR['per_day']} trận / ngày của người mời; thắng thành viên bang địch +1 điểm chiến bang.</li></ul>
+    <li><b>⚔ Đấu trực tiếp</b> (menu người trên bản đồ, hồ sơ): người kia nhận trong {AR['duel_invite_s']} giây; mời từ bản đồ nào cũng được, nhận thì cả hai được đưa tới hai đầu <b>{E(DUELN)}</b>, tự đi lại gần trong tầm đánh (theo cánh) rồi bấm Đồ sát nhau ({AR['duel_map']['wait_s']} giây không đánh thì về chỗ cũ); xong trận (thắng, thua, bỏ chạy, hủy) về đúng chỗ cũ; luân phiên lượt {SL['turn_s']} giây như đồ sát (⚡ tự đánh lượt ở màn trận). Vào trận đầy máu, xong trả lại máu cũ; không chết, không mất vàng, không tên đỏ; bỏ chạy = thua. Điểm đấu trường đổi như thách đấu (K = {AR['elo_k']}), tính vào {AR['per_day']} trận / ngày của người mời.</li></ul>
 """
 
 
@@ -802,7 +803,6 @@ _arena = [
     ("Thua", f"Mất {pct(CH['death_gold_loss'])} vàng, về Làng; bỏ chạy không mất gì", "<b>Không chết, không mất vàng</b>; bỏ chạy tính thua"),
     ("Tên đỏ", "Không", "Không"),
     ("Điểm đấu trường (Elo)", f"Có (K = {AR['elo_k']}), tối đa {AR['per_day']} trận / ngày", f"Có, như thách đấu; tính vào {AR['per_day']} trận / ngày của <b>người mời</b>"),
-    ("Chiến bang", "Người thách đấu thắng thành viên bang địch: +1 điểm", "Ai thắng thành viên bang địch: +1 điểm"),
     ("⚡ Đánh nhanh", "Server tự đánh từng lượt theo combo (màn trận)", f"Server tự đánh lượt theo combo (màn trận); không bật thì {SL['turn_s']} giây / lượt"),
     ("Hiển thị", "Màn VS chiếu xong mới đánh, K.O. sau khi trận xong", "Không VS / K.O., nhãn ⚔ Đấu trường trực tiếp"),
 ]
@@ -817,12 +817,11 @@ PKEV_HTML = f"""<h3>Luật đồ sát chung</h3>
   <h3>Từng sự kiện</h3>
   <p class="note">Tóm tắt — đánh người được: {', '.join(r[0] for r in pk_rows if r[2].startswith(_YES))}. Không: {', '.join(r[0] for r in pk_rows if r[2] == _NO)}.</p>
   <div class="grid2">{pk_ev_rows}</div>
-  <h3>Chiến bang</h3>
-  <ul><li><b>Điểm:</b> thắng thành viên bang địch ở đấu trường +1; <b>mới:</b> đồ sát thành viên bang địch trên bản đồ +1 (bên nào thắng cũng được). Mỗi cặp tối đa {GW['same_target_max']} lần, chung giới hạn đấu trường và đồ sát.</li>
-    <li><b>Mới:</b> đồ sát người bang địch lúc đang chiến <b>không bị tên đỏ</b>; vàng mất / nhận và bảo vệ {SL['protect_s']} giây như thường. Không áp trong Hỗn Chiến Thành, Công Thành (luật riêng).</li>
-    <li>Trận kéo dài {GW['minutes']} phút. Thắng: quỹ bang +{n(GW['win_fund'])}, ai ghi điểm nhận {n(GW['win_gold'])} vàng. Hai bang chiến lại sau {GW['rematch_hours']} giờ.</li>
-    <li><b>Hiển thị mới:</b> người bang địch vòng đỏ nhấp nháy + ⚔ trước tên, thanh tỉ số [MÌNH] a – b [ĐỊCH] mọi bản đồ (trừ Tháp), chấm cam ở bản đồ nhỏ.</li>
-    <li><b>Tác động:</b> chiến bang thành PK thật trên bản đồ, không chỉ đánh bản sao ở đấu trường; bang đông người online, chủ động đi săn có lợi.</li></ul>
+  <h3>Chiến Trường</h3>
+  <ul><li><b>Tuyên chiến:</b> bang chủ / phó bang, Bang hội → ⚔ Chiến Trường; bang kia nhận / từ chối. Bang của bot nhận ngay, tới giờ bot vào đánh.</li>
+    <li><b>Điểm:</b> giữ trụ, hạ người bang địch, phá {E(BF['stone']['name'])}. Đứng trại quá {BF['idle_camp_s'] // 60} phút liền thì không có thưởng.</li>
+    <li><b>Xem trận:</b> Bang hội → 👁 Xem trận (ai cũng xem được): tỉ số, chủ các trụ, diễn biến.</li>
+    <li><b>Xếp hạng mùa:</b> theo lịch mùa đấu trường, thắng 3 · hòa 1.</li></ul>
   <h3>Đấu trường: thách đấu và ⚔ đấu trực tiếp</h3>
   <div class="scroll"><table><thead><tr><th></th><th>Thách đấu (bản sao)</th><th>⚔ Đấu trực tiếp (mới)</th></tr></thead><tbody>{arena_rows}</tbody></table></div>
   <p class="note">Đấu trực tiếp là "đấu tập" không mất gì nhưng vẫn đổi điểm đấu trường; giới hạn {AR['per_day']} trận / ngày của người mời hạn chế đẩy điểm qua lại. Tab 🟢 Đang online (Quanh đây) thấy người ở mọi bản đồ để mời đấu trực tiếp; đồ sát vẫn phải cùng bản đồ.</p>
