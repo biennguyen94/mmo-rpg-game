@@ -37,6 +37,14 @@ await p.waitForTimeout(400);
 const st = await p.evaluate(() => ({ canvas: !!document.querySelector('#map-canvas'), stage: !!document.querySelector('.stage'), bar: [...document.querySelectorAll('#hand-bar [data-act]')].map((b) => b.dataset.act + (b.dataset.skill ? ':' + b.dataset.skill : '')) }));
 R.check('trận ở bản đồ (không mở màn trận)', st.canvas && !st.stage);
 R.check('cột nút: tấn công, kỹ năng, máu, mana, chạy', st.bar[0] === 'attack' && st.bar.some((x) => x.startsWith('skill:')) && ['potion', 'mana', 'flee'].every((k) => st.bar.includes(k)), st.bar.join(' '));
+// nút thu phóng (hàng ngang mép trên) không chồng cột nút đánh tay (DECISIONS "Bản đồ thu phóng")
+const lap = await p.evaluate(() => {
+  const a = document.querySelector('.zoom-col'), b = document.querySelector('#hand-bar');
+  if (!a || !b) return 'thiếu';
+  const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+  return r.right > q.left && r.left < q.right && r.bottom > q.top && r.top < q.bottom ? `chồng ${JSON.stringify([r.bottom, q.top])}` : '';
+});
+R.check('nút thu phóng không chồng cột nút đánh tay', lap === '', lap);
 await p.waitForFunction(() => window.__sent.some((c) => c.act === 'skill' || c.act === 'attack'), null, { timeout: 5000 }).catch(() => null);
 const first = await p.evaluate(() => window.__sent.find((c) => c.act === 'skill' || c.act === 'attack'));
 R.check('vào trận tự dùng kỹ năng 1 (hoặc đòn thường nếu thiếu MP)', first && ((first.act === 'skill' && first.skill === sk1) || first.act === 'attack'), JSON.stringify(first));
