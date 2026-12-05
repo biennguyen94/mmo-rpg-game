@@ -106,6 +106,10 @@ defmodule HacLong.Library do
         def: m.def,
         xp: m.xp,
         gold: Engine.base_gold(spec.level),
+        # nguyên tố (DECISIONS "Nguyên tố cạnh tên bản đồ"): `el_fixed` = loài có nguyên tố riêng; không thì theo cấp quái
+        # (`RULES.elements.by_level`), vùng tự do đổi theo cấp người đánh
+        element: m.element,
+        el_fixed: spec[:element] != nil,
         special: m.special && %{name: m.special.name, every: m.special.every},
         on_hit: nil,
         skills: skill_names(m),
@@ -141,6 +145,8 @@ defmodule HacLong.Library do
             Engine.base_gold(spec.level) * Map.get(spec, :mult, 1) *
               if(boss?, do: Data.rules().monster.boss.gold, else: 1)
           ),
+        element: m.element,
+        el_fixed: spec[:element] != nil,
         special: m.special && %{name: m.special.name, every: m.special.every},
         on_hit: spec[:on_hit] && %{id: spec.on_hit.id, chance: spec.on_hit.chance},
         skills: skill_names(m),

@@ -233,10 +233,22 @@ defmodule HacLong.Poles do
   @doc "Quản trị / test: Tranh Bá ngay. Trả kết quả (`%{table, matches, champion}`) hoặc `{:error, msg}`."
   # mô phỏng nhiều trận có thể quá 15 giây (DECISIONS "Tranh Bá chạy nền"): chờ tới 2 phút
   def run_tranh_ba do
-    GenServer.call(__MODULE__, :tranh_ba, 120_000)
+    case call(:tranh_ba_fighters) do
+      {:error, _} = e ->
+        e
+
+      fighters ->
+        GenServer.call(
+          __MODULE__,
+          {:tranh_ba_commit, fighters, tb_matches(fighters, rules().tranh_ba)},
+          30_000
+        )
+    end
   catch
     :exit, _ -> {:error, "Tứ Cực đang bận, thử lại sau"}
   end
+
+  defp tb_key({d, seat}), do: {d, seat.holder.uid, seat.holder.since}
 
   @doc "Kết quả Tranh Bá gần nhất (nil nếu chưa có)."
   def tranh_ba, do: call(:tranh_ba_view)
@@ -492,10 +504,17 @@ defmodule HacLong.Poles do
     {:reply, :ok, s}
   end
 
-  def handle_call(:tranh_ba, _from, s) do
-    case do_tranh_ba(s) do
-      {:error, _} = e -> {:reply, e, s}
-      {res, s} -> {:reply, res, s}
+  def handle_call(:tranh_ba_fighters, _from, s), do: {:reply, tb_fighters(s), s}
+
+  def handle_call({:tranh_ba_commit, fighters, matches}, _from, s) do
+    # chủ cực đổi trong lúc đánh: bỏ, đánh lại
+    now = tb_fighters(s)
+
+    if is_list(now) and Enum.map(now, &tb_key/1) == Enum.map(fighters, &tb_key/1) do
+      {res, s} = tb_commit(s, fighters, matches)
+      {:reply, res, s}
+    else
+      {:reply, {:error, "chủ cực vừa đổi, chạy lại"}, s}
     end
   end
 
@@ -943,145 +962,153 @@ defmodule HacLong.Poles do
     if auto?() and now >= s.tb_next do
       s = Map.put(s, :tb_next, next_tranh_ba(now + 60))
 
-      case do_tranh_ba(s) do
-        {:error, msg} ->
-          safe(fn -> HacLong.Chat.system("🏆 Tứ Cực Tranh Bá tuần này hoãn: #{msg}") end)
-          s
+      # đánh ở tiến trình riêng (không chặn Tứ Cực), xong ghi lại qua `:tranh_ba_commit`
+      Task.start(fn ->
+        case run_tranh_ba() do
+          {:error, msg} ->
+            safe(fn -> HacLong.Chat.system("🏆 Tứ Cực Tranh Bá tuần này hoãn: #{msg}") end)
 
-        {_, s} ->
-          s
-      end
+          _ ->
+            :ok
+        end
+      end)
+
+      s
     else
       s
     end
   end
 
   # hình nhân các chủ cực đánh vòng tròn (trận mô phỏng luật đồ sát), mỗi cặp `rounds` trận mỗi bên ra đòn trước
-  defp do_tranh_ba(s) do
-    r = rules().tranh_ba
+  # Tranh Bá (DECISIONS "Tranh Bá chạy nền"): mô phỏng các trận tốn vài giây tới hàng chục giây trên máy yếu, nên làm
+  # NGOÀI tiến trình Tứ Cực (trước đây chặn mọi lời gọi Tứ Cực → kênh người chơi chờ, client báo mất kết nối):
+  # lấy danh sách chủ cực (`:tranh_ba_fighters`), đánh ở tiến trình gọi (`tb_matches/2`), rồi ghi kết quả (`:tranh_ba_commit`)
+  defp tb_fighters(s) do
     fighters = for d <- @dirs, seat = s.seats[d], seat.holder && seat.snapshot, do: {d, seat}
+    if length(fighters) < 2, do: {:error, "cần ít nhất 2 cực có chủ"}, else: fighters
+  end
 
-    if length(fighters) < 2 do
-      {:error, "cần ít nhất 2 cực có chủ"}
-    else
-      pairs =
-        for {a, i} <- Enum.with_index(fighters),
-            {b, j} <- Enum.with_index(fighters),
-            i < j,
-            do: {a, b}
+  defp tb_matches(fighters, r) do
+    pairs =
+      for {a, i} <- Enum.with_index(fighters),
+          {b, j} <- Enum.with_index(fighters),
+          i < j,
+          do: {a, b}
 
-      matches =
-        Enum.map(pairs, fn {{da, sa}, {db, sb}} ->
-          pa = %{sa.snapshot | name: sa.holder.name, battle: nil}
-          pb = %{sb.snapshot | name: sb.holder.name <> " ", battle: nil}
+    Enum.map(pairs, fn {{da, sa}, {db, sb}} ->
+      pa = %{sa.snapshot | name: sa.holder.name, battle: nil}
+      pb = %{sb.snapshot | name: sb.holder.name <> " ", battle: nil}
 
-          res =
-            for _ <- 1..r.rounds do
-              x = safe(fn -> HacLong.Game.SlayDuel.fight(pa, pb) end)
-              y = safe(fn -> HacLong.Game.SlayDuel.fight(pb, pa) end)
+      res =
+        for _ <- 1..r.rounds do
+          x = safe(fn -> HacLong.Game.SlayDuel.fight(pa, pb) end)
+          y = safe(fn -> HacLong.Game.SlayDuel.fight(pb, pa) end)
 
-              [
-                if(x == 1, do: :a, else: if(x == 2, do: :b)),
-                if(y == 1, do: :b, else: if(y == 2, do: :a))
-              ]
-            end
-            |> List.flatten()
-
-          # dr: trận hòa (quá số lượt SlayDuel) hoặc lỗi, không cộng cho bên nào
-          wa = Enum.count(res, &(&1 == :a))
-          wb = Enum.count(res, &(&1 == :b))
-          %{a: da, b: db, wa: wa, wb: wb, dr: length(res) - wa - wb}
-        end)
-
-      table =
-        fighters
-        |> Enum.map(fn {d, seat} ->
-          w =
-            Enum.sum(
-              for m <- matches, do: if(m.a == d, do: m.wa, else: if(m.b == d, do: m.wb, else: 0))
-            )
-
-          l =
-            Enum.sum(
-              for m <- matches, do: if(m.a == d, do: m.wb, else: if(m.b == d, do: m.wa, else: 0))
-            )
-
-          %{
-            dir: d,
-            name: seat.holder.name,
-            uid: seat.holder.uid,
-            bot: seat.holder.bot,
-            since: seat.holder.since,
-            wins: w,
-            losses: l,
-            draws: Enum.sum(for m <- matches, d in [m.a, m.b], do: m.dr)
-          }
-        end)
-        |> Enum.sort_by(&{-&1.wins, &1.since})
-
-      [top, second | _] = table
-
-      # hòa số trận: ai thắng đối đầu
-      top =
-        if top.wins == second.wins do
-          m = Enum.find(matches, &(MapSet.new([&1.a, &1.b]) == MapSet.new([top.dir, second.dir])))
-          tw = if m.a == top.dir, do: m.wa, else: m.wb
-          sw = if m.a == top.dir, do: m.wb, else: m.wa
-          if sw > tw, do: second, else: top
-        else
-          top
+          [
+            if(x == 1, do: :a, else: if(x == 2, do: :b)),
+            if(y == 1, do: :b, else: if(y == 2, do: :a))
+          ]
         end
+        |> List.flatten()
 
-      champion = %{
-        uid: top.uid,
-        name: top.name,
-        dir: top.dir,
-        bot: top.bot,
-        until: now_s() + r.days * 86_400
-      }
+      # dr: trận hòa (quá số lượt SlayDuel) hoặc lỗi, không cộng cho bên nào
+      wa = Enum.count(res, &(&1 == :a))
+      wb = Enum.count(res, &(&1 == :b))
+      %{a: da, b: db, wa: wa, wb: wb, dr: length(res) - wa - wb}
+    end)
+  end
 
-      res = %{
-        at: now_s(),
-        table: Enum.map(table, &Map.delete(&1, :since)),
-        matches: matches,
-        champion: champion
-      }
+  defp tb_commit(s, fighters, matches) do
+    r = rules().tranh_ba
 
-      s = Map.put(s, :tranh, res)
-      cache(s)
-      save_tranh(res)
-
-      lines =
-        Enum.map_join(matches, "; ", fn m ->
-          "#{info(m.a).name} #{m.wa}–#{m.wb} #{info(m.b).name}" <>
-            if(m.dr > 0, do: " (#{m.dr} hòa)", else: "")
-        end)
-
-      safe(fn ->
-        HacLong.Chat.system(
-          "🏆 Tứ Cực Tranh Bá: #{lines}. #{top.name} (#{info(top.dir).name}) là #{r.title} #{r.days} ngày!"
-        )
-      end)
-
-      unless top.bot do
-        safe(fn ->
-          HacLong.Mailbox.send(
-            top.uid,
-            Map.merge(
-              %{
-                subject: "🏆 #{r.title}",
-                event: "tranh_ba",
-                rank: 1,
-                body: "Hình nhân của bạn thắng Tứ Cực Tranh Bá tuần này (#{top.wins} trận thắng)."
-              },
-              chest(r.reward, top.dir)
-            )
+    table =
+      fighters
+      |> Enum.map(fn {d, seat} ->
+        w =
+          Enum.sum(
+            for m <- matches, do: if(m.a == d, do: m.wa, else: if(m.b == d, do: m.wb, else: 0))
           )
-        end)
+
+        l =
+          Enum.sum(
+            for m <- matches, do: if(m.a == d, do: m.wb, else: if(m.b == d, do: m.wa, else: 0))
+          )
+
+        %{
+          dir: d,
+          name: seat.holder.name,
+          uid: seat.holder.uid,
+          bot: seat.holder.bot,
+          since: seat.holder.since,
+          wins: w,
+          losses: l,
+          draws: Enum.sum(for m <- matches, d in [m.a, m.b], do: m.dr)
+        }
+      end)
+      |> Enum.sort_by(&{-&1.wins, &1.since})
+
+    [top, second | _] = table
+
+    # hòa số trận: ai thắng đối đầu
+    top =
+      if top.wins == second.wins do
+        m = Enum.find(matches, &(MapSet.new([&1.a, &1.b]) == MapSet.new([top.dir, second.dir])))
+        tw = if m.a == top.dir, do: m.wa, else: m.wb
+        sw = if m.a == top.dir, do: m.wb, else: m.wa
+        if sw > tw, do: second, else: top
+      else
+        top
       end
 
-      {res, s}
+    champion = %{
+      uid: top.uid,
+      name: top.name,
+      dir: top.dir,
+      bot: top.bot,
+      until: now_s() + r.days * 86_400
+    }
+
+    res = %{
+      at: now_s(),
+      table: Enum.map(table, &Map.delete(&1, :since)),
+      matches: matches,
+      champion: champion
+    }
+
+    s = Map.put(s, :tranh, res)
+    cache(s)
+    save_tranh(res)
+
+    lines =
+      Enum.map_join(matches, "; ", fn m ->
+        "#{info(m.a).name} #{m.wa}–#{m.wb} #{info(m.b).name}" <>
+          if(m.dr > 0, do: " (#{m.dr} hòa)", else: "")
+      end)
+
+    safe(fn ->
+      HacLong.Chat.system(
+        "🏆 Tứ Cực Tranh Bá: #{lines}. #{top.name} (#{info(top.dir).name}) là #{r.title} #{r.days} ngày!"
+      )
+    end)
+
+    unless top.bot do
+      safe(fn ->
+        HacLong.Mailbox.send(
+          top.uid,
+          Map.merge(
+            %{
+              subject: "🏆 #{r.title}",
+              event: "tranh_ba",
+              rank: 1,
+              body: "Hình nhân của bạn thắng Tứ Cực Tranh Bá tuần này (#{top.wins} trận thắng)."
+            },
+            chest(r.reward, top.dir)
+          )
+        )
+      end)
     end
+
+    {res, s}
   end
 
   defp save_tranh(res) do

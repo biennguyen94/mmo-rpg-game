@@ -18,6 +18,10 @@ await p.waitForFunction(() => window.__hl.player().level === 30, null, { timeout
 await send(p, { act: 'travel', to: 'graveyard_1' }).catch(() => null);
 await p.click('#tabs [data-tab="map"]');
 
+// nguyên tố cạnh tên bản đồ (DECISIONS "Nguyên tố cạnh tên bản đồ"): Nghĩa Địa Cổ 1 (quái cấp 12–17) hệ Bóng Tối
+await p.waitForSelector('.map-top');
+const elTag = await p.$eval('.map-el', (e) => [e.textContent.trim(), e.title]).catch(() => null);
+R.check('cạnh tên bản đồ có biểu tượng nguyên tố quái (🌑 Bóng Tối)', elTag && elTag[0] === '🌑' && /Bóng Tối/.test(elTag[1]), JSON.stringify(elTag));
 // menu chọn chế độ
 await p.waitForSelector('[data-act="quick-toggle"]');
 await p.click('[data-act="quick-toggle"]');

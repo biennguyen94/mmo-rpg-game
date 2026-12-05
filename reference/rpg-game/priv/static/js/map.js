@@ -22,6 +22,29 @@
   ZONES.forEach((z) => { z.monsters.concat([z.boss]).forEach((m) => { LEVEL[m.id] = m.level; NAME[m.id] = m.name; }); });
   // quái bản đồ phụ chỉ có trong LIBRARY
   (((window.GAME_DATA || {}).LIBRARY || {}).monsters || []).forEach((m) => { if (!(m.id in LEVEL)) { LEVEL[m.id] = m.level; NAME[m.id] = m.name; } });
+  // nguyên tố cạnh tên bản đồ (DECISIONS "Nguyên tố cạnh tên bản đồ"): loài có nguyên tố riêng (`el_fixed`) giữ nguyên;
+  // còn lại theo cấp quái (RULES.elements.by_level, như server `Elements.for_level`), vùng tự do theo cấp người xem
+  const ELS = (window.GAME_DATA.RULES || {}).elements || {};
+  const EL_FIX = {};
+  (((window.GAME_DATA || {}).LIBRARY || {}).monsters || []).forEach((m) => { if (m.el_fixed && m.element) EL_FIX[m.id] = m.element; });
+  const elForLevel = (lv) => (ELS.by_level || []).reduce((acc, [from, el]) => (lv >= from ? el : acc), null);
+  function mapElements(P, m) {
+    const lib = ((window.GAME_DATA.LIBRARY || {}).maps || []).find((x) => x.id === P.pos.map);
+    if (!lib || !lib.monsters || !lib.monsters.length || m.event || m.tower) return [];
+    const out = [];
+    for (const k of lib.monsters) {
+      const lv = m.free ? Math.min(Math.max(P.level + (LEVEL[k] || m.free) - m.free, 1), MAX_LV) : LEVEL[k] || 1;
+      const el = EL_FIX[k] || elForLevel(lv);
+      if (el && !out.includes(el)) out.push(el);
+    }
+    return out;
+  }
+  function elementTag(P, m) {
+    const els = mapElements(P, m);
+    if (!els.length || !ELS.icons) return '';
+    const names = els.map((e) => (ELS.names || {})[e] || e).join(', ');
+    return `<span class="phase map-el" title="Quái ở đây hệ ${names}" aria-label="Quái hệ ${names}">${els.map((e) => ELS.icons[e] || '').join('')}</span> `;
+  }
 
   const images = {};
   let canvas = null, ctx = null, mounted = null, getPlayer = () => null;
@@ -952,7 +975,7 @@
     // bản đồ phụ (Phase 15a): cấp quái lấy từ Thư viện
     const side = m.side && ((window.GAME_DATA.LIBRARY || { maps: [] }).maps.find((x) => x.id === P.pos.map) || {});
     const ph = (PHASES[world.phase] && outdoors(P) ? `<span class="phase">${PHASES[world.phase][0]}</span> ` : '') +
-      `<span class="phase" id="map-wx">${wxIcon(P)}</span>`;
+      `<span class="phase" id="map-wx">${wxIcon(P)}</span>` + elementTag(P, m);
     // quái thường mạnh theo chuyển sinh của mình (DECISIONS "Quái co giãn theo chuyển sinh người đánh")
     const csTag = (P.rebirths || 0) > 0 ? ` · <b style="color:var(--gold)" title="Quái thường ở đây mạnh theo số lần chuyển sinh của bạn (thưởng, đồ rơi cũng nhiều hơn)">✦ CS ${P.rebirths}</b>` : '';
     const ladderTag = '';

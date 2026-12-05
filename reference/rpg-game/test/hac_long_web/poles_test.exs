@@ -886,4 +886,22 @@ defmodule HacLongWeb.PolesTest do
     r = cmd(join(user), %{"act" => "pole_view"})
     assert r.player.battle.over and r.player.gold == 7000
   end
+
+  test "Tranh Bá chạy nền: trong lúc đánh, Tứ Cực vẫn trả lời ngay (không chặn kênh người chơi)" do
+    alias HacLong.Game.Training
+
+    for {d, cls, i} <- [{"dong", "dk", 1}, {"nam", "dw", 2}, {"tay", "elf", 3}, {"bac", "mg", 4}] do
+      p = Training.dummy(cls, 40, "typical")
+      Poles.put_holder(d, who(900_200 + i, "Hb #{cls}", %{bot: true}), %{p | name: "Hb #{cls}"})
+    end
+
+    t = Task.async(fn -> Poles.run_tranh_ba() end)
+    Process.sleep(50)
+    {us, v} = :timer.tc(fn -> Poles.view(0) end)
+    assert is_map(v)
+    assert us < 500_000, "Tứ Cực chờ #{div(us, 1000)} ms"
+    res = Task.await(t, 120_000)
+    assert res.champion.name =~ "Hb "
+    assert Poles.tranh_ba().champion.uid == res.champion.uid
+  end
 end
