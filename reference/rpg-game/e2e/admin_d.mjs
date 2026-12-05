@@ -11,7 +11,8 @@ const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
 
 const tab = async (k) => { await p.click(`[data-adm="t-tab"][data-k="${k}"]`); await p.waitForTimeout(150); };
-const titles = () => p.$$eval('#view > .card h3, #view .card > .row > h3', (l) => l.map((h) => h.textContent.trim()));
+// thẻ nằm trong khung .adm-root (không phải con trực tiếp của #view): lấy tiêu đề thẻ đang hiện
+const titles = () => p.$$eval('.adm-root > .card > h3, .adm-root > .card > .row > h3', (l) => l.filter((h) => h.offsetParent).map((h) => h.textContent.trim()));
 
 await p.evaluate(() => window.__hl.menu('admin'));
 await p.waitForSelector('.adm-tabs');
@@ -32,7 +33,7 @@ await p.dispatchEvent('#adm-search', 'input');
 await p.waitForTimeout(200);
 await p.evaluate(() => window.__hl.menu('admin'));
 await p.waitForTimeout(200);
-const vis = await p.$$eval('#view > .card:not([hidden]) h3', (l) => l.map((h) => h.textContent.trim()));
+const vis = await p.$$eval('.adm-root > .card:not([hidden]) h3', (l) => l.map((h) => h.textContent.trim()));
 R.check('Tìm nhanh ở tab Nhật ký vẫn thấy 🩺 Sức khỏe (tab Server)', vis.some((x) => /Sức khỏe/.test(x)), vis.join(' | '));
 await p.fill('#adm-search', '');
 await p.dispatchEvent('#adm-search', 'input');

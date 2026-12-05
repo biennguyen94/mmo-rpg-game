@@ -164,6 +164,7 @@ for (const m of ['admin', 'settings']) {
 // tên riêng cố ý giữ tiếng Việt trong bản tiếng Anh (tên trò chơi, dịp Tết, địa danh, tên người) — như scripts/i18n_check.cjs
 const KEEP = /Bầu Cua Tôm Cá|Bầu Cua|Tiến Lên|Xì Dách|Tết|Đinh Mùi|Vũng Tàu|Sài Gòn|Tư/g;
 const leftEn = [...found.entries()].filter(([t]) => new RegExp(VI, 'u').test(t.replace(KEEP, ''))).map(([t, s]) => ({ text: t, screens: [...s].slice(0, 4) }));
+for (const x of leftEn) console.log(`… LEFT-EN ${x.text}`);
 R.check(`tiếng Anh: quét ${n} màn + Quản trị, không còn chữ tiếng Việt`, leftEn.length === 0, `${leftEn.length} đoạn, vd: ${leftEn.slice(0, 15).map((x) => x.text).join(' | ')}`);
 
 // 2) bộ tên alt: tên MU gốc không còn lộ (tiếng Anh + tiếng Việt)

@@ -62,7 +62,8 @@ await X.page.reload();
 await waitPack(X.page, 'alt');
 const en = await X.page.evaluate(() => [window.I18N.tr('Quảng Trường Quỷ'), window.I18N.tr('Ngọc Ước Nguyện'), window.I18N.tr('Dao Găm Kris')]);
 R.check('tiếng Anh: tên mới tiếng Anh', en[0] === 'Demon Gate Trial' && en[1] === 'Azure Gem' && en[2] === 'Wavy Dagger', en.join(' | '));
-await X.page.evaluate(() => localStorage.setItem('hl-lang', 'vi'));
+// cài đặt lưu theo tài khoản (C3): gửi luôn lên server, không thì lần vào sau server chép 'en' về lại
+await X.page.evaluate(() => { localStorage.setItem('hl-lang', 'vi'); return window.Net.savePrefs({ 'hl-lang': 'vi' }).catch(() => null); });
 
 // về tên MU
 await openAdmin();

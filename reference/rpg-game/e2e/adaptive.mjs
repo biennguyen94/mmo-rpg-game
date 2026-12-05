@@ -19,7 +19,8 @@ await A.page.waitForFunction(() => window.__hl.player().level === 50 && window._
 await ap.evaluate(() => window.Net.admin('adaptive_set', { reset: true }).catch(() => null));
 await ap.evaluate(() => window.__hl.menu('admin'));
 await ap.waitForSelector('#adm-adapt table', { timeout: 10000 });
-R.check('thẻ ⚡ Quái thích ứng: 5 ô (gồm trùm vùng, chúa tể), bảng xem trước 5 dòng', (await ap.$$('#adm-adapt input')).length === 5 && (await ap.$$('#adm-adapt tr')).length === 6);
+// thẻ chia 3 nhóm (DECISIONS "Độ mạnh của quái"): 7 ô gồm độ dốc điểm tự do, hệ số chúa tể hạ lại
+R.check('thẻ ⚡ Độ mạnh của quái: 7 ô (gồm trùm vùng, chúa tể), bảng xem trước 5 dòng', (await ap.$$('#adm-adapt input')).length === 7 && (await ap.$$('#adm-adapt tr')).length === 6);
 R.check('không còn thẻ Thang vùng', !(await ap.$('#adm-ladder')));
 const prev1 = await ap.evaluate(() => [...document.querySelectorAll('#adm-adapt tr')[1].querySelectorAll('td')].map((c) => c.textContent.trim()));
 R.check('xem trước: cần 1 lượt → máu ×2,00, công ×1,30', prev1[1] === '×2,00' && prev1[2] === '×1,30', JSON.stringify(prev1));

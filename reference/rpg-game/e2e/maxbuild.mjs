@@ -30,9 +30,9 @@ for (const cls of (process.env.CLASSES || 'dk,elf').split(',')) {
   await page.$eval('.adm-maxb-log', (e) => e.scrollIntoView()).catch(() => null);
   await shot(page, `maxbuild-admin-${cls}.png`);
 
-  await X.page.waitForFunction(() => window.__hl.player().level === 50, null, { timeout: 10000 }).catch(() => null);
+  await X.page.waitForFunction(() => window.__hl.player().level === 100, null, { timeout: 10000 }).catch(() => null);
   const me = await X.page.evaluate(() => { const p = window.__hl.player(); return { level: p.level, rebirths: p.rebirths, points: p.points, gold: p.gold, equip: p.equip, inactive: p.view.inactive, pet: p.pet, pets: p.pets, lk: p.long_khi, pk: (p.view.kite || {}).phong_khi, resist: p.view.derived.resist, hp: p.hp, max: p.view.derived.maxHp }; });
-  R.check(`${cls}: cấp 50, chuyển sinh 10, hết điểm tiềm năng`, me.level === 50 && me.rebirths === 10 && me.points === 0, JSON.stringify({ l: me.level, r: me.rebirths, p: me.points }));
+  R.check(`${cls}: cấp tối đa 100, chuyển sinh 10, hết điểm tiềm năng`, me.level === 100 && me.rebirths === 10 && me.points === 0, JSON.stringify({ l: me.level, r: me.rebirths, p: me.points }));
   const worn = Object.values(me.equip).filter(Boolean).length;
   R.check(`${cls}: đồ đã mặc (vũ khí, giáp, nhẫn, dây chuyền, cánh)`, worn >= 10 && me.equip.wing && me.equip.ring2 && me.equip.pendant, `${worn} món`);
   R.check(`${cls}: mọi món đều có tác dụng (đủ chỉ số yêu cầu)`, (me.inactive || []).length === 0, JSON.stringify(me.inactive));

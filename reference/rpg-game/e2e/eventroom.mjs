@@ -10,7 +10,9 @@ const browser = await launch();
 const A = await newPlayer(browser, { cls: 'dk' });
 const B = await newPlayer(browser, { cls: 'elf' });
 const C = await newPlayer(browser, { cls: 'dw' });
-const { admin } = await adminSession(browser);
+const { admin, page: admPage } = await adminSession(browser);
+// mở Quảng Trường ngay (lệnh quản trị open_ds), bài thử không phụ thuộc giờ mở theo lịch
+await admPage.evaluate(() => window.Net.admin("open_ds").catch(() => null));
 
 for (const X of [A, B, C]) {
   await admin('set_level', X.name, { level: 40 });

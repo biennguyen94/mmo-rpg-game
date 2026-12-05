@@ -19,12 +19,12 @@ await p.keyboard.press('m');
 await p.waitForSelector('.travel-row', { timeout: 5000 });
 const rows = await p.$$eval('.travel-row .name', (els) => els.map((e) => e.textContent));
 R.check('Chọn bản đồ: không còn bản đồ phụ số 3, 4, 5', rows.length > 0 && !rows.some((n) => /(Đồng Cỏ Xanh|Rừng Thưa|Gò Kiến Đỏ|Đầm Sương|Cao Nguyên Tuyết|Thung Lũng U Linh|Mộ Cổ Hoang|Lò Nguyên Tố|Đỉnh Khổng Lồ|Vực Quỷ) [345]$/.test(n)), JSON.stringify(rows));
-// chia theo dải 5 cấp: tiêu đề "Cấp 11–15" (hợp cấp 15), nhãn loại bản đồ, vùng tự do ở cuối
+// chia theo dải 5 cấp: tiêu đề "Cấp 11–15" (hợp cấp 15), nhãn loại bản đồ; vùng tự do rồi Tứ Cực ở cuối
 const bands = await p.$$eval('.travel-band', (els) => els.map((e) => e.textContent));
-R.check('Chọn bản đồ chia dải 5 cấp, dải hợp cấp làm nổi, vùng tự do ở cuối', bands.some((b) => /Cấp 11–15/.test(b) && /hợp cấp/.test(b)) && /Vùng tự do/.test(bands[bands.length - 1] || ''), JSON.stringify(bands));
-// DECISIONS "Bỏ nhãn chính / phụ / tự do": chỉ còn nhãn 👑 trùm, 👑 chúa tể, Chất Việt
+R.check('Chọn bản đồ chia dải 5 cấp, dải hợp cấp làm nổi, vùng tự do ở cuối', bands.some((b) => /Cấp 11–15/.test(b) && /hợp cấp/.test(b)) && /Vùng tự do/.test(bands[bands.length - 2] || '') && /Tứ Cực/.test(bands[bands.length - 1] || ''), JSON.stringify(bands));
+// DECISIONS "Bỏ nhãn chính / phụ / tự do": chỉ còn nhãn 👑 trùm, 👑 chúa tể, Chất Việt (+ ✦ đài canh của Tứ Cực)
 const kinds = await p.$$eval('.map-kind', (els) => [...new Set(els.map((e) => e.textContent))].sort());
-R.check('nhãn bản đồ chỉ còn 👑 trùm / 👑 chúa tể / Chất Việt', JSON.stringify(kinds) === JSON.stringify(['Chất Việt', '👑 chúa tể', '👑 trùm'].sort()), JSON.stringify(kinds));
+R.check('nhãn bản đồ chỉ còn 👑 trùm / 👑 chúa tể / Chất Việt / ✦ đài canh', JSON.stringify(kinds) === JSON.stringify(['Chất Việt', '✦ đài canh', '👑 chúa tể', '👑 trùm'].sort()), JSON.stringify(kinds));
 await p.evaluate(() => { const b = [...document.querySelectorAll('.travel-band')].find((e) => /hợp cấp/.test(e.textContent)); if (b) b.scrollIntoView({ block: 'start' }); });
 await shot(p, 'sidemaps-travel.png');
 
