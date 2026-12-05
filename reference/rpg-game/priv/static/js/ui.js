@@ -1752,7 +1752,7 @@
     const games = (me.s_wins || 0) + (me.s_losses || 0);
     return `<h3>🏆 Mùa ${se.n}</h3>
       <p class="small muted">Còn ${days} ngày. Mùa này: ${me.s_wins || 0} thắng · ${me.s_losses || 0} thua${games < se.min_games ? ` — đấu thêm ${se.min_games - games} trận để có thưởng mùa` : ''}. Hết mùa: top 3 mỗi dải CS nhận vàng + Ngọc Hỗn Nguyên, ai đủ ${se.min_games} trận nhận quà; điểm kéo về gần 1000.</p>
-      <div class="seg">${(arena.bands || []).map((l, i) => `<button class="btn small-btn ${i === band ? 'primary' : ''}" data-act="arena-band" data-band="${i}">${esc(l)}</button>`).join('')}</div>
+      <div class="seg arena-bands">${(arena.bands || []).map((l, i) => `<button class="btn small-btn ${i === band ? 'primary' : ''}" data-act="arena-band" data-band="${i}">${esc(l)}</button>`).join('')}</div>
       <div class="list" id="arena-top">${(arena.top || []).map((r) => `<div class="item"><span class="num">${r.rank}.</span><div class="grow"><div class="name">${esc(r.name)}${r.user_id === Net.userId ? ' <span class="small">(bạn)</span>' : ''}</div><div class="small muted">CS ${r.rebirths} · Cấp ${r.level} · ${r.wins}/${r.losses}</div></div><span class="tag gold num">${r.rating}</span></div>`).join('') || '<p class="small muted">Dải này chưa ai đấu.</p>'}</div>`;
   }
   // A5: bản sao của mình bị ai thách; người thắng trong 24 giờ thì Phục thù được một lần (không tính lượt ngày)

@@ -4312,3 +4312,4 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
   `finish_now`, thưởng theo tỉ số như hết giờ).
 - **Hộp thư:** bộ lọc một hàng (3 nút chia đều, không xuống dòng), nút thao tác hàng riêng (📥 / 🗑) — trước đây chung một hàng nên
   trên điện thoại "Có quà" rớt dòng và nút lọc đang chọn trông như nút "Nhận tất cả".
+- **Đấu trường, thẻ Mùa:** nút dải CS xếp lưới 3 cột (6 dải → 2 hàng đều); trước đây 5 + 1, nút "CS 10+" kéo dài hết hàng.

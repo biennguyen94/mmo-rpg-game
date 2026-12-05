@@ -2002,3 +2002,5 @@ details.skill-tower > summary h4 { display: inline; }
 #mail-tools .mail-filters .btn { flex: 1 1 0; }
 #mail-tools .mail-acts { margin: 0; }
 #mail-tools .mail-acts .btn { flex: 1 1 0; }
+/* Đấu trường: các dải CS chia lưới 3 cột (6 dải → 2 hàng đều, không còn một nút lẻ kéo dài hết hàng) */
+.seg.arena-bands { display: grid; grid-template-columns: repeat(3, 1fr); }
