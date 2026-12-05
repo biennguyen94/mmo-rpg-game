@@ -2048,3 +2048,8 @@ details.skill-tower > summary h4 { display: inline; }
 
 .adm-pet-pic { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; margin-right: 6px; }
 .zoom-pct { font-size: 0.62rem; font-weight: 700; padding: 0; }
+.actions.util:has(.mode-wrap) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mode-wrap.in-battle { display: grid; }
+.mode-wrap.in-battle > .btn { width: 100%; }
+.mode-wrap.in-battle .mode-ic { font-size: 1.15rem; line-height: 1; }
+.mode-wrap.in-battle .mode-menu { left: auto; right: 0; }

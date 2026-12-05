@@ -1363,6 +1363,13 @@
     const ok = k && !((b.cds || []).find((x) => x.id === k.id)) && (P.mp || 0) >= skillMp(k);
     sendCommand(ok ? { act: 'skill', skill: k.id } : { act: 'attack' });
   }
+  // màn trận 📋: cùng menu chọn chế độ (trước đây chỉ có ở thanh dưới bản đồ, đang ở màn trận thì không đổi được).
+  // Chọn 🎮 / ⚡ giữa trận: trận đang đánh chuyển ra bản đồ luôn (DECISIONS "Ba chế độ đánh: đổi ở màn trận")
+  function modeBtnBattle() {
+    const md = fightMode(), [ic] = FIGHT_MODES[md];
+    const menu = modeMenu ? `<div class="mode-menu" role="menu" aria-label="Chế độ đánh">${Object.entries(FIGHT_MODES).map(([k, [i, n, d]]) => `<button class="mode-opt ${k === md ? 'on' : ''}" role="menuitemradio" aria-checked="${k === md}" data-act="fight-mode" data-mode="${k}"><b>${i} ${n}</b><span class="small muted">${d}</span></button>`).join('')}</div>` : '';
+    return `<span class="mode-wrap in-battle"><button class="btn" data-act="quick-toggle" aria-expanded="${modeMenu}" aria-label="Chế độ đánh" title="Đổi chế độ đánh (⚡ Đánh nhanh / 🎮 Đánh tay trên bản đồ / 📋 Mở bảng kỹ năng)"><span class="mode-ic" aria-hidden="true">${ic}</span><span class="lbl">Kiểu đánh</span></button>${menu}</span>`;
+  }
   // nút ⚡ / 🗑 / 📜 nằm chung hàng với 🤖 Tự đánh (không thêm hàng, bản đồ không bị thấp đi)
   function quickBtns() {
     const on = quickOn(), steps = comboSteps();
@@ -5102,6 +5109,7 @@
           <button class="btn" data-act="potion" ${pots && (P.hp < d.maxHp || dotted) && !wait ? '' : 'disabled'} title="Uống máu">${icon('health-potion')}<span class="lbl">Máu</span><span class="sub num">${pots}</span></button>
           <button class="btn" data-act="mana" ${manas && (P.mp || 0) < d.maxMp && !wait ? '' : 'disabled'} title="Uống mana">${icon('magic-potion')}<span class="lbl">Mana</span><span class="sub num">${manas}</span></button>
           <button class="btn" data-act="flee" ${wait} title="${slayEnc ? (slayEnc.duel ? 'Bỏ chạy: tính thua (không mất vàng)' : 'Bỏ chạy: tính như gục ngã') : 'Bỏ chạy'}">${icon('walk')}<span class="lbl">Chạy</span>${slayEnc ? `<span class="sub">${slayEnc.duel ? '= thua' : '= chết'}</span>` : ''}</button>
+          ${monsterBattle() ? modeBtnBattle() : ''}
         </div>`;
     } else {
       // nút rời trận đứng trước danh sách đồ rơi: trùm rơi nhiều đồ thì danh sách dài, nút ở cuối bị đẩy khỏi màn hình

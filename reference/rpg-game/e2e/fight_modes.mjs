@@ -66,6 +66,22 @@ const inb2 = await engage(p, null, 6, 20000);
 await p.waitForTimeout(400);
 R.check('📋 Mở bảng kỹ năng: vào trận mở màn trận', inb2 && !!(await p.$('.stage')) && !!(await p.$('.actions [data-act="skill"]')));
 await shot(p, 'fight-mode-panel.png');
+// đang ở màn trận 📋 vẫn đổi được chế độ (DECISIONS "Ba chế độ đánh: đổi ở màn trận"): 🎮 → trận chuyển ra bản đồ
+R.check('màn trận 📋 có nút Kiểu đánh', !!(await p.$('.stage ~ * [data-act="quick-toggle"], .actions.util [data-act="quick-toggle"]')));
+await p.click('.actions.util [data-act="quick-toggle"]');
+await p.click('.actions.util [data-act="fight-mode"][data-mode="hand"]');
+await p.waitForSelector('#hand-bar', { timeout: 5000 }).catch(() => null);
+R.check('đổi 🎮 giữa trận: trận chuyển ra bản đồ, có cột nút', !(await p.$('.stage')) && !!(await p.$('#hand-bar')) && !!(await p.evaluate(() => window.__hl.player().battle)));
+// 🎮 → 📋 lại bằng nút ở thanh dưới bản đồ: trận về màn trận
+await p.click('[data-act="quick-toggle"]');
+await p.click('[data-act="fight-mode"][data-mode="panel"]');
+await p.waitForSelector('.stage', { timeout: 5000 }).catch(() => null);
+R.check('đổi lại 📋: trận về màn trận', !!(await p.$('.stage')));
+// 📋 → ⚡ giữa trận: ra bản đồ, đánh nhanh tự đánh xong trận
+await p.click('.actions.util [data-act="quick-toggle"]');
+await p.click('.actions.util [data-act="fight-mode"][data-mode="quick"]');
+await p.waitForFunction(() => { const b = window.__hl.player().battle; return !b || b.over; }, null, { timeout: 30000 }).catch(() => null);
+R.check('đổi ⚡ giữa trận: ra bản đồ, tự đánh xong trận', !(await p.$('.stage')) && !!(await p.$('#map-canvas')), JSON.stringify(await p.evaluate(() => { const b = window.__hl.player().battle; return b && { over: b.over, manual: b.manual }; })));
 await send(p, { act: 'flee' }).catch(() => null);
 await send(p, { act: 'leave' }).catch(() => null);
 R.check('không lỗi JS', X.errors.length === 0, X.errors.join(' | '));
