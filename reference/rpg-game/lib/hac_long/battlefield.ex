@@ -498,6 +498,97 @@ defmodule HacLong.Battlefield do
   @doc "Kết thúc ngay trận ở bản đồ `map` (test / quản trị)."
   def finish_now(map), do: GenServer.call(__MODULE__, {:finish_now, map})
 
+  @doc """
+  Quản trị: lời tuyên chiến đang chờ, trận hẹn, trận đang đánh (mới nhất trước) — `%{id, status, a, b, size, mode, at,
+  map, points}`.
+  """
+  def admin_list do
+    rows =
+      Repo.all(
+        from x in "battlefields",
+          where: x.status in ["pending", "scheduled", "live"],
+          order_by: [desc: x.id],
+          limit: 30,
+          select: %{
+            id: x.id,
+            status: x.status,
+            a_id: x.a_id,
+            b_id: x.b_id,
+            size: x.size,
+            mode: x.mode,
+            start_at: x.start_at
+          }
+      )
+
+    live = Map.new(watch(), &{&1.id, &1})
+
+    for r <- rows do
+      m = live[r.id]
+
+      %{
+        id: r.id,
+        status: r.status,
+        a: Guilds.info_brief(r.a_id),
+        b: Guilds.info_brief(r.b_id),
+        size: r.size,
+        mode: r.mode,
+        at: unix(r.start_at),
+        map: m && m.map,
+        points: m && m.points
+      }
+    end
+  end
+
+  @doc """
+  Gợi ý bang để tuyên chiến (bang chủ / phó bang mở form): các bang khác, nhiều người online trước, `bot: true` là bang
+  của bot (nhận lời ngay). `%{id, tag, name, online, bot}`, tối đa `n`.
+  """
+  def targets(gid, n \\ 12) do
+    # bang có người đang mở game (Session đang chạy), bang bot, rồi các bang quỹ cao
+    running =
+      Registry.select(HacLong.Game.Registry, [{{:"$1", :_, :_}, [], [:"$1"]}])
+      |> Enum.filter(&is_integer/1)
+
+    with_people =
+      Repo.all(
+        from m in "guild_members",
+          where: m.user_id in ^running and m.guild_id != ^gid,
+          distinct: true,
+          select: m.guild_id
+      )
+
+    Repo.all(
+      from g in "guilds",
+        join: u in "users",
+        on: u.id == g.leader_id,
+        where: g.id != ^gid and (g.id in ^with_people or u.role == "bot"),
+        select: %{id: g.id, tag: g.tag, name: g.name, bot: u.role == "bot", fund: g.fund}
+    )
+    |> Enum.concat(
+      Repo.all(
+        from g in "guilds",
+          join: u in "users",
+          on: u.id == g.leader_id,
+          where: g.id != ^gid,
+          order_by: [desc: g.fund, asc: g.id],
+          limit: 20,
+          select: %{id: g.id, tag: g.tag, name: g.name, bot: u.role == "bot", fund: g.fund}
+      )
+    )
+    |> Enum.uniq_by(& &1.id)
+    |> Enum.map(&(&1 |> Map.delete(:fund) |> Map.put(:online, online_count(&1.id))))
+    |> Enum.sort_by(&{-&1.online, not &1.bot})
+    |> Enum.take(n)
+  end
+
+  @doc "Quản trị: kết thúc ngay trận đang đánh `id` (chốt theo điểm hiện tại)."
+  def admin_finish(id) do
+    case Enum.find(watch(), &(&1.id == id)) do
+      %{map: map} -> finish_now(map)
+      _ -> {:error, "Trận này không đang đánh."}
+    end
+  end
+
   @doc "Chạy một bước trận (test): `dt` giây."
   def tick_now(dt \\ 1), do: GenServer.call(__MODULE__, {:tick, dt})
 

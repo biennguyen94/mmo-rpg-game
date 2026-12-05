@@ -470,8 +470,11 @@ Số liệu ở `priv/game_data/upgrade.json` (`UPGRADE`, `JEWELS`), `chaos.json
   `chien_truong*`). Tiến trình `HacLong.Battlefield` giữ trận đang đánh (ETS `:battlefield`), đặt hẹn lại sau khi khởi động
   lại server; trận `live` lúc server tắt thành `cancelled` (không thưởng). Thưởng qua thư (`event_rewards` event `bf`).
   Bảng `guild_wars` cũ giữ để xem lịch sử, không ghi thêm. Bang có bang chủ là bot thì tự nhận lời (`RULES.bots.events.battlefield`;
-  tắt thì bang bot không nhận, bot không vào chiến trường). Lệnh quản trị `bf_start` (`Net.admin('bf_start', {uid})`, chưa có
-  nút): trận hẹn / lời tuyên chiến mới nhất của bang người đó bắt đầu ngay (thử trên máy dev, gỡ trận kẹt giờ). Trong iex:
+  tắt thì bang bot không nhận, bot không vào chiến trường). Thẻ **⚔ Chiến Trường** (Quản trị → nhóm sự
+  kiện, dưới Pháp Trường Huyết Nguyệt): **🔄 Tải danh sách** liệt kê lời tuyên chiến đang chờ, trận đã hẹn và trận đang đánh
+  (tỉ số); **▶ Bắt đầu ngay** cho trận chờ / đã hẹn (thử trên máy dev, gỡ trận kẹt giờ); **⏹ Kết thúc** (có hỏi lại) chốt trận
+  đang đánh theo tỉ số hiện tại, thưởng như hết giờ. Lệnh kênh `bf_list`, `bf_start {id}`, `bf_finish {id}`; `bf_start {uid}`
+  (trận mới nhất của bang người đó) giữ cho e2e. Trong iex:
   `Battlefield.start_now(id)`, `Battlefield.finish_now(map)`, `Battlefield.tick_now(giây)`. Máy dev cần `HL_BOTS=20` mới có bot.
 - **Mùa đấu trường** (`RULES.arena.season`): chốt mùa tự chạy lần đầu có người mở Đấu trường / đánh xong một trận sau giờ hết
   mùa; mỗi mùa một dòng ở `arena_seasons` (không chốt hai lần), thưởng qua `event_rewards` event `arena_season`. Nhật ký phòng thủ / Phục thù ở

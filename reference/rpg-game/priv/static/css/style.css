@@ -1997,3 +1997,8 @@ details.skill-tower > summary h4 { display: inline; }
 .bf-table th, .bf-table td { padding: 2px 4px; text-align: left; }
 .bf-table th:not(:first-child), .bf-table td.num { text-align: right; }
 .bf-table tr.muted td { opacity: 0.7; }
+/* Hộp thư: hàng bộ lọc (3 nút chia đều, không xuống dòng) tách khỏi hàng thao tác */
+#mail-tools .mail-filters { flex-wrap: nowrap; margin-bottom: 8px; }
+#mail-tools .mail-filters .btn { flex: 1 1 0; }
+#mail-tools .mail-acts { margin: 0; }
+#mail-tools .mail-acts .btn { flex: 1 1 0; }

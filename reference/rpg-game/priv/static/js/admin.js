@@ -78,7 +78,7 @@ window.HLAdmin = function (C) {
       ${S('events', `<div class="card"><h3>Mở sự kiện ngay</h3><p class="small muted">Mở ngay ngoài lịch, báo cả server. Quảng Trường Quỷ / Lâu Đài Máu cho vào trong 10 phút (người chơi vẫn cần vé và đủ cấp).</p>
         <div class="btn-row"><button class="btn" data-adm="world_boss">🐉 Gọi Cổ Long</button><button class="btn" data-adm="world_boss_off">🕊 Cổ Long bay đi</button><button class="btn" data-adm="invasion">✨ Golden Invasion</button><button class="btn" data-adm="lake_summon">🐉 Gọi Long Vương nổi</button><button class="btn" data-adm="lake_school">✨ Gọi Đàn Cá Vàng</button><button class="btn" data-adm="sky_bird">🐦 Gọi Chim Lạc</button><button class="btn" data-adm="sky_flock">🕊 Gọi Đàn Hạc</button><button class="btn" data-adm="sky_meteor">🌠 Mưa sao băng</button>
           <button class="btn" data-adm="open_ds">😈 Mở Quảng Trường Quỷ</button><button class="btn" data-adm="open_bc">🏰 Mở Lâu Đài Máu</button><button class="btn" data-adm="open_cc">⚔ Mở Hỗn Chiến Thành</button><button class="btn" data-adm="raid_red_dragon">🐲 Rồng Đỏ xâm lăng</button><button class="btn" data-adm="raid_white_wizard">🧙 Phù Thủy Trắng xâm lăng</button><button class="btn" data-adm="open_cs">🏰 Mở Công Thành Chiến</button></div></div>
-      ${viewAdmPoles()}${viewAdmBloodMoon()}`)}
+      ${viewAdmPoles()}${viewAdmBloodMoon()}${viewAdmBf()}`)}
       ${S('content', viewAdmFight() + viewAdmAdapt())}
       ${isAdminRole() && C.RULES.tet && S('events', 'x') ? (() => { const T = C.RULES.tet, gtDay = T.giao_thua ? new Date(Date.parse(T.giao_thua) + 7 * 3600e3).toISOString().slice(0, 10) : ''; return `<div class="card adm-tet" id="adm-tet"><h3>🧧 Tết</h3>
         <p class="small muted">Lịch Tết dùng chung: Làng trang trí, đếm ngược giao thừa và chế độ Tết của Sòng bài (thẻ 🎴 Sòng bài).</p><p class="small muted">Hiện: <b>${T.on ? 'đang Tết' : 'không phải Tết'}</b>.</p>
@@ -607,6 +607,21 @@ window.HLAdmin = function (C) {
   }
   // Tứ Cực: kiểm tra / sửa mượn sức hình nhân (DECISIONS "Tứ Cực: quản trị kiểm tra mượn sức hình nhân")
   let effigySt = null, effigyLoading = false;
+  // ⚔ Chiến Trường: lời tuyên chiến đang chờ, trận hẹn, trận đang đánh (bấm 🔄 để tải)
+  let bfSt = null;
+  function viewAdmBf() {
+    const st = { pending: 'Chờ trả lời', scheduled: 'Đã hẹn', live: 'Đang đánh' };
+    const when = (t) => (t ? new Date(t * 1000).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+    const tag = (g) => (g ? `[${C.esc(g.tag)}]` : '[?]');
+    const rows = (bfSt || []).map((r) => `<div class="item"><div class="grow"><div>#${r.id} ${tag(r.a)} đấu ${tag(r.b)} · ${r.size}v${r.size}${r.points ? ` · <b class="num">${r.points.a} – ${r.points.b}</b>` : ''}</div>
+        <div class="small muted">${st[r.status] || r.status}${r.status === 'live' ? '' : ` · ${r.mode === 'now' ? 'đánh ngay' : 'lúc'} ${when(r.at)}`}</div></div>
+        ${r.status === 'live' ? `<button class="btn small-btn danger" data-adm="bf_finish" data-id="${r.id}">⏹ Kết thúc</button>` : `<button class="btn small-btn primary" data-adm="bf_start" data-id="${r.id}">▶ Bắt đầu ngay</button>`}</div>`).join('');
+    return `<div class="card" id="adm-bf"><h3>⚔ Chiến Trường</h3>
+      <p class="small muted">Bắt đầu ngay một trận hẹn / lời tuyên chiến (bỏ qua giờ hẹn, kể cả lời chưa được nhận), hoặc kết thúc sớm trận đang đánh (chốt theo điểm hiện tại, trả thưởng như hết giờ).</p>
+      <div class="btn-row"><button class="btn" data-adm="bf_list">🔄 Tải danh sách</button></div>
+      ${bfSt == null ? '' : rows ? `<div class="list">${rows}</div>` : '<p class="small muted">Không có trận nào đang chờ / hẹn / đánh.</p>'}
+    </div>`;
+  }
   function admEffigyHtml() {
     if (!effigySt && !effigyLoading) { effigyLoading = true; C.Net.admin('effigy_list').then((r) => { effigySt = r.effigy || []; C.render(); }, () => {}).finally(() => { effigyLoading = false; }); }
     const list = effigySt || [], stale = list.filter((x) => x.stale).length;
@@ -996,6 +1011,7 @@ window.HLAdmin = function (C) {
     if (d.mode) payload.mode = d.mode;
     // Huyết Nguyệt: số phút / giờ hằng ngày lấy từ ô nhập của thẻ
     if (op === 'blood_moon_open') payload.minutes = +((C.$('#adm-bm-min') || {}).value || C.RULES.bloodMoon.minutes);
+    if (op === 'bf_finish' && !confirm(`Kết thúc ngay trận #${d.id}? Chốt theo điểm hiện tại.`)) return;
     if (op === 'blood_moon_rewards' && d.reset && !confirm('Đưa quà top 1, 2, 3 về mức mặc định?')) return;
     if (op === 'blood_moon_rewards' && d.reset) payload.reset = true;
     if (op === 'blood_moon_rewards' && !d.reset) {
@@ -1048,6 +1064,7 @@ window.HLAdmin = function (C) {
         else C.toast(r.msg || 'Đã xong.');
         return C.render();
       }
+      if (r.bf) { bfSt = r.bf; if (op !== 'bf_list') C.toast(r.msg || 'Đã xong.'); return C.render(); }
       if (r.fight_styles) { fightSt = r.fight_styles; C.freshInputs = true; C.toast(r.msg || 'Đã lưu.'); return C.render(); }
       if (op === 'pw_dismiss') { C.adm.pw = (C.adm.pw || []).filter((x) => x.id !== payload.id); return C.render(); }
       if (op === 'tien_start' || op === 'tien_end' || op === 'tranh_ba_run' || op === 'pole_reset' || op === 'pole_unshield' || op === 'pole_bot_wave') C.loadPoles(true);

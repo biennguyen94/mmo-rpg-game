@@ -11,7 +11,7 @@ const vp = { width: 390, height: 844 };
 const A = await newPlayer(browser, { cls: 'dk', viewport: vp });
 const B = await newPlayer(browser, { cls: 'elf', viewport: vp });
 const W = await newPlayer(browser, { cls: 'dw', viewport: vp });
-const { admin } = await adminSession(browser);
+const { admin, page: adm } = await adminSession(browser);
 for (const X of [A, B, W]) {
   await admin('set_level', X.name, { level: 30 });
   await admin('add_gold', X.name, { amount: 200000 });
@@ -21,19 +21,39 @@ for (const X of [A, B, W]) await X.page.waitForFunction(() => window.__hl.player
 const sfx = Math.random().toString(36).slice(2, 5).toUpperCase(), tagA = 'A' + sfx, tagB = 'B' + sfx;
 await send(A.page, { act: 'guild_create', name: 'Bang ' + tagA, tag: tagA });
 await send(B.page, { act: 'guild_create', name: 'Bang ' + tagB, tag: tagB });
+// Menu → Bang hội → Xem bang (mục Menu nhớ nhóm đang mở: thử lại vài lần cho tới khi thấy nút)
+const openGuild = async (X) => {
+  for (let i = 0; i < 4 && !(await X.page.$('[data-act="guild-open"]')); i++) {
+    if (!(await X.page.$('[data-menu="guild"]'))) await X.page.click('#tabs [data-tab="menu"]');
+    if (await X.page.$('[data-act="menu-back"]') && !(await X.page.$('[data-menu="guild"]'))) await X.page.click('[data-act="menu-back"]');
+    await X.page.click('[data-menu="guild"]', { timeout: 3000 }).catch(() => null);
+  }
+  await X.page.click('[data-act="guild-open"]');
+};
+// gợi ý bang để tuyên chiến: bấm [B] điền ký hiệu
+await openGuild(A);
+const chip = await A.page.waitForSelector(`[data-act="bf-pick"][data-tag="${tagB}"]`, { timeout: 8000 }).catch(() => null);
+if (chip) await chip.click();
+R.check('form tuyên chiến: gợi ý bang, bấm thì điền ký hiệu', !!chip && (await A.page.inputValue('#war-tag')) === tagB, String(!!chip));
+await A.page.click('[data-act="guild-close"]').catch(() => null);
 const at = Math.floor(Date.now() / 1000) + 7200;
 const war = await A.page.evaluate(([t, at]) => window.Net.guild('bf_declare', { tag: t, mode: 'at', at, size: 5 }).then(() => 'ok', (e) => e.msg), [tagB, at]);
 const bfId = await B.page.evaluate(() => window.Net.guild('info').then((r) => (((r.guild.bf || {}).list || [])[0] || {}).id));
 const acc = await B.page.evaluate((id) => window.Net.guild('bf_accept', { bf: id }).then(() => 'ok', (e) => e.msg), bfId);
 R.check('tuyên chiến (hẹn giờ) + nhận', war === 'ok' && acc === 'ok', `${war} / ${acc}`);
-const go = await admin('bf_start', A.name);
-R.check('quản trị: bắt đầu trận ngay', /Đã bắt đầu/.test(go.msg || ''), JSON.stringify(go));
+// thẻ quản trị ⚔ Chiến Trường: tải danh sách, ▶ Bắt đầu ngay
+await admin('lookup', A.name).catch(() => null);
+await adm.click('#tabs [data-tab="menu"]');
+await adm.click('[data-menu="admin"]');
+await adm.click('[data-adm="bf_list"]');
+const startBtn = await adm.waitForSelector(`[data-adm="bf_start"][data-id="${bfId}"]`, { timeout: 8000 }).catch(() => null);
+if (startBtn) await startBtn.click();
+await adm.waitForSelector(`[data-adm="bf_finish"][data-id="${bfId}"]`, { timeout: 8000 }).catch(() => null);
+const admTxt = await adm.evaluate(() => (document.querySelector('#adm-bf') || {}).textContent || '');
+R.check('quản trị: thẻ Chiến Trường, ▶ Bắt đầu ngay → "Đang đánh" + nút Kết thúc', !!startBtn && /Đang đánh/.test(admTxt), admTxt.slice(0, 160));
+await adm.evaluate(() => document.querySelector('#adm-bf') && document.querySelector('#adm-bf').scrollIntoView());
+await shot(adm, 'battlefield-admin.png');
 
-const openGuild = async (X) => {
-  await X.page.click('#tabs [data-tab="menu"]');
-  await X.page.click('[data-menu="guild"]').catch(() => null);
-  await X.page.click('[data-act="guild-open"]');
-};
 
 // bang A: thẻ Chiến Trường có tỉ số + 3 trụ + nút Vào
 await A.page.waitForFunction(() => !!(window.__hl.player().view || {}).bf, null, { timeout: 8000 }).catch(() => null);

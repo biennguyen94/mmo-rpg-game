@@ -2094,9 +2094,9 @@
     const list = all && all.filter((m) => mail.filter === 'unread' ? !m.claimed : mail.filter === 'gift' ? hasGift(m) : true);
     const filters = [['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['gift', 'Có quà']];
     return `<div class="row"><h2 class="display grow">Hộp thư</h2><button class="btn" data-act="mail-close">Đóng</button></div>
-      ${all ? `<div class="row" id="mail-tools"><div class="seg grow">${filters.map(([k, label]) => `<button class="btn small-btn ${mail.filter === k ? 'primary' : ''}" data-act="mail-filter" data-f="${k}">${label}</button>`).join('')}</div>
-        ${all.some((m) => !m.claimed) ? '<button class="btn small-btn primary" data-act="mail_claim_all">Nhận tất cả</button>' : ''}
-        ${all.some((m) => m.claimed) ? '<button class="btn small-btn" data-act="mail-delete-read">Xóa thư đã đọc</button>' : ''}</div>
+      ${all ? `<div id="mail-tools"><div class="seg mail-filters">${filters.map(([k, label]) => `<button class="btn small-btn ${mail.filter === k ? 'primary' : ''}" data-act="mail-filter" data-f="${k}">${label}</button>`).join('')}</div>
+        ${all.length ? `<div class="btn-row mail-acts">${all.some((m) => !m.claimed) ? '<button class="btn small-btn primary" data-act="mail_claim_all">📥 Nhận tất cả</button>' : ''}
+        ${all.some((m) => m.claimed) ? '<button class="btn small-btn" data-act="mail-delete-read">🗑 Xóa thư đã đọc</button>' : ''}</div>` : ''}</div>
         <p class="small muted">Thư quá 30 ngày tự xóa, trừ thư còn quà chưa nhận.</p>` : ''}
       ${list == null ? '<p class="small muted">Đang tải…</p>'
         : list.length === 0 && all.length ? '<div class="card"><p class="small muted">Không có thư nào ở mục này.</p></div>'
@@ -2526,7 +2526,11 @@
   async function loadGuild() {
     loadBfWatch();
     try {
-      if (P.guild) { guildUi.info = (await Net.guild('info')).guild; }
+      if (P.guild) {
+        guildUi.info = (await Net.guild('info')).guild;
+        // bang chủ / phó bang: gợi ý bang để tuyên chiến (nhiều người online trước, 🤖 bang bot nhận lời ngay)
+        if (['leader', 'officer'].includes(guildUi.info && guildUi.info.role) && !(guildUi.info.bf || {}).live) Net.guild('bf_targets').then((r) => { guildUi.bfTargets = r.targets; if (guildUi.open) render(); }, () => null);
+      }
       else { const r = await Net.guild('list', { q: guildUi.q }); guildUi.list = r.guilds; guildUi.requested = r.requested; guildUi.info = null; }
     } catch (e) { toast(e.msg, true); }
     if (guildUi.open) render();
@@ -2698,11 +2702,12 @@
     const form = staff ? `<form id="guild-war-form" class="stack">
         <div class="row"><input type="text" id="war-tag" maxlength="4" placeholder="Ký hiệu bang địch" autocapitalize="characters">
           <select id="war-size">${(R.sizes || [5, 10]).map((n) => `<option value="${n}">${n}v${n}</option>`).join('')}</select></div>
+        ${(guildUi.bfTargets || []).length ? `<div class="small muted">Gợi ý (bấm để chọn):</div><div class="btn-row bf-pick">${guildUi.bfTargets.map((t) => `<button type="button" class="btn small-btn" data-act="bf-pick" data-tag="${esc(t.tag)}" title="${esc(t.name)}">[${esc(t.tag)}]${t.bot ? ' 🤖' : ''} <span class="small">${t.online ? `🟢 ${t.online}` : '⚪'}</span></button>`).join('')}</div>` : ''}
         <div class="row"><select id="war-mode"><option value="at">Hẹn giờ</option><option value="now">Đánh ngay</option></select>
           <input type="datetime-local" id="war-at" value="${bfDefaultAt()}"></div>
         <button class="btn primary" type="submit">⚔ Tuyên chiến</button>
       </form>
-      <p class="small muted">Hẹn giờ: trước ít nhất ${Math.round((R.lead_min_s || 3600) / 60)} phút, bang kia nhận trong vòng vài giờ. Đánh ngay: mỗi bang cần ${(R.now || {}).min_online || 3} người online, vào trận sau ${Math.round(((R.now || {}).prep_s || 180) / 60)} phút, thưởng ×${(R.now || {}).reward_mult || 0.5}. Trận ${R.minutes || 25} phút hoặc tới ${R.target || 300} điểm.</p>`
+      <p class="small muted">Hẹn giờ: trước ít nhất ${Math.round((R.lead_min_s || 3600) / 60)} phút, bang kia nhận trong vòng vài giờ. Đánh ngay: mỗi bang cần ${(R.now || {}).min_online || 3} người online, vào trận sau ${Math.round(((R.now || {}).prep_s || 180) / 60)} phút, thưởng ×${(R.now || {}).reward_mult || 0.5}. Trận ${R.minutes || 25} phút hoặc tới ${R.target || 300} điểm. Gợi ý: 🟢 số người online, 🤖 bang của bot (nhận lời ngay).</p>`
       : '<p class="small muted">Bang chủ / phó bang tuyên chiến và nhận chiến.</p>';
     return `<div class="card" id="guild-war"><h3>⚔ Chiến Trường</h3>
       ${live ? '' : viewBfSummary()}
@@ -5884,6 +5889,7 @@
     }
     if (act === 'stat-help') { statHelp = statHelp === t.dataset.k ? null : t.dataset.k; render(); return; }
     if (act === 'travel-seg') { travelSeg = t.dataset.seg; render(); return; }
+    if (act === 'bf-pick') { const i = $('#war-tag'); if (i) { i.value = t.dataset.tag; i.focus(); } return; }
     if (act === 'arena-band') { const band = +t.dataset.band; Net.arenaTop(band).then((r) => { if (arena) { arena.top = r.top; arena.band = band; render(); } }).catch((err) => toast(err.msg, true)); return; }
     if (act === 'trader-buy') { sendCommand({ act: 'trader_buy', id: t.dataset.id }); return; }
     if (act === 'world-map') { travelSeg = 'world'; goTab('travel'); return; }

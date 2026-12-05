@@ -521,7 +521,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 - **Chiến Trường** (Bang hội → ⚔ Chiến Trường): bang chủ / phó bang nhập ký hiệu bang địch, chọn **5v5** hoặc **10v10** và
   **Hẹn giờ** (trước ít nhất 1 giờ, bang kia có tới 6 giờ để nhận) hoặc **Đánh ngay** (mỗi bang ≥ 3 người online, vào trận sau
   3 phút, thưởng một nửa). Tới giờ, thành viên bấm **Vào chiến trường** — xuất hiện ở trại bang mình (bang tuyên chiến trại trái).
-  Mỗi bang tối đa 5 (hoặc 10) người trên bản đồ cùng lúc.
+  Mỗi bang tối đa 5 (hoặc 10) người trên bản đồ cùng lúc. Dưới ô ký hiệu có **gợi ý bang** (bấm để điền): 🟢 số người đang
+  online, 🤖 bang của bot (nhận lời ngay).
   - Trận 25 phút hoặc bang đầu tiên đạt 300 điểm. **Chiếm trụ** (Tây / Trung / Đông): đứng cạnh trụ 10 giây mà không có người bang
     địch; mỗi trụ đang giữ +1 điểm mỗi 10 giây. Trụ gần trại địch chiếm chậm gấp đôi.
   - **Hạ người bang địch** +2 điểm (người bị hạ chuyển sinh cao hơn bạn thì thêm, tối đa gấp đôi; hạ mãi một người thì giảm dần).
@@ -542,8 +543,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   Chiến, Golden Invasion, trùm thế giới, Huyết Nguyệt, xâm lăng…), giờ mở và còn bao lâu. Bấm **ⓘ** cạnh tên sự kiện xem
   hướng dẫn: khi nào, điều kiện, vé, cách vào, cách chơi, thưởng.
 
-- **Hộp thư** (✉): quà vắng mặt, tiền bán chợ, quà quản trị, thưởng bang. Lọc Tất cả / Chưa đọc / Có quà; **Nhận tất cả**;
-  **Xóa thư đã đọc**. Giữ 100 thư; thư quá 30 ngày tự xóa, **trừ thư còn quà chưa nhận**.
+- **Hộp thư** (✉): quà vắng mặt, tiền bán chợ, quà quản trị, thưởng bang. Hàng trên lọc Tất cả / Chưa đọc / Có quà; hàng dưới
+  **📥 Nhận tất cả**, **🗑 Xóa thư đã đọc**. Giữ 100 thư; thư quá 30 ngày tự xóa, **trừ thư còn quà chưa nhận**.
 - **Thông báo** (🔔): giữ lại các tin đáng nhớ — lên cấp, ép / ghép thành công hay thất bại, thư mới, lời mời, kết quả cược, tin
   hệ thống. Số đỏ là tin chưa xem; "Xóa hết" để dọn. Danh sách lưu trên trình duyệt đang dùng (tối đa 50 tin).
 - **Bảo trì**: trước khi server bảo trì, kênh hệ thống báo trước 10, 5, 3, 1 phút — hãy về chỗ an toàn. Trong lúc bảo trì không

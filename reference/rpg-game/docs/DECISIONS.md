@@ -4297,8 +4297,18 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
   bang đã đủ người trong bản đồ thì thôi (đếm người đang đứng trong đó, không xin vào mãi). Bot offline được gọi online như
   Công Thành Chiến. Hết trận / trận không phải của bang mình thì về Làng.
 - **Đánh:** chờ hồi sinh thì đứng; máu < 45% uống bình; người bang địch trong tầm (không ở trại họ, không đang được bảo vệ) →
-  đồ sát; khoảng `raid` (30%) số bot (chọn theo tên, cố định) đi phá Linh Thạch trại địch; còn lại tới trụ gần nhất chưa thuộc
+  đồ sát; khoảng `raid` (30%) số bot đi phá Linh Thạch trại địch (xem bổ sung dưới); còn lại tới trụ gần nhất chưa thuộc
   bang mình (giữ cả ba thì trụ gần nhất), đứng trong vòng chiếm.
 - **Xem trận:** Bang hội có thẻ **👁 Xem trận Chiến Trường** (cả người chưa vào bang): mọi trận đang đánh (trừ trận của bang mình,
   đã có thẻ riêng) với tỉ số, chủ ba trụ, 3 dòng diễn biến; tự làm mới mỗi 5 giây khi đang mở Bang hội (kênh `bf_watch`, giới hạn
   40 lần / phút). Không có xem bản đồ trực tiếp (không vào bản đồ trận).
+- (bổ sung 2026-12-05, anh duyệt "làm hết trừ 2") **Bot phá Linh Thạch thật:** trước đây chọn người phá theo tên trên toàn bộ bot
+  nên trận 5 bot thường không ai đi. Nay xếp hạng trong số bot bang mình đang đứng trên bản đồ trận (thứ tự `phash2({tên, id trận})`,
+  chỉ bot cấp ≥ `RULES.bots.battlefield.raid_min_level` = 40): k = `round(n × raid)`, có ≥ 3 bot thì ít nhất 1. Giữ đủ ba trụ thì
+  mọi bot đi phá. Thử trên máy dev (`HL_BOTS=20`, 5 bot LHM đánh bang trống): phá Linh Thạch sau ~50 giây.
+- **Gợi ý bang khi tuyên chiến:** lệnh bang `bf_targets` trả tới 12 bang (trừ bang mình): bang có người đang online, bang bot,
+  thêm 20 bang quỹ cao; xếp theo số người online rồi bang bot. Form hiện chip `[TAG] 🤖 🟢n`, bấm thì điền ký hiệu.
+- **Thẻ quản trị ⚔ Chiến Trường:** `bf_list` (chờ / hẹn / đang đánh, 30 dòng), `bf_start {id}`, `bf_finish {id}` (=
+  `finish_now`, thưởng theo tỉ số như hết giờ).
+- **Hộp thư:** bộ lọc một hàng (3 nút chia đều, không xuống dòng), nút thao tác hàng riêng (📥 / 🗑) — trước đây chung một hàng nên
+  trên điện thoại "Có quà" rớt dòng và nút lọc đang chọn trông như nút "Nhận tất cả".

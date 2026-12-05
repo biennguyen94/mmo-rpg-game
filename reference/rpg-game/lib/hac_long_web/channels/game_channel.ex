@@ -811,6 +811,14 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # gợi ý bang để tuyên chiến Chiến Trường (form tuyên chiến)
+  defp guild("bf_targets", _p, uid) do
+    case Guilds.brief(uid) do
+      nil -> {:error, "Bạn chưa ở bang nào."}
+      b -> {:ok, %{targets: HacLong.Battlefield.targets(b.id)}}
+    end
+  end
+
   defp guild(op, p, uid) do
     target = p["uid"]
     gid = p["id"]
@@ -1806,7 +1814,28 @@ defmodule HacLongWeb.GameChannel do
     {:ok, %{msg: "Đã mở 🏰 Công Thành Chiến (mọi bang vào được)."}}
   end
 
-  # Chiến Trường: trận hẹn / lời mời của bang người `uid` bắt đầu ngay (thử trên máy dev, xử lý trận kẹt giờ)
+  # Chiến Trường (thẻ quản trị ⚔ Chiến Trường): danh sách, bắt đầu / kết thúc ngay theo mã trận
+  defp admin("bf_list", _p, _s), do: {:ok, %{bf: HacLong.Battlefield.admin_list()}}
+
+  defp admin("bf_start", %{"id" => id}, _s) when is_integer(id) do
+    case HacLong.Battlefield.start_now(id) do
+      :ok ->
+        {:ok,
+         %{msg: "Đã bắt đầu trận Chiến Trường ##{id}.", bf: HacLong.Battlefield.admin_list()}}
+
+      {:error, msg} ->
+        {:error, msg}
+    end
+  end
+
+  defp admin("bf_finish", %{"id" => id}, _s) when is_integer(id) do
+    case HacLong.Battlefield.admin_finish(id) do
+      {:error, msg} -> {:error, msg}
+      _ -> {:ok, %{msg: "Đã kết thúc trận ##{id}.", bf: HacLong.Battlefield.admin_list()}}
+    end
+  end
+
+  # trận hẹn / lời mời của bang người `uid` bắt đầu ngay (e2e: không cần biết mã trận)
   defp admin("bf_start", %{"uid" => uid}, _s) when is_integer(uid) do
     import Ecto.Query
 

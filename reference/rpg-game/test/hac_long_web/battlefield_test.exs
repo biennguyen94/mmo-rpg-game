@@ -336,6 +336,46 @@ defmodule HacLongWeb.BattlefieldTest do
                "scheduled"
     end
 
+    test "bot đủ cấp được chọn đi phá Linh Thạch: đánh Linh Thạch trong tầm" do
+      {la, sa, _ga, _ta} = guild(%{level: 60})
+      {_lb, sb, _gb, tb} = guild()
+      {_id, map} = live_match(sa, sb, tb)
+      cmd(sa, %{"act" => "bf_enter"})
+      m = Battlefield.live_at(map)
+      sid = m.stones["b"]
+      assert is_integer(sid)
+      Session.teleport(la.id, %{map: map, x: 30, y: 15})
+      pa = Session.get(la.id)
+      d = HacLong.Game.Engine.derived(pa)
+      pa = %{pa | hp: d.maxHp}
+      me = %{id: la.id, name: pa.name, tag: pa.guild.tag, level: 60, x: 30, y: 15, safe: false}
+      others = for i <- 1..2, do: %{me | id: -i, name: "Ban #{i}", level: 20}
+      stone = %{id: sid, x: 31, y: 15, busy: false}
+      snap = %{players: [me | others], monsters: [stone]}
+
+      assert %{"act" => "engage", "x" => 31, "y" => 15} =
+               HacLong.Bots.Brain.bf_play(pa, d, snap, la.id)
+    end
+
+    test "gợi ý bang để tuyên chiến; quản trị: danh sách, bắt đầu, kết thúc ngay" do
+      {_la, sa, ga, _ta} = guild()
+      {lb, _sb, gb, tb} = guild()
+      Repo.update_all(from(u in "users", where: u.id == ^lb.id), set: [role: "bot"])
+      assert {:ok, %{targets: t}} = gop(sa, "bf_targets")
+      assert %{bot: true} = Enum.find(t, &(&1.id == gb))
+      refute Enum.any?(t, &(&1.id == ga))
+
+      at = System.os_time(:second) + 7200
+      gop(sa, "bf_declare", %{"tag" => tb, "mode" => "at", "at" => at, "size" => 5})
+      assert [%{id: id, status: "scheduled", a: %{id: ^ga}}] = Battlefield.admin_list()
+      assert :ok = Battlefield.start_now(id)
+      assert [%{status: "live", map: map, points: %{"a" => 0}}] = Battlefield.admin_list()
+      assert is_binary(map)
+      Battlefield.admin_finish(id)
+      assert Battlefield.admin_list() == []
+      assert {:error, _} = Battlefield.admin_finish(id)
+    end
+
     test "bot vào trận của bang, đánh người bang địch trong tầm, đi chiếm trụ" do
       {la, sa, _ga, _ta} = guild()
       {lb, sb, _gb, tb} = guild()

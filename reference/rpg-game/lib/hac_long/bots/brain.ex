@@ -334,6 +334,7 @@ defmodule HacLong.Bots.Brain do
   # ---------- Sự kiện (DECISIONS "Bot đi sự kiện") ----------
   @ev Data.rules().bots.events
   @bf_raid Data.rules().bots.battlefield.raid
+  @bf_raid_lv Data.rules().bots.battlefield.raid_min_level
 
   @doc "Cổ Long còn sống (`opts.world_boss`): bot đủ cấp, đủ máu về Tế Đàn, bước vào ô trùm (vào trận luôn)."
   def world_boss_job(p, d, opts) do
@@ -1424,7 +1425,7 @@ defmodule HacLong.Bots.Brain do
       |> Enum.sort_by(&at.({&1.x, &1.y}))
 
     stone = Enum.find(snap.monsters, &(&1.id == m.stones[enemy] and not &1.busy))
-    raider? = :erlang.phash2(p.name, 1000) < round(@bf_raid * 1000)
+    raider? = p.level >= @bf_raid_lv and bf_raider?(p, snap, m, side)
 
     pillar =
       m.pillars
@@ -1452,6 +1453,31 @@ defmodule HacLong.Bots.Brain do
 
       true ->
         wander(p)
+    end
+  end
+
+  # đi phá Linh Thạch: giữ đủ mọi trụ thì ai cũng đi; không thì `@bf_raid` phần người bang mình trong trận (ít nhất 1),
+  # xếp theo tên + mã trận (mỗi trận một nhóm khác)
+  defp bf_raider?(p, snap, m, side) do
+    if Enum.all?(m.pillars, &(&1.owner == side)) do
+      true
+    else
+      tag = m[String.to_existing_atom(side)].tag
+      mine = Enum.filter(snap.players, &(&1[:tag] == tag))
+      n = max(length(mine), 1)
+
+      # đủ 3 người trở lên thì luôn có ít nhất 1 người đi phá; chọn trong những người đủ cấp
+      k = if n >= 3, do: max(1, round(n * @bf_raid)), else: round(n * @bf_raid)
+
+      able =
+        mine
+        |> Enum.filter(&((&1[:level] || 0) >= @bf_raid_lv))
+        |> Enum.map(& &1.name)
+        |> Enum.concat([p.name])
+        |> Enum.uniq()
+        |> Enum.sort_by(&:erlang.phash2({&1, m.id}))
+
+      Enum.find_index(able, &(&1 == p.name)) < k
     end
   end
 
