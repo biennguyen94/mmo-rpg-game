@@ -4381,3 +4381,6 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
   màn chọn nhân vật. Màn khởi động của Android (biểu tượng nhỏ giữa nền tối) do hệ điều hành dựng từ manifest, web
   không vẽ thêm được; nó chỉ hiện chốc lát rồi tới màn chờ này.
 - Thêm bản dịch tiếng Anh còn thiếu: tên sự kiện trên thanh đếm giờ, "đóng sau", nút túi mở rộng.
+- (bổ sung) Bản tiếng Anh: "Quản trị" → "Admin", tab "Chọn map" → "Travel" cho khỏi tràn ô; chữ trong ô Menu tự xuống
+  dòng. Banner báo sự kiện tách tên / câu để dịch được. Dòng túi mở rộng ghi rõ chỉ thêm chỗ trang bị (bình, ngọc,
+  nguyên liệu không giới hạn).

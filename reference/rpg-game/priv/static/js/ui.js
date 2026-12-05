@@ -2942,7 +2942,9 @@
     let b = $('#ev-alert');
     if (!x) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('div'); b.id = 'ev-alert'; b.className = 'ev-alert'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
-    const msg = left == null ? `${esc(x.name)} đang mở!` : `${esc(x.name)} mở sau ${left} phút`;
+    // tên và câu tách riêng để bản tiếng Anh dịch được từng phần (tên sự kiện không nằm trong danh sách tên)
+    const nm = esc(window.I18N ? window.I18N.tr(x.name) : x.name);
+    const msg = left == null ? `${nm} <span>đang mở!</span>` : `${nm} <span>mở sau ${left} phút</span>`;
     b.innerHTML = `<span class="grow">⏰ ${msg}</span>${evNav(x.id) ? `<button class="btn primary small-btn" data-act="ev-go" data-id="${esc(x.id)}">Đi ngay</button>` : `<button class="btn small-btn" data-act="ev-open">Xem</button>`}<button class="btn small-btn" data-act="ev-alert-x" aria-label="Đóng">✕</button>`;
     Sound.play('ev_bell');
     evBannerT = setTimeout(() => evBanner(null), 25000);
@@ -3554,7 +3556,8 @@
     const b = (P.view || {}).bag;
     if (!b) return '';
     const ext = b.max - b.base, nx = b.next;
-    const have = ext > 0 ? `<span class="small muted">Túi chính ${b.base} + 🎒 Túi mở rộng ${ext}</span>` : '';
+    // túi mở rộng chỉ thêm chỗ TRANG BỊ; bình, ngọc, nguyên liệu không giới hạn ô (anh hỏi 2026-12-05)
+    const have = ext > 0 ? `<span class="small muted">Túi chính ${b.base} + 🎒 Túi mở rộng ${ext}<br><span>Chỗ trang bị; bình, ngọc, nguyên liệu không giới hạn.</span></span>` : '';
     const btn = nx ? `<button class="btn small-btn" data-act="bag_expand" data-gold="${nx.gold}" ${P.gold < nx.gold ? 'disabled' : ''} title="Thêm ${nx.gear} chỗ trang bị cho nhân vật này (dùng mãi, không mất)">🎒 <span>${ext ? 'Nới thêm' : 'Mở túi mở rộng'}</span> +${nx.gear} · ${icon('two-coins')}${fmt(nx.gold)}</button>` : '';
     return have || btn ? `<div class="row bag-expand">${have || '<span></span>'}${btn}</div>` : '';
   }

@@ -643,6 +643,8 @@ img.own.nat, .itemtip .big img.own.nat { object-fit: scale-down; image-rendering
 /* ---------- Phase 9: Menu, chat trong bản đồ, màn vừa khít ---------- */
 .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .menu-item { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; background: #1c1623; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 0.85rem; }
+/* chữ dài (vd bản tiếng Anh) xuống dòng trong ô, không tràn ra ngoài */
+.menu-item { min-width: 0; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .menu-item:hover, .menu-item:focus-visible { border-color: var(--gold); }
 .menu-group { margin-bottom: 12px; }
 @media (max-width: 899px) { .menu-group .menu-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .menu-group .menu-item { padding: 10px 2px; font-size: 0.78rem; } }
