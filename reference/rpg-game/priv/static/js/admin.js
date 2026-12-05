@@ -2,6 +2,8 @@
  * getter/setter tới biến của ui.js (đọc trễ, không bị TDZ). Hàm/biến ui.js cần thì nằm trong đối tượng trả về. */
 window.HLAdmin = function (C) {
   // ---------- Quản trị ----------
+  // công tắc bật / tắt giống Cài đặt (`.switch`): data-on là giá trị SẼ đặt khi bấm (handler cũ không đổi)
+  const admSwitch = (adm, on, label, extra = '') => `<button class="switch" data-adm="${adm}" data-on="${on ? 0 : 1}" ${extra} aria-pressed="${!!on}" aria-label="${C.esc(label)}"><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span><span class="sw-text">${on ? 'Bật' : 'Tắt'}</span></button>`;
   const vnTime = (t) => (!t ? '' : new Date(t).getFullYear() >= 9999 ? 'vĩnh viễn' : 'đến ' + new Date(t).toLocaleString('vi-VN'));
 
   async function loadReports() {
@@ -60,12 +62,12 @@ window.HLAdmin = function (C) {
       </div>`)}
       ${isAdminRole() ? `${S('econ', `<div class="card"><h3>Quà cho mọi người</h3><p class="small muted">Gửi vào hộp thư của mọi nhân vật (vd. đền bù bảo trì).</p>${giftForm('adm-gift-all')}</div>`)}
       ${C.adm.flags ? `${S('content', `<div class="card"><h3>Bản đồ</h3><p class="small muted">Quái đi lang thang trên mọi bản đồ, cho cả server. Tắt thì quái đứng yên tại chỗ (vẫn đánh, vẫn hồi sinh như thường).</p>
-        <div class="btn-row"><span class="grow">Quái di chuyển: <b>${C.adm.flags.mob_move ? 'Đang bật' : 'Đang tắt'}</b></span><button class="btn" data-adm="mob_move" data-on="${C.adm.flags.mob_move ? 0 : 1}">${C.adm.flags.mob_move ? 'Tắt' : 'Bật'}</button></div>
+        <div class="btn-row"><span class="grow">Quái di chuyển</span>${admSwitch('mob_move', C.adm.flags.mob_move, 'Quái di chuyển')}</div>
         <p class="small muted">Gỡ kẹt: đưa người chơi về Làng bằng nút 🏠 ở danh sách online / tra cứu. Bot tự về Làng khi đứng yên quá ${C.RULES.botStuckMin || 10} phút.</p>
         <div class="btn-row"><button class="btn" data-adm="bots_to_village">🏠 Đưa mọi bot về Làng</button></div></div>`)}
       ${S('server', `<div class="card"><h3>🤖 Bật / tắt bot</h3><p class="small muted">Tắt: mọi bot thoát game, không chạy nữa cho tới khi bật lại (tài khoản, nhân vật, đồ của bot vẫn giữ). Giữ nguyên sau khi khởi động lại server.</p>
-        <div class="btn-row"><span class="grow">Bot: <b>${C.adm.flags.bots_on ? `Đang bật (${C.adm.flags.bots_running || 0} bot chạy)` : 'Đang tắt'}</b></span><button class="btn" data-adm="bots_on" data-on="${C.adm.flags.bots_on ? 0 : 1}">${C.adm.flags.bots_on ? 'Tắt bot' : 'Bật bot'}</button></div>
-        <div class="btn-row"><span class="grow">Bot chat: <b>${C.adm.flags.bots_chat === false ? 'Đang tắt' : 'Đang bật'}</b><br><span class="small muted">Câu bot nói trên kênh chat và câu máy chơi nói trong sòng bài.</span></span><button class="btn" data-adm="bots_chat" data-on="${C.adm.flags.bots_chat === false ? 1 : 0}">${C.adm.flags.bots_chat === false ? 'Bật bot chat' : 'Tắt bot chat'}</button></div></div>`)}
+        <div class="btn-row"><span class="grow">Bot${C.adm.flags.bots_on ? ` <span class="small muted">(${C.adm.flags.bots_running || 0} bot chạy)</span>` : ''}</span>${admSwitch('bots_on', C.adm.flags.bots_on, 'Bot')}</div>
+        <div class="btn-row"><span class="grow">Bot chat<br><span class="small muted">Câu bot nói trên kênh chat và câu máy chơi nói trong sòng bài.</span></span>${admSwitch('bots_chat', C.adm.flags.bots_chat !== false, 'Bot chat')}</div></div>`)}
       ${S('content', `<div class="card" data-notr><h3>Bộ tên</h3><p class="small muted">Tên đồ, ngọc, sự kiện, quái, thú… cho cả server: tên MU (Quảng Trường Quỷ, Ngọc Ước Nguyện, Kalima…) hoặc tên mới (Quỷ Môn Trận, Ngọc Lam Tinh, Vực U Minh…). Chỉ đổi chữ hiện ra, đồ và dữ liệu giữ nguyên; người đang chơi tự tải lại trang. Danh sách tên mới: <code>priv/static/i18n/names_alt.json</code>.</p>
         <div class="btn-row"><span class="grow">Đang dùng: <b>${C.adm.flags.name_pack === 'alt' ? 'Tên mới' : 'Tên MU'}</b></span><button class="btn${C.adm.flags.name_pack === 'alt' ? '' : ' primary'}" data-adm="name_pack" data-pack="mu"${C.adm.flags.name_pack === 'alt' ? '' : ' disabled'}>Tên MU</button><button class="btn${C.adm.flags.name_pack === 'alt' ? ' primary' : ''}" data-adm="name_pack" data-pack="alt"${C.adm.flags.name_pack === 'alt' ? ' disabled' : ''}>Tên mới</button></div></div>`)}` : ''}
       ${C.adm.flags && C.adm.flags.secret && S('content', 'x') ? (() => {
@@ -295,7 +297,7 @@ window.HLAdmin = function (C) {
       <h4>⚠ Tăng vàng bất thường (24 giờ)</h4><p class="small muted">Nhân vật tăng ròng hơn ${C.fmt(e.anomaly_limit)} vàng trong 24 giờ (đổi ở rules.json <code>admin_tools.anomaly_gold_day</code>).</p>
       ${e.anomalies.length ? e.anomalies.map((a) => `<div class="btn-row"><span class="grow">${C.esc(a.name || '#' + a.user_id)}: <b style="color:var(--bad)">+${C.fmt(a.net)}</b></span>${a.name ? `<button class="btn small-btn" data-adm="online-lookup" data-name="${C.esc(a.name)}">Tra</button>` : ''}</div>`).join('') : '<p class="small" style="color:var(--good)">Không có ai.</p>'}`),
     // D3: sự kiện bật / tắt được có nút ngay trên dòng (tắt: bỏ lần mở theo lịch, mở tay vẫn được)
-    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<p class="small muted">⏸ Tắt: bỏ các lần mở theo lịch cho tới khi bật lại (giữ qua khởi động lại server); nút Mở ngay ở thẻ Mở sự kiện ngay vẫn dùng được.</p><table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th><th></th></tr>${evRows(l, (x) => `<tr${x.off ? ' class="ev-off"' : ''}><td>${C.esc(x.name)}</td>${evCells(x)}<td>${x.can_off ? `<button class="btn small-btn${x.off ? ' primary' : ''}" data-adm="t-ev-switch" data-id="${C.esc(x.id)}" data-on="${x.off ? 1 : 0}">${x.off ? '▶ Bật' : '⏸ Tắt'}</button>` : ''}</td></tr>`, 4)}</table>`,
+    events: (l) => !l ? tLoading('events') : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<p class="small muted">Công tắc tắt: bỏ các lần mở theo lịch cho tới khi bật lại (giữ qua khởi động lại server); nút Mở ngay ở thẻ Mở sự kiện ngay vẫn dùng được.</p><table class="adm-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th><th></th></tr>${evRows(l, (x) => `<tr${x.off ? ' class="ev-off"' : ''}><td>${C.esc(x.name)}</td>${evCells(x)}<td>${x.can_off ? admSwitch('t-ev-switch', !x.off, x.name, `data-id="${C.esc(x.id)}"`) : ''}</td></tr>`, 4)}</table>`,
     stats: (s) => !s ? tLoading('stats') : `<p class="small muted">${C.fmt(s.players)} nhân vật người chơi (không tính bot).</p>
       <h4>Theo lớp</h4><table class="adm-table"><tr><th>Lớp</th><th>Số nhân vật</th><th>Gục TB</th><th>Đồ sát</th><th>Tỉ lệ thắng</th></tr>${Object.keys(C.CLASSES).map((c) => { const a = s.by_cls[c] || { n: 0, deaths: 0 }, p = s.pvp[c]; return `<tr><td>${C.esc(clsName(c))}</td><td class="n">${C.fmt(a.n)}</td><td class="n">${C.fmt(a.deaths)}</td><td class="n">${p ? C.fmt(p.n) : 0}</td><td class="n">${p ? Math.round(p.win * 100) + '%' : '—'}</td></tr>`; }).join('')}</table>
       <p class="small muted">Đồ sát thật: ${C.fmt(s.pk_total)} trận có thắng thua.</p>
@@ -351,7 +353,7 @@ window.HLAdmin = function (C) {
       <div class="btn-row"><button class="btn primary" data-adm="t-sim-journey">▶ Chạy hành trình</button></div>`;
     },
     tetpv: () => `<p class="small muted">Chỉ máy này của anh thấy: bật mọi hiệu ứng Tết (bản đồ, lên cấp, màn hình, nhạc) để xem trước, không đổi gì cho người khác và không bật chế độ Tết của server. Tải lại trang để thấy đủ.</p>
-      <div class="btn-row"><span class="grow">Xem trước: <b>${tetPreview() ? 'Đang bật' : 'Đang tắt'}</b></span><button class="btn" data-adm="t-tetpv">${tetPreview() ? 'Tắt' : 'Bật'}</button></div>`,
+      <div class="btn-row"><span class="grow">Xem trước</span>${admSwitch('t-tetpv', tetPreview(), 'Xem trước Tết')}</div>`,
   };
   function admTCard(k) {
     const d = admT[k];

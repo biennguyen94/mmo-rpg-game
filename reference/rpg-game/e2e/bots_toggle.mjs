@@ -28,7 +28,7 @@ R.check('tắt bot: không còn bot trong danh sách online', ob === 0, String(o
 // giao diện quản trị: dòng trạng thái + nút
 await adm.page.evaluate(() => window.__hl.menu('admin'));
 await adm.page.waitForSelector('[data-adm="bots_on"]', { timeout: 8000 }).catch(() => null);
-R.check('trang Quản trị có nút Bật bot khi đang tắt', /Bật bot/.test((await adm.page.textContent('[data-adm="bots_on"]').catch(() => '')) || ''));
+R.check('trang Quản trị: công tắc Bot đang tắt', (await adm.page.getAttribute('[data-adm="bots_on"]', 'aria-pressed').catch(() => '')) === 'false');
 await shot(adm.page, 'admin-bots-off.png');
 
 await adm.page.click('[data-adm="bots_on"]');

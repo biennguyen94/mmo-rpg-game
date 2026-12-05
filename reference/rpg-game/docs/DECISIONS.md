@@ -4384,3 +4384,6 @@ Bật / tắt ở `RULES.bots.events.battlefield`; `RULES.bots.battlefield.raid`
 - (bổ sung) Bản tiếng Anh: "Quản trị" → "Admin", tab "Chọn map" → "Travel" cho khỏi tràn ô; chữ trong ô Menu tự xuống
   dòng. Banner báo sự kiện tách tên / câu để dịch được. Dòng túi mở rộng ghi rõ chỉ thêm chỗ trang bị (bình, ngọc,
   nguyên liệu không giới hạn).
+- (bổ sung) Quản trị: các mục bật / tắt dạng nút chữ (Quái di chuyển, Bot, Bot chat, từng sự kiện trong Lịch sự kiện,
+  Xem trước Tết) thành công tắc `.switch` như Cài đặt (`admSwitch` trong admin.js, giữ `data-adm` / `data-on` nên
+  server không đổi). Các nút hành động một lần (Bảo trì, Tắt bước 3, Mở ngay…) giữ là nút.
