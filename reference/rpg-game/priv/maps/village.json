@@ -122,10 +122,7 @@
       "id": "elder",
       "name": "Trưởng Làng",
       "sprite": "elder",
-      "at": [
-        12,
-        3
-      ],
+      "at": [10, 7],
       "role": "quests",
       "lines": [
         "Hắc Long đã khủng bố vùng này quá lâu rồi. Làng cần người như cậu.",
@@ -217,10 +214,7 @@
       "id": "board",
       "name": "Bảng Tin",
       "sprite": "board",
-      "at": [
-        14,
-        3
-      ],
+      "at": [14, 7],
       "role": "daily",
       "lines": [
         "Việc vặt mỗi ngày của dân làng. Làm xong quay lại đây nhận thưởng.",
@@ -353,7 +347,7 @@
       "id": "hof_crown",
       "name": "Bá Chủ Vương Miện",
       "sprite": "plinth",
-      "at": [7, 4],
+      "at": [16, 4],
       "role": "statue",
       "lines": [
         "Đài Vinh Danh: tượng người giỏi nhất, dựng lại mỗi Chủ nhật."
@@ -363,7 +357,7 @@
       "id": "hof_top",
       "name": "Đệ Nhất Cao Thủ",
       "sprite": "plinth",
-      "at": [10, 4],
+      "at": [8, 4],
       "role": "statue",
       "lines": [
         "Đài Vinh Danh: tượng người giỏi nhất, dựng lại mỗi Chủ nhật."
@@ -373,7 +367,7 @@
       "id": "hof_champion",
       "name": "Thiên Hạ Đệ Nhất",
       "sprite": "plinth",
-      "at": [13, 4],
+      "at": [12, 4],
       "role": "statue",
       "lines": [
         "Đài Vinh Danh: tượng người giỏi nhất, dựng lại mỗi Chủ nhật."
@@ -383,7 +377,7 @@
       "id": "hof_hunter",
       "name": "Thợ Săn Tiền Thưởng",
       "sprite": "plinth",
-      "at": [16, 4],
+      "at": [20, 4],
       "role": "statue",
       "lines": [
         "Đài Vinh Danh: tượng người giỏi nhất, dựng lại mỗi Chủ nhật."
@@ -405,5 +399,5 @@
     }
   ],
   "spawns": [],
-  "version": 3
+  "version": 4
 }

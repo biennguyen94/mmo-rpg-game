@@ -52,7 +52,7 @@ defmodule HacLong.Game.CommandsTest do
   @smith %{map: "village", x: 8, y: 11}
   @herbalist %{map: "village", x: 16, y: 13}
   @inn %{map: "village", x: 16, y: 1}
-  @elder %{map: "village", x: 12, y: 4}
+  @elder %{map: "village", x: 10, y: 8}
 
   test "mua, bán ở Thợ Rèn/Bà Lang; mỗi người bán hàng của mình" do
     p = %{player() | pos: @herbalist}

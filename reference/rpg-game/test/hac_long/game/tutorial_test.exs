@@ -14,11 +14,11 @@ defmodule HacLong.Game.TutorialTest do
     p = player()
     assert p.tutorial == 0 and p.pos.map == "village"
     # chưa kiểm: đã hiện bước "Gặp Trưởng Làng", mũi tên chỉ Trưởng Làng
-    assert %{step: 1, total: 4, target: %{map: "village", x: 12, y: 3}} = Tutorial.view(p)
+    assert %{step: 1, total: 4, target: %{map: "village", x: 10, y: 7}} = Tutorial.view(p)
 
     {p, note} = Tutorial.check(p)
     assert p.tutorial == 1 and note =~ "Hướng dẫn 1/4"
-    assert %{target: %{map: "village", x: 12, y: 3}} = Tutorial.view(p)
+    assert %{target: %{map: "village", x: 10, y: 7}} = Tutorial.view(p)
 
     {_, p} = Quests.accept(p, "forest_kill")
     {p, _} = Tutorial.check(p)

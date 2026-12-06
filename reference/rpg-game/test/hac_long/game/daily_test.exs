@@ -54,7 +54,7 @@ defmodule HacLong.Game.DailyTest do
   test "làm đủ 4 việc: thưởng thêm ngọc, bình thuốc; từ cấp 50 thêm Cực Ấn; một lần mỗi ngày" do
     p = Daily.ensure(player(%{level: 55}), "2026-10-01")
     p = put_in(p.daily.tasks, Enum.map(p.daily.tasks, &%{&1 | progress: &1.count}))
-    board = %{p | pos: %{map: "village", x: 14, y: 4}}
+    board = %{p | pos: %{map: "village", x: 14, y: 8}}
     items = Daily.bonus_items(board)
     assert [{jewel, 1} | _] = items
     assert jewel in ~w(jewel_bless jewel_soul jewel_life)
@@ -98,7 +98,7 @@ defmodule HacLong.Game.DailyTest do
     assert Enum.at(p.daily.tasks, 3).progress == fish.count
     assert fish.reward.gold > 0
 
-    board = %{p | pos: %{map: "village", x: 14, y: 4}}
+    board = %{p | pos: %{map: "village", x: 14, y: 8}}
     far = %{p | pos: %{map: "village", x: 12, y: 15}}
 
     assert {%{ok: false, msg: "Hãy đến gặp Bảng Tin ở Làng."}, _} =

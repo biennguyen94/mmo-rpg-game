@@ -23,9 +23,14 @@ const hof = await adm.evaluate(() => window.Net.admin('hof_rebuild').then((r) =>
 R.check('quản trị dựng tượng: đủ 5 bệ theo thứ tự', Array.isArray(hof) && hof.map((s) => s.slot).join() === 'tower,crown,top,champion,hunter', JSON.stringify(hof && hof.map && hof.map((s) => [s.slot, s.name])));
 await A.page.waitForFunction(() => (window.__hl.npcs() || []).some((n) => n.id === 'hof_top'), null, { timeout: 5000 }).catch(() => null);
 await A.page.click('#tabs [data-tab="map"]');
-await walkTo(A.page, 10, 7).catch(() => null);
+await walkTo(A.page, 12, 6).catch(() => null);
 await A.page.waitForTimeout(1200);
 await shot(A.page, 'hof-village.png');
+// thu nhỏ 64% (như điện thoại): danh hiệu 5 tượng không đè nhau, không đè Trưởng Làng / Bảng Tin (đã dời xuống quảng trường)
+await A.page.evaluate(() => window.MapView.setUserZoom(0.64));
+await A.page.waitForTimeout(600);
+await shot(A.page, 'hof-village-64.png');
+await A.page.evaluate(() => window.MapView.setUserZoom(1));
 const names = await A.page.evaluate(() => window.__hl.npcs().filter((n) => /^hof_/.test(n.id)).map((n) => n.name));
 R.check('5 tượng ở Làng, tên tượng là tên người (bệ trống: tên bệ)', names.length === 5, JSON.stringify(names));
 

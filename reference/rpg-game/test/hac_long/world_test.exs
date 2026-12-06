@@ -223,12 +223,12 @@ defmodule HacLong.WorldTest do
   end
 
   test "NPC chặn đường, bước vào thì mở hội thoại", %{uid: uid, p: p} do
-    p = at(p, "village", 12, 4)
+    p = at(p, "village", 10, 8)
     World.enter(p, uid)
     assert {%{ok: true, npc: "elder"}, ^p} = World.move(p, uid, "up")
     assert World.near_npc(p, ["quests"]).id == "elder"
     refute World.near_npc(p, ["shop"])
-    refute Maps.walkable?(Maps.get("village"), 12, 3)
+    refute Maps.walkable?(Maps.get("village"), 10, 7)
   end
 
   test "hái thảo dược, đào quặng: ai đến trước người đó được", %{uid: uid, p: p} do
