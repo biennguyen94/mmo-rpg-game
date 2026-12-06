@@ -110,6 +110,7 @@ Người Tổ Chức Hội (`mon/unique/eustachio`).
 **CC0** (public domain); lấy từ repo `biennguyen94/Tien-Len-Mien-Nam` (cũng dùng bộ này).
 NPC Bà Chủ Sòng (`npcs/dealer.png`) và icon `icons/card-fan.svg`: tự vẽ cho game này (CC0).
 Icon `icons/gear.svg` (Menu → Cài đặt): tự vẽ cho game này (CC0).
+Icon `icons/paw.svg` (Menu → Thú cưng, dấu chân thú): tự vẽ cho game này (CC0).
 
 ## Âm thanh
 
@@ -155,5 +156,11 @@ Dựng bằng `scripts/pole_beasts.py` từ ảnh gốc ở `assets_src/pole_bea
   nền đen, sơn thêm vằn.
 - Huyền Vũ (`pole_bac`): **Snappa Kappa** của **crisisworks** (https://opengameart.org/content/snappa-kappa), giấy phép
   **CC-BY 4.0** (https://creativecommons.org/licenses/by/4.0/); đã tô lại màu mai và da.
+
+
+## Quốc kỳ (`priv/static/assets/flags/*.svg`)
+
+**flag-icons** 7.2.3 của **Panayiotis Lipiridis** (https://github.com/lipis/flag-icons), giấy phép **MIT**
+(Copyright (c) 2013 Panayiotis Lipiridis). Chép nguyên các tệp tỉ lệ 4:3 có mã 2 chữ, không sửa.
 
 Cảm ơn các tác giả.

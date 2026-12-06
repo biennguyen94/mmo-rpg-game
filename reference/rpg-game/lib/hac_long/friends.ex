@@ -208,6 +208,76 @@ defmodule HacLong.Friends do
 
   def request_by_name(_uid, _), do: {:error, "Tên không hợp lệ."}
 
+  @search_min 2
+  @search_max 20
+
+  @doc """
+  Tìm nhân vật theo vài ký tự trong tên (không phân biệt hoa thường), trừ chính mình: tối đa #{@search_max} người, tên bắt
+  đầu bằng chuỗi tìm lên trước, rồi người đang online, rồi cấp cao. Mỗi người kèm quan hệ với `uid`
+  (`rel`: "friend" | "out" (mình đã mời) | "in" (người đó mời mình) | nil).
+  """
+  def search(uid, q) when is_binary(q) do
+    key = Names.key(q)
+
+    if String.length(key) < @search_min do
+      {:error, "Nhập ít nhất #{@search_min} ký tự."}
+    else
+      like = "%" <> String.replace(key, ~w(% _ \\), &("\\" <> &1)) <> "%"
+
+      rows =
+        Repo.all(
+          from c in Character,
+            where: like(c.name_key, ^like) and c.user_id != ^uid,
+            order_by: [
+              desc: fragment("starts_with(?, ?)", c.name_key, ^key),
+              desc: c.rebirths,
+              desc: c.level
+            ],
+            limit: 60,
+            select: %{
+              id: c.user_id,
+              name: c.name,
+              level: c.level,
+              cls: c.cls,
+              rebirths: c.rebirths
+            }
+        )
+
+      ids = Enum.map(rows, & &1.id)
+
+      rel =
+        Repo.all(
+          from f in "friends",
+            where:
+              (f.user_id == ^uid and f.friend_id in ^ids) or
+                (f.friend_id == ^uid and f.user_id in ^ids),
+            select: {f.user_id, f.friend_id, f.accepted}
+        )
+        |> Enum.reduce(%{}, fn
+          {^uid, o, true}, m -> Map.put(m, o, "friend")
+          {^uid, o, false}, m -> Map.put_new(m, o, "out")
+          {o, ^uid, false}, m -> Map.update(m, o, "in", &if(&1 == "friend", do: &1, else: "in"))
+          _, m -> m
+        end)
+
+      list =
+        rows
+        |> Enum.with_index()
+        |> Enum.map(fn {r, i} ->
+          {Map.merge(r, %{online: online?(r.id), rel: Map.get(rel, r.id)}), i}
+        end)
+        |> Enum.sort_by(fn {r, i} ->
+          {not String.starts_with?(Names.key(r.name), key), not r.online, i}
+        end)
+        |> Enum.take(@search_max)
+        |> Enum.map(&elem(&1, 0))
+
+      {:ok, list}
+    end
+  end
+
+  def search(_uid, _), do: {:error, "Nhập tên cần tìm."}
+
   def request(uid, target) do
     cond do
       uid == target ->

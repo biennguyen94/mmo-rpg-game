@@ -97,6 +97,7 @@ defmodule HacLongWeb.GameChannel do
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.SkyEvent.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.BloodMoon.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.NamePack.topic())
+    Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.Flags.topic())
     player = Session.attach(uid, self())
     send(self(), :push_map)
     blocked = Moderation.blocked(uid)
@@ -117,6 +118,10 @@ defmodule HacLongWeb.GameChannel do
       # cài đặt giao diện theo tài khoản (DECISIONS "Tính năng C1–C6", C3)
       prefs: HacLong.Accounts.ui_prefs(uid),
       prefs_keys: HacLong.Game.Data.rules().ui_prefs.keys,
+      # quốc kỳ cạnh tên (DECISIONS "Quốc kỳ cạnh tên"): tên nhân vật → mã cờ, và cờ của mình
+      flags: HacLong.Flags.all(),
+      my_flag: HacLong.Flags.mine(uid),
+      flag_codes: HacLong.Flags.codes(),
       player: present(player)
     }
 
@@ -165,6 +170,24 @@ defmodule HacLongWeb.GameChannel do
     else
       {:error, msg} when is_binary(msg) -> {:reply, {:error, %{msg: msg}}, socket}
       {:error, _} -> {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
+    end
+  end
+
+  # quốc kỳ (DECISIONS "Quốc kỳ cạnh tên"): đổi cờ của tài khoản; hỏi cờ những tên client chưa biết
+  def handle_in("flag_set", %{"code" => code}, socket) do
+    with :ok <- RateLimit.hit({:flag_set, socket.assigns.user_id}, 10, :timer.minutes(1)),
+         {:ok, mine} <- HacLong.Flags.set(socket.assigns.user_id, code) do
+      {:reply, {:ok, %{my_flag: mine}}, socket}
+    else
+      {:error, msg} when is_binary(msg) -> {:reply, {:error, %{msg: msg}}, socket}
+      _ -> {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
+    end
+  end
+
+  def handle_in("flags_lookup", %{"names" => names}, socket) when is_list(names) do
+    case RateLimit.hit({:flags_lookup, socket.assigns.user_id}, 30, :timer.minutes(1)) do
+      :ok -> {:reply, {:ok, %{flags: HacLong.Flags.lookup(names)}}, socket}
+      _ -> {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
     end
   end
 
@@ -237,6 +260,18 @@ defmodule HacLongWeb.GameChannel do
     with :ok <- limit({:party, uid}, 40, :timer.minutes(1)),
          :ok <- result do
       {:reply, {:ok, %{party: party_view(uid)}}, socket}
+    else
+      {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
+    end
+  end
+
+  # tìm người chơi theo vài ký tự trong tên (mục Bạn bè)
+  def handle_in("friends", %{"op" => "search"} = p, socket) do
+    uid = socket.assigns.user_id
+
+    with :ok <- limit({:friend_search, uid}, 30, :timer.minutes(1)),
+         {:ok, rows} <- Friends.search(uid, p["q"]) do
+      {:reply, {:ok, %{results: rows}}, socket}
     else
       {:error, msg} -> {:reply, {:error, %{msg: msg}}, socket}
     end
@@ -883,7 +918,23 @@ defmodule HacLongWeb.GameChannel do
 
   # tài khoản đã đăng ký (tìm theo tên đăng nhập / tên nhân vật, có trang), xóa hẳn tài khoản
   defp admin("accounts", p, _s),
-    do: {:ok, %{accounts: HacLong.Accounts.admin_accounts(p["q"], p["page"], p["bots"] == true)}}
+    do:
+      {:ok,
+       %{
+         accounts:
+           HacLong.Accounts.admin_accounts(p["q"], p["page"], p["bots"] == true, p["country"])
+       }}
+
+  # quốc kỳ (DECISIONS "Quốc kỳ cạnh tên"): quản trị đặt / bỏ cờ của một tài khoản, không giới hạn số lần
+  defp admin("set_flag", %{"uid" => uid} = p, _s) when is_integer(uid) do
+    case HacLong.Flags.admin_set(uid, p["code"]) do
+      {:ok, r} ->
+        {:ok, %{msg: "Đã đặt cờ #{String.upcase(r.code || "—")} cho #{r.account}.", flag: r}}
+
+      e ->
+        e
+    end
+  end
 
   defp admin("delete_account", %{"uid" => uid, "confirm" => confirm}, s) when is_integer(uid) do
     u = HacLong.Accounts.get_user(uid)
@@ -1933,6 +1984,11 @@ defmodule HacLongWeb.GameChannel do
   end
 
   # quản trị đổi bộ tên: client tải lại trang để nạp bộ tên mới
+  def handle_info({:flags, changed}, socket) do
+    push(socket, "flags", %{flags: changed})
+    {:noreply, socket}
+  end
+
   def handle_info({:name_pack, pack}, socket) do
     push(socket, "name_pack", %{pack: pack})
     {:noreply, socket}

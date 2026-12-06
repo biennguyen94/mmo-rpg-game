@@ -213,26 +213,29 @@ window.HLAdmin = function (C) {
   const wmName = (n) => { const t = window.I18N ? window.I18N.tr(n) : n; return t.length > 17 ? t.slice(0, 16) + '…' : t; };
 
   // Tài khoản đã đăng ký: tìm theo tên đăng nhập / tên nhân vật, có trang; Tra cứu, Xóa hẳn (gõ tên đăng nhập để xác nhận)
-  let admAcc = { q: '', page: 1, bots: false, data: null, del: null };
+  let admAcc = { q: '', page: 1, bots: false, country: '', data: null, del: null, flag: null };
   function viewAdmAccounts() {
     const a = admAcc, d = a.data;
     const day = (t) => { try { return new Date(t).toLocaleDateString('vi-VN'); } catch (e) { return ''; } };
     const when = (t) => { try { return new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; } };
     const rows = d ? d.rows.map((u) => `<div class="item"><div class="grow">
-        <div class="name">@${C.esc(u.username)}${u.role !== 'player' ? ` <span class="tag">${C.esc(u.role)}</span>` : ''}${u.banned ? ' <span class="tag" style="color:var(--bad)">đang khóa</span>' : ''}</div>
+        <div class="name">${u.country ? C.flagImg(u.country) + ' ' : ''}@${C.esc(u.username)}${u.role !== 'player' ? ` <span class="tag">${C.esc(u.role)}</span>` : ''}${u.banned ? ' <span class="tag" style="color:var(--bad)">đang khóa</span>' : ''}</div>
         <div class="small muted">Đăng ký ${day(u.at)} · Đăng nhập gần nhất ${u.last_login ? when(u.last_login) : 'chưa ghi nhận'} · ${u.chars.length ? u.chars.map((c) => `${C.esc(c.name)} (${c.rebirths ? `CS ${c.rebirths} · ` : ''}cấp ${c.level})`).join(', ') : 'chưa có nhân vật'}</div>
         ${a.del === u.id ? `<form class="chat-form adm-del-acc" data-uid="${u.id}"><input type="text" id="adm-del-confirm" placeholder="Gõ ${C.esc(u.username)} để xác nhận" autocomplete="off"><button class="btn danger" type="submit">Xóa hẳn</button></form>
-          <p class="small" style="color:var(--bad)">Xóa tài khoản và mọi nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ). Không hoàn tác được.</p>` : ''}</div>
-        <div class="btn-row"><button class="btn small-btn" data-adm="online-lookup" data-name="${C.esc(u.username)}">Tra cứu</button>${u.role === 'admin' ? '' : `<button class="btn small-btn danger" data-adm="acc-del" data-uid="${u.id}">🗑</button>`}</div></div>`).join('') : '';
+          <p class="small" style="color:var(--bad)">Xóa tài khoản và mọi nhân vật (đồ, vàng, bạn bè, thư, hàng trên chợ). Không hoàn tác được.</p>` : ''}
+        ${a.flag === u.id ? `<form class="chat-form adm-flag-acc" data-uid="${u.id}"><input type="text" id="adm-flag-code" maxlength="2" value="${C.esc(u.country || '')}" placeholder="Mã nước 2 chữ (vn, us…), trống = bỏ cờ" autocomplete="off"><button class="btn" type="submit">Đặt cờ</button></form>
+          <p class="small muted">Quản trị đổi không giới hạn, không tính lượt 7 ngày của người chơi.</p>` : ''}</div>
+        <div class="btn-row"><button class="btn small-btn" data-adm="online-lookup" data-name="${C.esc(u.username)}">Tra cứu</button>${isAdminRole() ? `<button class="btn small-btn" data-adm="acc-flag" data-uid="${u.id}" title="Đổi quốc kỳ">🏳️</button>` : ''}${u.role === 'admin' ? '' : `<button class="btn small-btn danger" data-adm="acc-del" data-uid="${u.id}">🗑</button>`}</div></div>`).join('') : '';
     return `<div class="card" id="adm-accounts"><div class="row"><h3 class="grow">Tài khoản đã đăng ký${d ? ` (${C.fmt(d.total)})` : ''}</h3></div>
       <form id="adm-acc-search" class="chat-form"><input type="text" id="adm-acc-q" value="${C.esc(a.q)}" placeholder="Tên đăng nhập hoặc tên nhân vật (để trống: tất cả)" autocomplete="off"><button class="btn" type="submit">Xem</button></form>
-      <label class="row small"><input type="checkbox" id="adm-acc-bots" ${a.bots ? 'checked' : ''}> Hiện cả bot</label>
+      <div class="row small"><label class="row grow"><input type="checkbox" id="adm-acc-bots" ${a.bots ? 'checked' : ''}> Hiện cả bot</label>
+        <input type="text" id="adm-acc-c" class="adm-acc-c" maxlength="4" value="${C.esc(a.country)}" placeholder="Lọc cờ: vn / none" autocomplete="off" title="Mã nước 2 chữ, none = chưa có cờ; bấm Xem"></div>
       ${d ? `<div class="list">${rows || '<p class="small muted">Không có tài khoản nào.</p>'}</div>
         ${d.pages > 1 ? `<div class="btn-row"><button class="btn small-btn" data-adm="acc-page" data-v="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''}>‹ Trước</button><span class="small">Trang ${d.page}/${d.pages}</span><button class="btn small-btn" data-adm="acc-page" data-v="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''}>Sau ›</button></div>` : ''}` : ''}
     </div>`;
   }
   async function admAccLoad() {
-    try { admAcc.data = (await C.Net.admin('accounts', { q: admAcc.q, page: admAcc.page, bots: admAcc.bots })).accounts; } catch (e) { C.toast(e.msg, true); }
+    try { admAcc.data = (await C.Net.admin('accounts', { q: admAcc.q, page: admAcc.page, bots: admAcc.bots, country: admAcc.country || null })).accounts; } catch (e) { C.toast(e.msg, true); }
     C.render();
   }
 
@@ -1009,6 +1012,7 @@ window.HLAdmin = function (C) {
     if (op.startsWith('t-')) return onAdmTool(t);
     if (op === 'reload') { C.adm.reports = null; C.render(); return loadReports(); }
     if (op === 'acc-page') { admAcc.page = +d.v; return admAccLoad(); }
+    if (op === 'acc-flag') { admAcc.flag = admAcc.flag === +d.uid ? null : +d.uid; C.render(); return; }
     if (op === 'acc-del') { admAcc.del = admAcc.del === +d.uid ? null : +d.uid; C.render(); return; }
     // Đang online: tải lại ngay, không chờ lượt tự cập nhật
     if (op === 'online-reload') { await C.admOnline(true); C.toast('Đã tải lại.'); return; }

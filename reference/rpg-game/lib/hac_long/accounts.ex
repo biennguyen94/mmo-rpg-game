@@ -343,7 +343,7 @@ defmodule HacLong.Accounts do
   tên nhân vật (không phân biệt hoa thường); `bots`: có tính tài khoản bot không. Trang `page` (từ 1), mỗi trang 30.
   Trả `%{total, page, pages, rows: [%{id, username, role, at, last_login, banned, chars: [%{id, name, level, rebirths}]}]}`.
   """
-  def admin_accounts(q, page, bots \\ false) do
+  def admin_accounts(q, page, bots \\ false, country \\ nil) do
     q = if is_binary(q), do: String.trim(q), else: ""
     page = if is_integer(page) and page > 0, do: page, else: 1
     like = "%" <> String.replace(q, ~w(% _ \\), &("\\" <> &1)) <> "%"
@@ -352,6 +352,19 @@ defmodule HacLong.Accounts do
       from u in User,
         where: is_nil(u.account_id),
         where: ^bots or u.role != "bot"
+
+    # lọc theo cờ (DECISIONS "Quốc kỳ cạnh tên"): "none" = chưa có cờ
+    base =
+      case country do
+        "none" ->
+          from(u in base, where: is_nil(u.country))
+
+        c when is_binary(c) and c != "" ->
+          from(u in base, where: u.country == ^String.downcase(c))
+
+        _ ->
+          base
+      end
 
     base =
       if q == "",
@@ -383,7 +396,8 @@ defmodule HacLong.Accounts do
             role: u.role,
             at: u.inserted_at,
             last_login: u.last_login_at,
-            banned_until: u.banned_until
+            banned_until: u.banned_until,
+            country: u.country
           }
       )
 
@@ -411,6 +425,7 @@ defmodule HacLong.Accounts do
           at: u.at,
           last_login: u.last_login,
           banned: u.banned_until != nil and DateTime.compare(u.banned_until, now) == :gt,
+          country: u.country || (u.role == "bot" && HacLong.Flags.bot_flag(u.id)) || nil,
           chars: Map.get(chars, u.id, [])
         }
       end

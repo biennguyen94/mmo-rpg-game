@@ -8,9 +8,20 @@
       "version": 1,
       "verified": false
     },
+    "flags": {
+      "_doc": "DECISIONS \"Quốc kỳ cạnh tên\": cờ theo tài khoản (mọi nhân vật cùng cờ), hiện cạnh tên ở hồ sơ, chat, xếp hạng, Quanh đây, bạn bè, bảng Đồ sát ai, nhãn trên bản đồ (Cài đặt hl-flags tắt được trên bản đồ). change_days: đổi cờ cách nhau ít nhất bấy nhiêu ngày (lần chọn đầu không tính; quản trị đổi không giới hạn). pinned: nước ghim đầu danh sách chọn. Bot chưa có cờ: bot_other_pct phần bot mang cờ trong bot_others (chọn cố định theo id), còn lại cờ bot_default.",
+      "change_days": 7,
+      "pinned": "vn",
+      "bot_default": "vn",
+      "bot_other_pct": 0.1,
+      "bot_others": ["us", "jp", "kr", "th", "ph", "id", "my", "sg", "la", "kh", "fr", "de", "gb", "au", "ca", "br", "tw"],
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
     "ui_prefs": {
       "_doc": "DECISIONS \"Tính năng C1–C6\" (C3): cài đặt giao diện lưu theo tài khoản. Client gửi các khóa localStorage trong keys (chuỗi, dài tối đa max_len); vào game ở máy khác thì chép về máy đó. Chỉ là giao diện, không ảnh hưởng gameplay.",
-      "keys": ["hl-slay-tap", "hl-theme", "hl-fx", "hl-mobname", "hl-doll-gear", "hl-doll-anim", "hl-players", "hl-selfname", "hl-wide", "hl-minimap", "hl-icons", "hl-setgrp", "hl-lang", "hac-long-sound", "hl-tl-theme", "hl-lt-voice", "hl-lt-board", "hl-zoom", "hl-ev-alert", "hl-tet-petals", "hl-minimap-pos", "hl-minimap-scale", "hl-adm-hide"],
+      "keys": ["hl-flags", "hl-flag-asked", "hl-slay-tap", "hl-theme", "hl-fx", "hl-mobname", "hl-doll-gear", "hl-doll-anim", "hl-players", "hl-selfname", "hl-wide", "hl-minimap", "hl-icons", "hl-setgrp", "hl-lang", "hac-long-sound", "hl-tl-theme", "hl-lt-voice", "hl-lt-board", "hl-zoom", "hl-ev-alert", "hl-tet-petals", "hl-minimap-pos", "hl-minimap-scale", "hl-adm-hide"],
       "max_len": 300
     },
     "event_nav": {

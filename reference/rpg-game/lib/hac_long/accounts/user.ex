@@ -26,6 +26,10 @@ defmodule HacLong.Accounts.User do
 
     # cài đặt giao diện theo tài khoản (DECISIONS "Tính năng C1–C6"): khóa → chuỗi, chỉ khóa trong `RULES.ui_prefs.keys`
     field :ui_prefs, :map, default: %{}
+
+    # quốc kỳ cạnh tên (DECISIONS "Quốc kỳ cạnh tên"): mã nước chữ thường, nil = không hiện; country_at = lần đổi gần nhất
+    field :country, :string
+    field :country_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
 

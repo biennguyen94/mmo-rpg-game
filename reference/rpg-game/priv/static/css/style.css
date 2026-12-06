@@ -2067,3 +2067,23 @@ details.skill-tower > summary h4 { display: inline; }
 /* 💪 Sức quái sự kiện (quản trị) */
 .adm-ev-tune{overflow-x:auto}.adm-ev-tune table{border-collapse:collapse;width:100%}.adm-ev-tune td,.adm-ev-tune th{padding:3px 4px;text-align:left}.adm-ev-tune input.changed{border-color:var(--gold,#d4a017)}
 .pick-slay-pop .slay-go{color:var(--red,#e05252);font-size:1.1em}.pick-slay-pop .item[disabled]{opacity:.5}
+
+/* Quốc kỳ cạnh tên (DECISIONS "Quốc kỳ cạnh tên"): hình flag-icons 4:3 */
+img.flag { display: inline-block; width: 1.25em; height: 0.94em; vertical-align: -0.08em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); object-fit: cover; }
+.flag.none { display: inline-block; width: 1.25em; text-align: center; font-size: 0.9em; }
+.flag-slot:empty { display: none; }
+.flag-btn { background: none; border: 0; padding: 2px; margin: -2px 0; font: inherit; cursor: pointer; border-radius: 4px; outline: 1px dashed rgba(240, 207, 122, 0.45); outline-offset: 1px; }
+.flag-btn img.flag { width: 1.1em; height: 0.83em; }
+.flag-pick { text-align: left; margin-top: 8px; }
+.flag-pick input { width: 100%; margin: 6px 0; }
+.flag-list { max-height: 46vh; overflow-y: auto; }
+.flag-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.flag-opt.on { outline: 1px solid var(--gold, #f0cf7a); border-radius: 6px; }
+.flag-opt img.flag { width: 28px; height: 21px; }
+.adm-acc-c { width: 9em; }
+
+/* Bạn bè: kết quả tìm theo vài ký tự (DECISIONS "Tìm bạn theo vài ký tự") */
+.friend-found { margin-top: 8px; }
+.friend-found .item { align-items: center; gap: 8px; }
+.friend-found .people-main { display: block; min-width: 0; background: none; border: 0; padding: 2px 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.friend-found .people-main .name { text-decoration: underline dotted rgba(240, 207, 122, 0.5); text-underline-offset: 3px; }

@@ -184,6 +184,7 @@
         ch.on('tet_lion', (m) => cb.tetLion && cb.tetLion(m));
         ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
         ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
+        ch.on('flags', (m) => cb.flags && cb.flags(m.flags || {}));
         ch.onError(() => { if (channel === ch) lost(); });
         ch.join()
           .receive('ok', (r) => {
@@ -432,6 +433,9 @@
     eventsSchedule() { return push('events_schedule', {}); },
     // C3: cài đặt giao diện theo tài khoản (server chỉ giữ khóa trong `prefs_keys`)
     savePrefs(prefs) { return push('prefs_save', { prefs }); },
+    // Quốc kỳ cạnh tên: đổi cờ tài khoản ("" = bỏ cờ) → { my_flag }; hỏi cờ của các tên chưa biết → { flags }
+    flagSet(code) { return push('flag_set', { code }); },
+    flagsLookup(names) { return push('flags_lookup', { names }); },
     // C6: lịch sử thưởng sự kiện của nhân vật
     eventHistory() { return push('event_history', {}); },
 
@@ -466,6 +470,7 @@
     onSky(f) { cb.sky = f; },
     onBloodMoon(f) { cb.bloodMoon = f; },
     onBf(f) { cb.bf = f; },
+    onFlags(f) { cb.flags = f; },
     onBfEnd(f) { cb.bfEnd = f; },
     onInvasion(f) { cb.invasion = f; },
     onNotice(f) { cb.notice = f; },

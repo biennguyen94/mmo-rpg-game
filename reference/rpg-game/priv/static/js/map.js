@@ -367,11 +367,12 @@
       // tên: không đè lên tên đã vẽ (trừ người đang đồ sát với mình / vừa 📍) → chấm nhỏ
       const name = (csOn && csHolder && o.tag === csHolder ? '👑 ' : '') + (o.safe ? '🛡 ' : '') + (o.duel || mine || enemy ? '⚔ ' : '') + (o.tag ? `[${o.tag}] ` : '') + o.name;
       const col = window.HLLogic ? window.HLLogic.nameColor(o, rel) : '#f1e6cf';
-      const lx = px + TILE / 2 + off, ly = py - 15, w = name.length * 5.6 + 10;
+      const fl = flagOf(o.name);
+      const lx = px + TILE / 2 + off, ly = py - 15, w = name.length * 5.6 + 10 + (fl ? 15 : 0);
       const r = [lx - w / 2, ly - 8, w, 14];
       const hit = placed.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3]);
       if (!hit || mine || pin) {
-        placed.push(r); labels.push([name, lx, ly, col, 'p']);
+        placed.push(r); labels.push([name, lx, ly, col, 'p', fl]);
         // chủ cực (DECISIONS "Tứ Cực: canh cực"): danh hiệu cực trên tên, màu của cực
         const pl = o.pole && (window.GAME_DATA.POLES || {})[o.pole];
         if (pl) labels.push([`✦ ${pl.title}`, lx, ly - 12, pl.color || '#f0cf7a', 'p']);
@@ -1063,19 +1064,34 @@
     return [Math.round(axis(vw, mw, x)), Math.round(axis(vh, mh, y))];
   }
 
-  function label(text, cx, y, color, kind) {
+  // quốc kỳ cạnh tên người chơi (DECISIONS "Quốc kỳ cạnh tên"): hình SVG nạp một lần mỗi nước
+  const flagImgs = {};
+  function flagImage(code) {
+    if (!code) return null;
+    let im = flagImgs[code];
+    if (!im) { im = flagImgs[code] = new Image(); im.onload = () => draw(); im.src = `/assets/flags/${code}.svg`; }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  const flagOf = (name) => (window.HLFlags ? window.HLFlags.of(name) : null);
+  function label(text, cx, y, color, kind, flag) {
     if (window.I18N) text = window.I18N.tr(text);
     ctx.font = '600 10px "Be Vietnam Pro", system-ui, sans-serif';
-    const w = ctx.measureText(text).width + 6;
+    const fi = flagImage(flag), fw = fi ? 15 : 0;
+    const w = ctx.measureText(text).width + 6 + fw;
     // Tết (mục player_fx): tên người chơi nền đỏ son, viền vàng
     const tet = kind === 'p' && window.TetFx && window.TetFx.feature('player_fx');
     ctx.fillStyle = tet ? 'rgba(150, 18, 24, 0.88)' : 'rgba(12, 9, 16, 0.78)';
     ctx.fillRect(Math.round(cx - w / 2), y, w, 13);
     if (tet) { ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(cx - w / 2) + 0.5, y + 0.5, w - 1, 12); }
+    if (fi) {
+      const fx0 = Math.round(cx - w / 2) + 3;
+      ctx.drawImage(fi, fx0, y + 2, 12, 9);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(fx0 + 0.5, y + 2.5, 11, 8);
+    }
     ctx.fillStyle = color || '#f1e6cf';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(text, cx, y + 1);
+    ctx.fillText(text, cx + fw / 2, y + 1);
   }
 
   function levelColor(P, lv) {
@@ -1399,7 +1415,7 @@
       const meO = world.map === P.pos.map ? world.players.find((o) => o.id === userId) : null;
       const tag = (meO && meO.tag) || (P.view && P.view.guild && P.view.guild.tag);
       const lx = px + TILE / 2, ly = py - 15 + flyBob;
-      labels.push([(tag ? `[${tag}] ` : '') + P.name, lx, ly, '#ffe9b0', 'p']);
+      labels.push([(tag ? `[${tag}] ` : '') + P.name, lx, ly, '#ffe9b0', 'p', flagOf(P.name)]);
       const pl = meO && meO.pole && (window.GAME_DATA.POLES || {})[meO.pole];
       if (pl) labels.push([`✦ ${pl.title}`, lx, ly - 12, pl.color || '#f0cf7a', 'p']);
       if (meO && meO.champ) labels.push(['👑 Thiên Hạ Đệ Nhất', lx, ly - (pl ? 24 : 12), '#ffd24a', 'p']);

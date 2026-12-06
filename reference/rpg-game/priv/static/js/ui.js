@@ -474,6 +474,8 @@
     get PETS() { return PETS; },
     get UPGRADE() { return UPGRADE; },
     get Net() { return Net; },
+    flagImg: (c) => flagImg(c),
+    regionName: (c) => regionName(c),
     get P() { return P; },
     get tab() { return tab; },
     get adm() { return adm; },
@@ -597,7 +599,7 @@
       const canInvite = !inParty && (!party || party.leader === Net.userId) && (!party || party.members.length < party.max);
       return `<div class="map-dialog card">
         <div class="row"><img class="sprite" ${window.Doll.src(o.look)} alt=""><div class="grow">
-          ${honorTags(o)}<h3>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h3>
+          ${honorTags(o)}<h3>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${flagHtml(o.name)}${esc(o.name)}</h3>
           <p class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `CS${o.rebirths} · ` : ''}Cấp ${o.level}</p></div></div>
         <p class="small">${[o.gear.weapon, o.gear.armor, o.gear.shield, o.gear.wing].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="btn-row">
@@ -609,6 +611,13 @@
         </div>
         ${slayRow(o)}
         <div class="btn-row"><button class="btn small-btn" data-act="${o.blocked ? 'unblock' : 'chat-block'}" data-uid="${o.id}">${o.blocked ? 'Bỏ chặn chat' : 'Chặn chat'}</button><button class="btn small-btn" data-act="dialog-close">Đóng</button></div>
+      </div>`;
+    }
+    if (dialog.type === 'flag') {
+      const c = dialog.code;
+      return `<div class="map-dialog card flag-ask">
+        <h3>Quốc kỳ cạnh tên</h3><p class="small">Hiện lá cờ cạnh tên nhân vật của bạn? Gợi ý: ${flagImg(c)} <b>${esc(regionName(c))}</b></p>
+        <div class="btn-row"><button class="btn primary" data-act="flag-set" data-code="${c}">Dùng cờ này</button><button class="btn" data-act="flag-pick">Chọn nước khác</button><button class="btn" data-act="flag-later">Để sau</button></div>
       </div>`;
     }
     if (dialog.type === 'boss') {
@@ -1012,7 +1021,7 @@
     if (!m.uid) return `<div class="chat-line system ${m.guild ? 'guild' : ''}">${m.guild ? '[Bang] ' : ''}${esc(m.text)}</div>`;
     const mine = m.uid === Net.userId;
     const title = (m.guild ? '<span class="guild-mark">[Bang]</span> ' : '') + (m.party ? '<span class="party-mark">[Đội]</span> ' : '') + (m.tag ? `<span class="guild-tag">[${esc(m.tag)}]</span> ` : '') + (m.title ? `<span class="title-tag">${esc(m.title)}</span> ` : '');
-    const name = title + (mine || m.id == null ? `<b>${esc(m.name)}</b>` : `<button class="chat-name" data-chat="${m.id}">${esc(m.name)}</button>`);
+    const name = title + flagHtml(m.name) + (mine || m.id == null ? `<b>${esc(m.name)}</b>` : `<button class="chat-name" data-chat="${m.id}">${esc(m.name)}</button>`);
     const menu = m.id != null && chatMenu === m.id
       ? `<div class="chat-menu"><button class="btn small-btn" data-act="chat-report" data-id="${m.id}">Báo cáo tin này</button><button class="btn small-btn" data-act="chat-block" data-uid="${m.uid}">Chặn ${esc(m.name)}</button></div>` : '';
     return `<div class="chat-line ${mine ? 'mine' : ''} ${m.guild ? 'guild' : ''} ${m.party ? 'party' : ''}">${name} ${m.guild || m.party ? '' : `<span class="muted small">${esc(mapName(m.map))}</span> `}${esc(m.text)}${menu}</div>`;
@@ -1259,7 +1268,7 @@
   function viewPick() {
     if (!pickUi || !P || P.pos.map === undefined) return '';
     const rel = { party: party ? party.members.map((x) => x.id) : [], tag: P.guild && P.guild.tag, enemy: bfEnemyTag() };
-    const who = (o) => `<img class="sprite sm" ${window.Doll.src(o.look)} alt=""><div class="grow"><div class="name" style="color:${window.HLLogic.nameColor(o, rel)}">${o.tag ? `[${esc(o.tag)}] ` : ''}${esc(o.name)}${o.red ? ' 🔴' : ''}${o.safe ? ' 🛡' : ''}${o.duel ? ' ⚔' : ''}</div>
+    const who = (o) => `<img class="sprite sm" ${window.Doll.src(o.look)} alt=""><div class="grow"><div class="name" style="color:${window.HLLogic.nameColor(o, rel)}">${o.tag ? `[${esc(o.tag)}] ` : ''}${flagHtml(o.name)}${esc(o.name)}${o.red ? ' 🔴' : ''}${o.safe ? ' 🛡' : ''}${o.duel ? ' ⚔' : ''}</div>
       <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `CS ${o.rebirths} · ` : ''}Cấp ${o.level}</div></div>`;
     const o = pickUi.sel != null ? pickPerson(pickUi.sel) : null;
     if (o) {
@@ -1557,7 +1566,7 @@
     const where = here ? `ô (${o.x}, ${o.y})` : esc(o.map_name || '');
     return `<div class="item people-row"><button class="grow people-main" data-act="profile" data-uid="${o.id}">
         <img class="sprite sm" ${window.Doll.src(o.look)} alt="">
-        <div class="grow"><div class="name" style="color:${window.HLLogic.nameColor(o, rel)}">${o.tag ? `[${esc(o.tag)}] ` : ''}${esc(o.name)}${inParty ? ' <span class="small">· Đội</span>' : ''}</div>
+        <div class="grow"><div class="name" style="color:${window.HLLogic.nameColor(o, rel)}">${o.tag ? `[${esc(o.tag)}] ` : ''}${flagHtml(o.name)}${esc(o.name)}${inParty ? ' <span class="small">· Đội</span>' : ''}</div>
           <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `Chuyển sinh ${o.rebirths} · ` : ''}Cấp ${o.level} · ${where}${o.red ? ' · 🔴 tên đỏ' : ''}${o.duel ? ' · ⚔ đang đồ sát' : ''}</div></div></button>
         ${here || o.map === P.pos.map ? `<button class="btn small-btn" data-act="people-pin" data-uid="${o.id}" title="Chỉ trên bản đồ" aria-label="Chỉ ${esc(o.name)} trên bản đồ">📍</button>${slayBtn(o)}` : ''}</div>`;
   }
@@ -1625,7 +1634,8 @@
       ${actions}
       <div class="card prof-head">
         <div class="prof-tags">${honorTags(o)}</div>
-        <h2 class="display" ${pr.red_s ? 'style="color:#ff3b3b"' : ''}>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${esc(o.name)}</h2>
+        <h2 class="display" ${pr.red_s ? 'style="color:#ff3b3b"' : ''}>${o.guild ? `<span class="guild-tag">[${esc(o.guild.tag)}]</span> ` : ''}${o.me ? `<button class="flag-btn" data-act="flag-pick" title="Đổi quốc kỳ" aria-label="Đổi quốc kỳ">${myFlag.code ? flagImg(myFlag.code) : '<span class="flag none">🏳️</span>'}</button> ` : flagHtml(o.name)}${esc(o.name)}</h2>
+        ${o.me && flagUi.pick ? viewFlagPick() : ''}
         ${pr.red_s ? `<div class="small" style="color:#ff3b3b">🔴 Tên đỏ (đồ sát) · còn ${Math.ceil(pr.red_s / 60)} phút · gục mất vàng gấp ${RULES.slay.redMult} lần</div>` : ''}
         ${pr.protect_s ? `<div class="small" style="color:var(--good)">🛡 Được bảo vệ sau khi gục · còn ${pr.protect_s} giây</div>` : ''}
         ${o.guild ? `<div class="small muted">Bang ${esc(o.guild.name)}</div>` : ''}
@@ -1847,7 +1857,7 @@
       ${rows == null ? '<p class="small muted">Đang tải…</p>'
         : rows.length === 0 ? `<p class="small muted">${board.kind === 'guild' ? 'Chưa có bang nào. Lập bang ở thẻ Bang hội.' : board.kind === 'tower' ? 'Chưa ai leo Tháp Vô Tận. Gặp Người Gác Tháp ở Làng.' : 'Chưa có ai.'}</p>`
         : board.kind === 'guild' ? `<ol class="board">${rows.map((g) => `<li class="${P.guild && P.guild.id === g.id ? 'me' : ''}"><span class="num rank">${g.rank}</span><span class="grow"><span class="guild-tag">[${esc(g.tag)}]</span> ${esc(g.name)} <span class="small muted">${g.members} người</span></span><span class="num">Cấp ${g.level}</span></li>`).join('')}</ol>`
-        : `<ol class="board">${rows.map((r) => prow(r, `<span class="num rank">${r.rank}</span><span class="grow">${r.title ? `<span class="title-tag">${esc(r.title)}</span> ` : ''}${esc(r.name)} <span class="small muted">${CLASSES[r.cls] ? CLASSES[r.cls].name : ''}</span></span><span class="num">${value(r)}</span>`)).join('')}</ol>`}
+        : `<ol class="board">${rows.map((r) => prow(r, `<span class="num rank">${r.rank}</span><span class="grow">${r.title ? `<span class="title-tag">${esc(r.title)}</span> ` : ''}${board.kind === 'guild' ? '' : flagHtml(r.name)}${esc(r.name)} <span class="small muted">${CLASSES[r.cls] ? CLASSES[r.cls].name : ''}</span></span><span class="num">${value(r)}</span>`)).join('')}</ol>`}
     </div>`;
   }
 
@@ -2005,10 +2015,40 @@
     try {
       const r = await Net.friends(op, payload);
       friendsUi.data = r; friendsUi.dm = r.unread;
+      friendRelSync();
       if (r.msg) toast(r.msg);
     } catch (e) { toast(e.msg, true); }
     if (dialog && dialog.type === 'player') dialog = null;
     render();
+  }
+  // Tìm bạn (anh yêu cầu 2026-12-06): gõ vài ký tự → Tìm → mọi nhân vật có tên chứa chuỗi đó, nút Kết bạn ngay cạnh,
+  // chạm tên xem hồ sơ. `friendsUi.found` = { q, rows | null (đang tìm) }
+  function friendRelSync() {
+    const f = friendsUi.found, d = friendsUi.data;
+    if (!f || !f.rows || !d) return;
+    const ids = (l) => new Set((l || []).map((x) => x.id));
+    const fr = ids(d.friends), out = ids(d.outgoing), inc = ids(d.incoming);
+    for (const r of f.rows) r.rel = fr.has(r.id) ? 'friend' : out.has(r.id) ? 'out' : inc.has(r.id) ? 'in' : null;
+  }
+  async function friendSearch(q) {
+    friendsUi.found = { q, rows: null };
+    render();
+    try { friendsUi.found = { q, rows: (await Net.friends('search', { q })).results }; } catch (e) { friendsUi.found = null; toast(e.msg, true); }
+    render();
+  }
+  function friendFound() {
+    const f = friendsUi.found;
+    if (!f) return '';
+    if (!f.rows) return '<p class="small muted">Đang tìm…</p>';
+    if (!f.rows.length) return `<p class="small muted">Không có nhân vật nào tên có "${esc(f.q)}".</p>`;
+    const btn = (r) => r.rel === 'friend' ? '<span class="tag">✓ Bạn bè</span>'
+      : r.rel === 'out' ? '<span class="small muted">Đã mời</span>'
+      : r.rel === 'in' ? `<button class="btn small-btn primary" data-act="friend-op" data-op="accept" data-uid="${r.id}">Nhận lời</button>`
+      : `<button class="btn small-btn primary" data-act="friend-op" data-op="request" data-uid="${r.id}">➕ Kết bạn</button>`;
+    return `<div class="list friend-found">${f.rows.map((r) => `<div class="item"><button class="grow people-main" data-act="profile" data-uid="${r.id}">
+        <div class="name">${r.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${flagHtml(r.name)}${esc(r.name)}</div>
+        <div class="small muted">${CLASSES[r.cls] ? CLASSES[r.cls].name : ''} · ${r.rebirths ? `CS ${r.rebirths} · ` : ''}Cấp ${r.level}</div></button>${btn(r)}</div>`).join('')}</div>
+      ${f.rows.length >= 20 ? '<p class="small muted">Chỉ hiện 20 người đầu, gõ thêm chữ cho gọn.</p>' : ''}`;
   }
   async function openChat(uid) {
     friendsUi.open = true;
@@ -2048,7 +2088,7 @@
   // Quản trị: tab riêng người chơi đã nhắn (không phải bạn thật), cuộn được khi nhiều người
   function othersCard(d) {
     return `<div class="card"><h3>Người chơi nhắn tin</h3>${d.others.length ? `<div class="list" style="max-height:60vh;overflow-y:auto">${d.others.map((f) => `<div class="item"><div class="grow">
-        <div class="name">${f.online ? '<span style="color:var(--good)">●</span>' : '<span class="muted">○</span>'} ${esc(f.name)}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
+        <div class="name">${f.online ? '<span style="color:var(--good)">●</span>' : '<span class="muted">○</span>'} ${flagHtml(f.name)}${esc(f.name)}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
         <div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div></div>
         <button class="btn small-btn" data-act="dm-clear" data-uid="${f.id}" title="Xóa cả cuộc trò chuyện">🗑</button>
         <button class="btn ${f.unread ? 'primary' : ''}" data-act="dm-open" data-uid="${f.id}">💬 Nhắn</button></div>`).join('')}</div>` : '<p class="small muted">Chưa có ai nhắn.</p>'}</div>`;
@@ -2068,16 +2108,17 @@
     const d = friendsUi.data;
     const head = `<div class="row"><h2 class="display grow">👥 Bạn bè</h2><button class="btn" data-act="friends-close">Đóng</button></div>`;
     if (!d) return head + '<p class="small muted">Đang tải…</p>';
-    const person = (f) => `<div class="name">${esc(f.name)}</div><div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div>`;
+    const person = (f) => `<div class="name">${flagHtml(f.name)}${esc(f.name)}</div><div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div>`;
     return `${head}
-      <div class="card"><form id="friend-add" class="chat-form" autocomplete="off"><input type="text" id="friend-name" maxlength="20" placeholder="Tên nhân vật muốn kết bạn"><button class="btn primary" type="submit">Kết bạn</button></form>
-        <p class="small muted">Hoặc chạm vào người chơi trên bản đồ → Kết bạn. Tối đa ${d.max} bạn. Chỉ nhắn riêng được cho bạn bè.</p></div>
+      <div class="card"><form id="friend-add" class="chat-form" autocomplete="off"><input type="search" id="friend-name" maxlength="16" placeholder="Tìm tên nhân vật (vài chữ là đủ)" value="${esc((friendsUi.found || {}).q || '')}" aria-label="Tìm tên nhân vật"><button class="btn primary" type="submit">🔍 Tìm</button></form>
+        ${friendFound()}
+        <p class="small muted">Chạm tên để xem hồ sơ. Hoặc chạm vào người chơi trên bản đồ → Kết bạn. Tối đa ${d.max} bạn. Chỉ nhắn riêng được cho bạn bè.</p></div>
       ${d.incoming.length ? `<div class="card"><h3>Lời mời kết bạn</h3><div class="list">${d.incoming.map((f) => `<div class="item"><div class="grow">${person(f)}</div>
         <button class="btn small-btn" data-act="friend-op" data-op="decline" data-uid="${f.id}">Từ chối</button><button class="btn small-btn primary" data-act="friend-op" data-op="accept" data-uid="${f.id}">Nhận</button></div>`).join('')}</div></div>` : ''}
       ${d.admin ? `<div class="seg"><button class="btn small-btn ${friendsUi.tab !== 'others' ? 'primary' : ''}" data-act="friends-tab" data-ftab="friends">Bạn bè (${d.friends.length})</button><button class="btn small-btn ${friendsUi.tab === 'others' ? 'primary' : ''}" data-act="friends-tab" data-ftab="others">Người chơi nhắn (${d.others.length})${d.others.some((x) => x.unread) ? ` · ${d.others.reduce((n, x) => n + x.unread, 0)} mới` : ''}</button></div>` : ''}
       ${d.admin && friendsUi.tab === 'others' ? othersCard(d) : ''}
       <div class="card" ${d.admin && friendsUi.tab === 'others' ? 'hidden' : ''}><h3>Bạn bè (${d.friends.length})</h3>${d.friends.length ? `<div class="list">${d.friends.map((f) => `<div class="item"><div class="grow">
-          <div class="name">${f.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${esc(f.name)}${f.admin ? ' <span class="tag gold">👑 Quản trị</span>' : ''}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
+          <div class="name">${f.online ? '<span style="color:var(--good)" title="Đang online">●</span>' : '<span class="muted" title="Không online">○</span>'} ${flagHtml(f.name)}${esc(f.name)}${f.admin ? ' <span class="tag gold">👑 Quản trị</span>' : ''}${f.unread ? ` <span class="tag gold num">${f.unread} tin mới</span>` : ''}</div>
           <div class="small muted">${f.level ? `Cấp ${f.level}` : ''}${f.cls && CLASSES[f.cls] ? ` ${CLASSES[f.cls].name}` : ''}</div>
           <div class="btn-row">${f.admin && !d.admin ? '<span class="small muted">Luôn là bạn</span>' : friendsUi.confirm === f.id
             ? `<button class="btn small-btn danger" data-act="friend-op" data-op="remove" data-uid="${f.id}">Hủy kết bạn thật?</button>`
@@ -2347,6 +2388,100 @@
   // gửi cài đặt lên server ngay (không đợi 3 giây): dùng khi tải lại trang ngay sau đó thì không bị bản cũ đè
   function prefsNow() { clearTimeout(prefsTimer); prefsPush(); }
 
+  // ---------- Quốc kỳ cạnh tên (DECISIONS "Quốc kỳ cạnh tên") ----------
+  // Cờ theo tài khoản; server gửi bảng tên → mã khi vào game và phần đổi qua sự kiện "flags". Tên chưa có trong bảng thì
+  // hỏi gộp một lần (flags_lookup) rồi điền vào chỗ trống `.flag-slot`. Hình: flag-icons (MIT, CREDITS.md).
+  const FLAGS = {};
+  let flagCodes = [], myFlag = { code: null, next_at: null };
+  const flagUi = { pick: false, q: '' };
+  const flagAsked = new Set(), flagQueue = new Set();
+  let flagTimer = null;
+  const flagsOn = () => pref('hl-flags', '1') !== '0';
+  const regionName = (() => {
+    let dn = null; try { dn = new Intl.DisplayNames(['vi'], { type: 'region' }); } catch (e) { dn = null; }
+    return (c) => { try { return (dn && dn.of(c.toUpperCase())) || c.toUpperCase(); } catch (e) { return c.toUpperCase(); } };
+  })();
+  const flagImg = (c) => `<img class="flag" src="/assets/flags/${c}.svg" alt="${esc(c.toUpperCase())}" title="${esc(regionName(c))}" loading="lazy">`;
+  function flagHtml(name) {
+    if (name == null) return '';
+    const c = FLAGS[name];
+    if (c) return flagImg(c) + ' ';
+    if (c === null || flagAsked.has(name)) return '';
+    flagQueue.add(name);
+    if (!flagTimer) flagTimer = setTimeout(flagLookup, 400);
+    return `<span class="flag-slot" data-fn="${esc(name)}"></span>`;
+  }
+  function flagLookup() {
+    flagTimer = null;
+    const names = [...flagQueue].slice(0, 200);
+    names.forEach((n) => { flagQueue.delete(n); flagAsked.add(n); });
+    if (flagQueue.size) flagTimer = setTimeout(flagLookup, 400);
+    if (!names.length) return;
+    Net.flagsLookup(names).then((r) => { flagsPatch(r.flags || {}); }).catch(() => { /* thôi, lần sau */ });
+  }
+  // nhận cờ mới (bảng đầy đủ hoặc phần đổi): điền vào chỗ đang hiện, không vẽ lại cả màn
+  function flagsPatch(m) {
+    for (const [n, c] of Object.entries(m)) FLAGS[n] = c || null;
+    for (const el of document.querySelectorAll('.flag-slot')) {
+      const c = FLAGS[el.dataset.fn];
+      if (c !== undefined) el.outerHTML = c ? flagImg(c) + ' ' : '';
+    }
+    if (window.MapView && window.MapView.draw) window.MapView.draw();
+  }
+  function flagsIn(r) {
+    if (!r) return;
+    if (r.flags) { for (const k of Object.keys(FLAGS)) delete FLAGS[k]; Object.assign(FLAGS, r.flags); }
+    if (r.flag_codes) flagCodes = r.flag_codes;
+    if (r.my_flag) myFlag = r.my_flag;
+  }
+  window.HLFlags = { of: (name) => (flagsOn() ? FLAGS[name] || null : null) };
+  // gợi ý theo ngôn ngữ trình duyệt (vi → vn, en-US → us, …)
+  function flagGuess() {
+    for (const l of navigator.languages || [navigator.language || '']) {
+      const m = /^([a-z]{2})(?:-([A-Za-z]{2}))?/.exec(l || '');
+      if (!m) continue;
+      if (m[2] && flagCodes.includes(m[2].toLowerCase())) return m[2].toLowerCase();
+      if (m[1] === 'vi') return 'vn';
+      if (flagCodes.includes(m[1]) && !['en', 'ar', 'es', 'pt', 'zh'].includes(m[1])) return m[1];
+    }
+    return (RULES.flags || {}).pinned || 'vn';
+  }
+  // chưa có cờ và chưa hỏi: một hộp nhỏ trên bản đồ (không bắt buộc)
+  function flagPrompt() {
+    if (myFlag.code || myFlag.next_at || pref('hl-flag-asked', '') === '1' || dialog) return;
+    // kịch bản e2e (`?test=1`) không hỏi, trừ khi mở kèm `&flagask=1` (e2e/flags.mjs): hộp hỏi che bản đồ của kịch bản khác
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('test') === '1' && qs.get('flagask') !== '1') return;
+    dialog = { type: 'flag', code: flagGuess() };
+  }
+  const flagNorm = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  function flagList() {
+    const pin = (RULES.flags || {}).pinned || 'vn', q = flagNorm(flagUi.q.trim());
+    const all = flagCodes.map((c) => [c, regionName(c)]).sort((a, b) => (a[0] === pin ? -1 : b[0] === pin ? 1 : a[1].localeCompare(b[1], 'vi')));
+    const rows = all.filter(([c, n]) => !q || flagNorm(n).includes(q) || c === q);
+    const none = !q || flagNorm('Không hiện cờ').includes(q)
+      ? `<button class="item flag-opt ${myFlag.code ? '' : 'on'}" data-act="flag-set" data-code=""><span class="flag none">🚫</span><span class="grow">Không hiện cờ</span></button>` : '';
+    return none + (rows.map(([c, n]) => `<button class="item flag-opt ${myFlag.code === c ? 'on' : ''}" data-act="flag-set" data-code="${c}">${flagImg(c)}<span class="grow">${esc(n)}</span></button>`).join('') || '<p class="small muted">Không thấy nước nào.</p>');
+  }
+  function viewFlagPick() {
+    const wait = myFlag.next_at ? `<p class="small muted">Đổi lại được từ ${new Date(myFlag.next_at).toLocaleString('vi-VN')}.</p>` : '';
+    return `<div class="card flag-pick"><div class="row"><h3 class="grow">Chọn quốc kỳ</h3><button class="btn small-btn" data-act="flag-pick-close">Đóng</button></div>
+      <p class="small muted">Cờ hiện cạnh tên mọi nhân vật của tài khoản. Mỗi ${(RULES.flags || {}).change_days || 7} ngày đổi được 1 lần (lần chọn đầu không tính).</p>${wait}
+      <input id="flag-q" class="lib-q" type="search" aria-label="Tìm tên nước" placeholder="Tìm tên nước…" value="${esc(flagUi.q)}" autocomplete="off">
+      <div class="list flag-list" id="flag-list">${flagList()}</div></div>`;
+  }
+  async function flagSet(code) {
+    try {
+      const r = await Net.flagSet(code);
+      myFlag = r.my_flag || myFlag;
+      setPref('hl-flag-asked', '1');
+      flagUi.pick = false; flagUi.q = '';
+      if (dialog && dialog.type === 'flag') dialog = null;
+      toast(code ? `Đã đổi cờ: ${regionName(code)}.` : 'Đã bỏ cờ.');
+    } catch (e) { toast(e.msg, true); }
+    render();
+  }
+
   // C3 (DECISIONS "Tính năng C1–C6"): cài đặt giao diện theo tài khoản. Server giữ bản theo danh sách khóa
   // `prefs_keys` (RULES.ui_prefs); vào game: server có thì chép về máy này (đổi ngôn ngữ / âm thanh thì tải lại
   // trang một lần), chưa có thì gửi bản của máy lên. Đổi gì thì gửi lại sau ít giây (và mỗi 30 giây, khi rời tab).
@@ -2440,6 +2575,9 @@
         <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn và đồng đội luôn hiện. Xem đủ danh sách ở tab Quanh đây.</p>
         <div class="row"><span class="grow small">Tên và danh hiệu của mình trên bản đồ</span>
           ${toggle('self-name', Map_.selfNameOn())}</div>
+        <div class="row"><span class="grow small">Hiện cờ trên bản đồ</span>
+          ${toggle('map-flags', flagsOn())}</div>
+        <p class="small muted">Cờ vẫn hiện ở hồ sơ, chat, xếp hạng. Đổi cờ của mình: Hồ sơ → chạm lá cờ cạnh tên.</p>
         <div class="row"><span class="grow small">Khung game rộng trên màn hình lớn (máy tính bảng, máy tính)</span>
           ${toggle('wide-ui', wideOn())}</div>
         <p class="small muted">Tắt: khung hẹp như trên điện thoại, hai bên để trống. Điện thoại không đổi.</p>
@@ -3080,7 +3218,7 @@
     ['events', 'campfire', 'Sự kiện'],
     ['guild', 'hill-fort', 'Bang hội'],
     ['stats', 'trophy', 'Thành tựu'],
-    ['pets', 'forest', 'Thú cưng'],
+    ['pets', 'paw', 'Thú cưng'],
     ['skills', 'sword-spin', 'Kỹ năng'],
     ['bestiary', 'skull-crossed-bones', 'Sổ quái'],
     ['library', 'open-book', 'Thư viện'],
@@ -5735,12 +5873,14 @@
     charSel = null;
     // dữ liệu theo người (chợ, danh sách online, quản trị): đổi tài khoản / nhân vật trên cùng tab thì bỏ, khỏi hiện của người cũ
     resetPerUser();
+    flagsIn(r);
     P = r ? r.player : null;
     if (r) { Map_.setUser(r.user_id); Net.userId = r.user_id; Net.isAdmin = r.admin; Net.role = r.role || 'player'; blocked = r.blocked || []; mail = { unread: r.mail || 0, list: null, open: false, filter: 'all' }; party = r.party || null; trade = r.trade || null; friendsUi = { open: false, data: null, chat: null, dm: r.dm || 0 }; notes.open = false; loadNotes(); Net.friends('list').then((d) => { friendsUi.data = d; friendsUi.dm = d.unread; refreshHud(); }).catch(() => {}); }
     tab = 'map';
     loading = false;
     render();
     // đang ngồi bàn bài (tải lại trang / ra app khác lâu): tự mở lại bàn, không cần bấm
+    if (r && !r.select) setTimeout(() => { if (P && tab === 'map' && !dialog) { flagPrompt(); if (dialog) render(); } }, 3000);
     if (r && !r.select) { loadEventsMenu(true); setTimeout(() => A.loadAdmAlerts(true), 1500); }
     if (r && !r.select) { if (window.TL && TL.resume) TL.resume(); if (window.XD && XD.resume) XD.resume(); if (window.BC && BC.resume) BC.resume(); if (window.LT && LT.resume) LT.resume(); }
   }
@@ -5930,6 +6070,16 @@
     if (!act || !P) return;
     if (act === 'rebirth-ask' || act === 'rebirth-cancel') { confirmRebirth = act === 'rebirth-ask'; render(); return; }
     if (act === 'dialog-close') { dialog = null; render(); return; }
+    if (act === 'flag-set') { flagSet(t.dataset.code || ''); return; }
+    if (act === 'flag-later') { setPref('hl-flag-asked', '1'); dialog = null; render(); return; }
+    if (act === 'flag-pick') {
+      if (dialog && dialog.type === 'flag') { dialog = null; setPref('hl-flag-asked', '1'); }
+      flagUi.pick = true; flagUi.q = '';
+      if (!(profileUi.open && profileUi.info && profileUi.info.me)) { openPlayer({ id: Net.userId }); return; }
+      render(); const q = $('#flag-q'); if (q) q.focus(); return;
+    }
+    if (act === 'flag-pick-close') { flagUi.pick = false; render(); return; }
+    if (act === 'map-flags') { setPref('hl-flags', flagsOn() ? '0' : '1'); render(); return; }
     if (act === 'noop') return;
     if (act === 'alloc-add') { allocAdd(t.dataset.stat); return; }
     if (act === 'loot-tip') {
@@ -5971,7 +6121,7 @@
     if (act === 'tl-join') { friendsUi.open = false; window.TL.join(t.dataset.id); return; }
     if (act === 'xd-join') { friendsUi.open = false; window.XD.openJoin(t.dataset.id); return; }
     if (act === 'friends-open') { const on = !friendsUi.open; hudClose(); friendsUi.open = on; friendsUi.chat = null; friendsUi.confirm = null; walk = null; render(); $('#view').scrollTop = 0; if (friendsUi.open) loadFriends(); return; }
-    if (act === 'friends-close') { friendsUi.open = false; friendsUi.chat = null; render(); return; }
+    if (act === 'friends-close') { friendsUi.open = false; friendsUi.chat = null; friendsUi.found = null; render(); return; }
     if (act === 'friend-op') {
       friendsUi.confirm = null;
       // hủy kết bạn ngay trong khung nhắn riêng: về danh sách bạn (không nhắn tiếp được nữa)
@@ -6231,8 +6381,15 @@
     }
     if (e.target.id === 'adm-acc-search') {
       e.preventDefault();
-      A.admAcc.q = $('#adm-acc-q').value; A.admAcc.bots = !!($('#adm-acc-bots') || {}).checked; A.admAcc.page = 1; A.admAcc.del = null;
+      A.admAcc.q = $('#adm-acc-q').value; A.admAcc.country = (($('#adm-acc-c') || {}).value || '').trim().toLowerCase(); A.admAcc.bots = !!($('#adm-acc-bots') || {}).checked; A.admAcc.page = 1; A.admAcc.del = null;
       A.admAccLoad();
+      return;
+    }
+    if (e.target.classList && e.target.classList.contains('adm-flag-acc')) {
+      e.preventDefault();
+      Net.admin('set_flag', { uid: +e.target.dataset.uid, code: (($('#adm-flag-code') || {}).value || '').trim().toLowerCase() })
+        .then((r) => { toast(r.msg); A.admAcc.flag = null; A.admAccLoad(); })
+        .catch((err) => toast(err.msg, true));
       return;
     }
     if (e.target.classList && e.target.classList.contains('adm-del-acc')) {
@@ -6281,8 +6438,9 @@
     }
     if (e.target.id === 'friend-add') {
       e.preventDefault();
-      const name = $('#friend-name').value.trim();
-      if (name) friendOp('request', { name });
+      const q = $('#friend-name').value.trim();
+      if (q.length < 2) { toast('Nhập ít nhất 2 ký tự.', true); return; }
+      friendSearch(q);
       return;
     }
     if (e.target.id === 'dm-form') {
@@ -6381,6 +6539,7 @@
     Net.onSky(onSky);
     Net.onBloodMoon(onBloodMoon);
     Net.onBf(onBf);
+    Net.onFlags((m) => flagsPatch(m));
     Net.onBfEnd(onBfEnd);
     Net.onInvasion(onInvasion);
     // lệnh quản trị chạy nền xong (Tranh Bá): báo + tải lại Tứ Cực
@@ -6484,6 +6643,7 @@
         const s = $('#adm-search');
         if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
       }
+      if (e.target.id === 'flag-q') { flagUi.q = e.target.value; const l = $('#flag-list'); if (l) l.innerHTML = flagList(); }
       if (e.target.id === 'lib-q') { libUi.q = e.target.value; libUi.open = null; libRefresh(); }
       if (e.target.dataset.selQ) { selQ[e.target.dataset.selQ] = e.target.value; filterSel(e.target.dataset.selQ); if (e.target.dataset.selQ === 'adm-gear') syncGearForm(); }
     });
