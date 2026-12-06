@@ -418,6 +418,37 @@ defmodule HacLong.AdminTools do
         {"tien_nhan", "🌫 Tiên nhân xâm chiếm Tứ Cực", iv[:next_at],
          if(on, do: "đang xâm chiếm", else: ""), if(on, do: iv[:ends_at])}
       end,
+      # Long Vương / Chim Lạc (DECISIONS "Menu Sự kiện: Long Vương, Chim Lạc, Chiến trường"): giờ ngẫu nhiên mỗi giờ,
+      # chỉ hiện giờ khi đã báo trước
+      fn ->
+        m = HacLong.LakeEvent.menu()
+        up = m.left > 0
+
+        {"long_vuong", "🐉 Long Vương nổi", m.next_at,
+         cond do
+           up -> "đang nổi"
+           m.next_at -> "sắp nổi (đồ sát mở)"
+           true -> "mỗi giờ, giờ ngẫu nhiên"
+         end, if(up, do: unix + div(m.left, 1000))}
+      end,
+      fn ->
+        m = HacLong.SkyEvent.menu()
+        up = m.left > 0
+
+        {"chim_lac", "🕊 Chim Lạc lượn", m.next_at,
+         cond do
+           up -> "đang lượn"
+           m.next_at -> "sắp lượn (đồ sát mở)"
+           true -> "mỗi giờ, giờ ngẫu nhiên"
+         end, if(up, do: unix + div(m.left, 1000))}
+      end,
+      fn ->
+        m = HacLong.Battlefield.menu()
+
+        {"bf", "⚔ Chiến trường bang", m.next_at,
+         if(m.live > 0, do: "#{m.live} trận đang đánh", else: "theo lời tuyên chiến"),
+         if(m.live > 0, do: m.ends_at)}
+      end,
       fn ->
         bm = HacLong.BloodMoon.public()
 
@@ -472,7 +503,8 @@ defmodule HacLong.AdminTools do
         can_off: id in HacLong.EventSwitch.ids()
       }
     end)
-    |> Enum.sort_by(&{&1.state == "", &1.at || 9_999_999_999})
+    # đang mở (có giờ đóng) trước, rồi theo giờ mở; không có giờ (giờ ngẫu nhiên, theo tuyên chiến) cuối
+    |> Enum.sort_by(&{is_nil(&1.until), &1.at || 9_999_999_999})
   end
 
   # múa lân (tetmap.js): mỗi 2 giờ từ 8h tới 22h giờ Việt Nam

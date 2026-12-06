@@ -57,6 +57,17 @@ defmodule HacLong.LakeEvent do
     end
   end
 
+  @doc """
+  Cho Menu → Sự kiện: `left` = ms Long Vương còn nổi (0 = không), `next_at` = giờ nổi lần tới (unix giây) chỉ khi đã
+  báo trước trên kênh chung, còn lại nil.
+  """
+  def menu do
+    case GenServer.whereis(__MODULE__) do
+      nil -> %{left: 0, next_at: nil}
+      pid -> GenServer.call(pid, :menu)
+    end
+  end
+
   @doc "Gọi Ngài nổi ngay (quản trị / test), ở ô `at` hoặc ô ngẫu nhiên. Trả về trạng thái."
   def summon(at \\ nil), do: GenServer.call(__MODULE__, {:rise, :dragon, at})
 
@@ -89,18 +100,26 @@ defmodule HacLong.LakeEvent do
 
   @impl true
   def init(:ok) do
-    if Application.get_env(:hac_long, :lake_event, [])[:auto] != false do
-      schedule(:dragon)
-      schedule(:school)
-    end
+    s = %{dragon: nil, school: nil}
 
-    {:ok, %{dragon: nil, school: nil}}
+    if Application.get_env(:hac_long, :lake_event, [])[:auto] != false do
+      schedule(:school)
+      {:ok, Map.put(s, :next, schedule(:dragon))}
+    else
+      {:ok, s}
+    end
   end
 
   @impl true
   def handle_call(:pk, _from, s), do: {:reply, s[:pk] == true, s}
   def handle_call(:tiles, _from, s), do: {:reply, {tile_of(s.dragon), tile_of(s.school)}, s}
   def handle_call(:public, _from, s), do: {:reply, public(s), s}
+
+  # Menu → Sự kiện: giờ nổi lần tới chỉ lộ khi đã báo trước (giờ ngẫu nhiên là cố ý), như tin báo trên kênh chung
+  def handle_call(:menu, _from, s) do
+    {_, left} = pub(s.dragon)
+    {:reply, %{left: left, next_at: if(s[:pk] == true and s[:next], do: div(s.next, 1000))}, s}
+  end
 
   def handle_call({:rise, kind, at}, _from, s) do
     s = rise(s, kind, at)
@@ -120,7 +139,8 @@ defmodule HacLong.LakeEvent do
   end
 
   def handle_info({:rise, kind}, s) do
-    schedule(kind)
+    at = schedule(kind)
+    s = if kind == :dragon, do: Map.put(s, :next, at), else: s
     {:noreply, rise(s, kind, nil)}
   end
 
@@ -142,6 +162,8 @@ defmodule HacLong.LakeEvent do
     # Long Vương: báo trước `RULES.slay.event_pk.warn_min` phút, mở đồ sát trên bản đồ tới lúc hiện
     if kind == :dragon,
       do: Process.send_after(self(), {:pk_warn, kind}, max(0, delay - @pk_warn_ms))
+
+    now() + delay
   end
 
   # hai sự kiện không trùng ô

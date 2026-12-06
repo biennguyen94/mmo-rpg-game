@@ -52,6 +52,9 @@ defmodule HacLong.SkyEvent do
   @doc "Trạng thái cho client."
   def public, do: call(:public, public(%{bird: nil, flock: nil, stars: []}))
 
+  @doc "Cho Menu → Sự kiện: `left` = ms Chim Lạc còn lượn (0 = không), `next_at` = giờ lượn lần tới (unix giây) chỉ khi đã báo trước."
+  def menu, do: call(:menu, %{left: 0, next_at: nil})
+
   @doc "Nhặt Mảnh Sao ở ô `{x, y}` của đồi: `:ok` nếu còn (và xóa), `:error` nếu không có."
   def take_star(at), do: call({:take_star, at}, :error)
 
@@ -92,19 +95,27 @@ defmodule HacLong.SkyEvent do
   def init(:ok) do
     auto = Application.get_env(:hac_long, :sky_event, [])[:auto] != false
 
+    s = %{bird: nil, flock: nil, stars: [], auto: auto}
+
     if auto do
-      schedule(:bird)
       schedule(:flock)
       Process.send_after(self(), :meteor, r().meteor.every * 1000)
+      {:ok, Map.put(s, :next, schedule(:bird))}
+    else
+      {:ok, s}
     end
-
-    {:ok, %{bird: nil, flock: nil, stars: [], auto: auto}}
   end
 
   @impl true
   def handle_call(:pk, _from, s), do: {:reply, s[:pk] == true, s}
   def handle_call(:tiles, _from, s), do: {:reply, {tile_of(s.bird), tile_of(s.flock)}, s}
   def handle_call(:public, _from, s), do: {:reply, public(s), s}
+
+  # Menu → Sự kiện: giờ lượn lần tới chỉ lộ khi đã báo trước (giờ ngẫu nhiên là cố ý), như tin báo trên kênh chung
+  def handle_call(:menu, _from, s) do
+    {_, left} = pub(s.bird)
+    {:reply, %{left: left, next_at: if(s[:pk] == true and s[:next], do: div(s.next, 1000))}, s}
+  end
 
   def handle_call({:take_star, at}, _from, s) do
     t = now()
@@ -143,7 +154,8 @@ defmodule HacLong.SkyEvent do
   end
 
   def handle_info({:rise, kind}, s) do
-    schedule(kind)
+    at = schedule(kind)
+    s = if kind == :bird, do: Map.put(s, :next, at), else: s
     {:noreply, rise(s, kind, nil)}
   end
 
@@ -185,6 +197,8 @@ defmodule HacLong.SkyEvent do
     # Chim Lạc: báo trước `RULES.slay.event_pk.warn_min` phút, mở đồ sát trên bản đồ tới lúc hiện
     if kind == :bird,
       do: Process.send_after(self(), {:pk_warn, kind}, max(0, delay - @pk_warn_ms))
+
+    now() + delay
   end
 
   defp rise(s, kind, at) do

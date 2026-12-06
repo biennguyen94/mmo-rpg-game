@@ -499,6 +499,29 @@ defmodule HacLong.Battlefield do
   def finish_now(map), do: GenServer.call(__MODULE__, {:finish_now, map})
 
   @doc """
+  Cho Menu → Sự kiện: `%{live: số trận đang đánh, ends_at: trận đang đánh xong sớm nhất (unix giây) | nil,
+  next_at: trận hẹn sắp tới gần nhất (unix giây) | nil}`.
+  """
+  def menu do
+    live = watch()
+    now = DateTime.utc_now()
+
+    next =
+      Repo.one(
+        from x in "battlefields",
+          where: x.status == "scheduled" and x.start_at > ^now,
+          select: min(x.start_at)
+      )
+
+    %{
+      live: length(live),
+      ends_at:
+        live |> Enum.map(& &1[:ends_at]) |> Enum.reject(&is_nil/1) |> Enum.min(fn -> nil end),
+      next_at: unix(next)
+    }
+  end
+
+  @doc """
   Quản trị: lời tuyên chiến đang chờ, trận hẹn, trận đang đánh (mới nhất trước) — `%{id, status, a, b, size, mode, at,
   map, points}`.
   """

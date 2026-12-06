@@ -73,6 +73,8 @@
         "cc": {"map": "village", "npc": "tower_guard"},
         "cs": {"map": "village", "npc": "tower_guard"},
         "world_boss": {"map": "altar"},
+        "long_vuong": {"map": "long_vuong_lake"},
+        "chim_lac": {"map": "doi_sao_dieu"},
         "blood_moon": {"map": "phap_truong", "npc": "executioner"},
         "lion": {"map": "village", "npc": "festival"},
         "giao_thua": {"map": "village", "npc": "festival"}

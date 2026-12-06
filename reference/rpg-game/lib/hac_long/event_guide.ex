@@ -11,6 +11,9 @@ defmodule HacLong.EventGuide do
   defp r, do: Data.rules()
   defp name(id), do: (Data.item(to_string(id)) || %{name: to_string(id)}).name
 
+  defp pet_name(id),
+    do: (Data.pet(to_string(id)) || Data.item(to_string(id)) || %{name: to_string(id)}).name
+
   defp num(n) when is_integer(n),
     do: n |> Integer.to_string() |> String.replace(~r/\B(?=(\d{3})+$)/, ".")
 
@@ -220,6 +223,39 @@ defmodule HacLong.EventGuide do
       )
     ]
 
+  # Long Vương / Chim Lạc / Chiến trường (DECISIONS "Menu Sự kiện: Long Vương, Chim Lạc, Chiến trường")
+  defp base_rules("long_vuong"),
+    do: [
+      slay_on(
+        "Đồ sát: chỉ từ lúc báo trước (#{r().slay.event_pk.warn_min} phút) tới lúc Long Vương nổi; ngoài khung đó Biển Long Vương là vùng an toàn."
+      ),
+      back("Gục: như bị đồ sát ở bản đồ thường, quay lại câu tiếp được."),
+      %{c: "mob", i: "🎣", t: "Không có quái: thả câu trúng đúng ô Long Vương mới có cơ hội."}
+    ]
+
+  defp base_rules("chim_lac"),
+    do: [
+      slay_on(
+        "Đồ sát: chỉ từ lúc báo trước (#{r().slay.event_pk.warn_min} phút) tới lúc Chim Lạc lượn; ngoài khung đó Đồi Sáo Diều là vùng an toàn."
+      ),
+      back("Gục: như bị đồ sát ở bản đồ thường, quay lại thả diều tiếp được."),
+      %{c: "mob", i: "🪁", t: "Không có quái: thả diều trúng đúng ô Chim Lạc mới có cơ hội."}
+    ]
+
+  defp base_rules("bf") do
+    d = r().battlefield
+
+    [
+      slay_on("Đồ sát: chỉ người bang địch; đứng trong trại bang mình thì không bị đồ sát."),
+      back(
+        "Gục: về trại, chờ #{d.respawn_s} giây rồi đánh tiếp (được bảo vệ thêm #{d.protect_s} giây)."
+      ),
+      mob(
+        "#{d.stone.name}: mạnh theo chuyển sinh người đánh; trùm đánh chung: #{style_text(HacLong.FightStyles.style("map"))}."
+      )
+    ]
+  end
+
   defp base_rules(_), do: []
 
   defp base_guide("ds") do
@@ -409,6 +445,53 @@ defmodule HacLong.EventGuide do
         "Cách chơi: cả bản đồ được đồ sát tự do, kể cả người cùng tổ đội. Gục không mất vàng, không tên đỏ; về Làng, nghỉ #{d.relock_s} giây mới vào lại được.",
         "Mỗi lần hạ người: #{pct(d.drop_pct)} cơ hội rơi một viên ngọc; hạ người nhiều lần chuyển sinh hơn mình dễ rơi hơn, hạ đi hạ lại cùng một người thì mỗi lần cơ hội còn #{pct(d.repeat_decay)}. Hạ bot chỉ tính điểm.",
         "Trăng lặn: top #{length(d.top_rewards)} người hạ nhiều mạng nhất nhận ngọc qua hộp thư (hạng 1: #{items(t1)}). Quan Giám Trảm ở Pháp Trường giải thích luật."
+      ]
+    }
+  end
+
+  defp base_guide("long_vuong") do
+    d = r().fishing.dragon
+    w = r().slay.event_pk.warn_min
+
+    %{
+      title: "🐉 Long Vương nổi",
+      lines: [
+        "Khi nào: mỗi #{div(d.every, 60)} phút một lần, vào lúc ngẫu nhiên (không báo giờ trước); cả server được báo #{w} phút trước khi Ngài nổi. Ngài nổi #{div(d.stay, 60)} phút rồi lặn.",
+        "Ở đâu: Biển Long Vương, một ô nước ngẫu nhiên cách bờ tới #{d.reach} ô (có dấu trên mặt nước).",
+        "Cách chơi: thả câu trúng đúng ô Long Vương: #{pct(d.chance)} cơ hội × (1 + Long Khí / #{d.long_khi_div}) × #{d.bait_mult} nếu có #{name(d.bait)}. Long Khí +1 mỗi con cá câu được (tối đa #{d.long_khi_max}).",
+        "Thưởng: thú #{pet_name(d.pet)}. Có người câu được thì Ngài lặn ngay, cả server được báo.",
+        "Từ lúc báo trước tới lúc Ngài nổi, Biển Long Vương được đồ sát; ngoài khung đó là vùng an toàn."
+      ]
+    }
+  end
+
+  defp base_guide("chim_lac") do
+    d = r().sky.bird
+    w = r().slay.event_pk.warn_min
+
+    %{
+      title: "🕊 Chim Lạc lượn",
+      lines: [
+        "Khi nào: mỗi #{div(d.every, 60)} phút một lần, vào lúc ngẫu nhiên (không báo giờ trước); cả server được báo #{w} phút trước khi Chim Lạc lượn. Chim lượn #{div(d.stay, 60)} phút rồi bay đi.",
+        "Ở đâu: Đồi Sáo Diều, một ô trời gần mép đồi.",
+        "Cách chơi: thả diều trúng đúng ô Chim Lạc rồi giữ dây đúng lúc gió giật: #{pct(d.chance)} cơ hội × (1 + Phong Khí / #{d.phong_khi_div}) × #{d.bait_mult} nếu có #{name(d.bait)}. Phong Khí +1 mỗi lần được quà gió (tối đa #{d.phong_khi_max}), về 0 khi cảm hóa được chim.",
+        "Thưởng: thú #{pet_name(d.pet)}. Có người cảm hóa được thì chim bay đi ngay, cả server được báo.",
+        "Từ lúc báo trước tới lúc chim lượn, Đồi Sáo Diều được đồ sát; ngoài khung đó là vùng an toàn."
+      ]
+    }
+  end
+
+  defp base_guide("bf") do
+    d = r().battlefield
+    w = d.reward
+
+    %{
+      title: "⚔ Chiến trường bang",
+      lines: [
+        "Khi nào: bang chủ / phó bang tuyên chiến bang khác (Bang → Chiến trường): hẹn giờ trước #{div(d.lead_min_s, 3600)} giờ tới #{div(d.lead_max_s, 3600)} giờ, bang kia nhận trong #{div(d.answer_s, 3600)} giờ; hoặc đánh ngay khi mỗi bang có ít nhất #{d.now.min_online} thành viên online. Lịch ở đây là trận hẹn gần nhất của cả server.",
+        "Tham gia: thành viên bang từ cấp #{d.min_level}; mỗi bang tối đa #{Enum.join(d.sizes, " / ")} người trên bản đồ cùng lúc (theo lời tuyên chiến).",
+        "Cách chơi: #{d.minutes} phút hoặc tới khi một bang đạt #{d.target} điểm. Giữ trụ (đứng trong vòng mà không có người bang kia) +#{d.hold_points} điểm mỗi #{d.hold_every_s} giây mỗi trụ; hạ người bang địch +#{d.kill_points}; hạ #{d.stone.name} trong trại địch +#{d.stone.points}.",
+        "Thưởng: quỹ bang thắng #{num(w.win_fund)} / hòa #{num(w.draw_fund)} / thua #{num(w.lose_fund)}; mỗi người #{num(w.gold_base)} + #{num(w.gold_per_rebirth)} × chuyển sinh (tính tới #{w.cap_rebirths}) vàng (hòa ×#{dec(w.draw_mult)}, thua ×#{dec(w.lose_mult)}); bang thắng thêm #{items(w.win_items)}, MVP thêm #{items(w.mvp_items)}. Đánh ngay: thưởng ×#{dec(d.now.reward_mult)}. Đứng trại quá #{div(d.idle_camp_s, 60)} phút liền thì không nhận."
       ]
     }
   end

@@ -7,7 +7,7 @@ defmodule HacLong.EventGuideTest do
 
   test "mọi sự kiện thường có hướng dẫn (khi nào, cách chơi, thưởng)" do
     for id <-
-          ~w(ds bc cc cs invasion world_boss blood_moon raid_red_dragon raid_white_wizard lion giao_thua) do
+          ~w(ds bc cc cs invasion world_boss blood_moon raid_red_dragon raid_white_wizard lion giao_thua long_vuong chim_lac bf) do
       g = EventGuide.guide(id)
       assert g && g.title != "" and length(g.lines) >= 2, id
     end
@@ -62,5 +62,22 @@ defmodule HacLong.EventGuideTest do
     :persistent_term.erase({HacLong.Game.BloodCastle, :forced})
     bc = Enum.find(HacLong.AdminTools.events(), &(&1.id == "bc"))
     if HacLong.Game.BloodCastle.window() == nil, do: assert(bc.until == nil and bc.state == "")
+  end
+
+  # DECISIONS "Menu Sự kiện: Long Vương, Chim Lạc, Chiến trường": có trong lịch, có hướng dẫn + luật; giờ ngẫu nhiên
+  # chỉ lộ khi đã báo trước
+  test "lịch có Long Vương, Chim Lạc, Chiến trường bang; chưa báo trước thì không có giờ" do
+    ev = HacLong.AdminTools.events()
+    for id <- ~w(long_vuong chim_lac bf), do: assert(Enum.find(ev, &(&1.id == id)), id)
+    lv = Enum.find(ev, &(&1.id == "long_vuong"))
+    assert lv.at == nil and lv.state =~ "ngẫu nhiên"
+    assert Enum.map(EventGuide.rules("long_vuong"), & &1.c) == ~w(on back mob)
+    assert Enum.map(EventGuide.rules("bf"), & &1.c) == ~w(on back mob)
+
+    assert Enum.join(EventGuide.guide("bf").lines, " ") =~
+             "#{Data.rules().battlefield.target} điểm"
+
+    assert Enum.join(EventGuide.guide("long_vuong").lines, " ") =~
+             "#{div(Data.rules().fishing.dragon.every, 60)} phút"
   end
 end
