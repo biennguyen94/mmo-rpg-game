@@ -89,7 +89,14 @@ defmodule HacLongWeb.BountyTest do
     uc = create_user()
     a = player(ua, Map.put(strong(), :gold, 5000))
     b = player(ub, %{level: 10, gold: 200_000})
-    c = player(uc, Map.put(strong(60), :gold, 1000))
+    # C mạnh hẳn A để trận C hạ A không phụ thuộc may rủi
+    c =
+      player(uc, %{
+        level: 80,
+        gold: 1000,
+        stats: %{str: 1200, agi: 200, vit: 900, ene: 20}
+      })
+
     {sa, _} = join(ua)
     {sb, _} = join(ub)
     {sc, join_c} = join(uc)
