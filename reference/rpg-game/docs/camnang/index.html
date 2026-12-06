@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cẩm nang Hắc Long</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion (game manual), calm and dense like a printed rulebook
+   IDEA the game's own night-and-gold UI: a manual that looks like it came out of the game
+   PICTURE the progression road from Làng to chuyển sinh, drawn as one gold route with stations; real phone screenshots beside each chapter
+   COLOUR ink #16121c ground, parchment #ecdfc4 text, gold #e9c46a lead, blood #c8432f accent, xp orange for the route head
+   TYPE Grenze Gotisch (game display face) + Be Vietnam Pro
+   LAYOUT laptop: title + search across top, road full width beneath, then chapters as text left / screenshot right; phone: stacked */
+:root{color-scheme:dark;--bg:#16121c;--card:#201a27;--card2:#2c2436;--line:#3b3147;--ink:#ecdfc4;--dim:#a89cae;--gold:#e9c46a;--blood:#c8432f;--xp:#e08a2e;--good:#86b56d;--blue:#7fb0e8;--disp:'Grenze Gotisch','Palatino Linotype',Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--disp);color:var(--gold);line-height:1.05;letter-spacing:.01em;margin:0}
+h1{font-size:clamp(44px,7vw,76px);font-weight:800}
+h2{font-size:clamp(30px,4vw,42px);font-weight:800}
+h3{font-size:24px;font-weight:600;margin-top:22px}
+p{margin:.5em 0}
+a{color:var(--gold)}
+b,strong{color:#fff3d6}
+.dim{color:var(--dim)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:24px;align-items:end;background:radial-gradient(120% 140% at 85% 0%,#3a2340 0%,var(--bg) 60%)}
+.lede{font-size:18px;max-width:60ch;color:var(--ink)}
+.search{display:flex;flex-direction:column;gap:8px}
+.search input{font:16px 'Be Vietnam Pro',sans-serif;background:#0f0c14;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
+.search input:focus{outline:2px solid var(--gold);outline-offset:1px}
+#hits{font-size:14px;color:var(--dim);min-height:1.4em}
+.road{position:relative;height:250px;margin-top:22px;border-radius:14px;background:linear-gradient(180deg,#1d1626,#120e17);border:1px solid var(--line);overflow:hidden}
+.road svg{position:absolute;inset:0;width:100%;height:100%}
+.road svg text{paint-order:stroke;stroke:#140f19;stroke-width:4px}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(22,18,28,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px max(5vw,16px)}
+nav.toc .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:1180px;margin:0 auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+nav.toc a:hover,nav.toc a.on{background:var(--gold);color:#1a1208;border-color:var(--gold)}
+section.ch{border-top:1px solid var(--line)}
+.ch .grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:clamp(20px,4vw,48px);align-items:start}
+.ch .grid.full{grid-template-columns:minmax(0,1fr)}
+.num{font-family:var(--disp);color:var(--xp);font-size:22px;margin-right:8px}
+.shot{position:sticky;top:76px;margin:0}
+.shot img{display:block;width:100%;border-radius:18px;border:6px solid #0c0a10;box-shadow:0 0 0 1px var(--line)}
+.shot figcaption{font-size:13px;color:var(--dim);margin-top:6px;text-align:center}
+.shots2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ul{padding-left:1.2em;margin:.4em 0}
+li{margin:.25em 0}
+li::marker{color:var(--gold)}
+.scroll{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:600;color:var(--gold);text-align:left;border-bottom:1px solid var(--gold);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tip{background:var(--card);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:10px 14px;margin:12px 0;font-size:15px}
+.warn{border-left-color:var(--blood)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h4{margin:0 0 4px;font-size:17px;color:#fff3d6}
+.card p{font-size:15px;margin:0}
+kbd{background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font:13px 'Be Vietnam Pro',sans-serif}
+.foot{color:var(--dim);font-size:14px}
+.hide{display:none!important}
+mark{background:rgba(233,196,106,.35);color:inherit;border-radius:3px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.ch .grid{grid-template-columns:minmax(0,1fr)}.shot{position:static;max-width:300px;margin:0 auto}.shots2{max-width:420px;margin:0 auto}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--dim);flex:none}}
+@media(prefers-reduced-motion:reduce){.road .tok{display:none}}
+</style>
+
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>Cẩm nang Hắc Long</h1>
+    <p class="lede">Mọi thứ cần biết để chơi: từ bước đầu ở Làng, lên cấp 100, chuyển sinh, ép đồ, thú cưng, đồ sát, bang hội, Tứ Cực tới sòng bài. Số liệu là số đang chạy trên server, quản trị có thể chỉnh.</p>
+  </div>
+  <div class="search">
+    <label for="q" class="dim" style="font-size:14px">Tìm nhanh trong cẩm nang (gõ không dấu được)</label>
+    <input id="q" type="search" placeholder="vd: ép +10, long vương, đồ sát, vé…" autocomplete="off">
+    <div id="hits"></div>
+  </div>
+  <div class="road" id="road" style="grid-column:1/-1" role="img" aria-label="Con đường lên cấp: Làng, sáu vùng chính tới Hắc Long cấp 36, bản đồ phụ tới cấp 50, vùng tự do tới cấp 100, chuyển sinh rồi quay lại cấp 1"><svg></svg></div>
+</header>
+
+<nav class="toc" aria-label="Mục lục"><div class="row" id="toc"></div></nav>
+
+<main>
+<section class="ch band" id="bat-dau" data-t="Bắt đầu"><div class="wrap grid">
+  <div>
+    <h2><span class="num">1</span>Bắt đầu</h2>
+    <ul>
+      <li>Đăng ký: tên đăng nhập, mật khẩu, <b>câu hỏi bảo mật</b>. Đặt tên nhân vật (2–16 ký tự) và chọn lớp.</li>
+      <li><b>Nhiều nhân vật:</b> mỗi tài khoản tối đa 5, chơi một nhân vật một lúc. Mở game thì hiện màn chọn nhân vật; đổi ở Menu → Cài đặt → Tài khoản → Đổi nhân vật. Thùng đồ ở Thủ Kho dùng chung mọi nhân vật; bạn bè, bang, thư, chợ tính riêng từng nhân vật.</li>
+      <li><b>Quên mật khẩu:</b> màn đăng nhập → "Quên mật khẩu?", trả lời câu hỏi bảo mật rồi đặt mật khẩu mới. Sai 5 lần phải đợi 1 giờ.</li>
+      <li>Bắt đầu ở <b>Làng</b>. Thẻ vàng <b>Hướng dẫn tân thủ</b> trên bản đồ dẫn từng bước, xong có quà (bấm "Bỏ qua" nếu không cần).</li>
+      <li>Chạm một ô để đi tới; bước vào quái để đánh, bước vào NPC để nói chuyện.</li>
+    </ul>
+    <h3>Màn hình</h3>
+    <ul>
+      <li><b>Trên cùng:</b> tên, cấp, vàng, máu (đỏ), MP (xanh), kinh nghiệm; nút 👥 bạn bè, 🔔 thông báo, ✉ hộp thư. Dưới thanh EXP là đồng hồ sự kiện gần nhất (bấm xem lịch).</li>
+      <li><b>Dưới cùng:</b> Bản đồ · Nhân vật · Túi đồ · Chọn map · Quanh đây · Menu. Bấm lại ô đang mở để về bản đồ.</li>
+      <li><b>Menu</b> chia 4 nhóm: Chiến đấu (Nhiệm vụ, Sự kiện, Kỹ năng), Xã hội (Bang hội, Xếp hạng, Sòng bài), Sưu tầm (Thành tựu, Thú cưng, Sổ quái, Thư viện), Hệ thống (Cài đặt).</li>
+      <li>Cài đặt giao diện, âm thanh, ngôn ngữ lưu theo tài khoản: đổi máy vẫn giữ.</li>
+    </ul>
+    <div class="tip"><b>Lộ trình nhanh cho người mới:</b> làm hướng dẫn tân thủ → nhận 4 việc ở Bảng Tin mỗi ngày → cộng điểm tiềm năng vào chỉ số chính của lớp → luyện ở vùng hợp cấp (Chọn map làm nổi dải hợp cấp) → mua bình vừa ở Bà Lang từ cấp 10.</div>
+  </div>
+  <figure class="shot"><img src="img/village.jpg" alt="Làng trên điện thoại: giếng giữa làng, NPC Thủ Kho, Bà Lang, Võ Sư, thanh máu trên cùng và dock dưới cùng" loading="lazy"><figcaption>Làng: giếng giữa làng hồi đầy máu, NPC đứng quanh</figcaption></figure>
+</div></section>
+
+<section class="ch band" id="lop" data-t="Lớp nhân vật"><div class="wrap grid">
+  <div>
+    <h2><span class="num">2</span>Bốn lớp nhân vật</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Lớp</th><th>Lối chơi</th><th>Chỉ số chính</th><th>Kỹ năng (cấp mở)</th></tr></thead><tbody>
+      <tr><td data-l="Lớp"><b>Kiếm Sĩ</b></td><td data-l="Lối chơi">Cận chiến, máu và thủ dày</td><td data-l="Chỉ số">Sức mạnh</td><td data-l="Kỹ năng">Chém Xoáy (1), Trảm Choáng (10), Nộ Chiến (25)</td></tr>
+      <tr><td data-l="Lớp"><b>Phù Thủy</b></td><td data-l="Lối chơi">Phép mạnh, máu mỏng</td><td data-l="Chỉ số">Năng lượng</td><td data-l="Kỹ năng">Cầu Lửa (1), Tia Sét (10), Khiên Linh Hồn (25)</td></tr>
+      <tr><td data-l="Lớp"><b>Tiên Nữ</b></td><td data-l="Lối chơi">Cung, hồi máu, tăng sức</td><td data-l="Chỉ số">Nhanh nhẹn</td><td data-l="Kỹ năng">Tam Tiễn (1), Hồi Sinh Lực (10), Tăng Sức Mạnh (25)</td></tr>
+      <tr><td data-l="Lớp"><b>Đấu Sĩ</b></td><td data-l="Lối chơi">Lai kiếm và phép, không đội mũ</td><td data-l="Chỉ số">Sức mạnh + Năng lượng</td><td data-l="Kỹ năng">Kiếm Lửa (1), Kiếm Độc Hỏa (10), Phán Quyết (25)</td></tr>
+    </tbody></table></div>
+    <h3>Chỉ số</h3>
+    <ul>
+      <li><b>Sức mạnh:</b> tấn công Kiếm Sĩ, Đấu Sĩ. <b>Nhanh nhẹn:</b> né, phòng thủ, tỉ lệ trúng, tấn công Tiên Nữ, một ít chí mạng. <b>Thể lực:</b> máu tối đa. <b>Năng lượng:</b> MP, tấn công Phù Thủy, Đấu Sĩ.</li>
+      <li>Mỗi cấp được điểm tiềm năng, cộng ở tab <b>Nhân vật</b> (bấm + nhiều lần, xác nhận một lần). Bấm từng chỉ số để xem cách tính.</li>
+      <li>Chí mạng chủ yếu đến từ <b>đồ</b>: dòng Excellent, vũ khí May mắn, thú cưng.</li>
+    </ul>
+    <h3>Kỹ năng và thông thạo</h3>
+    <ul>
+      <li>Kỹ năng tốn MP, luôn trúng (đòn thường có thể trượt). Mỗi lượt hồi 3% MP tối đa + Năng lượng / 10.</li>
+      <li>Mỗi kỹ năng có <b>cấp thông thạo 1–10</b>, lên bằng cách dùng khi đánh quái (trùm, tinh anh ×3). Cấp 1 gây 75% sức của cấp 10.</li>
+      <li>Lên cấp 5 và 10 cần <b>đột phá</b> ở Menu → Kỹ năng: 1 / 3 Bí Kíp, hoặc 5 / 15 Ngọc Tâm Linh. Bí Kíp: lần đầu hạ mỗi trùm vùng / chúa tể, Tháp Vô Tận mỗi 10 tầng, trùm, tinh anh.</li>
+      <li><b>Hệ:</b> 🔥 Lửa, ❄️ Băng, ⚡ Sét, 🪨 Đất, 🌪 Gió, ✨ Ánh Sáng, 🌑 Bóng Tối. Hệ quái hiện cạnh tên bản đồ; mang kỹ năng khắc hệ để đánh mạnh hơn.</li>
+    </ul>
+    <h3>Bình (Bà Lang)</h3>
+    <div class="scroll"><table><thead><tr><th>Loại</th><th>Nhỏ</th><th>Vừa (cấp 10)</th><th>Lớn (cấp 25)</th></tr></thead><tbody>
+      <tr><td>Bình máu</td><td class="t">60</td><td class="t">400</td><td class="t">1.800 hoặc 25% máu</td></tr>
+      <tr><td>Bình mana</td><td class="t">25</td><td class="t">120</td><td class="t">400</td></tr>
+      <tr><td>Giá</td><td class="t">10</td><td class="t">60</td><td class="t">200</td></tr>
+    </tbody></table></div>
+    <p class="dim" style="font-size:14px">Bình máu lớn hồi 25% máu tối đa khi đánh quái (lấy số lớn hơn); khi đánh người chỉ hồi 1.800. Uống trong trận mất một lượt.</p>
+  </div>
+  <figure class="shot"><img src="img/hero.jpg" alt="Tab Nhân vật: EXP, bốn chỉ số có nút cộng, điểm còn, tấn công, trúng, phòng thủ, chí mạng" loading="lazy"><figcaption>Tab Nhân vật: cộng điểm, xem tấn công thấp ~ cao</figcaption></figure>
+</div></section>
+
+<section class="ch band" id="cap" data-t="Lên cấp và chuyển sinh"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">3</span>Lên cấp và chuyển sinh</h2>
+    <div class="cards">
+      <div class="card"><h4>Cấp tối đa 100</h4><p>Bản đồ thường có quái tới cấp 50. Từ cấp 51 nên luyện ở <b>vùng tự do</b> (quái luôn quanh cấp bạn), Tháp Vô Tận và sự kiện.</p></div>
+      <div class="card"><h4>Đánh quái quá thấp</h4><p>Quái thấp hơn mình quá 10 cấp: kinh nghiệm giảm 10% mỗi cấp, còn tối thiểu 10%. Hãy lên vùng mới.</p></div>
+      <div class="card"><h4>Chuyển sinh</h4><p>Đạt cấp 100, gặp Trưởng Làng để về cấp 1, giữ đồ, vàng. Mỗi lần thêm điểm tiềm năng vĩnh viễn; kinh nghiệm cần nhiều hơn. Tối đa <b>2 lần mỗi ngày</b>.</p></div>
+      <div class="card"><h4>Chúa tể</h4><p>Từ lần thứ hai, muốn chuyển sinh lần k + 1 phải từng hạ <b>chúa tể k</b> ở vùng tự do thứ k. Sau 10 lần vẫn chuyển sinh tiếp, mỗi lần hạ lại chúa tể vùng 10.</p></div>
+    </div>
+    <ul>
+      <li>Người đã chuyển sinh gặp quái "bản CS" mạnh theo số lần chuyển sinh (máu, công, thủ, kinh nghiệm, đồ rơi đều tăng); tên bản đồ có dấu <b>✦ CS k</b>.</li>
+      <li><b>Quái thích ứng:</b> nếu bạn hạ quái dưới 5 lượt, quái tăng máu cho đủ khoảng 5 lượt (tối đa ×2) và kinh nghiệm, vàng tăng theo đúng hệ số đó. Thẻ quái ghi <b>⚡ ×k</b>.</li>
+      <li><b>Trùm Thức Tỉnh:</b> đánh lại trùm đã hạ khi quá mạnh thì trùm trâu hơn, thưởng tới ×2.</li>
+      <li><b>Đặt lại điểm</b> miễn phí một lần cho nhân vật có từ trước khi đổi luật chí mạng (nút ↺ ở tab Nhân vật).</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="ch band" id="ban-do" data-t="Bản đồ"><div class="wrap grid">
+  <div>
+    <h2><span class="num">4</span>Bản đồ, vùng đất, trùm</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Vùng chính</th><th>Cấp quái</th><th>Trùm (cấp)</th></tr></thead><tbody>
+      <tr><td data-l="Vùng">Rừng Mê</td><td data-l="Cấp" class="t">1–5</td><td data-l="Trùm">Sói Xám Đầu Đàn (6)</td></tr>
+      <tr><td data-l="Vùng">Trại Goblin</td><td data-l="Cấp" class="t">6–11</td><td data-l="Trùm">Tướng Orc (12)</td></tr>
+      <tr><td data-l="Vùng">Nghĩa Địa Cổ</td><td data-l="Cấp" class="t">12–17</td><td data-l="Trùm">Pháp Sư Bất Tử (18)</td></tr>
+      <tr><td data-l="Vùng">Núi Khổng Lồ</td><td data-l="Cấp" class="t">18–23</td><td data-l="Trùm">Vua Khổng Lồ (24)</td></tr>
+      <tr><td data-l="Vùng">Đầm Lầy Rồng</td><td data-l="Cấp" class="t">24–29</td><td data-l="Trùm">Kim Long (30)</td></tr>
+      <tr><td data-l="Vùng">Hang Hắc Long</td><td data-l="Cấp" class="t">30–35</td><td data-l="Trùm"><b>HẮC LONG</b> (36)</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li>Vùng mở theo cấp: cấp nhân vật ≥ cấp quái thấp nhất là vào được. Hạ trùm vùng lần đầu chắc chắn rơi đồ đúng lớp có dòng cộng thêm, kèm danh hiệu.</li>
+      <li><b>20 bản đồ phụ</b> (cấp 1–50, 10 nhóm theo dải 5 cấp) qua cổng xanh ở mép phải bản đồ cha. Trùm bản đồ phụ: Lò Chủ Nguyên Tố (41), Vua Khổng Lồ Đỉnh Mây (46), Quỷ Vương Vực Sâu (51).</li>
+      <li><b>Bản đồ chất Việt:</b> Làng Chài Ven Biển (8–10), Chợ Nổi (câu cá, Thương Nhân Phương Xa), Rừng Tre (13–15), Ruộng Bậc Thang (21–25), Đồng Bằng Sông Nước (26–30), Đền Cổ Trên Núi (36–40). Sau Đền Cổ có hang chỉ mở vài đêm: hỏi Lão Từ Giữ Đền.</li>
+      <li><b>Bốn hướng từ Làng:</b> Đông (Rừng Mê, Trại Goblin → Đông Cực), Nam (Nghĩa Địa Cổ → Nam Cực; Pháp Trường ở cổng dưới phải), Tây (Núi Khổng Lồ, Đầm Lầy Rồng → Tây Cực), Bắc (Hang Hắc Long → Bắc Cực). Cuối mỗi hướng: vùng tự do tím rồi tới cực.</li>
+      <li><b>Chọn map</b> (phím <kbd>M</kbd>): đủ cấp và đủ vàng là dịch chuyển, tốn 20 + 4 × cấp quái thấp nhất (Làng miễn phí). Tab <b>🌐 Thế giới</b> vẽ các bản đồ nối nhau, bấm để đi.</li>
+      <li><b>Thời tiết</b> đổi mỗi giờ, cả server như nhau. Kỹ năng cùng hệ thời tiết mạnh hơn khi đánh quái (mưa / giông → Sét +5 / +10%, tuyết / bão tuyết → Băng +5 / +10%, sương → Bóng Tối…).</li>
+      <li>Ban đêm quái hiếm ra nhiều hơn. Thu phóng bản đồ bằng nút ⤢ + − ở góc, chụm hai ngón trên điện thoại.</li>
+    </ul>
+  </div>
+  <div class="shots2">
+    <figure class="shot" style="position:static"><img src="img/field.jpg" alt="Rừng Mê 2: quái có tên và số cấp, ao nước, cây, bản đồ thu nhỏ ở góc" loading="lazy"><figcaption>Rừng Mê 2</figcaption></figure>
+    <figure class="shot" style="position:static"><img src="img/travel.jpg" alt="Bảng Chọn bản đồ: tìm bản đồ, chia theo dải cấp, giá vàng mỗi bản đồ" loading="lazy"><figcaption>Chọn map: giá và dải cấp</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="ch band" id="danh" data-t="Đánh nhau"><div class="wrap grid">
+  <div>
+    <h2><span class="num">5</span>Đánh nhau</h2>
+    <ul>
+      <li>Trận theo lượt: <b>Tấn công</b>, kỹ năng, <b>Máu</b>, <b>Mana</b>, <b>Chạy</b>. Thủ của mục tiêu giảm sát thương nhưng không dưới 20% đòn gốc.</li>
+      <li>Thắng nhận kinh nghiệm, vàng, có khi đồ hoặc ngọc. Gục khi đánh quái: về Làng, mất 10% vàng đang mang (tối đa bằng vàng của 50 con quái cùng cấp).</li>
+      <li><b>Nhật ký trận:</b> tên mình màu vàng, quái màu đỏ, sau đòn có máu còn lại; 💥 là chí mạng.</li>
+    </ul>
+    <h3>Ba kiểu đánh (nút cạnh 🤖 dưới bản đồ)</h3>
+    <div class="cards">
+      <div class="card"><h4>⚡ Đánh nhanh</h4><p>Bấm quái: nhân vật đi tới và tự đánh hết trận theo <b>combo</b> (tối đa 6 bước, sắp ở Menu → Kỹ năng). Ở lại bản đồ, xong trận hiện thông báo; 📜 xem nhật ký.</p></div>
+      <div class="card"><h4>🎮 Đánh tay trên bản đồ</h4><p>Vào trận ngay ở bản đồ, cột nút tròn sát mép phải: ⚔, 5 kỹ năng, ❤, 💧, 🚶.</p></div>
+      <div class="card"><h4>📋 Bảng kỹ năng</h4><p>Kiểu cũ: mở màn trận riêng. Nút <b>Kiểu đánh</b> trong trận đổi sang ⚡ / 🎮 giữa chừng.</p></div>
+    </div>
+    <h3>🤖 Tự đánh</h3>
+    <ul>
+      <li>Bấm ⚙: chọn quái (tất cả / không cao hơn mình / một loại), phạm vi săn (cả bản đồ hoặc 4 / 8 / 12 ô), kỹ năng, ngưỡng uống máu / mana, đồ rơi giữ lại.</li>
+      <li>Nút 🤖 là công tắc. Bật cả 🤖 và ⚡ thì tự đánh theo combo, ở lại bản đồ.</li>
+      <li>Tự tắt khi hết bình máu, có người tên đỏ trên bản đồ, bị đồ sát, gục, rời bản đồ hoặc đóng hết tab.</li>
+      <li><b>Tự hủy đồ rơi</b> (Cài đặt → ⚔ Đánh quái): đồ không thuộc loại "Giữ lại" bị hủy ngay. Ngọc và đồ trùm rơi lần đầu luôn giữ.</li>
+    </ul>
+  </div>
+  <figure class="shot"><img src="img/battle.jpg" alt="Màn trận với Chó Rừng: thanh máu, nhật ký trận, nút Tấn công, ba kỹ năng của Kiếm Sĩ, Máu, Mana, Chạy, Kiểu đánh" loading="lazy"><figcaption>Màn trận (kiểu 📋 bảng kỹ năng)</figcaption></figure>
+</div></section>
+
+<section class="ch band" id="do" data-t="Đồ đạc"><div class="wrap grid">
+  <div>
+    <h2><span class="num">6</span>Đồ đạc và túi</h2>
+    <ul>
+      <li><b>10 ô:</b> vũ khí, khiên, cánh, mũ, giáp, quần, găng, giày, 2 nhẫn, dây chuyền (thêm ô thú nuôi). Mỗi lớp có vũ khí và bộ giáp riêng; bảng chi tiết ghi <b>Dùng cho</b> và <b>Cần</b> (đỏ khi thiếu chỉ số).</li>
+      <li>Chạm món để xem chi tiết, so sánh ⚔↑ / 🛡↑ với món đang mặc (ô có ▲ xanh là mạnh hơn); nút Trang bị, 🔒 Khóa, Ép, Vứt.</li>
+      <li><b>Loại đồ:</b> tên xanh có dòng cộng thêm (+4 / +8 / +12), May mắn, Kỹ năng; <b>Excellent</b> tên lục có 1–3 dòng đặc biệt; <b>đồ Thần</b> tên cam, phòng thủ +20%, mặc nhiều món cùng bộ được thưởng.</li>
+      <li>Mặc <b>đủ bộ giáp</b> từ bậc 2: +10% phòng thủ, +3% tấn công, thêm máu. Đủ bộ ép từ +7 thì có hào quang (chỉ để đẹp).</li>
+      <li><b>Túi:</b> 40 món trang bị chưa mặc. <b>🎒 Túi mở rộng</b> ở cuối Túi đồ: 20.000 vàng thêm 20 chỗ, rồi 50.000 vàng thêm 20 nữa (tối đa 80). Bình, ngọc, nguyên liệu không tính chỗ. Túi đầy thì đồ rơi vào Hộp thư.</li>
+      <li><b>Tủ Đồ</b> ở Thủ Kho: cất đồ và vàng, dùng chung mọi nhân vật; mở thêm chỗ đồ hiếm bằng vàng.</li>
+    </ul>
+  </div>
+  <figure class="shot"><img src="img/bag.jpg" alt="Tab Túi đồ: các ô trang bị đang mặc, lưới túi với bình máu, số vàng, nút Mở túi mở rộng" loading="lazy"><figcaption>Túi đồ: ô đang mặc và túi</figcaption></figure>
+</div></section>
+
+<section class="ch band" id="ep" data-t="Ép đồ ngọc"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">7</span>Ép đồ, ngọc, Máy Hỗn Nguyên, cánh</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Mức</th><th>Ở đâu</th><th>Nguyên liệu</th><th>Tỉ lệ</th><th>Thất bại</th></tr></thead><tbody>
+      <tr><td data-l="Mức" class="t">+1 → +6</td><td data-l="Ở đâu">Thợ Rèn</td><td data-l="Cần">1 Ngọc Ước Nguyện</td><td data-l="Tỉ lệ" class="t">100%</td><td data-l="Thất bại">—</td></tr>
+      <tr><td data-l="Mức" class="t">+7 / +8 / +9</td><td data-l="Ở đâu">Thợ Rèn</td><td data-l="Cần">1 Ngọc Tâm Linh</td><td data-l="Tỉ lệ" class="t">50% (May mắn 75%)</td><td data-l="Thất bại">về +0</td></tr>
+      <tr><td data-l="Mức" class="t">+10</td><td data-l="Ở đâu">Lão Hỗn Nguyên</td><td data-l="Cần">1 Hỗn Nguyên + 1 Ước Nguyện + 1 Tâm Linh</td><td data-l="Tỉ lệ" class="t">35% (May mắn 45%)</td><td data-l="Thất bại">về +0</td></tr>
+      <tr><td data-l="Mức" class="t">+11</td><td data-l="Ở đâu">Lão Hỗn Nguyên</td><td data-l="Cần">1 Hỗn Nguyên + 2 Ước Nguyện + 2 Tâm Linh</td><td data-l="Tỉ lệ" class="t">25% (May mắn 35%)</td><td data-l="Thất bại">về +0</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li>Chỉ số cộng so với gốc: mỗi cấp +8% tới +9 (+9 = 72%), <b>+10 = 120%, +11 = 180%</b>. Ngọc và vàng mất cả khi thất bại. Ép thành công từ +7 được báo cả server.</li>
+      <li><b>Ngọc Sinh Mệnh:</b> thêm dòng +4 tấn công (vũ khí) hoặc +4 phòng thủ, tối đa 4 dòng; 50%, thất bại mất một dòng.</li>
+      <li><b>Máy Hỗn Nguyên:</b> ghép cánh (đồ +5 trở lên + ngọc + vàng; ép càng cao tỉ lệ càng tăng), Pha Excellent (món +5), Pha May mắn (món +3), Ngọc Hỗn Nguyên, Bản Đồ Thất Lạc.</li>
+      <li><b>Cánh</b> cộng % sát thương và giảm % sát thương nhận, cánh càng cao đánh càng xa (cánh 1 / 2 / 3: 3 / 5 / 8 ô khi ⚡). Cánh cấp 3 từ cấp 45: cánh 2 +9 trở lên + Lông Vũ Kền Kền (Lâu Đài Máu). Ghép thành công còn có <b>dòng cánh</b> ngẫu nhiên.</li>
+      <li>Ngọc rơi từ quái cấp 12 trở lên, trùm, Tháp Vô Tận, sự kiện, rương báu.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="ch band" id="lang" data-t="Làng NPC"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">8</span>Làng: NPC và việc hằng ngày</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>NPC</th><th>Việc</th></tr></thead><tbody>
+      <tr><td data-l="NPC"><b>Trưởng Làng</b></td><td data-l="Việc">Nhiệm vụ, chuyển sinh</td></tr>
+      <tr><td data-l="NPC"><b>Bảng Tin</b></td><td data-l="Việc">4 việc hằng ngày đúng tầm cấp; xong đủ 4 thêm ngọc và bình máu lớn. Nút 📍 Đi tới dịch chuyển thẳng.</td></tr>
+      <tr><td data-l="NPC"><b>Thợ Rèn</b></td><td data-l="Việc">Mua · Bán · Ép đồ · Rèn · Rương</td></tr>
+      <tr><td data-l="NPC"><b>Bà Lang</b></td><td data-l="Việc">Bình máu, mana; pha đồ uống, Mồi Rồng</td></tr>
+      <tr><td data-l="NPC"><b>Chủ Quán Trọ</b></td><td data-l="Việc">Nghỉ một đêm: hồi đầy máu, MP (giếng giữa Làng cũng hồi)</td></tr>
+      <tr><td data-l="NPC"><b>Lão Hỗn Nguyên</b></td><td data-l="Việc">Ép +10 / +11, ghép cánh, pha dòng, ngọc và vé, ghép Hắc Long</td></tr>
+      <tr><td data-l="NPC"><b>Thủ Kho</b></td><td data-l="Việc">Tủ Đồ: gửi / lấy đồ và vàng</td></tr>
+      <tr><td data-l="NPC"><b>Người Gác Tháp</b></td><td data-l="Việc">Tháp Vô Tận, vào Quảng Trường Quỷ, Lâu Đài Máu, Hỗn Chiến Thành, Kalima, Công Thành Chiến</td></tr>
+      <tr><td data-l="NPC"><b>Võ Sư</b></td><td data-l="Việc">Võ Đường: đánh thử hình nhân, bao cát, bản sao</td></tr>
+      <tr><td data-l="NPC"><b>Người Nuôi Thú, Bác Đầu Bếp</b></td><td data-l="Việc">Thú cưng, cho thú ăn; nấu ăn</td></tr>
+      <tr><td data-l="NPC"><b>Chủ Chợ</b></td><td data-l="Việc">Rao bán, mua đồ người khác (phí 5%, tiền gửi qua thư)</td></tr>
+      <tr><td data-l="NPC"><b>Người Tổ Chức Hội</b></td><td data-l="Việc">Đổi quà lễ hội khi có sự kiện</td></tr>
+    </tbody></table></div>
+  </div>
+</div></section>
+
+<section class="ch band" id="thu" data-t="Thú cưng"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">9</span>Thú cưng, câu cá, thả diều</h2>
+    <ul>
+      <li>Mua ở Người Nuôi Thú, hoặc hạ đủ <b>100 con</b> một loài quái thường để thuần phục. Thú <b>chỉ cộng % chỉ số</b>, không đánh trong trận. Lên tối đa cấp 20 khi thắng trận hoặc cho ăn; mỗi cấp +5% phần cộng.</li>
+    </ul>
+    <div class="cards">
+      <div class="card"><h4>⚔️ Chiến</h4><p>Tấn công, chí mạng: Chó Săn, Quạ Đen, Bằng Mã Lửa, Quỷ Satan, Ác Quỷ Daemon, thú thuần.</p></div>
+      <div class="card"><h4>🛡️ Hộ vệ</h4><p>Máu, thủ, giảm sát thương nhận: Cừu Bông, Heo Hồng, Thiên Thần Hộ Mệnh, Tinh Linh Hộ Vệ.</p></div>
+      <div class="card"><h4>🍀 Tài lộc</h4><p>Kinh nghiệm, vàng rơi: Sóc Túi, Bướm Lửa, Gấu Trúc.</p></div>
+    </div>
+    <h3>Ba thần thú</h3>
+    <div class="cards">
+      <div class="card"><h4>🐉 Long Vương</h4><p>Câu ở <b>Hồ Long Vương</b> (mép trái Rừng Mê 1, từ cấp 30). Mỗi giờ Ngài nổi 3 phút ở một ô nước: thả câu đúng ô, 1/2.000 mỗi lần, nhân theo <b>Long Khí</b> (tối đa ×3), Mồi Rồng gấp đôi. Cấp tối đa 30, kháng hiệu ứng xấu, thêm ngọc rơi.</p></div>
+      <div class="card"><h4>🐦 Chim Lạc</h4><p>Thả diều ở <b>Đồi Sáo Diều</b> (mép phải Hồ Long Vương). Mỗi giờ Chim Lạc lượn 3 phút ở một ô trời: thả trúng 1/2.000, nhân theo <b>Phong Khí</b>, Sáo Đồng gấp đôi; gió giật thì bấm 🪁 Giữ dây.</p></div>
+      <div class="card"><h4>🖤 Hắc Long</h4><p>Có đủ Long Vương và Chim Lạc cấp tối đa: Lão Hỗn Nguyên → <b>Ghép Hắc Long</b>. 10% ra <b>Chân Thân</b>, có thêm kỹ năng Hắc Long Hỏa Chưởng (3 chưởng lửa, không hồi chiêu).</p></div>
+    </div>
+    <ul>
+      <li>Đàn Cá Vàng (15 phút một lần) và Đàn Hạc cho quà tốt hơn; việc hằng ngày của Ông Lão (câu 30 cá) và Ông Lão Làm Diều (thả 20 lần) thêm Long Khí / Phong Khí. Mưa sao băng ban đêm rơi Mảnh Sao trên đồi.</li>
+      <li>Câu cá ở hồ, hái thảo dược / quặng ngoài vùng; <b>nấu ăn</b> ở Bác Đầu Bếp, <b>pha đồ uống</b> ở Bà Lang: hiệu ứng trong một số trận.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="ch band" id="nguoi-khac" data-t="Chơi cùng người khác"><div class="wrap grid">
+  <div>
+    <h2><span class="num">10</span>Chơi cùng người khác</h2>
+    <ul>
+      <li>Người chơi khác hiện trên bản đồ với tên, tag bang và <b>cờ quốc gia</b>. Chạm vào họ: Hồ sơ · 🤝 Giao dịch · Mời tổ đội · 🗡 Đồ sát. Dock <b>Quanh đây</b> liệt kê đủ người cùng bản đồ và tab 🟢 Đang online.</li>
+      <li><b>Màu tên:</b> xanh lá đồng đội, xanh dương cùng bang, đỏ bang đang chiến, đỏ đậm tên đỏ (đồ sát).</li>
+      <li><b>Tổ đội</b> tối đa 3: đánh chung một quái thì cùng thắng, mỗi người nhận thưởng × 1,2 / số người.</li>
+      <li><b>Giao dịch:</b> đứng cách ≤ 8 ô cùng bản đồ; mỗi bên đặt vàng / đồ, cả hai Xác nhận. Ai đổi món thì cả hai xác nhận lại.</li>
+      <li><b>Bạn bè</b> (👥): gõ vài ký tự tên rồi bấm <b>🔍 Tìm</b>, danh sách khớp có nút ➕ Kết bạn ngay cạnh; chạm tên xem hồ sơ. Tối đa 50 bạn, chỉ nhắn riêng được cho bạn bè.</li>
+      <li><b>Quốc kỳ:</b> Hồ sơ của mình → chạm lá cờ cạnh tên để chọn (tìm tên nước không dấu). Cờ theo tài khoản, mỗi 7 ngày đổi 1 lần (lần chọn đầu không tính). Tắt cờ trên bản đồ ở Cài đặt.</li>
+    </ul>
+    <h3>Chat</h3>
+    <div class="scroll"><table><thead><tr><th>Gõ</th><th>Gửi tới</th></tr></thead><tbody>
+      <tr><td class="t"><kbd>/w Tên nội dung</kbd></td><td>Tin riêng cho bạn bè</td></tr>
+      <tr><td class="t"><kbd>/p nội dung</kbd></td><td>Tổ đội</td></tr>
+      <tr><td class="t"><kbd>/g nội dung</kbd></td><td>Bang</td></tr>
+      <tr><td class="t"><kbd>/a nội dung</kbd></td><td>Mọi người</td></tr>
+      <tr><td class="t"><kbd>/d</kbd></td><td>Xóa chat trên máy mình</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="shots2">
+    <figure class="shot" style="position:static"><img src="img/friend-search.jpg" alt="Bạn bè: ô tìm 55a, hai người khớp, mỗi người có nút Kết bạn" loading="lazy"><figcaption>Tìm bạn theo vài ký tự</figcaption></figure>
+    <figure class="shot" style="position:static"><img src="img/flags-pick.jpg" alt="Chọn quốc kỳ: ô tìm tên nước, Không hiện cờ, Việt Nam ghim đầu, danh sách các nước" loading="lazy"><figcaption>Chọn quốc kỳ ở Hồ sơ</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="ch band" id="do-sat" data-t="Đồ sát PvP"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">11</span>Đồ sát, đấu trực tiếp, Võ Đường</h2>
+    <div class="cards">
+      <div class="card"><h4>🗡 Đồ sát</h4><p>Chạm người <b>cùng bản đồ</b> → Đồ sát, không cần đồng ý. Luân phiên lượt, mỗi lượt 5 giây. Thua (hoặc chạy) mất 10% vàng cho người thắng. Không đánh ở Làng, không đánh người dưới cấp 10.</p></div>
+      <div class="card"><h4>🔴 Tên đỏ</h4><p>Hạ người không tên đỏ: tên đỏ 30 phút (cộng dồn); tên đỏ mà gục mất 20% vàng. Người vừa gục được bảo vệ 30 giây.</p></div>
+      <div class="card"><h4>⚔ Đấu trực tiếp</h4><p>Giao hữu, người kia có 30 giây để nhận. Vào trận đầy máu, xong trả lại máu cũ, không mất vàng, không tên đỏ.</p></div>
+      <div class="card"><h4>🥋 Võ Đường</h4><p>Võ Sư ở Làng, từ cấp 20. Đánh 4 hình nhân các lớp, bao cát, bản sao mình hoặc bản sao bất kỳ ai. Không mất gì, không được gì: để thử sức.</p></div>
+    </div>
+    <ul>
+      <li>Nút <b>kiếm chéo</b> ở dòng báo sự kiện: Bật thì bấm người là đồ sát ngay (kể cả người đang đánh quái); Tắt thì bấm người mở menu.</li>
+      <li><b>Luật khi đánh người:</b> sát thương còn 30%, chí mạng còn một nửa, né còn 60%; trận khoảng 7–10 lượt giữa hai người ngang nhau.</li>
+      <li><b>🩸 Pháp Trường Huyết Nguyệt</b> (cổng phía nam Làng): ngày thường an toàn; khi Huyết Nguyệt mọc, 10 phút đồ sát tự do, không mất vàng, không tên đỏ. Mỗi lần hạ người 5% rơi ngọc; top 3 nhận ngọc qua thư.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="ch band" id="su-kien" data-t="Sự kiện"><div class="wrap grid">
+  <div>
+    <h2><span class="num">12</span>Sự kiện</h2>
+    <p>Giờ Việt Nam. Menu → <b>Sự kiện</b> có lịch, nút ⓘ hướng dẫn và 📍 Đi tới. Trước 5 phút và 1 phút có dải báo trên cùng, bấm <b>Đi ngay</b>.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Giờ</th><th>Sự kiện</th><th>Cấp</th><th>Vào bằng</th></tr></thead><tbody>
+      <tr><td data-l="Giờ" class="t">0h, 2h … 22h</td><td data-l="Sự kiện"><b>Golden Invasion</b>: quái vàng ở bản đồ đầu mỗi vùng, thưởng ×5, hạ hết ra trùm vàng (15 phút)</td><td data-l="Cấp">mọi cấp</td><td data-l="Vào">không cần vé</td></tr>
+      <tr><td data-l="Giờ" class="t">0h30, 2h30 …</td><td data-l="Sự kiện"><b>Lâu Đài Máu</b>: phá Cổng Thành, hạ Hiệp Sĩ Máu, nhận Lông Vũ Kền Kền</td><td data-l="Cấp">từ 40</td><td data-l="Vào">Vé Lâu Đài</td></tr>
+      <tr><td data-l="Giờ" class="t">1h, 3h … 23h</td><td data-l="Sự kiện"><b>Quảng Trường Quỷ</b>: 5 đợt quái, đợt cuối có trùm</td><td data-l="Cấp">từ 35</td><td data-l="Vào">Vé Quảng Trường</td></tr>
+      <tr><td data-l="Giờ" class="t">1h30, 3h30 …</td><td data-l="Sự kiện"><b>Hỗn Chiến Thành</b>: quái và người đánh lẫn nhau, người trụ cuối thắng</td><td data-l="Cấp">từ 15</td><td data-l="Vào">Áo Giáp Vệ Binh</td></tr>
+      <tr><td data-l="Giờ" class="t">0h45, 4h45 …</td><td data-l="Sự kiện"><b>Phù Thủy Trắng xâm lăng</b> (20 phút, vài bản đồ ngẫu nhiên)</td><td data-l="Cấp">mọi cấp</td><td data-l="Vào">không cần vé</td></tr>
+      <tr><td data-l="Giờ" class="t">2h45, 6h45 …</td><td data-l="Sự kiện"><b>Rồng Đỏ xâm lăng</b> (20 phút)</td><td data-l="Cấp">mọi cấp</td><td data-l="Vào">không cần vé</td></tr>
+      <tr><td data-l="Giờ" class="t">khoảng 2 giờ</td><td data-l="Sự kiện"><b>Trùm thế giới Cổ Long</b> ở Tế Đàn: cả server đánh, thưởng theo sát thương</td><td data-l="Cấp">mọi cấp</td><td data-l="Vào">không cần vé</td></tr>
+      <tr><td data-l="Giờ" class="t">lúc nào cũng được</td><td data-l="Sự kiện"><b>Kalima 1–7</b>: hạ 10 quái rồi Kundun</td><td data-l="Cấp">từ 20</td><td data-l="Vào">Bản Đồ Thất Lạc (5 Dấu Ấn Kundun)</td></tr>
+      <tr><td data-l="Giờ" class="t">lúc nào cũng được</td><td data-l="Sự kiện"><b>Tháp Vô Tận</b>: hạ hết quái để lên tầng, 5 tầng có trùm</td><td data-l="Cấp">mọi cấp</td><td data-l="Vào">Người Gác Tháp</td></tr>
+      <tr><td data-l="Giờ" class="t">Thứ Bảy 20h</td><td data-l="Sự kiện"><b>Công Thành Chiến</b>: giành Vương Miện và giữ tới hết 30 phút</td><td data-l="Cấp">từ 30</td><td data-l="Vào">bang đăng ký trước</td></tr>
+      <tr><td data-l="Giờ" class="t">Thứ 3, 6 20h30</td><td data-l="Sự kiện"><b>Tiên nhân xâm chiếm</b> Tứ Cực</td><td data-l="Cấp">—</td><td data-l="Vào">tới cực bị đánh</td></tr>
+      <tr><td data-l="Giờ" class="t">Chủ nhật 20h</td><td data-l="Sự kiện"><b>Tứ Cực Tranh Bá</b>: hình nhân các chủ cực đấu vòng tròn</td><td data-l="Cấp">chủ cực</td><td data-l="Vào">tự động</td></tr>
+    </tbody></table></div>
+    <p class="dim" style="font-size:14px">Vé mua ở Người Gác Tháp hoặc nhặt từ quái. Sự kiện đánh chung chia phòng theo số lần chuyển sinh; quái mạnh theo người cao nhất phòng. Vàng thưởng sự kiện × (1 + 20% × số lần chuyển sinh), tối đa ×5.</p>
+  </div>
+  <figure class="shot"><img src="img/events.jpg" alt="Menu Sự kiện: lịch hôm nay, Lâu Đài Máu, Trùm thế giới, Rồng Đỏ xâm lăng, Quảng Trường Quỷ, mỗi dòng có giờ và nút Đi tới" loading="lazy"><figcaption>Menu → Sự kiện</figcaption></figure>
+</div></section>
+
+<section class="ch band" id="bang" data-t="Bang hội"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">13</span>Bang hội và Chiến Trường</h2>
+    <ul>
+      <li>Lập bang 5.000 vàng (tên 3–20 ký tự, ký hiệu 2–4 chữ in hoa) hoặc xin vào. Góp vàng để bang lên cấp (thêm chỗ, thêm % kinh nghiệm). Nhiệm vụ bang hằng tuần.</li>
+      <li>Bang chủ, tối đa 2 phó bang, thành viên. Đơn xin vào quá 7 ngày tự bỏ.</li>
+      <li><b>Chiến Trường</b> (Bang hội → ⚔): bang chủ / phó nhập ký hiệu bang địch, chọn <b>5v5</b> hoặc <b>10v10</b>, Hẹn giờ hoặc Đánh ngay. Trận 25 phút hoặc tới 300 điểm.</li>
+      <li>Điểm: giữ trụ (Tây / Trung / Đông) +1 mỗi 10 giây, hạ người +2, phá <b>Linh Thạch</b> trong trại địch +50. Trong trại mình không bị đánh. Đứng yên trong trại quá 3 phút thì không có thưởng.</li>
+      <li>Thưởng qua thư; MVP thêm Ngọc Hỗn Nguyên. Xếp hạng mùa 4 tuần. <b>👁 Xem trận</b> ai cũng xem được.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="ch band" id="tu-cuc" data-t="Tứ Cực"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">14</span>Tứ Cực</h2>
+    <div class="scroll"><table><thead><tr><th>Cực</th><th>Thần thú</th><th>Hệ</th><th>Thời tiết</th></tr></thead><tbody>
+      <tr><td>Đông Cực</td><td>Thanh Long</td><td>⚡ Lôi</td><td>giông, mưa</td></tr>
+      <tr><td>Nam Cực</td><td>Chu Tước</td><td>🔥 Hỏa</td><td>tàn lửa</td></tr>
+      <tr><td>Tây Cực</td><td>Bạch Hổ</td><td>🪨 Thổ</td><td>gió cát</td></tr>
+      <tr><td>Bắc Cực</td><td>Huyền Vũ</td><td>❄️ Băng</td><td>bão tuyết</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li>Vào cực phải <b>mặc cánh cấp 3</b>. Khiêu chiến cần 1 <b>Phân Thân Phù</b> (Sứ Giả, 100.000 vàng). Mỗi cực 10 lượt / ngày; mỗi tài khoản giữ tối đa 1 cực.</li>
+      <li>Ghế trống: thắng thần thú 1 trận là lên làm chủ. Có chủ: thắng <b>5 trận liên tiếp</b> hình nhân của chủ cực để đoạt.</li>
+      <li>Chủ cực: lộc 21h mỗi ngày qua thư (vàng, Cực Ấn, ngọc), buff kỹ năng cùng hệ +10%, danh hiệu "✦ … Cực Chủ". Bấm 🛡 Gia cố khi nhận thư "⚠ đang bị công".</li>
+      <li><b>Cực Ấn</b> riêng từng cực, đổi ở Sứ Giả lấy Ấn thần thú, Ấn Tứ Tượng, ngọc.</li>
+      <li>Tranh Bá chủ nhật: người thắng là <b>👑 Thiên Hạ Đệ Nhất</b> 7 ngày. Bang có người giữ từ 3 cực: cả bang +10% kinh nghiệm.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="ch band" id="song-bai" data-t="Sòng bài"><div class="wrap grid full">
+  <div>
+    <h2><span class="num">15</span>Sòng bài</h2>
+    <p>Menu → <b>Sòng bài</b> (khi quản trị mở). Bàn có máy chỉ chơi vui; bàn cược vàng chỉ người thật. 🛍 Cửa hàng bán mặt sau lá bài.</p>
+    <div class="cards">
+      <div class="card"><h4>🃏 Tiến Lên Miền Nam</h4><p>2–4 người, luật gốc: 3 → 2, ♠ &lt; ♣ &lt; ♦ &lt; ♥, chặt heo, tới trắng. Mỗi lượt 20 giây. Nút Gợi ý chọn sẵn nước đánh. Cược S: Bét trả Nhất S.</p></div>
+      <div class="card"><h4>🂡 Xì Dách</h4><p>2–15 người, tự làm cái hoặc xoay vòng. Xì bàng ×2, xì dách ×1, ngũ linh thắng; dưới 16 mà dằn bị phạt ×2.</p></div>
+      <div class="card"><h4>🦀 Bầu Cua Tôm Cá</h4><p>Dịp Tết hoặc khi mở. Mở bàn là làm cái; đặt ô, cả bàn sẵn sàng thì mở bát. Ra 1 / 2 / 3 hột ăn 1 / 2 / 3 lần.</p></div>
+      <div class="card"><h4>🎱 Lô tô</h4><p>Mua 1–3 tờ, người hô hát lô tô rút từng số. Đủ 5 số một hàng là <b>Kinh</b>, ăn tiền tờ của người khác (trừ 5% nhà cái).</p></div>
+    </div>
+    <p class="dim" style="font-size:14px">Dịp Tết (23 tháng Chạp → mùng 10): sòng đổi màu, lì xì thật 10.000 / 50.000 / 200.000, múa lân ở Làng, thiệp chúc Tết cho bạn bè.</p>
+  </div>
+</div></section>
+
+<section class="ch band" id="khac" data-t="Hộp thư cài đặt phím tắt"><div class="wrap grid">
+  <div>
+    <h2><span class="num">16</span>Hộp thư, cài đặt, phím tắt</h2>
+    <ul>
+      <li><b>✉ Hộp thư:</b> quà vắng mặt, tiền bán chợ, thưởng sự kiện, bang. 📥 Nhận tất cả, 🗑 Xóa thư đã đọc. Thư quá 30 ngày tự xóa, trừ thư còn quà.</li>
+      <li><b>🔔 Thông báo:</b> lên cấp, ép đồ, lời mời, tin hệ thống (tối đa 50, lưu trên máy).</li>
+      <li><b>Xếp hạng:</b> Cấp cao (theo lớp), Tháp, Bang; làm mới mỗi phút.</li>
+      <li><b>Cài đặt:</b> 🖥 Hiển thị (ngôn ngữ, sáng / tối, hình đồ, hiệu ứng động, người chơi khác, cờ trên bản đồ, bản đồ thu nhỏ, khung rộng, báo trước sự kiện), 🔊 Âm thanh, ⚔ Đánh quái (Tự hủy đồ rơi), 👤 Tài khoản (đổi nhân vật, mật khẩu, câu hỏi bảo mật, bỏ chặn chat).</li>
+      <li><b>📚 Thư viện:</b> tra bản đồ, quái, vật phẩm; gõ không cần dấu.</li>
+      <li><b>Bảo trì:</b> báo trước 10, 5, 3, 1 phút; mở lại có thể có quà đền bù.</li>
+    </ul>
+    <h3>Phím tắt máy tính</h3>
+    <p><kbd>C</kbd> Nhân vật · <kbd>I</kbd> Túi đồ · <kbd>M</kbd> Chọn bản đồ · <kbd>Tab</kbd> Menu · <kbd>Q</kbd> uống bình máu · <kbd>Enter</kbd> gõ chat · <kbd>Esc</kbd> đóng bảng</p>
+    <div class="tip warn"><b>Nhớ:</b> có người tên đỏ trên bản đồ thì Tự đánh tự tắt. Mang theo bình máu và đừng mang quá nhiều vàng khi ra vùng đồ sát.</div>
+  </div>
+  <figure class="shot"><img src="img/menu.jpg" alt="Menu: bốn nhóm Chiến đấu, Xã hội, Sưu tầm, Hệ thống với các ô Nhiệm vụ, Sự kiện, Kỹ năng, Bang hội, Xếp hạng, Sòng bài, Thành tựu, Thú cưng, Sổ quái, Thư viện, Cài đặt" loading="lazy"><figcaption>Menu</figcaption></figure>
+</div></section>
+
+<footer class="band"><div class="wrap foot">Cẩm nang soạn từ hướng dẫn người chơi và luật đang chạy trên server, ngày 06/12/2026. Ảnh chụp từ bản game hiện tại trên điện thoại. Quản trị có thể chỉnh số liệu; trong game xem Menu → Sự kiện (ⓘ) và Thư viện để có số mới nhất.</div></footer>
+</main>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const secs=$$('section.ch');
+$('#toc').innerHTML=secs.map((s,i)=>`<a href="#${s.id}">${i+1}. ${s.dataset.t}</a>`).join('');
+const links=$$('#toc a');
+const io=new IntersectionObserver((es)=>{for(const e of es){if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));const on=links.find(a=>a.classList.contains('on'));if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});}}},{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>io.observe(s));
+
+// tìm nhanh: không dấu, ẩn mục không khớp, tô vàng chỗ khớp
+const norm=(t)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const blocks=secs.flatMap(s=>$$('li,tr,.card,p,.tip',s).filter(b=>!b.closest('li,tr,.card,.tip')||b.matches('li,tr,.card,.tip')));
+blocks.forEach(b=>{b.dataset.n=norm(b.textContent);});
+let marks=[];
+function clearMarks(){for(const m of marks){const p=m.parentNode;if(!p)continue;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize();}marks=[];}
+function mark(el,q){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);for(const n of ns){const t=n.nodeValue,i=norm(t).indexOf(q);if(i<0)continue;const r=document.createRange();r.setStart(n,i);r.setEnd(n,Math.min(t.length,i+q.length));const m=document.createElement('mark');try{r.surroundContents(m);marks.push(m);}catch(e){}}}
+function run(){
+  const q=norm($('#q').value.trim());clearMarks();
+  if(q.length<2){secs.forEach(s=>s.classList.remove('hide'));blocks.forEach(b=>b.classList.remove('hide'));$('#hits').textContent='';return;}
+  let n=0,first=null;
+  for(const s of secs){
+    const head=norm(s.dataset.t+' '+$('h2',s).textContent).includes(q);
+    let any=head;
+    for(const b of $$('li,tr,.card,.tip,p',s)){if(b.closest('thead'))continue;const hit=head||b.dataset.n&&b.dataset.n.includes(q);if(b.matches('li,tbody tr,.card'))b.classList.toggle('hide',!hit);if(hit&&!head){any=true;n++;mark(b,q);}}
+    s.classList.toggle('hide',!any);if(any&&!first)first=s;
+  }
+  $('#hits').textContent=first?`${n||'Cả mục'} chỗ khớp, chỉ hiện các mục liên quan.`:'Không thấy. Thử từ khác.';
+}
+let tm=null;$('#q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,180);});
+
+// con đường lên cấp
+const road=$('#road'),svg=$('svg',road);
+const st=[
+  {n:'Làng',s:'cấp 1',c:'#86b56d'},{n:'Rừng Mê',s:'1–5'},{n:'Trại Goblin',s:'6–11'},{n:'Nghĩa Địa Cổ',s:'12–17'},{n:'Núi Khổng Lồ',s:'18–23'},{n:'Đầm Lầy Rồng',s:'24–29'},
+  {n:'Hắc Long',s:'trùm cấp 36',c:'#c8432f',big:1},{n:'Bản đồ phụ',s:'tới cấp 50'},{n:'Vùng tự do',s:'51–100',c:'#b48cf0'},{n:'Chuyển sinh',s:'về cấp 1, mạnh hơn',c:'#e08a2e',big:1}];
+const esc=(t)=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(){
+  const W=road.clientWidth,narrow=W<620,n=st.length;
+  road.style.height=narrow?(n*48+36)+'px':'';
+  const H=road.clientHeight,L=90,R=W-90;
+  const pts=st.map((p,i)=>narrow?{x:44+Math.sin(i*1.3)*12,y:34+i*48}:{x:L+(R-L)*i/(n-1),y:H*0.52+Math.sin(i*1.15)*H*0.16});
+  let d=`M${pts[0].x},${pts[0].y}`;
+  for(let i=1;i<n;i++){const a=pts[i-1],b=pts[i];if(narrow){const my=(a.y+b.y)/2;d+=` C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;}else{const mx=(a.x+b.x)/2;d+=` C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;}}
+  const stars=Array.from({length:40},(_,i)=>{let s=(i+7)*16807%2147483647;const x=(s%1000)/1000*W;s=s*16807%2147483647;const y=(s%1000)/1000*H;return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i%3)*0.5+0.6}" fill="#ecdfc4" opacity="${0.12+(i%4)*0.06}"/>`;}).join('');
+  const lab=(p,q,i)=>{
+    if(narrow)return`<text x="${p.x+24}" y="${p.y+5}" font-size="${q.big?16:15}" font-weight="700" fill="${q.c||'#ecdfc4'}">${esc(q.n)}<tspan dx="8" font-size="13" font-weight="400" fill="#a89cae">${esc(q.s)}</tspan></text>`;
+    const up=i%2===0;const ty=up?p.y-(q.big?30:22):p.y+(q.big?40:32);
+    return`<text x="${p.x}" y="${ty}" text-anchor="middle" font-size="${q.big?16:14}" font-weight="700" fill="${q.c||'#ecdfc4'}">${esc(q.n)}</text><text x="${p.x}" y="${ty+(up?-16:16)}" text-anchor="middle" font-size="13" fill="#a89cae">${esc(q.s)}</text>`;};
+  svg.innerHTML=`${stars}<path d="${d}" fill="none" stroke="#0c0a10" stroke-width="16" stroke-linecap="round"/><path id="rp" d="${d}" fill="none" stroke="#e9c46a" stroke-width="6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff3d6" stroke-width="1.5" stroke-dasharray="2 10" opacity=".6"/>`+
+    pts.map((p,i)=>{const q=st[i],r=q.big?11:7;return`<circle cx="${p.x}" cy="${p.y}" r="${r+4}" fill="#16121c"/><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${q.c||'#e9c46a'}" stroke="#16121c" stroke-width="2"/>`+lab(p,q,i);}).join('')+
+    `<circle class="tok" r="6" fill="#fff3d6"><animateMotion dur="14s" repeatCount="indefinite"><mpath href="#rp"/></animateMotion></circle>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(road);
+}
+</script>
+
+</body>
+</html>
