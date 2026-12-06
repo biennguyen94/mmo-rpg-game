@@ -31,7 +31,8 @@ defmodule HacLong.HallOfFame do
 
   @impl true
   def init(nil) do
-    if auto?(), do: send(self(), :tick)
+    # chờ server khởi động xong (các tiến trình khác nạp trạng thái, vd Thiên Hạ Đệ Nhất của Tứ Cực) rồi mới dựng
+    if auto?(), do: Process.send_after(self(), :tick, 60_000)
     {:ok, nil}
   end
 
@@ -39,7 +40,9 @@ defmodule HacLong.HallOfFame do
   def handle_info(:tick, st) do
     try do
       due = due_week(DateTime.utc_now())
-      if latest_week() == nil or Date.compare(latest_week(), due) == :lt, do: rebuild(due)
+      w = latest_week()
+
+      if w == nil or Date.compare(w, due) == :lt, do: rebuild(due), else: fill_empty(w)
     rescue
       e -> Logger.error("Đài Vinh Danh: " <> Exception.message(e))
     end
@@ -167,6 +170,50 @@ defmodule HacLong.HallOfFame do
     end
 
     list
+  end
+
+  @doc """
+  Bệ còn trống của tuần `week` mà giờ đã có người đủ điều kiện (vd Thiên Hạ Đệ Nhất mới có trong tuần, bang mới giữ
+  Vương Miện) thì dựng bổ sung; tượng đã đứng giữ nguyên tới lần dựng tuần sau. Trả số tượng dựng thêm.
+  """
+  def fill_empty(week) do
+    have =
+      from(h in "hall_of_fame", where: h.week == ^week, select: h.slot)
+      |> Repo.all()
+      |> MapSet.new()
+
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    rows =
+      for sl <- rules().slots, not MapSet.member?(have, sl.id), c = pick(sl.id), c != nil do
+        %{
+          week: week,
+          slot: sl.id,
+          user_id: c.uid,
+          name: c.name,
+          cls: c.cls,
+          look: c.look,
+          detail: c.detail,
+          inserted_at: now
+        }
+      end
+
+    if rows != [] do
+      Repo.insert_all("hall_of_fame", rows,
+        on_conflict: :nothing,
+        conflict_target: [:week, :slot]
+      )
+
+      :persistent_term.erase(@key)
+      Phoenix.PubSub.broadcast(HacLong.PubSub, "hof", {:hof, statues()})
+
+      if auto?() do
+        names = Enum.map_join(rows, ", ", & &1.name)
+        HacLong.Chat.system("🗿 Đài Vinh Danh ở Làng dựng thêm tượng: #{names}.")
+      end
+    end
+
+    length(rows)
   end
 
   # ---------- chọn người cho từng bệ (chỉ người thật) ----------

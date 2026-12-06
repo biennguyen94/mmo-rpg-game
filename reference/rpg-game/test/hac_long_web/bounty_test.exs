@@ -243,6 +243,23 @@ defmodule HacLongWeb.BountyTest do
     assert Enum.find(list, &(&1.slot == "tower")).name == h.name
     assert Enum.find(list, &(&1.slot == "champion")).name == nil
 
+    # bệ trống: có Thiên Hạ Đệ Nhất giữa tuần thì dựng bổ sung, tượng đã đứng giữ nguyên
+    key = {HacLong.Poles, :champ}
+    old = :persistent_term.get(key, nil)
+
+    :persistent_term.put(key, %{
+      uid: uh.id,
+      name: h.name,
+      dir: "dong",
+      bot: false,
+      until: System.os_time(:second) + 3600
+    })
+
+    assert HallOfFame.fill_empty(~D[2026-12-06]) == 1
+    assert Enum.find(HallOfFame.statues(), &(&1.slot == "champion")).name == h.name
+    assert HallOfFame.fill_empty(~D[2026-12-06]) == 0
+    :persistent_term.put(key, old)
+
     # dựng lại cùng tuần: thay, không nhân đôi
     HallOfFame.rebuild(~D[2026-12-06])
 

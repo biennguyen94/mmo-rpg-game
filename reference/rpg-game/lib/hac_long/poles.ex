@@ -1143,9 +1143,12 @@ defmodule HacLong.Poles do
   end
 
   defp load_tranh do
-    case safe(fn ->
-           Repo.one(from(r in "pole_seats", where: r.pole == "tranh_ba", select: r.data))
-         end) do
+    case boot_read(
+           fn ->
+             Repo.one(from(r in "pole_seats", where: r.pole == "tranh_ba", select: r.data))
+           end,
+           nil
+         ) do
       %{"champion" => c} = d when is_map(c) ->
         %{
           at: d["at"],
@@ -1910,12 +1913,13 @@ defmodule HacLong.Poles do
 
   defp load do
     rows =
-      try do
-        from(r in "pole_seats", select: %{pole: r.pole, data: r.data, snapshot: r.snapshot})
-        |> Repo.all()
-      rescue
-        _ -> []
-      end
+      boot_read(
+        fn ->
+          from(r in "pole_seats", select: %{pole: r.pole, data: r.data, snapshot: r.snapshot})
+          |> Repo.all()
+        end,
+        []
+      )
 
     by = Map.new(rows, &{&1.pole, &1})
 
@@ -2019,6 +2023,27 @@ defmodule HacLong.Poles do
 
     if :persistent_term.get(@champ_key, :unset) != champ,
       do: :persistent_term.put(@champ_key, champ)
+  end
+
+  # đọc trạng thái lúc khởi động: server vừa bật, nhiều tiến trình cùng đọc database nên hết kết nối tạm thời. Đọc
+  # hỏng mà coi như trống thì mất chủ cực / Thiên Hạ Đệ Nhất (rồi lưu đè trống), nên thử lại (tối đa ~30 giây) rồi mới
+  # dừng (supervisor khởi động lại). Tắt tự chạy (test) thì như cũ: hỏng là trả `fallback`.
+  defp boot_read(f, fallback, n \\ 20) do
+    f.()
+  rescue
+    e ->
+      cond do
+        not auto?() ->
+          fallback
+
+        n > 0 ->
+          Logger.warning("Tứ Cực: đọc trạng thái lỗi, thử lại: " <> Exception.message(e))
+          Process.sleep(1500)
+          boot_read(f, fallback, n - 1)
+
+        true ->
+          reraise e, __STACKTRACE__
+      end
   end
 
   defp safe(f) do
