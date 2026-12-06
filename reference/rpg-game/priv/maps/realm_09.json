@@ -4,6 +4,7 @@
   "zone": null,
   "side": true,
   "theme": "graveyard",
+  "style": "wild",
   "floor": "floors/graveyard",
   "tiles": [
     "##########################",

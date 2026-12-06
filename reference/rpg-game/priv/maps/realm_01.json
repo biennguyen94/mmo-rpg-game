@@ -4,6 +4,7 @@
   "zone": null,
   "side": true,
   "theme": "lair",
+  "style": "wild",
   "floor": "floors/lair",
   "tiles": [
     "RRRRRRRRRRRRRRRRRRRRRRRRRR",

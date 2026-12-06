@@ -4,6 +4,7 @@
   "zone": null,
   "side": true,
   "theme": "camp",
+  "style": "wild",
   "floor": "floors/camp",
   "tiles": [
     "##########################",

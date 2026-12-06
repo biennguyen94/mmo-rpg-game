@@ -4,6 +4,7 @@
   "zone": null,
   "side": true,
   "theme": "swamp",
+  "style": "wild",
   "floor": "floors/swamp",
   "tiles": [
     "TTTTTTTTTTTTTTTTTTTTTTTTTT",

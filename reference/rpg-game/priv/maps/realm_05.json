@@ -4,6 +4,7 @@
   "zone": null,
   "side": true,
   "theme": "mountain",
+  "style": "wild",
   "floor": "floors/mountain",
   "tiles": [
     "RRRRRRRRRRRRRRRRRRRRRRRRRR",
