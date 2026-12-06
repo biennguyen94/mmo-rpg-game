@@ -374,7 +374,12 @@ window.HLAdmin = function (C) {
       <h4>Hành trình (một lớp từ cấp 1)</h4>
       <div class="kv"><span>Lớp</span><span><select id="adm-sj-cls">${Object.keys(C.CLASSES).map((c) => `<option value="${c}">${C.esc(clsName(c))}</option>`).join('')}</select></span></div>
       <div class="kv"><span>Tới CS</span><span><input type="number" id="adm-sj-rb" min="0" max="10" value="2" style="width:4.5em"></span></div>
-      <div class="btn-row"><button class="btn primary" data-adm="t-sim-journey">▶ Chạy hành trình</button></div>`;
+      <div class="btn-row"><button class="btn primary" data-adm="t-sim-journey">▶ Chạy hành trình</button></div>
+      <h4>Trùm sự kiện (độ khó)</h4>
+      <p class="small muted">Vài người cùng mốc đánh trùm phòng sự kiện như trên server (mốc phòng, Thức Tỉnh, máu chung, hệ số sức quái ở thẻ Kiểu đánh chung). Mục tiêu tham khảo: 10–25 vòng.</p>
+      <div class="kv"><span>Sự kiện</span><span><select id="adm-se-ev"><option value="ds">Quảng Trường Quỷ</option><option value="bc">Lâu Đài Máu</option><option value="kal">Kalima</option></select></span></div>
+      <div class="kv"><span>Người đánh</span><span><input type="number" id="adm-se-n" min="1" max="3" value="3" style="width:3.5em"> người, CS <input type="number" id="adm-se-k" min="0" max="${kmax}" value="45" style="width:4.5em"> ${mode('adm-se-mode')}</span></div>
+      <div class="btn-row"><button class="btn primary" data-adm="t-sim-event">▶ Chạy trùm sự kiện</button></div>`;
     },
     tetpv: () => `<p class="small muted">Chỉ máy này của anh thấy: bật mọi hiệu ứng Tết (bản đồ, lên cấp, màn hình, nhạc) để xem trước, không đổi gì cho người khác và không bật chế độ Tết của server. Tải lại trang để thấy đủ.</p>
       <div class="btn-row"><span class="grow">Xem trước</span>${admSwitch('t-tetpv', tetPreview(), 'Xem trước Tết')}</div>`,
@@ -501,6 +506,11 @@ window.HLAdmin = function (C) {
       if (op === 't-sim-matrix') {
         const v = (id) => (C.$(`#${id}`) || {}).value;
         const r = await C.Net.admin('sim_matrix', { ka: +v('adm-sm-ka') || 0, ma: v('adm-sm-ma'), kb: +v('adm-sm-kb') || 0, mb: v('adm-sm-mb'), n: +v('adm-sm-n') || 8 });
+        return C.toast(r.msg);
+      }
+      if (op === 't-sim-event') {
+        const v = (id) => (C.$(`#${id}`) || {}).value;
+        const r = await C.Net.admin('sim_event', { ev: v('adm-se-ev'), k: +v('adm-se-k') || 0, mode: v('adm-se-mode'), n: +v('adm-se-n') || 3 });
         return C.toast(r.msg);
       }
       if (op === 't-sim-journey') {

@@ -29,9 +29,16 @@ defmodule HacLong.Game.EventScaleTest do
     assert m.xp == round(m0.xp * (1 + 5 * @r.reward_per_rebirth))
   end
 
-  test "không quá số lần chuyển sinh tối đa" do
+  # DECISIONS "Sự kiện khó theo CS thật": quá mốc 10 vẫn mạnh thêm (có trần after_max), dừng ở event_scale.max_k
+  test "quá mốc 10 vẫn mạnh thêm, có trần" do
     m10 = Engine.scale_event(hero(), 10).battle.monster
-    m99 = Engine.scale_event(hero(), 99).battle.monster
-    assert m10.maxHp == m99.maxHp
+    m45 = Engine.scale_event(hero(), 45).battle.monster
+    m100 = Engine.scale_event(hero(), 100).battle.monster
+    m200 = Engine.scale_event(hero(), 200).battle.monster
+    assert m45.maxHp > m10.maxHp and m45.atk > m10.atk
+    assert m100.maxHp == m200.maxHp
+    {xh, _, _} = Engine.event_after(100)
+    assert xh == HacLong.Game.Data.rules().event_scale.after_max.hp
+    assert Engine.event_after(10) == {1, 1, 1}
   end
 end

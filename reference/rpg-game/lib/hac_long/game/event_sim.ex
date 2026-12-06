@@ -41,7 +41,10 @@ defmodule HacLong.Game.EventSim do
   nil); Quảng Trường Quỷ / Lâu Đài Máu theo phòng (mốc của người đầu); Kalima theo người chuyển sinh nhiều nhất tổ.
   """
   def room_k(:secret, _players), do: nil
-  def room_k(:kal, players), do: players |> Enum.map(&rb/1) |> Enum.max() |> min(10)
+
+  def room_k(:kal, players),
+    do: players |> Enum.map(&rb/1) |> Enum.max() |> min(Data.rules().event_scale.max_k)
+
   def room_k(_e, [p | _]), do: EventRooms.k(EventRooms.band(rb(p)))
 
   defp rb(p), do: Map.get(p, :rebirths) || 0
@@ -50,7 +53,7 @@ defmodule HacLong.Game.EventSim do
   def boss(p, :secret, _k) do
     spec = Data.side_monster(Data.rules().secret.boss)
     {%{ok: true}, p} = Engine.start_side_encounter(p, spec, "động", "cave", true)
-    p |> Engine.scale_event(rb(p)) |> Awaken.maybe("secret")
+    p |> Engine.scale_event(min(rb(p), 10)) |> Awaken.maybe("secret")
   end
 
   def boss(p, :ds, k) do

@@ -275,10 +275,11 @@ defmodule HacLong.Bots.Bot do
               school: school,
               bird: bird,
               flock: flock,
-              world_boss: HacLong.WorldBoss.hp() != nil,
+              # bot chờ `bots.events.delay_s` giây sau khi sự kiện mở (DECISIONS "Sự kiện khó theo CS thật" E)
+              world_boss: world_boss_ready?(),
               stars: if(hill?, do: HacLong.SkyEvent.public().stars, else: []),
               # Golden Invasion + xâm lăng Rồng Đỏ / Phù Thủy Trắng (DECISIONS "Bot đi sự kiện: Rồng Đỏ, Phù Thủy Trắng")
-              invasion: Map.merge(raid_maps(), if(inv.active, do: inv.maps, else: %{})),
+              invasion: Map.merge(raid_maps(), if(inv_ready?(inv), do: inv.maps, else: %{})),
               tien: HacLong.Poles.tien_maps(),
               pole_wave: HacLong.Poles.wave_visits(),
               reeling: s.reeling,
@@ -554,9 +555,29 @@ defmodule HacLong.Bots.Bot do
   defp snapshot(_), do: nil
 
   # bản đồ còn quái xâm lăng (`HacLong.Raids`): `%{id => "run"}`
+  @ev_delay HacLong.Game.Data.rules().bots.events.delay_s
+
+  defp world_boss_ready? do
+    case HacLong.WorldBoss.status() do
+      %{alive: true} = b ->
+        System.system_time(:millisecond) - (b[:bornAt] || 0) >= @ev_delay * 1000
+
+      _ ->
+        false
+    end
+  catch
+    _, _ -> false
+  end
+
+  defp inv_ready?(%{active: true, ends_at: e}) when is_integer(e),
+    do: System.system_time(:second) - (e - HacLong.Invasion.rules().minutes * 60) >= @ev_delay
+
+  defp inv_ready?(_), do: false
+
   defp raid_maps do
     if Brain.raids?() do
-      for {_k, %{active: true, maps: ms}} <- HacLong.Raids.status(),
+      for {k, %{active: true, maps: ms, ends_at: e}} <- HacLong.Raids.status(),
+          System.system_time(:second) - (e - HacLong.Raids.rule(k).minutes * 60) >= @ev_delay,
           {id, left} <- ms,
           left > 0,
           into: %{},

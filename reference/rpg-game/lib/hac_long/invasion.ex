@@ -7,7 +7,8 @@ defmodule HacLong.Invasion do
   - Lúc bắt đầu: mỗi bản đồ trong `maps` nhận số quái vàng ghi ở đó (`MapServer.invade/2`), không hồi sinh.
     Quái vàng mạnh hơn `strength_mult`, thưởng × `reward_mult`, rơi ngọc `jewel_chance` (`HacLong.World`).
   - Hạ hết quái vàng một bản đồ thì trùm vàng của vùng xuất hiện ở đó (`boss: true`; câu 7-B), rơi ngọc
-    chắc chắn. Hạ trùm vàng thì bản đồ đó xong; mọi bản đồ xong thì sự kiện kết thúc sớm.
+    chắc chắn. Hạ trùm vàng thì bản đồ đó ra đợt quái vàng mới (tối đa `waves` đợt, DECISIONS "Sự kiện khó theo CS
+    thật"); hết đợt mới xong; mọi bản đồ xong thì sự kiện kết thúc sớm.
   - Hết giờ: quái vàng chưa ai đánh biến mất (đang đánh thì đánh nốt). Bắt đầu / kết thúc báo cả server.
   - Trạng thái (`status/0`) phát `{:invasion, status}` trên kênh trùm thế giới (`HacLong.WorldBoss.topic/0`),
     client hiện dải thông báo kèm giờ còn lại.
@@ -54,7 +55,16 @@ defmodule HacLong.Invasion do
 
   @impl true
   def init(:ok) do
-    s = %{active: false, ends_at: nil, maps: %{}, next_at: nil, timer: nil}
+    s = %{
+      active: false,
+      ends_at: nil,
+      maps: %{},
+      next_at: nil,
+      timer: nil,
+      counts: %{},
+      wave: %{}
+    }
+
     {:ok, schedule(s)}
   end
 
@@ -82,7 +92,7 @@ defmodule HacLong.Invasion do
         {:noreply, publish(put_in(s.maps[map_id], "boss"))}
 
       st when st in ["run", "boss"] ->
-        s = put_in(s.maps[map_id], "done")
+        s = next_wave(s, map_id)
 
         if Enum.all?(s.maps, fn {_, v} -> v == "done" end),
           do: {:noreply, finish(s, "cleared")},
@@ -94,6 +104,30 @@ defmodule HacLong.Invasion do
   end
 
   def handle_cast({:cleared, _, _}, s), do: {:noreply, s}
+
+  # bản đồ xong một đợt: còn đợt thì thả quái vàng mới, hết đợt thì "done"
+  defp next_wave(s, map_id) do
+    w = Map.get(s.wave, map_id, 1)
+    n = Map.get(s.counts, map_id, 0)
+
+    got =
+      if w < Map.get(@rules, :waves, 1) and n > 0 do
+        try do
+          MapServer.invade(map_id, n)
+        catch
+          :exit, _ -> 0
+        end
+      else
+        0
+      end
+
+    if got > 0 do
+      Chat.system("✨ Đợt quái vàng thứ #{w + 1} xuất hiện ở #{map_name(map_id)}!")
+      %{s | maps: Map.put(s.maps, map_id, "run"), wave: Map.put(s.wave, map_id, w + 1)}
+    else
+      put_in(s.maps[map_id], "done")
+    end
+  end
 
   @impl true
   def handle_info(:tick, s) do
@@ -151,7 +185,18 @@ defmodule HacLong.Invasion do
       "✨ Golden Invasion! Quái vàng xuất hiện ở #{where} trong #{@rules.minutes} phút: thưởng ×#{@rules.reward_mult}, dễ rơi ngọc."
     )
 
-    publish(%{s | active: true, ends_at: ends, maps: counts, timer: timer})
+    nums = Map.new(maps, fn {id, n} -> {to_string(id), n} end)
+
+    publish(
+      Map.merge(s, %{
+        active: true,
+        ends_at: ends,
+        maps: counts,
+        timer: timer,
+        counts: nums,
+        wave: Map.new(counts, fn {id, _} -> {id, 1} end)
+      })
+    )
   end
 
   defp finish(s, why) do

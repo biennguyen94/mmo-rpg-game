@@ -20,6 +20,9 @@ defmodule HacLong.FightStyles do
     "world.hp_per_fighter" => {:int, 0, 10_000_000, "Cổ Long: máu cộng mỗi người mới vào"},
     "world.hp_cap" => {:int, 1_000, 100_000_000, "Cổ Long: máu tối đa"},
     "world.grow_minutes" => {:num, 0, 60, "Cổ Long: số phút đầu còn cộng máu"},
+    "world.hp_per_cs" =>
+      {:num, 0, 5, "Cổ Long: máu cộng thêm × (1 + hệ số × chuyển sinh người vào)"},
+    "world.min_minutes" => {:num, 0, 60, "Cổ Long: sống ít nhất (phút, 0 = tắt giáp)"},
     "world.join_min_share" =>
       {:num, 0, 1, "Cổ Long: phần máu tối thiểu để nhận quà tham gia (0..1)"},
     "room.per_player" => {:num, 0, 5, "Phòng sự kiện: mỗi người vào sau cộng × máu gốc"},
@@ -35,7 +38,9 @@ defmodule HacLong.FightStyles do
   }
 
   # Sức quái sự kiện (DECISIONS "Quản trị chỉnh sức quái sự kiện"): mỗi sự kiện ba hệ số máu / công / thủ `ev.<id>.hp|atk|def`
+  # "all": nhân thêm cho mọi sự kiện (DECISIONS "Sự kiện khó theo CS thật" G)
   @tune_events [
+    {"all", "🌐 Mọi sự kiện (nhân thêm)"},
     {"ds", "😈 Quảng Trường Quỷ"},
     {"bc", "🏰 Lâu Đài Máu"},
     {"kalima", "🗿 Kalima"},
@@ -59,7 +64,10 @@ defmodule HacLong.FightStyles do
   @doc "Hệ số máu / công / thủ quản trị đặt cho quái sự kiện `id`: `%{hp, atk, def}` (mặc định 1)."
   def tune(id) do
     p = params()
-    %{hp: p["ev.#{id}.hp"] || 1, atk: p["ev.#{id}.atk"] || 1, def: p["ev.#{id}.def"] || 1}
+    g = fn key -> p["ev.#{id}.#{key}"] || 1 end
+    # hệ số chung "all" nhân thêm cho từng sự kiện
+    a = fn key -> if id == "all", do: 1, else: p["ev.all.#{key}"] || 1 end
+    %{hp: g.("hp") * a.("hp"), atk: g.("atk") * a.("atk"), def: g.("def") * a.("def")}
   end
 
   @doc """
@@ -128,6 +136,8 @@ defmodule HacLong.FightStyles do
       hp_per_fighter: p["world.hp_per_fighter"],
       hp_cap: p["world.hp_cap"],
       grow_minutes: p["world.grow_minutes"],
+      hp_per_cs: p["world.hp_per_cs"] || 0,
+      min_minutes: p["world.min_minutes"] || 0,
       join_min_share: p["world.join_min_share"],
       join_items: Data.rules().world_boss.join_items
     }

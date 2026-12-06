@@ -21,6 +21,8 @@ defmodule HacLong.WorldBoss do
   alias HacLong.Game.{Engine, Session}
 
   @topic "world_boss"
+  # giới hạn bot ở Cổ Long (DECISIONS "Sự kiện khó theo CS thật" E)
+  @bot_ev HacLong.Game.Data.rules().bots.events
   @flush_ms 300
   @spec_ %{
     id: "ancient_dragon",
@@ -37,6 +39,8 @@ defmodule HacLong.WorldBoss do
     %{
       reward: @reward,
       every_minutes: conf(:every_minutes),
+      grow_minutes: HacLong.FightStyles.world().grow_minutes,
+      min_minutes: HacLong.FightStyles.world().min_minutes,
       duration_minutes: conf(:duration_minutes),
       join_min_share: HacLong.FightStyles.world().join_min_share,
       join_items: HacLong.Game.Data.rules().world_boss.join_items
@@ -51,14 +55,14 @@ defmodule HacLong.WorldBoss do
   @doc "Trạng thái công khai: `%{alive, hp, maxHp, endsAt, nextAt, top}` (thời gian: ms)."
   def status, do: GenServer.call(__MODULE__, :status)
 
-  @doc "Cho trùm xuất hiện ngay (thử nghiệm, quản trị). `hp:` để đổi lượng máu; `grow: false`: không tăng máu theo người vào đánh."
+  @doc "Cho trùm xuất hiện ngay (thử nghiệm, quản trị). `hp:` để đổi lượng máu; `grow: false`: không tăng máu theo người vào đánh; `armor: false`: không giáp (sống tối thiểu `min_minutes`)."
   def spawn_now(opts \\ []), do: GenServer.call(__MODULE__, {:spawn, opts})
 
   @doc "Cho trùm bay đi ngay (thử nghiệm, quản trị)."
   def despawn, do: GenServer.call(__MODULE__, :despawn)
 
   @doc "Bắt đầu đánh: `{:ok, quái}` (quái dùng cho trận của người này) hoặc `{:error, lý_do}`."
-  def engage(uid), do: GenServer.call(__MODULE__, {:engage, uid})
+  def engage(uid, rebirths \\ 0), do: GenServer.call(__MODULE__, {:engage, uid, rebirths || 0})
 
   @doc "Máu hiện tại, hoặc nil nếu trùm không còn."
   def hp, do: GenServer.call(__MODULE__, :hp)
@@ -101,11 +105,60 @@ defmodule HacLong.WorldBoss do
   def handle_call(:despawn, _from, %{boss: nil} = s), do: {:reply, :ok, s}
   def handle_call(:despawn, _from, s), do: {:reply, :ok, finish(s, :escaped)}
 
-  def handle_call({:engage, _uid}, _from, %{boss: nil} = s),
+  def handle_call({:engage, _uid, _rb}, _from, %{boss: nil} = s),
     do: {:reply, {:error, "#{@spec_.name} chưa xuất hiện."}, s}
 
-  def handle_call({:engage, uid}, _from, s) do
-    s = grow(s, uid)
+  def handle_call({:engage, uid, rb}, _from, s) do
+    {bot?, s} = bot_check(s, uid)
+
+    # tối đa `world_boss_max` bot đánh Cổ Long (DECISIONS "Sự kiện khó theo CS thật" E)
+    if bot? and not MapSet.member?(s.boss.fighters, uid) and
+         MapSet.size(MapSet.intersection(s.boss.bots, s.boss.fighters)) >= @bot_ev.world_boss_max do
+      {:reply, {:error, "Đủ người đánh rồi."}, s}
+    else
+      engage_ok(s, uid, rb)
+    end
+  end
+
+  def handle_call({:hit, _uid, _name, _dmg}, _from, %{boss: nil} = s), do: {:reply, :gone, s}
+
+  def handle_call({:hit, uid, name, dmg}, _from, s) when is_integer(dmg) and dmg > 0 do
+    b = s.boss
+    # bot gây ít sát thương hơn (DECISIONS "Sự kiện khó theo CS thật" E)
+    dmg =
+      if MapSet.member?(b.bots, uid),
+        do: max(1, round(dmg * @bot_ev.world_boss_dmg)),
+        else: dmg
+
+    # giáp (DECISIONS "Sự kiện khó theo CS thật"): không xuống dưới mức sàn theo thời gian; phần vượt không tính
+    floor =
+      if b[:armor] == false,
+        do: 0,
+        else: floor_hp(b.max_hp, now() - b.born, HacLong.FightStyles.world())
+
+    dmg = min(dmg, b.hp - floor)
+
+    if dmg <= 0 do
+      {:reply, {:alive, b.hp, :armor}, s}
+    else
+      hit_apply(s, b, uid, name, dmg)
+    end
+  end
+
+  def handle_call({:hit, _uid, _name, _dmg}, _from, s), do: {:reply, {:alive, s.boss.hp}, s}
+
+  # bot hay người thật: hỏi database một lần mỗi người mỗi lần trùm xuất hiện
+  defp bot_check(s, uid) do
+    cond do
+      MapSet.member?(s.boss.bots, uid) -> {true, s}
+      MapSet.member?(s.boss.humans, uid) -> {false, s}
+      HacLong.Bots.bot?(uid) -> {true, update_in(s.boss.bots, &MapSet.put(&1, uid))}
+      true -> {false, update_in(s.boss.humans, &MapSet.put(&1, uid))}
+    end
+  end
+
+  defp engage_ok(s, uid, rb) do
+    s = grow(s, uid, rb)
     b = s.boss
     m = Engine.make_monster(@spec_, false)
 
@@ -116,12 +169,7 @@ defmodule HacLong.WorldBoss do
     {:reply, {:ok, monster}, s}
   end
 
-  def handle_call({:hit, _uid, _name, _dmg}, _from, %{boss: nil} = s), do: {:reply, :gone, s}
-
-  def handle_call({:hit, uid, name, dmg}, _from, s) when is_integer(dmg) and dmg > 0 do
-    b = s.boss
-    dmg = min(dmg, b.hp)
-
+  defp hit_apply(s, b, uid, name, dmg) do
     damage =
       Map.update(b.damage, uid, %{name: name, dmg: dmg}, &%{&1 | dmg: &1.dmg + dmg, name: name})
 
@@ -133,8 +181,6 @@ defmodule HacLong.WorldBoss do
       {:reply, {:alive, b.hp}, changed(%{s | boss: b})}
     end
   end
-
-  def handle_call({:hit, _uid, _name, _dmg}, _from, s), do: {:reply, {:alive, s.boss.hp}, s}
 
   @impl true
   def handle_info(:spawn, s) do
@@ -160,21 +206,34 @@ defmodule HacLong.WorldBoss do
 
   @doc """
   Máu thêm khi người mới vào đánh (hàm thuần, DECISIONS "Review sự kiện theo chuyển sinh"): trong `grow_minutes` phút
-  đầu, người chưa đánh lần nào thì máu và máu tối đa + `hp_per_fighter`, máu tối đa không quá `hp_cap`. Trả `{máu, máu
-  tối đa}`.
+  đầu, người chưa đánh lần nào thì máu và máu tối đa + `hp_per_fighter` × (1 + `hp_per_cs` × chuyển sinh người đó), máu
+  tối đa không quá `hp_cap`. Trả `{máu, máu tối đa}`.
   """
-  def grown(hp, max_hp, new?, since_ms, r \\ @r) do
+  def grown(hp, max_hp, new?, since_ms, r \\ @r, rebirths \\ 0) do
     if new? and since_ms < r.grow_minutes * 60_000 and max_hp < r.hp_cap do
-      add = min(r.hp_per_fighter, r.hp_cap - max_hp)
+      per = round(r.hp_per_fighter * (1 + Map.get(r, :hp_per_cs, 0) * (rebirths || 0)))
+      add = min(per, r.hp_cap - max_hp)
       {hp + add, max_hp + add}
     else
       {hp, max_hp}
     end
   end
 
-  defp grow(%{boss: %{grow: false}} = s, _uid), do: s
+  @doc """
+  Máu sàn của trùm sau `since_ms` (hàm thuần, DECISIONS "Sự kiện khó theo CS thật"): mất không nhanh hơn máu tối đa /
+  `min_minutes` mỗi phút, nên sống ít nhất `min_minutes` phút. `min_minutes` 0: không có sàn (0).
+  """
+  def floor_hp(max_hp, since_ms, r \\ @r) do
+    m = Map.get(r, :min_minutes, 0) || 0
 
-  defp grow(%{boss: b} = s, uid) do
+    if m > 0,
+      do: max(0, ceil(max_hp * (1 - since_ms / (m * 60_000)))),
+      else: 0
+  end
+
+  defp grow(%{boss: %{grow: false}} = s, _uid, _rb), do: s
+
+  defp grow(%{boss: b} = s, uid, rb) do
     # thông số kiểu Cổ Long quản trị chỉnh được (DECISIONS "Kiểu đánh chung")
     {hp, max_hp} =
       grown(
@@ -182,7 +241,8 @@ defmodule HacLong.WorldBoss do
         b.max_hp,
         not MapSet.member?(b.fighters, uid),
         now() - b.born,
-        HacLong.FightStyles.world()
+        HacLong.FightStyles.world(),
+        rb
       )
 
     if max_hp != b.max_hp, do: changed(%{s | boss: %{b | hp: hp, max_hp: max_hp}}), else: s
@@ -204,8 +264,12 @@ defmodule HacLong.WorldBoss do
       ends_at: now() + minutes * 60_000,
       born: now(),
       grow: opts[:grow] != false,
+      # `armor: false` (thử nghiệm): không có giáp sống tối thiểu
+      armor: opts[:armor] != false,
       damage: %{},
-      fighters: MapSet.new()
+      fighters: MapSet.new(),
+      bots: MapSet.new(),
+      humans: MapSet.new()
     }
 
     Chat.system(
@@ -218,8 +282,13 @@ defmodule HacLong.WorldBoss do
   defp finish(s, outcome) do
     b = s.boss
 
+    # bot không vào top 3, không nhận thưởng đòn cuối (DECISIONS "Sự kiện khó theo CS thật" E)
     top =
-      b.damage |> Enum.sort_by(fn {_, d} -> -d.dmg end) |> Enum.take(3) |> Enum.map(&elem(&1, 0))
+      b.damage
+      |> Enum.reject(fn {uid, _} -> MapSet.member?(b.bots, uid) end)
+      |> Enum.sort_by(fn {_, d} -> -d.dmg end)
+      |> Enum.take(3)
+      |> Enum.map(&elem(&1, 0))
 
     for uid <- MapSet.to_list(b.fighters) do
       info =
@@ -230,7 +299,7 @@ defmodule HacLong.WorldBoss do
                 %{result: "win", reward: nil}
 
               d ->
-                rw = reward(d.dmg, b.max_hp, uid in top, uid == killer)
+                rw = reward(d.dmg, b.max_hp, uid in top, uid == killer and uid not in b.bots)
                 rank = Enum.find_index(top, &(&1 == uid))
 
                 # C6: lịch sử thưởng sự kiện (hạng theo sát thương, chỉ ghi top 3)
@@ -323,6 +392,7 @@ defmodule HacLong.WorldBoss do
       hp: b.hp,
       maxHp: b.max_hp,
       endsAt: b.ends_at,
+      bornAt: b.born,
       now: now(),
       fighters: MapSet.size(b.fighters),
       top: top

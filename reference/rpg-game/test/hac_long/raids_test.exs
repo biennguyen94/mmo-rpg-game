@@ -47,7 +47,8 @@ defmodule HacLong.RaidsTest do
              vn(div(w.offset_minutes, 60), rem(w.offset_minutes, 60))
   end
 
-  test "Phù Thủy Trắng: đầu đàn + lính; hạ hết thì kết thúc sớm, không hồi sinh" do
+  # DECISIONS "Sự kiện khó theo CS thật" (D): hạ hết một đợt thì ra đợt mới, hết `waves` đợt mới kết thúc sớm
+  test "Phù Thủy Trắng: đầu đàn + lính; hạ hết thì ra đợt mới, hết đợt thì kết thúc sớm" do
     r = Raids.rule("white_wizard")
     {:ok, st} = Raids.start_now("white_wizard", [@map])
     assert st.active and st.maps == %{@map => r.leader.count + r.minion.count}
@@ -58,6 +59,21 @@ defmodule HacLong.RaidsTest do
     assert Enum.find(all, & &1.boss).kind == r.leader.kind
 
     Enum.each(all, &kill(&1, 1))
+
+    # các đợt sau: quái mới (mã khác) xuất hiện lại
+    seen = MapSet.new(all, & &1.id)
+
+    seen =
+      Enum.reduce(2..r.waves//1, seen, fn _, seen ->
+        st = wait(&(&1["white_wizard"].maps[@map] == r.leader.count + r.minion.count))
+        assert st["white_wizard"].active
+        fresh = raiders("white_wizard") |> Enum.reject(&MapSet.member?(seen, &1.id))
+        assert length(fresh) == r.leader.count + r.minion.count
+        Enum.each(fresh, &kill(&1, 1))
+        Enum.reduce(fresh, seen, &MapSet.put(&2, &1.id))
+      end)
+
+    assert MapSet.size(seen) == r.waves * (r.leader.count + r.minion.count)
     st = wait(&(not &1["white_wizard"].active))
     refute st["white_wizard"].active
     Process.sleep(50)

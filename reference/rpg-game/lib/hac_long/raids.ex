@@ -9,7 +9,8 @@ defmodule HacLong.Raids do
     đầu đàn = cấp trùm vùng + `level_bonus`, lính = cấp quái mạnh nhất vùng + `level_bonus` (`spec/3`).
   - **Thưởng** (`HacLong.World` / `Engine`): kinh nghiệm, vàng × `reward_mult`; đầu đàn chắc chắn rơi ngọc
     (`jewel_chance`) và có thể rơi thêm `drops`; lính rơi ngọc `minion_jewel_chance`.
-  - **Kết thúc:** hạ hết mọi con ở mọi bản đồ (kết thúc sớm) hoặc hết giờ (con chưa ai đánh biến mất). Báo cả server.
+  - **Đợt:** hạ hết một bản đồ thì bản đồ đó ra đợt mới (tối đa `waves` đợt, DECISIONS "Sự kiện khó theo CS thật").
+  - **Kết thúc:** mọi bản đồ hết đợt (kết thúc sớm) hoặc hết giờ (con chưa ai đánh biến mất). Báo cả server.
 
   `config :hac_long, :raids, auto: false` (test) thì không tự chạy theo lịch; dùng `start_now/2`.
   """
@@ -146,7 +147,10 @@ defmodule HacLong.Raids do
   @impl true
   def init(:ok) do
     s =
-      Map.new(keys(), &{&1, %{active: false, ends_at: nil, maps: %{}, next_at: nil, timer: nil}})
+      Map.new(
+        keys(),
+        &{&1, %{active: false, ends_at: nil, maps: %{}, next_at: nil, timer: nil, wave: %{}}}
+      )
 
     {:ok, Enum.reduce(keys(), s, &schedule(&2, &1))}
   end
@@ -181,6 +185,7 @@ defmodule HacLong.Raids do
         r = rule(key)
         if leader?, do: Chat.system("#{r.icon} #{r.leader.name} ở #{map_name(map_id)} đã bị hạ!")
         s = put_in(s[key].maps[map_id], left)
+        s = if left == 0, do: next_wave(s, key, map_id, r), else: s
 
         if Enum.all?(s[key].maps, fn {_, n} -> n == 0 end),
           do: {:noreply, finish(s, key, :cleared)},
@@ -190,6 +195,37 @@ defmodule HacLong.Raids do
         {:noreply, s}
     end
   end
+
+  # bản đồ hết quái: còn đợt thì thả đợt mới (đếm lại số con), hết đợt thì giữ 0
+  defp next_wave(s, key, map_id, r) do
+    w = Map.get(s[key][:wave] || %{}, map_id, 1)
+
+    got =
+      if w < Map.get(r, :waves, 1) do
+        try do
+          MapServer.raid(map_id, key, units(r))
+        catch
+          :exit, _ -> 0
+        end
+      else
+        0
+      end
+
+    if got > 0 do
+      Chat.system("#{r.icon} Đợt #{w + 1}: #{r.leader.name} lại xuất hiện ở #{map_name(map_id)}!")
+
+      s
+      |> put_in([key, :maps, map_id], got)
+      |> update_in([key], &Map.put(&1, :wave, Map.put(&1[:wave] || %{}, map_id, w + 1)))
+    else
+      s
+    end
+  end
+
+  defp units(r),
+    do:
+      [{r.leader.kind, r.leader.count, true}] ++
+        if(r.minion, do: [{r.minion.kind, r.minion.count, false}], else: [])
 
   @impl true
   def handle_info({:tick, key}, s) do
@@ -211,9 +247,7 @@ defmodule HacLong.Raids do
   defp begin(s, key, maps) do
     r = rule(key)
 
-    units =
-      [{r.leader.kind, r.leader.count, true}] ++
-        if(r.minion, do: [{r.minion.kind, r.minion.count, false}], else: [])
+    units = units(r)
 
     counts =
       for id <- maps, into: %{} do
@@ -240,7 +274,16 @@ defmodule HacLong.Raids do
       "#{r.icon} #{r.name}! #{r.leader.name} xuất hiện ở #{where} trong #{r.minutes} phút: thưởng ×#{r.reward_mult}, chắc chắn rơi ngọc."
     )
 
-    put_in(s[key], %{s[key] | active: true, ends_at: ends, maps: counts, timer: timer})
+    put_in(
+      s[key],
+      Map.merge(s[key], %{
+        active: true,
+        ends_at: ends,
+        maps: counts,
+        timer: timer,
+        wave: Map.new(counts, fn {id, _} -> {id, 1} end)
+      })
+    )
   end
 
   defp finish(s, key, why) do

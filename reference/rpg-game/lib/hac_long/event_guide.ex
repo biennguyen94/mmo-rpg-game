@@ -126,7 +126,7 @@ defmodule HacLong.EventGuide do
   defp room_mob(what),
     do:
       mob(
-        "#{what} theo mốc chuyển sinh của phòng (người cùng mốc vào chung phòng) và bậc cấp; trùm / quái đánh chung: #{style_text(HacLong.FightStyles.style("event_room"))}."
+        "#{what} theo mốc chuyển sinh của phòng (phòng: #{Enum.map_join(0..(HacLong.Game.EventRooms.count() - 1), ", ", &HacLong.Game.EventRooms.label/1)}; quái theo mốc cao nhất của phòng) và bậc cấp; trùm / quái đánh chung: #{style_text(HacLong.FightStyles.style("event_room"))}."
       )
 
   defp base_rules("ds"),
@@ -176,7 +176,15 @@ defmodule HacLong.EventGuide do
     do: [
       slay_on(@map_slay),
       back("Gục: hồi máu rồi quay lại đánh tiếp, phần sát thương đã gây vẫn giữ."),
-      mob("Trùm: #{style_text(HacLong.FightStyles.style("world_boss"))}.")
+      mob(
+        "Trùm: #{style_text(HacLong.FightStyles.style("world_boss"))}. Người vào đánh càng nhiều chuyển sinh trùm càng thêm nhiều máu; có giáp nên sống ít nhất #{HacLong.FightStyles.world().min_minutes} phút."
+      ),
+      %{
+        c: "off",
+        i: "🤖",
+        t:
+          "Bot: vào sau #{div(Data.rules().bots.events.delay_s, 60)} phút, tối đa #{Data.rules().bots.events.world_boss_max} bot, sát thương ×#{Data.rules().bots.events.world_boss_dmg}, không vào top / không nhận thưởng đòn cuối."
+      }
     ]
 
   defp base_rules("tranh_ba"),
@@ -318,7 +326,8 @@ defmodule HacLong.EventGuide do
         "Ở đâu: #{maps}; mỗi bản đồ vài quái vàng (có quầng vàng).",
         "Tham gia: không cần vé, không giới hạn cấp; ai nhanh tay thì được.",
         "Quái vàng: mạnh hơn quái thường ×#{dec(d.strength_mult)}, thưởng vàng / kinh nghiệm ×#{d.reward_mult}, #{pct(d.jewel_chance)} rơi ngọc; hạ rồi không hồi sinh.",
-        "Trùm vàng: hạ hết quái vàng một bản đồ thì trùm vàng xuất hiện ở đó, hạ được #{if d.boss_jewel_chance >= 1, do: "chắc chắn rơi ngọc", else: "#{pct(d.boss_jewel_chance)} rơi ngọc"}."
+        "Trùm vàng: hạ hết quái vàng một bản đồ thì trùm vàng xuất hiện ở đó, hạ được #{if d.boss_jewel_chance >= 1, do: "chắc chắn rơi ngọc", else: "#{pct(d.boss_jewel_chance)} rơi ngọc"}.",
+        "Đợt: có #{d.waves} đợt; hạ trùm vàng thì đợt quái vàng mới xuất hiện (tới đợt #{d.waves}). Bot chỉ vào sau #{div(Data.rules().bots.events.delay_s, 60)} phút."
       ]
     }
   end
@@ -381,6 +390,8 @@ defmodule HacLong.EventGuide do
         "Cách chơi: cả server đánh chung một thanh máu; mỗi người đánh theo lượt như trận thường. Bật ⚡ Đánh nhanh rồi chạm trùm là đánh ngay trên bản đồ.",
         "Thưởng khi trùm gục (theo phần sát thương của mình): vàng #{num(w.gold)} + #{num(w.gold_share)} × phần sát thương, kinh nghiệm #{num(w.xp)} + #{num(w.xp_share)} × phần sát thương; gây từ #{pct(i.join_min_share)} máu trùm thêm #{items(i.join_items)}.",
         "3 người gây nhiều sát thương nhất thêm #{name("dragon_scale")} + 1 viên ngọc; người ra đòn cuối thêm #{num(w.killer_gold)} vàng. Đã thoát game vẫn nhận.",
+        "Máu trùm: mỗi người mới vào trong #{i.grow_minutes} phút đầu thêm máu (người nhiều chuyển sinh thêm nhiều hơn). Giáp: trùm không thể gục trước #{i.min_minutes} phút kể từ lúc xuất hiện.",
+        "Bot: chỉ vào sau #{div(Data.rules().bots.events.delay_s, 60)} phút, tối đa #{Data.rules().bots.events.world_boss_max} bot, sát thương ×#{Data.rules().bots.events.world_boss_dmg}, không vào top 3 và không nhận thưởng đòn cuối.",
         "Hết giờ chưa hạ được thì trùm bay đi, không ai được thưởng — rủ cả bang / tổ đội cùng đánh."
       ]
     }
@@ -414,7 +425,7 @@ defmodule HacLong.EventGuide do
             "Khi nào: mỗi #{d.every_hours} giờ (#{times(d.every_hours, d.offset_minutes)}), #{d.minutes} phút.",
             "Ở đâu: #{d.pick} bản đồ vùng chính ngẫu nhiên; cả server nhận thông báo kèm tên bản đồ.",
             "Tham gia: không cần vé, ai cũng đánh được.",
-            "Mỗi bản đồ #{d.leader.count} #{d.leader.name} (cấp trùm vùng + #{d.leader.level_bonus})#{minion}. Quái xâm lăng không hồi sinh; hạ hết thì kết thúc sớm.",
+            "Mỗi bản đồ #{d.leader.count} #{d.leader.name} (cấp trùm vùng + #{d.leader.level_bonus})#{minion}. Quái xâm lăng không hồi sinh; hạ hết thì đợt mới tới (#{d.waves} đợt), hạ hết đợt cuối thì kết thúc sớm. Bot chỉ vào sau #{div(Data.rules().bots.events.delay_s, 60)} phút.",
             "Thưởng: kinh nghiệm, vàng ×#{d.reward_mult}; #{d.leader.name} #{if d.jewel_chance >= 1, do: "chắc chắn rơi 1 ngọc", else: "#{pct(d.jewel_chance)} rơi ngọc"}, có thể thêm #{drops}."
           ]
         }

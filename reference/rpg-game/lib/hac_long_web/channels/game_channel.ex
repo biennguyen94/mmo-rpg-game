@@ -1739,6 +1739,45 @@ defmodule HacLongWeb.GameChannel do
     end
   end
 
+  # trùm sự kiện (chạy nền, DECISIONS "Sự kiện khó theo CS thật" G): N người cùng mốc / mức đánh trùm phòng sự kiện
+  # đúng đường server (mốc phòng, Thức Tỉnh, máu chung, hệ số quản trị) — số vòng tới khi hạ
+  defp admin("sim_event", p, _s) do
+    alias HacLong.Game.{EventSim, Training}
+    ev = Enum.find(EventSim.events() -- [:secret], :ds, &(Atom.to_string(&1) == p["ev"]))
+    k = if is_integer(p["k"]), do: min(max(p["k"], 0), Training.max_k_limit()), else: 10
+    mode = if p["mode"] in Training.modes(), do: p["mode"], else: "typical"
+    n = if is_integer(p["n"]), do: min(max(p["n"], 1), 3), else: 3
+    label = "#{EventSim.name(ev)}: #{n} người CS #{k} #{Training.mode_name(mode)}"
+    me = self()
+
+    run = fn ->
+      res =
+        for seed <- 1..4 do
+          :rand.seed(:exsss, {seed, k, 17})
+
+          ps =
+            for i <- 1..n,
+                do: Training.dummy(Enum.at(Training.classes(), rem(i + seed, 4)), k, mode)
+
+          EventSim.run(ps, ev)
+        end
+
+      wins = Enum.count(res, &(&1.result == "win"))
+      avg = Enum.sum(Enum.map(res, & &1.rounds)) / length(res)
+
+      send(
+        me,
+        {:notice,
+         "🧪 #{label}: thắng #{wins}/4, trung bình #{Float.round(avg, 1)} vòng, máu trùm #{hd(res).max}."}
+      )
+    end
+
+    case Training.start_round_robin(run) do
+      :ok -> {:ok, %{msg: "#{label}: đang chạy, xong sẽ báo kết quả."}}
+      :busy -> {:error, "Đang chạy một mô phỏng khác, chờ xong rồi chạy lại."}
+    end
+  end
+
   # hành trình mô phỏng (chạy nền): một lớp tới N lần chuyển sinh
   defp admin("sim_journey", p, _s) do
     alias HacLong.Game.Training

@@ -294,7 +294,7 @@ defmodule HacLongWeb.GameChannelTest do
     end
 
     test "cả server đánh chung một thanh máu, chia thưởng theo sát thương" do
-      HacLong.WorldBoss.spawn_now(hp: 3000, grow: false)
+      HacLong.WorldBoss.spawn_now(hp: 3000, grow: false, armor: false)
       {ua, pa, sa} = champion(%{str: 300, agi: 0, vit: 200, ene: 300})
       {ub, pb, sb} = champion(%{str: 40, agi: 0, vit: 200, ene: 300})
 

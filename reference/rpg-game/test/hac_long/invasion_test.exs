@@ -36,7 +36,8 @@ defmodule HacLong.InvasionTest do
     assert Invasion.next_start(~U[2026-10-04 16:10:00Z], 4) == ~U[2026-10-04 17:00:00Z]
   end
 
-  test "quái vàng → hạ hết thì trùm vàng → hạ trùm thì kết thúc sớm; quái vàng không hồi sinh" do
+  # DECISIONS "Sự kiện khó theo CS thật" (D): hạ trùm vàng thì bản đồ ra đợt mới, hết `waves` đợt mới kết thúc sớm
+  test "quái vàng → hạ hết thì trùm vàng → hạ trùm thì đợt mới → hết đợt thì kết thúc sớm; không hồi sinh" do
     st = Invasion.start_now(%{@map => 2})
     assert st.active and st.maps == %{@map => "run"}
     assert [_, _] = golds()
@@ -49,6 +50,17 @@ defmodule HacLong.InvasionTest do
     assert wait_status(&(&1.maps[@map] == "boss")).maps[@map] == "boss"
     assert [%{boss: true} = boss] = golds()
     kill(boss, 1)
+
+    for _ <- 2..Data.rules().invasion.waves//1 do
+      assert wait_status(&(&1.maps[@map] == "run")).active
+      Process.sleep(20)
+      gs = golds()
+      assert length(gs) == 2 and not Enum.any?(gs, & &1[:boss])
+      Enum.each(gs, &kill(&1, 1))
+      assert wait_status(&(&1.maps[@map] == "boss")).maps[@map] == "boss"
+      assert [%{boss: true} = boss] = golds()
+      kill(boss, 1)
+    end
 
     st = wait_status(&(not &1.active))
     refute st.active

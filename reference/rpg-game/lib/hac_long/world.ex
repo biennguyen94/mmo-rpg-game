@@ -450,7 +450,7 @@ defmodule HacLong.World do
   end
 
   defp world_boss(p, uid, _confirm) do
-    case WorldBoss.engage(uid) do
+    case WorldBoss.engage(uid, Map.get(p, :rebirths)) do
       {:ok, m} ->
         {r, p} = Engine.start_with_monster(p, 5, m)
 
@@ -916,8 +916,10 @@ defmodule HacLong.World do
              |> HacLong.CastleSiege.scale_crown()
              |> HacLong.FightStyles.tune_battle("cs")}
 
+          # Linh Thạch mạnh theo chuyển sinh người đánh, ít nhất mốc Vương Miện (DECISIONS "Sự kiện khó theo CS thật")
           "battlefield" ->
-            {r, p |> Engine.scale_event(@crown_k) |> HacLong.FightStyles.tune_battle("bf")}
+            k = max(@crown_k, Map.get(p, :rebirths) || 0)
+            {r, p |> Engine.scale_event(k) |> HacLong.FightStyles.tune_battle("bf")}
 
           "chaos_castle" ->
             {r,
@@ -929,7 +931,7 @@ defmodule HacLong.World do
           # chuyển sinh của người đánh như quái sự kiện (máu / thủ / công / thưởng); vùng chuyển sinh đã có chúa tể riêng
           # chúa tể (phòng trùm, người chuyển sinh) đã mạnh theo thang vùng
           _ when boss? and not lord? ->
-            {r, Engine.scale_event(p, Map.get(p, :rebirths) || 0)}
+            {r, Engine.scale_event(p, min(Map.get(p, :rebirths) || 0, 10))}
 
           _ ->
             {r, p}

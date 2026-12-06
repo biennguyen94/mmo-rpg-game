@@ -711,16 +711,21 @@ defmodule HacLong.Game.Engine do
   Quái sự kiện mạnh theo mốc chuyển sinh `k` (`RULES.event_scale`): máu / thủ × (1 + hp_per_rebirth × k), công
   × (1 + atk_per_rebirth × k), kinh nghiệm / vàng × (1 + reward_per_rebirth × k). `k` là mốc của phòng / tổ đội /
   sự kiện (DECISIONS "Sự kiện đánh chung theo phòng"), không phải của người đánh. Gọi ngay sau khi vào trận.
+
+  Quá mốc `character.max_rebirths` (10) vẫn mạnh thêm tới `event_scale.max_k` theo `after` / `after_max`
+  (DECISIONS "Sự kiện khó theo CS thật"). Trùm vùng / Thạch Long Ẩn gọi với `min(k, 10)` (đã có Thức Tỉnh).
   """
   def scale_event(%{battle: %{monster: m}} = p, k) do
-    k = min(k || 0, @char.max_rebirths)
+    k = min(k || 0, @ev_scale.max_k)
+    {xh, xa, xr} = event_after(k)
 
     if k <= 0 do
       p
     else
-      fh = 1 + @ev_scale.hp_per_rebirth * k
-      fa = 1 + @ev_scale.atk_per_rebirth * k
-      fr = 1 + @ev_scale.reward_per_rebirth * k
+      k0 = min(k, @char.max_rebirths)
+      fh = (1 + @ev_scale.hp_per_rebirth * k0) * xh
+      fa = (1 + @ev_scale.atk_per_rebirth * k0) * xa
+      fr = (1 + @ev_scale.reward_per_rebirth * k0) * xr
 
       up = fn m, key, f ->
         if is_number(m[key]), do: Map.put(m, key, round(m[key] * f)), else: m
@@ -740,6 +745,14 @@ defmodule HacLong.Game.Engine do
   end
 
   def scale_event(p, _k), do: p
+
+  @doc "Hệ số thêm sau mốc 10 của quái sự kiện mốc `k`: `{máu/thủ, công, thưởng}` (1 nếu `k` ≤ 10)."
+  def event_after(k) do
+    n = max(0, min(k || 0, @ev_scale.max_k) - @char.max_rebirths)
+    a = @ev_scale.after
+    c = @ev_scale.after_max
+    {min(1 + a.hp * n, c.hp), min(1 + a.atk * n, c.atk), min(1 + a.reward * n, c.reward)}
+  end
 
   @doc "Kinh nghiệm gốc của quái cấp `l` (chưa nhân hệ số), dùng chung cho tháp, việc hằng ngày."
   def base_xp(l), do: @mon.xp.base + l * @mon.xp.level + l * l * @mon.xp.level_sq

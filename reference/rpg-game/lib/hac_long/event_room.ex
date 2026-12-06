@@ -57,7 +57,7 @@ defmodule HacLong.EventRoom do
       else:
         Kalima.enter(p, DateTime.utc_now(), fn spec ->
           # quái Kalima mạnh theo người chuyển sinh nhiều nhất trong tổ đội
-          k = min(party_rebirths(party, p), Data.rules().character.max_rebirths)
+          k = min(party_rebirths(party, p), Data.rules().event_scale.max_k)
           spec = Map.merge(spec, %{k: k, label: if(party, do: "Tổ đội", else: "Một mình")})
           join(id, spec, uid, HacLong.World.info(p))
         end)

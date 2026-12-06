@@ -1997,16 +1997,31 @@ defmodule HacLong.Game.Session do
         {%{ok: true}, end_world_battle(p, "fled", "#{WorldBoss.name()} đã rời khỏi Tế Đàn.")}
 
       hp ->
-        p = put_in(p.battle.monster.hp, hp)
+        # máu trận riêng không dưới máu tối đa: chỉ máu chung (WorldBoss, có giáp) quyết định trùm gục
+        # (DECISIONS "Sự kiện khó theo CS thật")
+        local = max(hp, p.battle.monster.maxHp)
+        p = put_in(p.battle.monster.hp, local)
         {result, p2} = Commands.run(p, cmd)
-        dealt = if p2.battle, do: hp - p2.battle.monster.hp, else: 0
+        dealt = if p2.battle, do: min(hp, local - p2.battle.monster.hp), else: 0
 
         case dealt > 0 && WorldBoss.hit(s.user_id, p.name, dealt) do
           false ->
-            {result, p2}
+            {result, if(p2.battle, do: put_in(p2.battle.monster.hp, hp), else: p2)}
 
           {:alive, left} ->
             {result, put_in(p2.battle.monster.hp, left)}
+
+          {:alive, left, :armor} ->
+            line = %{
+              text:
+                "🛡 #{WorldBoss.name()} hóa giáp: đòn này không xuyên được (trùm sống ít nhất vài phút cho mọi người kịp tới).",
+              kind: "info"
+            }
+
+            {result,
+             p2
+             |> put_in([:battle, :monster, :hp], left)
+             |> update_in([:battle, :log], &Enum.take(&1 ++ [line], -60))}
 
           :killed ->
             p2 = put_in(p2.battle.monster.hp, 0)

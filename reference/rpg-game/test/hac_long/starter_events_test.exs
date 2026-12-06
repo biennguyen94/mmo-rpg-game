@@ -56,8 +56,13 @@ defmodule HacLong.StarterEventsTest do
     golds = Enum.filter(MapServer.snapshot(@realm).monsters, & &1[:gold])
     assert length(golds) == 2 and Enum.all?(golds, &(&1.kind in kinds))
 
-    Invasion.cleared(@realm, false)
-    Process.sleep(50)
+    # mỗi đợt hạ hết là đợt mới (DECISIONS "Sự kiện khó theo CS thật" D); hết `waves` đợt thì xong
+    for _ <- 1..HacLong.Game.Data.rules().invasion.waves do
+      assert Invasion.status().active
+      Invasion.cleared(@realm, false)
+      Process.sleep(50)
+    end
+
     refute Invasion.status().active
   end
 

@@ -395,7 +395,7 @@ defmodule HacLong.Game.Journey do
           p
 
         kind == :boss ->
-          p = Engine.scale_event(p, rb(p))
+          p = Engine.scale_event(p, min(rb(p), 10))
 
           if HacLong.Adaptive.zone_boss_awaken?(p, Data.zone(map.zone).boss),
             do: HacLong.Game.Awaken.maybe(p, "zone", %{min_turns: s.boss_target}),

@@ -9,7 +9,7 @@ defmodule HacLong.Game.EventRooms do
   alias HacLong.Game.Data
 
   @bands Data.rules().event_rooms.bands
-  @max_rebirths Data.rules().character.max_rebirths
+  @max_rebirths Data.rules().event_scale.max_k
 
   @doc "Số phòng."
   def count, do: length(@bands)
@@ -28,7 +28,7 @@ defmodule HacLong.Game.EventRooms do
     [lo, hi] = Enum.at(@bands, band)
 
     cond do
-      hi >= @max_rebirths and lo >= @max_rebirths -> "CS #{lo}+"
+      hi >= @max_rebirths -> "CS #{lo}+"
       lo == hi -> "CS #{lo}"
       true -> "CS #{lo}–#{hi}"
     end

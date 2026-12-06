@@ -19,7 +19,7 @@ defmodule HacLong.FightStylesTest do
     v = FightStyles.view()
     wb = Enum.find(v.events, &(&1.id == "world_boss"))
     assert Enum.map(wb.allowed, & &1.id) == ["world"]
-    assert FightStyles.world().hp_cap == 400_000
+    assert FightStyles.world().hp_cap == 2_000_000
   end
 
   test "đổi kiểu, thông số; kiểm giới hạn; kiểu không cho phép thì từ chối" do
