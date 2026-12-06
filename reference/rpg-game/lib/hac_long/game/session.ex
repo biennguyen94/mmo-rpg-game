@@ -740,7 +740,10 @@ defmodule HacLong.Game.Session do
   defp handle({:shared_end, info}, _from, %{player: %{battle: %{over: false} = b}} = s) do
     if b[:encounter][:shared] == info.key do
       old = s.player
-      p = shared_reward(old, info)
+
+      # người ra đòn kết liễu (Vương Miện Công Thành Chiến: bang người đó chiếm, không phải bang người mở trận)
+      p = put_in(old.battle[:encounter][:killer], info[:killer])
+      p = shared_reward(p, info)
       {_, p} = Engine.finish_win(p)
       log = p.battle.log ++ [%{text: "Đồng đội ra đòn kết liễu!", kind: "info"}]
       p = put_in(p.battle.log, Enum.take(log, -60))
@@ -2049,9 +2052,9 @@ defmodule HacLong.Game.Session do
           {:killed, _n} ->
             if p2.battle.over, do: {result, p2}, else: shared_win(p2)
 
-          # đồng đội vừa hạ trước
+          # đồng đội vừa hạ trước (không phải mình ra đòn kết liễu)
           :gone ->
-            shared_win(p2)
+            shared_win(put_in(p2.battle[:encounter][:killer], :other))
         end
     end
   end

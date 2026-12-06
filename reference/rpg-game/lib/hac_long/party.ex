@@ -172,6 +172,8 @@ defmodule HacLong.Party do
       base: m.maxHp,
       started: System.monotonic_time(:millisecond),
       tien: o[:tien],
+      # false: người vào sau không cộng máu (Vương Miện: máu chung cố định)
+      grow: o[:grow] != false,
       names: %{uid => o[:name]},
       dmg: %{}
     }
@@ -227,12 +229,15 @@ defmodule HacLong.Party do
           )
 
         pool =
-          HacLong.FightStyles.room_cap(
-            before,
-            HacLong.Game.Awaken.join(before, uid, m2),
-            f.base,
-            f.started
-          )
+          if f[:grow] == false,
+            do: before,
+            else:
+              HacLong.FightStyles.room_cap(
+                before,
+                HacLong.Game.Awaken.join(before, uid, m2),
+                f.base,
+                f.started
+              )
 
         f =
           Map.merge(f, %{

@@ -228,8 +228,8 @@ window.HLAdmin = function (C) {
         <div class="btn-row"><button class="btn small-btn" data-adm="online-lookup" data-name="${C.esc(u.username)}">Tra cứu</button>${isAdminRole() ? `<button class="btn small-btn" data-adm="acc-flag" data-uid="${u.id}" title="Đổi quốc kỳ">🏳️</button>` : ''}${u.role === 'admin' ? '' : `<button class="btn small-btn danger" data-adm="acc-del" data-uid="${u.id}">🗑</button>`}</div></div>`).join('') : '';
     return `<div class="card" id="adm-accounts"><div class="row"><h3 class="grow">Tài khoản đã đăng ký${d ? ` (${C.fmt(d.total)})` : ''}</h3></div>
       <form id="adm-acc-search" class="chat-form"><input type="text" id="adm-acc-q" value="${C.esc(a.q)}" placeholder="Tên đăng nhập hoặc tên nhân vật (để trống: tất cả)" autocomplete="off"><button class="btn" type="submit">Xem</button></form>
-      <div class="row small"><label class="row grow"><input type="checkbox" id="adm-acc-bots" ${a.bots ? 'checked' : ''}> Hiện cả bot</label>
-        <input type="text" id="adm-acc-c" class="adm-acc-c" maxlength="4" value="${C.esc(a.country)}" placeholder="Lọc cờ: vn / none" autocomplete="off" title="Mã nước 2 chữ, none = chưa có cờ; bấm Xem"></div>
+      <div class="small adm-acc-filter"><label><input type="checkbox" id="adm-acc-bots" ${a.bots ? 'checked' : ''}> Hiện cả bot</label>
+        <input type="text" id="adm-acc-c" class="adm-acc-c" maxlength="4" value="${C.esc(a.country)}" placeholder="Cờ: vn / none" autocomplete="off" title="Mã nước 2 chữ, none = chưa có cờ; bấm Xem"></div>
       ${d ? `<div class="list">${rows || '<p class="small muted">Không có tài khoản nào.</p>'}</div>
         ${d.pages > 1 ? `<div class="btn-row"><button class="btn small-btn" data-adm="acc-page" data-v="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''}>‹ Trước</button><span class="small">Trang ${d.page}/${d.pages}</span><button class="btn small-btn" data-adm="acc-page" data-v="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''}>Sau ›</button></div>` : ''}` : ''}
     </div>`;

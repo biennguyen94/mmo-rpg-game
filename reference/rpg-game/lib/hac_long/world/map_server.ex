@@ -231,7 +231,10 @@ defmodule HacLong.World.MapServer do
     # `extra`: tên / cấp riêng hiện trên bản đồ (vd Vương Miện, B-22); `elite`: quái Tinh Anh (test); `night_boss`: trùm
     # đêm Động Bí Ẩn (hiện như trùm, không hồi sinh)
     m =
-      Map.merge(%{m | rare: rare?}, Map.take(extra, [:name, :level, :night_boss, :elite, :tien]))
+      Map.merge(
+        %{m | rare: rare?},
+        Map.take(extra, [:name, :level, :night_boss, :elite, :tien, :crown])
+      )
 
     m = if extra[:night_boss], do: %{m | boss: true}, else: m
     s = put_in(s.monsters[m.id], m)
@@ -536,6 +539,9 @@ defmodule HacLong.World.MapServer do
 
   # Máu quái (phần trăm) bị bỏ dở hồi `RULES.monster.flee_regen_pct_s` % mỗi giây kể từ lúc được nhả; đầy thì nil.
   @hp_regen HacLong.Game.Data.rules().monster.flee_regen_pct_s
+  # Vương Miện Công Thành Chiến: máu chung giữ nguyên, không hồi (DECISIONS "Công Thành Chiến tính điểm")
+  defp cur_hp(%{crown: true} = m), do: m[:hp]
+
   defp cur_hp(%{hp: hp, hp_at: at}) when is_number(hp) and is_integer(at) do
     v = hp + @hp_regen * (now_s() - at)
     if v >= 100, do: nil, else: round(v)
@@ -609,6 +615,7 @@ defmodule HacLong.World.MapServer do
       raid: m[:raid],
       # Tiên nhân xâm chiếm Tứ Cực: cực bị đánh
       tien: m[:tien],
+      crown: m[:crown] == true,
       name: m[:name],
       level: m[:level],
       # phần trăm máu (100 khi chưa ai đánh; bị bỏ dở thì hồi dần)

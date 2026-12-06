@@ -144,9 +144,19 @@ defmodule HacLong.Bots.ArenaTest do
     assert %{"act" => "engage", "x" => ^cx, "y" => ^cy} =
              Brain.arena_fight(near, %{monsters: [crown], players: [enemy]}, 1, false)
 
-    # có người đang đánh nó: đồ sát người bang khác
+    # có người đang đánh nó: vào đánh chung (máu chung, bang ra đòn cuối chiếm; DECISIONS "Công Thành Chiến tính điểm")
     busy = %{crown | busy: true}
+
+    assert %{"act" => "engage", "x" => ^cx} =
+             Brain.arena_fight(near, %{monsters: [busy], players: [enemy]}, 1, false)
+
+    # bang mình đang giữ: không đánh Vương Miện, đồ sát người bang khác
+    :ok = CastleSiege.start_now(true)
+
+    CastleSiege.defeated(1, :sys.get_state(CastleSiege).crown, s.guild)
+    Process.sleep(50)
     assert {:slay, 2} = Brain.arena_fight(near, %{monsters: [busy], players: [enemy]}, 1, false)
+    CastleSiege.finish_now()
   end
 
   test "bản đồ thành: không rời (không về Làng mua bình), chưa đánh thì đứng chờ" do

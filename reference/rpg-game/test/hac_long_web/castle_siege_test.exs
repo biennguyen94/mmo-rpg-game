@@ -127,19 +127,100 @@ defmodule HacLongWeb.CastleSiegeTest do
     assert CastleSiege.crown_blocked(b, crown) =~ "đang giữ"
     assert CastleSiege.crown_blocked(a, crown) == nil
 
+    # G: hạ người bang khác + điểm; người gục chờ mới vào lại
+    CastleSiege.kill(a.guild, ub.id)
+    CastleSiege.kill(b.guild, ua.id)
+    CastleSiege.kill(b.guild, ua.id)
+    assert CastleSiege.respawn_left(ua.id) in (@r.respawn_wait_s - 1)..@r.respawn_wait_s
+
+    assert {%{ok: false, msg: "Bạn vừa gục" <> _}, _} =
+             CastleSiege.enter(%{a | pos: @tower, battle: nil}, ua.id)
+
+    # giao diện: đếm theo tên
+    CastleSiege.kill(b.guild, ua.id, a.name)
+    assert CastleSiege.view(a).wait > 0
+    assert CastleSiege.view(b).wait == 0
+
+    # A: bảng điểm; D: có mặt đủ lâu (A, B đều ở trong thành 5 phút)
+    :ok =
+      CastleSiege.tick_now(%{ua.id => @r.reward_min_inside_s, ub.id => @r.reward_min_inside_s})
+
+    [first, second] = CastleSiege.status().points
+    assert first.id == gb and first.pts >= 2 * @r.points.kill
+    assert second.id == ga and second.pts == @r.points.kill
+    assert first.pts >= 3 * @r.points.kill
+
     :ok = CastleSiege.finish_now()
     st = CastleSiege.status()
-    assert st.phase == "idle" and st.owner.id == gb and st.registered == []
+    assert st.phase == "idle" and st.owner.id == gb and st.registered == [] and st.points == []
 
     wait(fn -> Session.get(ua.id).pos.map == "village" end)
     wait(fn -> Mailbox.list(ub.id) |> Enum.any?(&(&1.subject =~ "Chủ Thành")) end)
     assert Enum.find(Mailbox.list(ub.id), &(&1.subject =~ "Chủ Thành")).gold == @r.reward.gold
     refute Mailbox.list(ua.id) |> Enum.any?(&(&1.subject =~ "Chủ Thành"))
+    # bang nhì: nửa thưởng
+    wait(fn -> Mailbox.list(ua.id) |> Enum.any?(&(&1.subject =~ "hạng nhì")) end)
+
+    assert Enum.find(Mailbox.list(ua.id), &(&1.subject =~ "hạng nhì")).gold ==
+             @r.reward_second.gold
 
     # Chủ Thành giữ qua khởi động lại
     CastleSiege.reload()
     assert CastleSiege.status().owner.id == gb
     _ = ga
+  end
+
+  test "Vương Miện: mạnh theo chuyển sinh cao nhất trong thành, máu chung không hồi, mọi bang đánh chung" do
+    c = @r.crown
+    m = %{id: c.kind, maxHp: 1000, hp: 1000, atk: 100, def: 50}
+    lo = CastleSiege.crown_scale(m, 0)
+    assert lo.maxHp == round(1000 * c.hp_mult) and lo.def == 50
+    assert CastleSiege.crown_scale(m, c.min_k) == lo
+    hi = CastleSiege.crown_scale(m, 500)
+    assert hi == CastleSiege.crown_scale(m, c.max_k)
+    assert hi.maxHp > lo.maxHp and hi.atk > lo.atk
+
+    :ok = CastleSiege.start_now(true)
+    crown = MapServer.snapshot(@r.map).monsters |> Enum.find(&(&1.kind == c.kind))
+    assert crown.crown and HacLong.FightStyles.style_of(crown) == "room"
+
+    # bỏ dở ở 40%: không hồi theo thời gian
+    assert {:engage, _} = MapServer.engage(@r.map, 424_242, {crown.x, crown.y}, true)
+    MapServer.hp(@r.map, crown.id, 40)
+    :ok = MapServer.release(@r.map, 424_242, crown.id)
+    Process.sleep(1100)
+    assert Enum.find(MapServer.snapshot(@r.map).monsters, &(&1.id == crown.id)).hp == 40
+  end
+
+  test "bang ra đòn cuối chiếm Vương Miện (người vào đánh chung), không phải bang người mở trận" do
+    :ok = CastleSiege.start_now(true)
+    crown = MapServer.snapshot(@r.map).monsters |> Enum.find(&(&1.kind == @r.crown.kind))
+    g1 = %{id: 900_001, name: "Mo Tran", tag: "MO"}
+    g2 = %{id: 900_002, name: "Ket Lieu", tag: "KL"}
+
+    battle = fn enc ->
+      %{
+        pos: %{map: @r.map, x: 1, y: 1},
+        battle: %{over: true, result: "win", encounter: enc}
+      }
+    end
+
+    key = HacLong.World.fight_key(@r.map, crown.id)
+    # người mở trận: đồng đội (bang khác) ra đòn cuối → không chiếm
+    HacLong.World.finish_encounter(
+      Map.put(battle.(%{map: @r.map, mid: crown.id, shared: key, killer: 2}), :guild, g1),
+      1
+    )
+
+    # người vào sau ra đòn cuối → bang người đó chiếm
+    HacLong.World.finish_encounter(
+      Map.put(battle.(%{map: @r.map, mid: crown.id, shared: key, joined: true}), :guild, g2),
+      2
+    )
+
+    wait(fn -> match?(%{id: 900_002}, CastleSiege.status().holder) end)
+    # đòn của người mở trận (bang g1) không tính
+    refute Enum.any?(CastleSiege.status().points, &(&1.id == g1.id))
   end
 
   test "không bang, không phải bang chủ / phó: không đăng ký, không vào được" do

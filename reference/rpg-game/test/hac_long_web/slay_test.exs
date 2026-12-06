@@ -117,6 +117,23 @@ defmodule HacLongWeb.SlayTest do
              Slay.check(a, %{b | battle: %{over: false, encounter: %{slay: 7}}})
   end
 
+  # DECISIONS "Sự kiện: luật đồ sát / gục / quái": luật theo bản đồ / giờ sự kiện cho nút đồ sát (`slayMap` trong view)
+  test "map_closed: vùng an toàn, Pháp Trường ngoài giờ, Công Thành / Hỗn Chiến chưa đánh; bản đồ thường thì cho" do
+    {_, a} = Commands.run(nil, %{"act" => "create", "name" => "A", "cls" => "dk"})
+    a = %{a | level: 20, pos: field()}
+    assert Slay.map_closed(a) == nil
+    assert Slay.map_closed(%{a | pos: %{map: "village", x: 12, y: 14}}) =~ "vùng an toàn"
+
+    assert Slay.map_closed(%{a | pos: %{map: HacLong.BloodMoon.map_id(), x: 5, y: 5}}) =~
+             "Huyết Nguyệt"
+
+    assert Slay.map_closed(%{a | pos: %{map: HacLong.CastleSiege.map_id(), x: 5, y: 5}}) =~
+             "Công Thành Chiến chưa bắt đầu"
+
+    assert Slay.map_closed(%{a | pos: %{map: "khong_co", x: 1, y: 1}}) =~ "Không đồ sát"
+    assert HacLong.Game.Engine.view(a).slayMap == nil
+  end
+
   test "đồ sát người đang đánh quái: trận đánh quái bị cắt ngang, vào trận đồ sát ngay" do
     ua = create_user()
     ub = create_user()

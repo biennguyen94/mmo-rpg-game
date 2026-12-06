@@ -450,8 +450,14 @@
       "min_level": 30,
       "register_gold": 200000,
       "spawn_rows": [14, 18],
-      "crown": {"kind": "crystal_guardian", "name": "Vương Miện", "at": [12, 5], "level": 50, "mult": 2.5, "respawn_s": 60},
-      "reward": {"gold": 100000, "items": {"jewel_chaos": 1, "jewel_bless": 3, "jewel_soul": 2}}
+      "crown": {"kind": "crystal_guardian", "name": "Vương Miện", "at": [12, 5], "level": 50, "mult": 2.5, "respawn_s": 60, "_scale_doc": "DECISIONS \"Công Thành Chiến tính điểm\" (E, F): Vương Miện dựng như quái sự kiện mốc event_scale.crown_rebirths rồi máu × hp_mult × (1 + hp_per_cs × (k − min_k)), công × atk_mult × (1 + atk_per_cs × (k − min_k)); k = chuyển sinh cao nhất trong số người đang ở trong thành (từ min_k, tối đa max_k). Đo: người đồ tối đa ở CS k đánh một mình ~17 lượt. Máu chung cho mọi người, mọi bang (ai cũng vào đánh chung được, không cộng máu theo người vào), không hồi khi bỏ dở.", "min_k": 10, "max_k": 100, "hp_mult": 11, "hp_per_cs": 0.0074, "atk_mult": 1.3, "atk_per_cs": 0.005},
+      "_points_doc": "DECISIONS \"Công Thành Chiến tính điểm\" (A, C, D, G): bang giữ Vương Miện được points.per_second điểm mỗi giây; mỗi lần hạ người bang khác trong thành + points.kill. Hết giờ bang nhiều điểm nhất là Chủ Thành (bằng điểm: Chủ Thành cũ, rồi bang đang giữ Vương Miện). Hết giờ mà Vương Miện đang bị đánh thì đánh thêm từng overtime.step_s giây, tối đa overtime.max_s. Gục trong thành phải chờ respawn_wait_s giây mới vào lại. Thưởng chỉ cho người ở trong thành tổng reward_min_inside_s giây trở lên: bang nhất reward, bang nhì reward_second.",
+      "points": {"per_second": 1, "kill": 10, "tick_s": 5},
+      "overtime": {"step_s": 5, "max_s": 60},
+      "respawn_wait_s": 30,
+      "reward_min_inside_s": 300,
+      "reward": {"gold": 100000, "items": {"jewel_chaos": 1, "jewel_bless": 3, "jewel_soul": 2}},
+      "reward_second": {"gold": 50000, "items": {"jewel_bless": 2, "jewel_soul": 1}}
     },
     "blood_castle": {
       "_doc": "Phase 18 M2: Lâu Đài Máu (docs/EVENTS_PHASE18.md §M2). Mở mỗi every_hours giờ (giờ Việt Nam) lệch offset_minutes phút, cho vào trong entry_minutes phút, lượt run_minutes phút, từ cấp min_level, tốn 1 vé ticket (mua ticket_price hoặc rơi từ quái cấp ≥ ticket_drop.min_level). Ba bước: hạ guards quái canh cổng → phá Cổng Thành (gate: không đánh trả, máu × hp_mult) → hạ trùm (boss). Hạ trùm: thưởng success (có Lông Vũ Kền Kền — nguyên liệu cánh cấp 3). Không xong: thưởng partial theo số quái canh đã hạ.",

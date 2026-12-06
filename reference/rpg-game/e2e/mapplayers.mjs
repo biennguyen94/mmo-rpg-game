@@ -2,14 +2,14 @@
 // bấm vào B mở menu (Hồ sơ, Giao dịch, Đồ sát), công tắc Tắt / Tất cả, 📍 ở Quanh đây; A và B cùng bật ⚡, A đồ sát
 // nhanh B: cả hai ở lại bản đồ, server tự đánh tới khi có người gục; C cùng bản đồ thấy ⚔ trên A, B.
 // Chạy: node e2e/mapplayers.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, send, shot, fightMode } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, send, shot, fightMode, act } from './lib.mjs';
 
 const R = reporter('mapplayers');
 const browser = await launch();
 const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
 const B = await newPlayer(browser, { cls: 'elf', viewport: { width: 390, height: 844 } });
 const C = await newPlayer(browser, { cls: 'dw', viewport: { width: 390, height: 844 } });
-const { admin } = await adminSession(browser);
+const { admin, lookup } = await adminSession(browser);
 for (const X of [A, B, C]) {
   await admin('set_level', X.name, { level: 20 });
   await admin('add_gold', X.name, { amount: 50000 });
@@ -53,6 +53,19 @@ await A.page.evaluate(() => localStorage.setItem('hl-players', 'off'));
 await A.page.evaluate(() => window.MapView.redrawNow());
 bp = await posB();
 R.check('Cài đặt Tắt: không vẽ B', !(await A.page.evaluate(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [bp.x, bp.y, B.name])));
+// "Trừ tổ đội & bang": C vào tổ đội với A → không vẽ C, vẫn vẽ B (người ngoài)
+await A.page.evaluate((uid) => window.Net.party('invite', { uid }), await lookup(C.name));
+await C.page.waitForFunction(() => window.__hl.ui().dialog === 'invite', null, { timeout: 5000 }).catch(() => null);
+await act(C.page, 'party-accept').catch(() => null);
+await A.page.waitForFunction(() => (window.__hl.ui().party || { members: [] }).members.length === 2, null, { timeout: 5000 }).catch(() => null);
+await A.page.evaluate(() => localStorage.setItem('hl-players', 'others'));
+await A.page.evaluate(() => window.MapView.redrawNow());
+bp = await posB();
+const cpo = await C.page.evaluate(() => window.__hl.player().pos);
+const seeB = await A.page.evaluate(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [bp.x, bp.y, B.name]);
+const seeC = await A.page.evaluate(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [cpo.x, cpo.y, C.name]);
+R.check('Cài đặt "Trừ tổ đội & bang": vẽ B, không vẽ C (cùng tổ đội)', seeB && !seeC, JSON.stringify({ seeB, seeC }));
+await C.page.evaluate(() => window.Net.party('leave'));
 await A.page.evaluate(() => localStorage.setItem('hl-players', 'all'));
 await A.page.evaluate(() => window.MapView.redrawNow());
 

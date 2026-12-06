@@ -29,6 +29,23 @@ defmodule HacLong.EventGuideTest do
     :persistent_term.erase({DropRates, :overrides})
   end
 
+  # DECISIONS "Sự kiện: luật đồ sát / gục / quái": mỗi sự kiện có dòng đồ sát / gục / quái, theo dữ liệu và kiểu đánh chung
+  test "luật nhanh: đồ sát, gục, quái mạnh theo gì" do
+    cs = EventGuide.guide("cs").rules
+    assert Enum.map(cs, & &1.c) == ~w(on back mob)
+    assert Enum.at(cs, 1).t =~ "#{Data.rules().castle_siege.respawn_wait_s} giây"
+    assert Enum.at(cs, 2).t =~ "CAO NHẤT"
+    assert Enum.map(EventGuide.rules("ds"), & &1.c) == ~w(off out mob)
+    assert Enum.map(EventGuide.rules("cc"), & &1.c) == ~w(on out mob)
+    assert hd(EventGuide.rules("blood_moon")).c == "on"
+    assert Enum.at(EventGuide.rules("world_boss"), 2).t =~ "chung một máu cả server"
+    assert EventGuide.rules("lion") == []
+
+    for id <- ~w(ds bc cc cs invasion world_boss blood_moon raid_red_dragon tien_nhan tranh_ba) do
+      assert EventGuide.rules(id) != [], id
+    end
+  end
+
   test "lịch có mã sự kiện và đánh dấu có hướng dẫn; có cả hai đợt xâm lăng" do
     ev = HacLong.AdminTools.events()
     ids = Enum.map(ev, & &1.id)

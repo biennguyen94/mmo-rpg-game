@@ -518,7 +518,7 @@
   // Đồ sát: không cần đồng ý; server mở trận cho cả hai, client nhận nhân vật mới qua sự kiện "player".
   function slayRow(o) {
     const safe = RULES.slay.safe.includes(P.pos.map) || (onArena() && !(bm && bm.open));
-    const why = safe ? (onArena() ? 'Chỉ khi Huyết Nguyệt mọc' : 'Vùng an toàn') : P.level < RULES.slay.minLevel ? `Cần cấp ${RULES.slay.minLevel}` : o.level < RULES.slay.minLevel ? `Dưới cấp ${RULES.slay.minLevel}` : '';
+    const why = safe ? (onArena() ? 'Chỉ khi Huyết Nguyệt mọc' : 'Vùng an toàn') : P.view && P.view.slayMap ? P.view.slayMap : P.level < RULES.slay.minLevel ? `Cần cấp ${RULES.slay.minLevel}` : o.level < RULES.slay.minLevel ? `Dưới cấp ${RULES.slay.minLevel}` : '';
     return `<div class="btn-row"><button class="btn danger" data-act="slay" data-uid="${o.id}" ${why ? 'disabled' : ''}>🗡 Đồ sát</button>${why ? `<span class="small muted">${why}</span>` : ''}</div>`;
   }
 
@@ -1262,9 +1262,12 @@
     if (ev === 'battlefield') return !!(P.view.bf && P.view.bf.map === P.pos.map && o.tag && o.tag === bfEnemyTag());
     return false;
   }
-  function slayWhy(o) {
+  // `full`: câu đầy đủ của server (bảng một người); không thì nhãn ngắn cho dòng trong danh sách
+  function slayWhy(o, full) {
     if (RULES.slay.safe.includes(P.pos.map)) return 'Vùng an toàn';
     if (onArena() && !(bm && bm.open)) return 'Chỉ khi Huyết Nguyệt mọc';
+    // luật theo bản đồ / giờ sự kiện do server tính (`slayMap`, DECISIONS "Sự kiện: luật đồ sát / gục / quái")
+    if (P.view && P.view.slayMap) return full ? P.view.slayMap : 'Chưa cho đồ sát';
     if (P.level < RULES.slay.minLevel) return `Cần cấp ${RULES.slay.minLevel}`;
     if (o.level < RULES.slay.minLevel) return `Dưới cấp ${RULES.slay.minLevel}`;
     if (o.safe) return 'Đang được bảo vệ';
@@ -1280,7 +1283,7 @@
     if (o) {
       const inParty = party && party.members.some((x) => x.id === o.id);
       const canInvite = !inParty && (!party || party.leader === Net.userId) && (!party || party.members.length < party.max);
-      const why = slayWhy(o), q = quickOn();
+      const why = slayWhy(o, true), q = quickOn();
       return `<div class="card pick-pop" role="dialog" aria-label="${esc(o.name)}"><div class="row people-row">${who(o)}<button class="btn small-btn" data-act="pick-close" aria-label="Đóng">✕</button></div>
         <div class="btn-row"><button class="btn small-btn" data-act="profile" data-uid="${o.id}">Hồ sơ</button>
           <button class="btn small-btn" data-act="trade-op" data-op="request" data-uid="${o.id}">🤝 Giao dịch</button>
@@ -2657,8 +2660,8 @@
           ${toggle('doll-anim', window.Doll.animOn())}</div>
         <p class="small muted">Tắt: nhân vật đứng yên nhìn xuống (nhẹ máy hơn).</p>
         <div class="row"><span class="grow small">Người chơi khác trên bản đồ</span>
-          <div class="btn-row">${[['all', 'Tất cả'], ['team', 'Tổ đội & bang'], ['off', 'Tắt']].map(([k, l]) => `<button class="btn small-btn ${Map_.playersMode() === k ? 'primary' : ''}" data-act="players-mode" data-mode="${k}" aria-pressed="${Map_.playersMode() === k}">${l}</button>`).join('')}</div></div>
-        <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn và đồng đội luôn hiện. Xem đủ danh sách ở tab Quanh đây.</p>
+          <div class="btn-row">${[['all', 'Tất cả'], ['team', 'Tổ đội & bang'], ['others', 'Trừ tổ đội & bang'], ['off', 'Tắt']].map(([k, l]) => `<button class="btn small-btn ${Map_.playersMode() === k ? 'primary' : ''}" data-act="players-mode" data-mode="${k}" aria-pressed="${Map_.playersMode() === k}">${l}</button>`).join('')}</div></div>
+        <p class="small muted">Chỉ đổi màn hình của bạn (người khác vẫn thấy bạn, vẫn bị đồ sát theo luật). Người đang đồ sát với bạn luôn hiện; đồng đội tổ đội luôn hiện trừ khi chọn "Trừ tổ đội & bang". Xem đủ danh sách ở tab Quanh đây.</p>
         <div class="row"><span class="grow small">Tên và danh hiệu của mình trên bản đồ</span>
           ${toggle('self-name', Map_.selfNameOn())}</div>
         <div class="row"><span class="grow small">Hiện cờ trên bản đồ</span>
@@ -3270,12 +3273,15 @@
   function viewEventsMenu() {
     const l = evMenu.list;
     return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
-      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Bấm ⓘ để xem cách tham gia, cách chơi, thưởng.</p>
+      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Dưới tên: 🗡 được đồ sát / 🛡 không, 💀 gục là xong / ↻ gục vào lại được, 📈 quái mạnh theo gì. Bấm ⓘ để xem cách tham gia, cách chơi, thưởng.</p>
       ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${A.evRows(l, (x) => {
         const g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
         const nm = g ? `<button class="ev-help" data-act="ev-help" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="Hướng dẫn ${esc(x.name)}">${esc(x.name)} <span class="help-i" aria-hidden="true">ⓘ</span></button>` : esc(x.name);
         const go = evNav(x.id) ? ` <button class="btn small-btn ev-go" data-act="ev-go" data-id="${esc(x.id)}" aria-label="Đi tới ${esc(x.name)}">📍 Đi tới</button>` : '';
-        const row = `<tr${open ? ' class="open"' : ''}><td>${nm}${go}</td>${A.evCells(x)}</tr>`;
+        // luật nhanh (DECISIONS "Sự kiện: luật đồ sát / gục / quái"): đồ sát được không, gục là xong hay vào lại, quái mạnh theo gì
+        // hàng riêng trải hết bề ngang (không bóp cột giờ / trạng thái)
+        const rl = g && g.rules && g.rules.length ? `<tr class="ev-rules-row"><td colspan="3"><ul class="ev-rules">${g.rules.map((q) => `<li class="ev-r-${esc(q.c)}"><span aria-hidden="true">${esc(q.i)}</span> ${esc(q.t)}</li>`).join('')}</ul></td></tr>` : '';
+        const row = `<tr${open ? ' class="open"' : ''}${rl ? ' data-has-rules="1"' : ''}><td>${nm}${go}</td>${A.evCells(x)}</tr>${rl}`;
         return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b><ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
       }, 3)}</table>`}</div>${viewEvHistory()}`;
   }
@@ -4442,15 +4448,19 @@
     if (!d) return '';
     const fight = d.phase === 'fight';
     const lowLv = P.level < d.min_level;
+    // vừa gục trong thành: báo số giây chờ (nút vẫn bấm được; server trả lời số giây còn lại nếu chưa hết)
+    const wait = fight && d.wait > 0 ? d.wait : 0;
     const canEnter = fight && d.can_enter && !lowLv && P.hp > 0;
     const canReg = !fight && d.staff && !d.mine_registered && !(d.owner && P.guild && d.owner.id === P.guild.id) && P.gold >= d.register_gold;
     const state = fight ? `<span class="tag gold">Đang đánh tới ${dsClock(d.ends_at)}</span>` : `<span class="tag">${csWhen(d.next_at)}</span>`;
     return `<div class="card" data-panel="castle-siege">
       <div class="row"><h3 class="grow">🏰 Công Thành Chiến</h3>${state}</div>
-      <p class="small muted">Mỗi tuần một trận ${d.run_minutes} phút. Bang chủ / phó bang đăng ký trước (${fmt(d.register_gold)} vàng). Trong trận, thành viên từ cấp ${d.min_level} vào thành, hạ <b>Vương Miện</b> ở giữa thành và giữ nó tới hết giờ; người các bang khác nhau đánh nhau không mất vàng. Bang giữ Vương Miện lúc hết giờ là <b>Chủ Thành</b>, mọi thành viên nhận vàng + ngọc qua thư.</p>
+      <p class="small muted">Mỗi tuần một trận ${d.run_minutes} phút. Bang chủ / phó bang đăng ký trước (${fmt(d.register_gold)} vàng). Trong trận, thành viên từ cấp ${d.min_level} vào thành. Mọi bang đánh chung một máu <b>Vương Miện</b> (không hồi, mạnh theo chuyển sinh cao nhất trong thành), bang ra đòn cuối giữ nó: được ${d.points_rule.per_second} điểm mỗi giây; hạ người bang khác +${d.points_rule.kill} điểm (không mất vàng), người gục chờ ${d.respawn_wait_s} giây mới vào lại. Hết giờ mà Vương Miện đang bị đánh thì đánh thêm (tối đa ${d.overtime_max_s} giây). Bang nhiều điểm nhất là <b>Chủ Thành</b> (bằng điểm: Chủ Thành cũ); người ở trong thành từ ${Math.round(d.min_inside_s / 60)} phút nhận vàng + ngọc qua thư, bang nhì nhận nửa phần.</p>
       <div class="row small"><span class="grow">👑 Chủ Thành: <b>${gTag(d.owner)}</b>${fight ? ` · Đang giữ Vương Miện: <b>${gTag(d.holder)}</b>` : ''} · Bang đã đăng ký: <b class="num">${d.registered_count}</b></span></div>
+      ${fight && (d.points || []).length ? `<div class="small cs-board">${d.points.map((g, i) => `<div class="row${P.guild && g.id === P.guild.id ? ' mine' : ''}"><span class="grow">${i + 1}. ${gTag(g)}${d.holder && d.holder.id === g.id ? ' 👑' : ''}</span><b class="num">${fmt(g.pts)}</b></div>`).join('')}</div>` : ''}
       ${!P.guild ? '<p class="small" style="color:var(--bad)">Cần ở trong một bang.</p>' : d.mine_registered ? '<p class="small">Bang bạn đã đăng ký.</p>' : ''}
       ${lowLv ? `<p class="small" style="color:var(--bad)">Cần cấp ${d.min_level} để vào thành.</p>` : ''}
+      ${wait ? `<p class="small" style="color:var(--bad)">Bạn vừa gục trong thành: chờ khoảng ${wait} giây mới vào lại.</p>` : ''}
       <div class="btn-row">
         ${d.staff && !fight ? `<button class="btn" data-act="cs_register" ${canReg ? '' : 'disabled'}>Đăng ký · ${icon('two-coins')}${fmt(d.register_gold)}</button>` : ''}
         <button class="btn ${canEnter ? 'primary' : ''}" data-act="cs_enter" ${canEnter ? '' : 'disabled'}>Vào thành</button>

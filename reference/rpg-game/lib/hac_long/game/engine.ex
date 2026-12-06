@@ -471,6 +471,8 @@ defmodule HacLong.Game.Engine do
       kal: HacLong.Game.Kalima.view(p),
       # Công Thành Chiến (B-22)
       cs: HacLong.CastleSiege.view(p),
+      # bản đồ đang đứng có cho đồ sát lúc này không (nil = cho; chuỗi = lý do), nút đồ sát trên bản đồ ẩn / hiện theo
+      slayMap: if(is_map(p[:pos]), do: HacLong.Slay.map_closed(p)),
       # Chiến trường bang: trận đang đánh của bang mình (điểm, trụ, giờ hết) — nil nếu không có
       bf: HacLong.Battlefield.live_for(p[:guild] && p.guild.id),
       ancient: ancient_bonus(effective(p)),

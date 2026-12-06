@@ -336,6 +336,11 @@ ol.board li > .num, ol.board .board-row > .num { flex-shrink: 0; white-space: no
 .stage.world .sprite { width: 128px; height: 128px; }
 .chat-line.system { color: #f0b36a; font-weight: 600; }
 .map-top { flex-wrap: wrap; row-gap: 2px; }
+/* Công Thành Chiến: bảng điểm trong thẻ Người Gác Tháp (DECISIONS "Công Thành Chiến tính điểm") */
+.cs-ot { color: var(--gold); font-weight: 700; }
+.cs-board { margin: 4px 0; }
+.cs-board .row { padding: 1px 4px; }
+.cs-board .mine { border-radius: 4px; background: rgba(214, 170, 80, .18); }
 .map-top b { font-size: 1.25rem; }
 
 /* Hướng dẫn người mới */
@@ -2080,7 +2085,10 @@ img.flag { display: inline-block; width: 1.25em; height: 0.94em; vertical-align:
 .flag-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 .flag-opt.on { outline: 1px solid var(--gold, #f0cf7a); border-radius: 6px; }
 .flag-opt img.flag { width: 28px; height: 21px; }
-.adm-acc-c { width: 9em; }
+/* hàng lọc tài khoản: công tắc "Hiện cả bot" và ô lọc cờ cùng một hàng, không đè nhau (ô chữ mặc định rộng 100%) */
+.adm-acc-filter { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 6px 0; }
+.adm-acc-filter label { display: flex; align-items: center; flex: 1 1 auto; white-space: nowrap; }
+.adm-acc-filter .adm-acc-c { flex: 0 1 10em; width: 10em; min-width: 0; }
 
 /* Bạn bè: kết quả tìm theo vài ký tự (DECISIONS "Tìm bạn theo vài ký tự") */
 .friend-found { margin-top: 8px; }
@@ -2099,3 +2107,13 @@ img.flag { display: inline-block; width: 1.25em; height: 0.94em; vertical-align:
 .bounty-gold { color: #ffcf5a; white-space: nowrap; }
 .bounty-gold::after { content: " vàng"; font-weight: 400; font-size: 0.8em; color: var(--muted, #b9ab90); }
 .bounty-ask { border-color: #b33a2e !important; }
+
+/* Menu → Sự kiện: luật nhanh dưới tên (DECISIONS "Sự kiện: luật đồ sát / gục / quái") */
+.ev-table tr[data-has-rules] > td { border-bottom: 0; padding-bottom: 0; }
+.ev-rules-row > td { padding-top: 2px; }
+.ev-rules { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.35; }
+.ev-rules li { margin: 2px 0; padding-left: 1.4em; text-indent: -1.4em; color: var(--muted); }
+.ev-rules li.ev-r-on { color: #e8857a; }
+.ev-rules li.ev-r-off { color: #7fc88f; }
+.ev-rules li.ev-r-out { color: #d9a25c; }
+.ev-rules li.ev-r-back { color: #8fb8e0; }

@@ -213,8 +213,8 @@
     return live;
   }
   // ---------- Người chơi khác trên bản đồ (DECISIONS "Người chơi trên bản đồ, Đồ sát nhanh") ----------
-  // Cài đặt (máy này): 'all' tất cả, 'team' chỉ tổ đội & bang, 'off' tắt. Dù chọn gì vẫn vẽ: người đang đồ sát với
-  // mình, đồng đội tổ đội, người vừa bấm 📍 ở Quanh đây. Ưu tiên: các người trên → tổ đội / bang → tên đỏ → gần nhất;
+  // Cài đặt (máy này): 'all' tất cả, 'team' chỉ tổ đội & bang, 'others' tất cả trừ tổ đội & bang, 'off' tắt. Dù chọn gì
+  // vẫn vẽ: người đang đồ sát / đấu với mình, người vừa bấm 📍 ở Quanh đây; đồng đội tổ đội (trừ khi chọn 'others'). Ưu tiên: các người trên → tổ đội / bang → tên đỏ → gần nhất;
   // tối đa theo vùng đang thấy (8–30). Cùng một ô: vẽ lệch như quạt tối đa 3 người, còn lại "+N".
   const PSTACK = 3;
   let drawnP = []; // người đang vẽ (để bấm): { o, x, y }
@@ -226,10 +226,10 @@
     const party = rel.party || [], foe = fight && fight.id[0] === 'p' ? +fight.id.slice(1) : null;
     const t = performance.now(), mode = playersMode();
     const team = (o) => party.includes(o.id) || (rel.tag && o.tag === rel.tag);
-    const must = (o) => o.id === foe || party.includes(o.id) || (pinned && pinned.id === o.id && t < pinned.until) || (o.duel && o.duel.with === userId);
+    const must = (o) => o.id === foe || (mode !== 'others' && party.includes(o.id)) || (pinned && pinned.id === o.id && t < pinned.until) || (o.duel && o.duel.with === userId);
     const d = (o) => Math.abs(o.x - P.pos.x) + Math.abs(o.y - P.pos.y);
     const rank = (o) => (must(o) ? 0 : team(o) ? 1 : o.red ? 2 : 3);
-    const list = all.filter((o) => must(o) || mode === 'all' || (mode === 'team' && team(o)))
+    const list = all.filter((o) => must(o) || mode === 'all' || (mode === 'team' && team(o)) || (mode === 'others' && !team(o)))
       .sort((a, b) => rank(a) - rank(b) || d(a) - d(b));
     const cap = Math.max(8, Math.min(30, Math.round(((VW() / TILE) * (VH() / TILE)) / 10)));
     return list.filter((o, i) => must(o) || i < cap);
@@ -475,8 +475,8 @@
       const c = P.view && P.view.cs;
       if (c && c.phase === 'fight') {
         const mine = c.holder && P.guild && P.guild.id === c.holder.id;
-        L.push({ text: `👑 ${c.holder ? `[${c.holder.tag}] giữ Vương Miện${mine ? ' · bảo vệ nó!' : ''}` : 'Vương Miện chưa có chủ'}${c.crown ? '' : ' · đang hiện lại'} · ${mmss(c.ends_at - now)}`,
-          k: Math.min(1, 1 - (c.ends_at - now) / Math.max(60, (c.run_minutes || 30) * 60)), col: c.holder ? guildCol(c.holder.tag) : '#f0cf7a' });
+        L.push({ text: `👑 ${c.holder ? `[${c.holder.tag}] giữ Vương Miện${mine ? ' · bảo vệ nó!' : ''}` : 'Vương Miện chưa có chủ'}${c.crown ? '' : ' · đang hiện lại'} · ${c.overtime ? '⏳ thêm giờ' : mmss(c.ends_at - now)}`,
+          k: Math.min(1, 1 - (c.ends_at - now) / Math.max(60, (c.run_minutes || 30) * 60)), col: c.holder ? guildCol(c.holder.tag) : '#f0cf7a', sub: csScore(P, c) });
       }
     } else if (m.worldBoss) {
       if (boss.alive) {
@@ -520,8 +520,11 @@
     const H = L.reduce((a, l) => a + (l.sub ? 34 : 22), 0);
     hudH = H;
     if (Math.round(H * k) !== hudPx) { hudPx = Math.round(H * k); const el = document.getElementById('mini-map'); if (el && !miniDrag) miniPlace(el); }
+    // nút ⤢ / + / − / % dời xuống dưới thanh sự kiện (trước đây thanh chỉ chừa chỗ cho ⤢, các nút phóng che chữ)
+    const zc = canvas.parentElement && canvas.parentElement.querySelector('.zoom-col');
+    if (zc) zc.style.top = (L.length ? hudPx + 8 : 6) + 'px';
     if (!L.length) return;
-    const vw = VW(), x = 6, w = vw - x - 44 / k;
+    const vw = VW(), x = 6, w = vw - 2 * x;
     let y = 4;
     ctx.save();
     for (let i = 0; i < L.length; i++) {
@@ -908,12 +911,24 @@
       : `Hỗn chiến · còn ${c.alive} người, ${c.monsters} quái · hết lúc ${at(c.ends_at)}`;
   }
 
-  // Công Thành Chiến (B-22): bang đang giữ Vương Miện, giờ hết (P.view.cs)
+  // Công Thành Chiến (B-22, DECISIONS "Công Thành Chiến tính điểm"): bang đang giữ Vương Miện, giờ hết / đánh thêm giờ,
+  // bảng điểm 3 bang đầu (+ bang mình nếu ngoài top), Vương Miện mạnh theo CS cao nhất trong thành (P.view.cs)
+  const escT = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   function csTop(P) {
     const c = P.view && P.view.cs;
     if (!c || c.phase !== 'fight') return 'Công Thành Chiến đã kết thúc';
     const at = new Date(c.ends_at * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    return `👑 ${c.holder ? `[${c.holder.tag}] giữ Vương Miện` : 'Vương Miện chưa có chủ'} · hết lúc ${at}`;
+    return `👑 ${c.holder ? `[${escT(c.holder.tag)}] giữ Vương Miện` : 'Vương Miện chưa có chủ'} · ${c.overtime ? '<span class="cs-ot">⏳ đánh thêm giờ</span>' : `hết lúc ${at}`} · <span title="Vương Miện mạnh theo số lần chuyển sinh cao nhất của người đang ở trong thành">Vương Miện ✦ CS ${c.top_k}</span>`;
+  }
+
+  // bảng điểm Công Thành Chiến (dòng phụ thanh sự kiện): 3 bang đầu, bang mình (★) nếu ngoài top
+  function csScore(P, c) {
+    const mine = P.guild && P.guild.id, list = c.points || [];
+    // gọn (thanh hẹp trên điện thoại): huy chương, ★ bang mình, ký hiệu bang, 👑 đang giữ, điểm
+    const row = (g, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`}${g.id === mine ? '★' : ''}${g.tag}${c.holder && c.holder.id === g.id ? '👑' : ''} ${g.pts}`;
+    const top = list.slice(0, 3).map(row), me = list.findIndex((g) => g.id === mine);
+    if (me >= 3) top.push(row(list[me], me));
+    return top.length ? top.join('  ') : `Giữ Vương Miện +${(c.points_rule || {}).per_second || 1}/giây · hạ người bang khác +${(c.points_rule || {}).kill || 10}`;
   }
 
   // dòng phụ của bảng tên bản đồ (B4): cấp quái / phòng trùm / sự kiện
@@ -975,10 +990,12 @@
 
   // "bấm người là đồ sát": đọc thẳng localStorage (không qua bộ đệm 0,5 giây) để bấm nút là đổi ngay
   function slayTapOn() { try { return localStorage.getItem('hl-slay-tap') === '1'; } catch (e) { return false; } }
-  // bản đồ đồ sát được: không phải vùng an toàn, bản đồ riêng (tháp, phòng sự kiện, Võ Đường), Hồ Tỷ Thí
+  // bản đồ đồ sát được: không phải vùng an toàn, bản đồ riêng (tháp, phòng sự kiện, Võ Đường), Hồ Tỷ Thí, và server đang cho
   function slayTapShown(P, m) {
     const R = window.GAME_DATA.RULES || {}, sl = R.slay || {};
     if ((sl.safe || []).includes(P.pos.map) || m.tower || m.private || m.event === 'duel') return false;
+    // luật theo giờ sự kiện (Biển Long Vương / Đồi Sáo Diều lúc báo, Pháp Trường, Hỗn Chiến, Công Thành) do server tính
+    if (P.view && P.view.slayMap) return false;
     return (P.level || 0) >= (sl.minLevel || 0);
   }
 
@@ -1577,8 +1594,9 @@
       if (c == null) return false;
       if (goal) return true;
       const bossHere = boss.alive && m.worldBoss && m.worldBoss[0] === nx && m.worldBoss[1] === ny;
-      // không đi ngang qua cầu thang (lên/xuống tầng ngoài ý muốn); ô đích thì được
-      return !(!WALK.has(c) || PORTAL.has(c) || c === '<' || c === '>' || monsterAt(nx, ny) || nodeAt(nx, ny) || npcAt(m, nx, ny) || bossHere);
+      // không đi ngang qua cầu thang, cổng dịch chuyển (sang bản đồ khác ngoài ý muốn); ô đích thì được. Cổng vòm chỉ để
+      // trang trí (vd cổng nội thành Công Thành Chiến, không có trong `portals`) thì đi qua được
+      return !(!WALK.has(c) || (PORTAL.has(c) && (!m.portals || portalAt(m, nx, ny))) || c === '<' || c === '>' || monsterAt(nx, ny) || nodeAt(nx, ny) || npcAt(m, nx, ny) || bossHere);
     });
   }
 

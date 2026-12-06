@@ -779,7 +779,8 @@ defmodule HacLong.World do
                   style: "room",
                   k: Map.get(p, :rebirths) || 0,
                   name: p.name,
-                  tien: if(m[:boss] == true, do: m[:tien])
+                  tien: if(m[:boss] == true, do: m[:tien]),
+                  grow: m[:crown] != true
                 })
 
               _ ->
@@ -907,9 +908,16 @@ defmodule HacLong.World do
         lord? = Map.get(p.battle.monster, :lord) == true
 
         case map[:event] do
-          e when e in ["castle_siege", "battlefield"] ->
-            id = if e == "castle_siege", do: "cs", else: "bf"
-            {r, p |> Engine.scale_event(@crown_k) |> HacLong.FightStyles.tune_battle(id)}
+          # Vương Miện mạnh theo chuyển sinh cao nhất trong thành (DECISIONS "Công Thành Chiến tính điểm")
+          "castle_siege" ->
+            {r,
+             p
+             |> Engine.scale_event(@crown_k)
+             |> HacLong.CastleSiege.scale_crown()
+             |> HacLong.FightStyles.tune_battle("cs")}
+
+          "battlefield" ->
+            {r, p |> Engine.scale_event(@crown_k) |> HacLong.FightStyles.tune_battle("bf")}
 
           "chaos_castle" ->
             {r,
@@ -1185,6 +1193,13 @@ defmodule HacLong.World do
     |> Map.merge(%{name: "#{spec.name} Bóng Đêm", night: true})
   end
 
+  # máu quái lúc trận dừng (gục / bỏ chạy cùng lượt với đòn cuối: Session chưa kịp báo) — trước khi nhả quái
+  defp last_hp(map_id, mid, %{monster: %{hp: hp, maxHp: max}})
+       when is_number(hp) and is_number(max),
+       do: MapServer.hp(map_id, mid, round(max(hp, 0) * 100 / max(max, 1)))
+
+  defp last_hp(_, _, _), do: :ok
+
   @doc """
   Gọi khi trận vừa kết thúc: thắng thì quái biến mất khỏi bản đồ, thua hoặc chạy thì
   nhả quái ra. Gục ngã thì được đưa về Làng.
@@ -1192,8 +1207,13 @@ defmodule HacLong.World do
   def finish_encounter(%{battle: %{over: true} = b} = p, uid) do
     case b[:encounter] do
       # vào đánh cùng đồng đội: con quái do người khác giữ
-      %{joined: true, shared: key} ->
+      %{joined: true, shared: key} = enc ->
         if b.result != "win", do: Party.leave_fight(key, uid)
+
+        # Vương Miện: người vào sau ra đòn cuối thì bang người đó chiếm (`killer` có khi đồng đội hạ trước)
+        if b.result == "win" and enc[:map] == HacLong.CastleSiege.map_id() and
+             enc[:killer] in [nil, uid],
+           do: HacLong.CastleSiege.defeated(uid, enc.mid, p[:guild])
 
       %{map: map_id, mid: mid} = enc ->
         cond do
@@ -1201,7 +1221,7 @@ defmodule HacLong.World do
             MapServer.defeat(map_id, uid, mid)
             if HacLong.ChaosCastle.map?(map_id), do: HacLong.ChaosCastle.kill(uid, :monster)
 
-            if map_id == HacLong.CastleSiege.map_id(),
+            if map_id == HacLong.CastleSiege.map_id() and enc[:killer] in [nil, uid],
               do: HacLong.CastleSiege.defeated(uid, mid, p[:guild])
 
             if HacLong.Battlefield.map?(map_id),
@@ -1209,12 +1229,15 @@ defmodule HacLong.World do
 
           # mình thua hoặc bỏ chạy nhưng đồng đội còn đánh: chuyển quái cho người khác
           enc[:shared] ->
+            last_hp(map_id, mid, b)
+
             case Party.leave_fight(enc.shared, uid) do
               {:owner, next} -> MapServer.reassign(map_id, uid, mid, next)
               :ok -> MapServer.release(map_id, uid, mid)
             end
 
           true ->
+            last_hp(map_id, mid, b)
             MapServer.release(map_id, uid, mid)
         end
 
@@ -1242,6 +1265,8 @@ defmodule HacLong.World do
           p
 
         Maps.get(p.pos.map)[:event] ->
+          # Công Thành Chiến: gục thì chờ trước khi vào lại thành
+          if p.pos.map == HacLong.CastleSiege.map_id(), do: HacLong.CastleSiege.died(uid, p.name)
           %{p | pos: village_spawn()}
 
         true ->

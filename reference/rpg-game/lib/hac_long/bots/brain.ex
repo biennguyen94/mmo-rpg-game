@@ -1533,14 +1533,14 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
-  # Vương Miện (chưa ai đánh, bang mình không giữ) trong tầm đánh: `{x, y}`, không thì nil
+  # Vương Miện (bang mình không giữ; đang có người đánh thì vào đánh chung) trong tầm đánh: `{x, y}`, không thì nil
   defp crown_in_reach(p, snap) do
     s = HacLong.CastleSiege.status()
     mine? = s.holder != nil and p[:guild] != nil and s.holder.id == p.guild.id
 
     c =
       not mine? &&
-        Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind() and not &1.busy))
+        Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind()))
 
     if c && max(abs(c.x - p.pos.x), abs(c.y - p.pos.y)) <= Gear.reach(p), do: {c.x, c.y}
   end

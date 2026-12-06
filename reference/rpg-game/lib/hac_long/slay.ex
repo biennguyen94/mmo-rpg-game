@@ -154,33 +154,9 @@ defmodule HacLong.Slay do
       max(abs(pa.pos.x - pb.pos.x), abs(pa.pos.y - pb.pos.y)) > HacLong.Game.Gear.reach(pa) ->
         {:error, "#{pb.name} ở xa quá, lại gần trong #{HacLong.Game.Gear.reach(pa)} ô để đồ sát."}
 
-      not safe_ok?(pa.pos) ->
-        {:error, "Đây là vùng an toàn, không được đánh nhau."}
-
-      # Hồ Tỷ Thí: chỉ đánh đối thủ đấu trực tiếp của mình (đi qua `duel_attack/2`)
-      pa.pos.map == @duel_map.map ->
-        {:error, "Ở #{duel_name()} chỉ đánh đối thủ đấu trực tiếp của mình."}
-
-      # Biển Long Vương / Đồi Sáo Diều: chỉ đồ sát từ lúc báo sắp xuất hiện tới lúc xuất hiện
-      pa.pos.map == HacLong.LakeEvent.map_id() and not HacLong.LakeEvent.pk_open?() ->
-        {:error,
-         "Biển Long Vương chỉ được đồ sát từ lúc báo Long Vương sắp nổi tới khi Ngài nổi."}
-
-      pa.pos.map == HacLong.Game.Kite.map_id() and not HacLong.SkyEvent.pk_open?() ->
-        {:error,
-         "Đồi Sáo Diều chỉ được đồ sát từ lúc báo Chim Lạc sắp tới tới khi chim xuất hiện."}
-
-      # Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): chỉ đồ sát lúc Huyết Nguyệt mở
-      pa.pos.map == HacLong.BloodMoon.map_id() and not HacLong.BloodMoon.open?() ->
-        {:error, "Pháp Trường chỉ được đồ sát khi Huyết Nguyệt mọc."}
-
-      # Hỗn Chiến Thành (B-19): chỉ đánh nhau khi thành đang hỗn chiến (hết giờ vào)
-      chaos_castle?(pa) and not HacLong.ChaosCastle.fighting?() ->
-        {:error, "Hỗn Chiến Thành chưa bắt đầu, chưa được đánh nhau."}
-
-      # Công Thành Chiến (B-22): chỉ lúc đang đánh, giữa hai bang khác nhau
-      castle?(pa) and not HacLong.CastleSiege.fighting?() ->
-        {:error, "Công Thành Chiến chưa bắt đầu, chưa được đánh nhau."}
+      # luật theo bản đồ / giờ sự kiện (cùng hàm với nút đồ sát trên bản đồ, `map_closed/1`)
+      why = map_closed(pa) ->
+        {:error, why}
 
       castle?(pa) and (pa[:guild] == nil or pb[:guild] == nil or pa.guild.id == pb.guild.id) ->
         {:error, "Trong Công Thành Chiến chỉ đánh người bang khác."}
@@ -194,6 +170,51 @@ defmodule HacLong.Slay do
 
       true ->
         :ok
+    end
+  end
+
+  @doc """
+  Bản đồ người `p` đang đứng có cho đồ sát lúc này không (hàm đọc trạng thái sự kiện): nil = cho, chuỗi = lý do không.
+  Chỉ xét luật theo bản đồ / giờ sự kiện (vùng an toàn, Hồ Tỷ Thí, Biển Long Vương / Đồi Sáo Diều theo giờ báo,
+  Pháp Trường, Hỗn Chiến Thành, Công Thành Chiến); luật theo người (cấp, bang, bảo vệ) ở `check/2`. Client dùng để
+  ẩn / hiện nút đồ sát trên bản đồ (`slayMap` trong `Engine.view`, DECISIONS "Sự kiện: luật đồ sát / gục / quái").
+  """
+  def map_closed(p) do
+    m = p.pos.map
+
+    cond do
+      # bản đồ riêng không có trong danh sách (Tháp, phòng sự kiện)
+      HacLong.World.Maps.get(m) == nil ->
+        "Không đồ sát ở đây."
+
+      not safe_ok?(p.pos) ->
+        "Đây là vùng an toàn, không được đánh nhau."
+
+      # Hồ Tỷ Thí: chỉ đánh đối thủ đấu trực tiếp của mình (đi qua `duel_attack/2`)
+      m == @duel_map.map ->
+        "Ở #{duel_name()} chỉ đánh đối thủ đấu trực tiếp của mình."
+
+      # Biển Long Vương / Đồi Sáo Diều: chỉ đồ sát từ lúc báo sắp xuất hiện tới lúc xuất hiện
+      m == HacLong.LakeEvent.map_id() and not HacLong.LakeEvent.pk_open?() ->
+        "Biển Long Vương chỉ được đồ sát từ lúc báo Long Vương sắp nổi tới khi Ngài nổi."
+
+      m == HacLong.Game.Kite.map_id() and not HacLong.SkyEvent.pk_open?() ->
+        "Đồi Sáo Diều chỉ được đồ sát từ lúc báo Chim Lạc sắp tới tới khi chim xuất hiện."
+
+      # Pháp Trường (DECISIONS "Pháp Trường Huyết Nguyệt"): chỉ đồ sát lúc Huyết Nguyệt mở
+      m == HacLong.BloodMoon.map_id() and not HacLong.BloodMoon.open?() ->
+        "Pháp Trường chỉ được đồ sát khi Huyết Nguyệt mọc."
+
+      # Hỗn Chiến Thành (B-19): chỉ đánh nhau khi thành đang hỗn chiến (hết giờ vào)
+      chaos_castle?(p) and not HacLong.ChaosCastle.fighting?() ->
+        "Hỗn Chiến Thành chưa bắt đầu, chưa được đánh nhau."
+
+      # Công Thành Chiến (B-22): chỉ lúc đang đánh
+      castle?(p) and not HacLong.CastleSiege.fighting?() ->
+        "Công Thành Chiến chưa bắt đầu, chưa được đánh nhau."
+
+      true ->
+        nil
     end
   end
 
@@ -714,7 +735,8 @@ defmodule HacLong.Slay do
             cond do
               blood -> :ok
               chaos_castle?(pw) -> HacLong.ChaosCastle.kill(winner, :player)
-              castle?(pw) -> :ok
+              # Công Thành Chiến: + điểm cho bang người thắng, người gục chờ trước khi vào lại thành
+              castle?(pw) -> HacLong.CastleSiege.kill(pw[:guild], loser, f.names[loser])
               bf -> :ok
               true -> marks(f, winner, loser, wanted)
             end

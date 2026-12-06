@@ -58,6 +58,13 @@ defmodule HacLong.EventGuide do
   @cs_events ~w(ds bc cc cs tranh_ba tien_nhan)
 
   def guide(id) do
+    case guide_lines(id) do
+      %{} = g -> Map.put(g, :rules, rules(id))
+      nil -> nil
+    end
+  end
+
+  defp guide_lines(id) do
     case base_guide(id) do
       %{lines: ls} = g when id in @cs_events ->
         c = r().reward_cs
@@ -75,6 +82,137 @@ defmodule HacLong.EventGuide do
         g
     end
   end
+
+  # ---------- Luật nhanh (DECISIONS "Sự kiện: luật đồ sát / gục / quái") ----------
+  # `rules(id)` → `[%{c, i, t}]`: dòng ngắn luôn hiện dưới tên sự kiện ở Menu → Sự kiện. `c`: on (được đồ sát) / off (không) /
+  # out (gục là xong) / back (gục vào lại được) / mob (quái mạnh theo gì). Số và kiểu đánh chung lấy từ dữ liệu / quản trị.
+
+  @doc "Luật nhanh của sự kiện `id`: đồ sát, gục, quái mạnh theo gì (`[%{c, i, t}]`, rỗng nếu không áp dụng)."
+  def rules(id), do: base_rules(id)
+
+  defp slay_on(t), do: %{c: "on", i: "🗡", t: t}
+  defp slay_off(t), do: %{c: "off", i: "🛡", t: t}
+  defp out(t), do: %{c: "out", i: "💀", t: t}
+  defp back(t), do: %{c: "back", i: "↻", t: t}
+  defp mob(t), do: %{c: "mob", i: "📈", t: t}
+
+  @map_slay "Đồ sát: theo luật bản đồ thường (Làng là vùng an toàn)."
+  @map_death "Gục: như đánh quái thường, quay lại đánh tiếp được."
+
+  # câu tả kiểu đánh chung đang dùng (`HacLong.FightStyles`, quản trị đổi được)
+  defp style_text(style) do
+    fs = HacLong.FightStyles
+
+    case style do
+      "world" ->
+        w = fs.world()
+
+        "chung một máu cả server; #{w.grow_minutes} phút đầu mỗi người mới vào +#{num(w.hp_per_fighter)} máu (tối đa #{num(w.hp_cap)}); công, thủ cố định"
+
+      "room" ->
+        grow = fs.get("room.grow_s") || 0
+        cap = fs.get("room.cap_mult") || 0
+
+        "ai cũng vào đánh chung một máu; người vào sau#{if grow > 0, do: " (#{grow} giây đầu)", else: ""} +#{pct(fs.get("room.per_player") || 0)} máu gốc#{if cap > 0, do: " (tối đa ×#{dec(cap)})", else: ""}; công, thủ theo chuyển sinh cao nhất của người đã vào"
+
+      "solo" ->
+        "máu, công, thủ theo chuyển sinh người đánh; mỗi con một người đánh"
+
+      _ ->
+        "máu, công, thủ theo chuyển sinh từng người đánh; tổ đội đánh chung một máu (nâng theo người mạnh hơn)"
+    end
+  end
+
+  defp room_mob(what),
+    do:
+      mob(
+        "#{what} theo mốc chuyển sinh của phòng (người cùng mốc vào chung phòng) và bậc cấp; trùm / quái đánh chung: #{style_text(HacLong.FightStyles.style("event_room"))}."
+      )
+
+  defp base_rules("ds"),
+    do: [
+      slay_off("Không đồ sát (phòng sự kiện)."),
+      out("Gục: rời phòng, hết lượt lần mở này."),
+      room_mob("Quái")
+    ]
+
+  defp base_rules("bc"),
+    do: [
+      slay_off("Không đồ sát (phòng sự kiện)."),
+      out("Gục: rời phòng, hết lượt lần mở này (thưởng theo quân canh đã hạ)."),
+      room_mob("Quân canh, cổng, trùm")
+    ]
+
+  defp base_rules("cc"),
+    do: [
+      slay_on(
+        "Đồ sát: được, chỉ khi đang hỗn chiến (không mất vàng, không tên đỏ); lúc đang cho vào thì chưa."
+      ),
+      out("Gục / rời thành / thoát game: bị loại, về Làng."),
+      mob("Quái theo mốc chuyển sinh của thành, không theo người đánh.")
+    ]
+
+  defp base_rules("cs") do
+    d = r().castle_siege
+    c = d.crown
+
+    [
+      slay_on("Đồ sát: chỉ người bang khác, khi đang đánh (không mất vàng, không tên đỏ)."),
+      back("Gục: về Làng, chờ #{d.respawn_wait_s} giây rồi vào lại được."),
+      mob(
+        "#{c.name}: máu, công theo chuyển sinh CAO NHẤT trong số người đang ở trong thành (từ CS #{c.min_k}, tối đa CS #{c.max_k}); mọi bang đánh chung một máu, không hồi máu, thêm người không thêm máu."
+      )
+    ]
+  end
+
+  defp base_rules("invasion"),
+    do: [
+      slay_on(@map_slay),
+      back(@map_death),
+      mob("Quái vàng: #{style_text(HacLong.FightStyles.style("invasion"))}.")
+    ]
+
+  defp base_rules("world_boss"),
+    do: [
+      slay_on(@map_slay),
+      back("Gục: hồi máu rồi quay lại đánh tiếp, phần sát thương đã gây vẫn giữ."),
+      mob("Trùm: #{style_text(HacLong.FightStyles.style("world_boss"))}.")
+    ]
+
+  defp base_rules("tranh_ba"),
+    do: [%{c: "off", i: "🤖", t: "Hình nhân tự đánh, không cần có mặt, không đồ sát."}]
+
+  defp base_rules("tien_nhan"),
+    do: [
+      slay_on(@map_slay),
+      back(@map_death),
+      mob(
+        "Lính Tiên nhân: #{style_text(HacLong.FightStyles.style("tien_nhan"))}. Tiên Tôn: #{style_text(HacLong.FightStyles.style("tien_ton"))}."
+      )
+    ]
+
+  defp base_rules("blood_moon") do
+    d = r().blood_moon
+
+    [
+      slay_on(
+        "Đồ sát: tự do cả bản đồ khi trăng mọc, kể cả cùng tổ đội / bang; ngoài giờ là vùng an toàn."
+      ),
+      back("Gục: không mất vàng, không tên đỏ; về Làng, chờ #{d.relock_s} giây rồi vào lại."),
+      mob("Không có quái, chỉ đánh người.")
+    ]
+  end
+
+  defp base_rules("raid_" <> _),
+    do: [
+      slay_on(@map_slay),
+      back(@map_death),
+      mob(
+        "Đầu đàn: mạnh theo chuyển sinh người đánh (như trùm vùng). Quân đi kèm: #{style_text(HacLong.FightStyles.style("map"))}."
+      )
+    ]
+
+  defp base_rules(_), do: []
 
   defp base_guide("ds") do
     d = r().devil_square
@@ -157,9 +295,10 @@ defmodule HacLong.EventGuide do
       lines: [
         "Khi nào: #{day} #{d.hour}h#{String.pad_leading("#{d.minute}", 2, "0")} mỗi tuần, đánh #{d.run_minutes} phút.",
         "Đăng ký: bang chủ / phó bang đến #{@tower} → thẻ Công Thành Chiến → Đăng ký (#{num(d.register_gold)} vàng), trước giờ đánh. Bang đang là Chủ Thành tự động tham gia.",
-        "Vào: trong giờ đánh, thành viên cấp #{d.min_level}+ của bang tham gia gặp #{@tower} → Vào thành. Gục ngã thì về Làng (không mất vàng) và vào lại được.",
-        "Cách chơi: giữa thành có #{d.crown.name}. Bang nào hạ được thì giữ #{d.crown.name}; #{d.crown.respawn_s} giây sau nó hiện lại cho bang khác giành (bang đang giữ không đánh được nó, hãy chặn người bang khác). Người hai bang khác nhau được đồ sát nhau, không mất vàng, không tên đỏ.",
-        "Kết quả: hết giờ, bang đang giữ #{d.crown.name} là Chủ Thành tới trận sau; mọi thành viên nhận qua thư #{num(d.reward.gold)} vàng + #{items(d.reward.items)}."
+        "Vào: trong giờ đánh, thành viên cấp #{d.min_level}+ của bang tham gia gặp #{@tower} → Vào thành. Gục ngã thì về Làng (không mất vàng), chờ #{d.respawn_wait_s} giây mới vào lại.",
+        "Cách chơi: giữa thành có #{d.crown.name}, mọi bang đánh chung một máu (không hồi khi bỏ dở); bang của người ra đòn cuối giữ #{d.crown.name}, #{d.crown.respawn_s} giây sau nó hiện lại (bang đang giữ không đánh được, hãy chặn người bang khác). Người hai bang khác nhau được đồ sát nhau, không mất vàng, không tên đỏ.",
+        "Điểm: bang giữ #{d.crown.name} +#{d.points.per_second} điểm mỗi giây; hạ người bang khác trong thành +#{d.points.kill}. Hết giờ mà #{d.crown.name} đang bị đánh thì đánh thêm (tối đa #{d.overtime.max_s} giây).",
+        "Kết quả: bang nhiều điểm nhất là Chủ Thành tới trận sau (bằng điểm: Chủ Thành cũ, rồi bang đang giữ). Người ở trong thành từ #{div(d.reward_min_inside_s, 60)} phút nhận qua thư: bang nhất #{num(d.reward.gold)} vàng + #{items(d.reward.items)}; bang nhì #{num(d.reward_second.gold)} vàng + #{items(d.reward_second.items)}."
       ]
     }
   end

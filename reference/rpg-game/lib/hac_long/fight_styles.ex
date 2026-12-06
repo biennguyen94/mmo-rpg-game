@@ -193,6 +193,9 @@ defmodule HacLong.FightStyles do
     end
   end
 
+  # Vương Miện Công Thành Chiến luôn kiểu phòng: mọi bang đánh chung một máu, ai ra đòn cuối thì bang đó chiếm
+  # (DECISIONS "Công Thành Chiến tính điểm")
+  def style_of(%{crown: true}), do: "room"
   def style_of(m), do: style(event_of(m))
 
   @doc "Bảng cho giao diện quản trị: thông số (mặc định, đang dùng), sự kiện (kiểu chọn được, đang dùng)."
