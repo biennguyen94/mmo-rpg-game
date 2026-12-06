@@ -40,7 +40,6 @@ defmodule HacLong.Slay do
   @r Data.rules().slay
   @duel_map Data.rules().duel.map
   @marks :slay_marks
-  @death_loss Data.rules().character.death_gold_loss
 
   def rules, do: @r
 
@@ -832,7 +831,7 @@ defmodule HacLong.Slay do
         # tên đỏ gục: mất vàng gấp `red_gold_mult` lần (không áp trong Hỗn Chiến Thành)
         extra =
           if f.red[foe(f, winner)] and not cc?,
-            do: min(pl2.gold, floor(pl.gold * @death_loss * (@r.red_gold_mult - 1))),
+            do: min(pl2.gold, floor(Engine.death_loss(pl) * (@r.red_gold_mult - 1))),
             else: 0
 
         pl2 =

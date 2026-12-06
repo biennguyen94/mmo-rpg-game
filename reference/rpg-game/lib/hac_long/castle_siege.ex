@@ -391,7 +391,7 @@ defmodule HacLong.CastleSiege do
 
     for uid <- safe(fn -> Guilds.member_ids(g.id) end) || [] do
       safe(fn ->
-        Mailbox.send(uid, %{
+        Mailbox.send_cs(uid, %{
           subject: "🏰 Chủ Thành Hắc Long",
           event: "cs",
           rank: 1,

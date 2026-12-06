@@ -745,6 +745,30 @@ defmodule HacLong.Game.Engine do
   def base_gold(l), do: @mon.gold.base + l * @mon.gold.level
 
   @doc """
+  Vàng thưởng cố định `gold` cho người `cs` lần chuyển sinh (DECISIONS "Cân bằng vàng: thưởng cố định theo chuyển
+  sinh"; `RULES.reward_cs`): `gold × (1 + per_cs × min(cs, cap))`, làm tròn.
+  """
+  def cs_gold(gold, cs, r \\ @rules.reward_cs)
+  def cs_gold(gold, _cs, _r) when not is_number(gold) or gold <= 0, do: gold || 0
+
+  def cs_gold(gold, cs, r) do
+    k = min(max(if(is_integer(cs), do: cs, else: 0), 0), r.cap)
+    round(gold * (1 + r.per_cs * k))
+  end
+
+  @doc """
+  Vàng mất khi gục (DECISIONS "Cân bằng vàng: trần mất vàng khi chết"): `death_gold_loss` × vàng đang có, tối đa bằng
+  vàng trung bình của `death_gold_cap_kills` con quái thường cùng cấp, cùng số lần chuyển sinh với `p`.
+  """
+  def death_loss(p) do
+    lv = Map.get(p, :level) || 1
+    cs = Map.get(p, :rebirths) || 0
+    m = HacLong.Game.CsScale.adjust(%{id: "_", level: lv}, cs) |> Map.get(:mult, 1)
+    cap = round(@char.death_gold_cap_kills * base_gold(lv) * m)
+    min(floor(max(p.gold, 0) * @char.death_gold_loss), cap)
+  end
+
+  @doc """
   Sát thương một đòn (`RULES.combat`, `INTEGRATION_PLAN §11.2`), chỉ làm tròn ở bước cuối:
 
   1. đòn gốc ngẫu nhiên trong `công × damage_spread` (đòn thấp ~ cao);
@@ -3137,7 +3161,7 @@ defmodule HacLong.Game.Engine do
         (p[:pos] != nil and HacLong.BloodMoon.active_at?(p.pos.map)) ||
         match?(%{battle: %{blood_moon: true}}, p)
 
-    lost = if event?, do: 0, else: floor(p.gold * @char.death_gold_loss)
+    lost = if event?, do: 0, else: death_loss(p)
     p = %{p | gold: p.gold - lost, deaths: p.deaths + 1}
 
     p =

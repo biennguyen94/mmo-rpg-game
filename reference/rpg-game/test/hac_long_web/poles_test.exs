@@ -162,7 +162,10 @@ defmodule HacLongWeb.PolesTest do
     assert mail.subject =~ "Lộc Nam Cực"
     r = Poles.rules()
     assert mail.items["cuc_an_nam"] == r.daily.cuc_an + 2 * r.defense_cuc_an
-    assert mail.gold == r.daily.gold
+
+    # vàng × theo chuyển sinh người nhận (DECISIONS "Cân bằng vàng: thưởng cố định theo chuyển sinh")
+    assert Characters.rebirths(user.id) == 2
+    assert mail.gold == HacLong.Game.Engine.cs_gold(r.daily.gold, 2)
 
     # bot giữ cực: không thư
     Poles.put_holder("tay", who(900_020, "Bot", %{bot: true}), pre("Bot"))
@@ -216,9 +219,10 @@ defmodule HacLongWeb.PolesTest do
     assert r.player.hp == 77 and r.player.inv["potion_s"] == 2
 
     rr = Poles.rules()
+    cs = &HacLong.Game.Engine.cs_gold(&1, r.player.rebirths)
 
     if b.result == "win" do
-      assert r.player.gold == gold0 + rr.seize_chest.gold
+      assert r.player.gold == gold0 + cs.(rr.seize_chest.gold)
       assert r.player.inv["phan_than_phu"] == nil or r.player.inv["phan_than_phu"] == 0
       assert Poles.held_by(user.id) == "dong"
 
@@ -230,7 +234,7 @@ defmodule HacLongWeb.PolesTest do
       seat = Poles.view(user.id).seats |> Enum.find(&(&1.dir == "dong"))
       assert seat.holder.motto == "Qua được 5 lần đã!" and seat.holder.mine
     else
-      assert r.player.gold == gold0 + rr.lose_reward.gold
+      assert r.player.gold == gold0 + cs.(rr.lose_reward.gold)
       assert r.player.inv["phan_than_phu"] == 1
     end
   end

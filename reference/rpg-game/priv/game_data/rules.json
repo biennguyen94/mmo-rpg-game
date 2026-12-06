@@ -1,5 +1,13 @@
 {
   "RULES": {
+    "reward_cs": {
+      "_doc": "DECISIONS \"Cân bằng vàng: thưởng cố định theo chuyển sinh\": vàng thưởng cố định của Tứ Cực (lộc ngày, thắng / thua hình nhân, rương đoạt cực, lộc truyền thừa, Tiên nhân, Tranh Bá), Quảng Trường Quỷ, Lâu Đài Máu, Kalima, Hỗn Chiến Thành, Công Thành Chiến × (1 + per_cs × min(số lần chuyển sinh người nhận, cap)). Chiến trường bang đã có gold_per_rebirth riêng, không nhân thêm.",
+      "per_cs": 0.2,
+      "cap": 20,
+      "sourceType": "DESIGN",
+      "version": 1,
+      "verified": false
+    },
     "ui_prefs": {
       "_doc": "DECISIONS \"Tính năng C1–C6\" (C3): cài đặt giao diện lưu theo tài khoản. Client gửi các khóa localStorage trong keys (chuỗi, dài tối đa max_len); vào game ở máy khác thì chép về máy đó. Chỉ là giao diện, không ảnh hưởng gameplay.",
       "keys": ["hl-theme", "hl-fx", "hl-mobname", "hl-doll-gear", "hl-doll-anim", "hl-players", "hl-selfname", "hl-wide", "hl-minimap", "hl-icons", "hl-setgrp", "hl-lang", "hac-long-sound", "hl-tl-theme", "hl-lt-voice", "hl-lt-board", "hl-zoom", "hl-ev-alert", "hl-tet-petals", "hl-minimap-pos", "hl-minimap-scale", "hl-adm-hide"],
@@ -53,6 +61,8 @@
       "_rebirth_doc": "Chuyển sinh (DECISIONS \"Chuyển sinh: thêm kinh nghiệm, điểm, điều kiện chúa tể\"): sau lần chuyển sinh n được n × rebirth_points điểm tiềm năng (trước 15); kinh nghiệm lên cấp × (1 + rebirth_xp_pct × n); từ n ≥ rebirth_lord_from muốn chuyển sinh lần n + 1 phải từng hạ chúa tể vùng chuyển sinh n.",
       "rest_per_level": 4,
       "death_gold_loss": 0.1,
+      "death_gold_cap_kills": 50,
+      "_death_cap_doc": "DECISIONS \"Cân bằng vàng: trần mất vàng khi chết\": gục mất death_gold_loss × vàng đang có nhưng tối đa bằng vàng của death_gold_cap_kills con quái thường cùng cấp, cùng số lần chuyển sinh với nhân vật (vàng gốc theo cấp × hệ số máu co giãn chuyển sinh). Tên đỏ mất thêm cũng tính trên số đã chặn này.",
       "death_hp": 0.5
     },
     "xp": {

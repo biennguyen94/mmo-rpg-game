@@ -23,6 +23,17 @@ defmodule HacLong.Mailbox do
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 
   @doc """
+  Như `send/2` nhưng vàng thưởng × theo số lần chuyển sinh người nhận (DECISIONS "Cân bằng vàng: thưởng cố định theo
+  chuyển sinh"; `Engine.cs_gold/2`). Dùng cho thư thưởng sự kiện có vàng cố định.
+  """
+  def send_cs(user_id, %{gold: g} = attrs) when is_integer(g) and g > 0 do
+    cs = HacLong.Game.Characters.rebirths(user_id)
+    __MODULE__.send(user_id, %{attrs | gold: HacLong.Game.Engine.cs_gold(g, cs)})
+  end
+
+  def send_cs(user_id, attrs), do: __MODULE__.send(user_id, attrs)
+
+  @doc """
   Gửi thư. `attrs`: `subject` (bắt buộc), `body`, `gold`, `xp`, `items` (`%{id => số}`).
 
   Đồ riêng từng món (Phase 11, V10) ghi trong `items` với khóa `"gear:<mẫu>:<số dòng>:<+N>"`:

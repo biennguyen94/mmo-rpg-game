@@ -368,6 +368,8 @@ defmodule HacLong.Game.DevilSquare do
   """
   def finish(%{tower: %{ds: ds}} = p, why, cleared? \\ false) do
     r = reward(ds.level, ds.score, cleared?)
+    # DECISIONS "Cân bằng vàng: thưởng cố định theo chuyển sinh"
+    r = %{r | gold: Engine.cs_gold(r.gold, Map.get(p, :rebirths))}
     p = %{p | gold: p.gold + r.gold}
     p = Enum.reduce(r.items, p, fn {id, n}, p -> Engine.add_item(p, id, n) end)
     {_levels, p} = Engine.gain_xp(p, r.xp)

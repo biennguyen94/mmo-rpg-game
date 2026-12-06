@@ -134,7 +134,17 @@ defmodule HacLong.Poles do
   Xong trận khiêu chiến: `result` "win" / "lose" / khác (bỏ chạy = thua). `pre`: bản nhân vật trước trận (làm hình nhân
   nếu đoạt cực). Trả `%{msg, reward: %{gold, items}, seized: bool}`.
   """
-  def finish(who, dir, ref, result, pre), do: call({:finish, who, dir, ref, result, pre})
+  def finish(who, dir, ref, result, pre) do
+    case call({:finish, who, dir, ref, result, pre}) do
+      # vàng thưởng × theo chuyển sinh người đánh (DECISIONS "Cân bằng vàng: thưởng cố định theo chuyển sinh")
+      %{reward: %{gold: g} = rw} = res ->
+        cs = who[:rebirths] || Map.get(pre || %{}, :rebirths) || 0
+        %{res | reward: %{rw | gold: HacLong.Game.Engine.cs_gold(g, cs)}}
+
+      res ->
+        res
+    end
+  end
 
   @doc "Chủ cực gia cố cực mình (ở cực): xóa chuỗi mọi người, cập nhật hình nhân."
   def reinforce(uid, p), do: call({:reinforce, uid, p})
@@ -1093,7 +1103,7 @@ defmodule HacLong.Poles do
 
     unless top.bot do
       safe(fn ->
-        HacLong.Mailbox.send(
+        mail_cs(
           top.uid,
           Map.merge(
             %{
@@ -1359,7 +1369,7 @@ defmodule HacLong.Poles do
 
     mail = fn uid, subject, c ->
       safe(fn ->
-        HacLong.Mailbox.send(
+        mail_cs(
           uid,
           Map.merge(
             %{
@@ -1636,7 +1646,7 @@ defmodule HacLong.Poles do
 
     if d > 0 do
       safe(fn ->
-        HacLong.Mailbox.send(h.uid, %{
+        mail_cs(h.uid, %{
           subject: "✦ Lộc truyền thừa #{info(dir).name}",
           body:
             "#{info(dir).name} đã #{why} sau #{days} ngày bạn giữ. Lộc truyền thừa theo số ngày đã giữ (tối đa #{r.legacy_cap_days} ngày).",
@@ -1678,6 +1688,9 @@ defmodule HacLong.Poles do
   end
 
   defp alert(_, _, _, _), do: :ok
+
+  # thư thưởng có vàng: vàng × theo chuyển sinh người nhận (DECISIONS "Cân bằng vàng: thưởng cố định theo chuyển sinh")
+  defp mail_cs(uid, attrs), do: HacLong.Mailbox.send_cs(uid, attrs)
 
   # Cực Ấn riêng từng cực (DECISIONS "Tứ Cực: Cực Ấn riêng từng cực"): thưởng ở cực nào là Cực Ấn của cực đó; `dir` nil
   # (bảng luật cho client) thì giữ khóa chung "cuc_an"
@@ -1747,7 +1760,7 @@ defmodule HacLong.Poles do
     items = if cuc > 0, do: Map.put(items, cuc_id(dir), cuc), else: items
 
     safe(fn ->
-      HacLong.Mailbox.send(seat.holder.uid, %{
+      mail_cs(seat.holder.uid, %{
         subject: "✦ Lộc #{info(dir).name}",
         body:
           "Lộc giữ #{info(dir).name} hôm nay (Linh Khí bậc #{lk}, ×#{f}). Hình nhân đã thủ thắng #{seat.holder.defenses || 0} trận kể từ khi bạn lên.",

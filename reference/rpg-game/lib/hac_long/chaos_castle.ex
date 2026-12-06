@@ -467,7 +467,7 @@ defmodule HacLong.ChaosCastle do
         end
 
       safe(fn ->
-        Mailbox.send(uid, %{
+        Mailbox.send_cs(uid, %{
           subject: "⚔ Thưởng Hỗn Chiến Thành",
           event: "cc",
           rank: if(winner?, do: 1),

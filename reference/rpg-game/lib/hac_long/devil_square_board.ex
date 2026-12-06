@@ -70,7 +70,7 @@ defmodule HacLong.DevilSquareBoard do
     winners = s |> ranked(date, length(@top)) |> Enum.filter(&(&1.score > 0))
 
     for {w, {prize, i}} <- Enum.zip(winners, Enum.with_index(@top, 1)) do
-      Mailbox.send(w.user_id, %{
+      Mailbox.send_cs(w.user_id, %{
         subject: "Quảng Trường Quỷ: hạng #{i} ngày #{date}",
         event: "ds",
         rank: i,

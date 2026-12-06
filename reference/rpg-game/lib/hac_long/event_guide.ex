@@ -55,7 +55,28 @@ defmodule HacLong.EventGuide do
   @tower "Người Gác Tháp (Làng)"
 
   @doc "Hướng dẫn sự kiện `id`, hoặc nil."
-  def guide("ds") do
+  @cs_events ~w(ds bc cc cs tranh_ba tien_nhan)
+
+  def guide(id) do
+    case base_guide(id) do
+      %{lines: ls} = g when id in @cs_events ->
+        c = r().reward_cs
+
+        %{
+          g
+          | lines:
+              ls ++
+                [
+                  "Vàng thưởng × (1 + #{pct(c.per_cs)} × số lần chuyển sinh, tính tới #{c.cap} lần): chuyển sinh càng nhiều nhận càng nhiều vàng."
+                ]
+        }
+
+      g ->
+        g
+    end
+  end
+
+  defp base_guide("ds") do
     d = r().devil_square
     rw = d.reward
 
@@ -85,7 +106,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("bc") do
+  defp base_guide("bc") do
     d = r().blood_castle
     s = d.reward.success
     [p1, p2] = Enum.take(d.ticket_drop.parts, 2)
@@ -105,7 +126,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("cc") do
+  defp base_guide("cc") do
     d = r().chaos_castle
     rw = d.reward
 
@@ -122,7 +143,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("cs") do
+  defp base_guide("cs") do
     d = r().castle_siege
 
     day =
@@ -143,7 +164,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("invasion") do
+  defp base_guide("invasion") do
     d = r().invasion
 
     maps =
@@ -163,7 +184,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("tranh_ba") do
+  defp base_guide("tranh_ba") do
     t = r().poles.tranh_ba
     g = r().poles.guild
     day = if t.day == 7, do: "chủ nhật", else: "thứ #{t.day + 1}"
@@ -180,7 +201,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("tien_nhan") do
+  defp base_guide("tien_nhan") do
     p = r().poles
     d = p.invasion
     wd = ~w(_ 2 3 4 5 6 7 CN)
@@ -209,7 +230,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("world_boss") do
+  defp base_guide("world_boss") do
     i = HacLong.WorldBoss.guide_info()
     w = i.reward
 
@@ -226,7 +247,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("blood_moon") do
+  defp base_guide("blood_moon") do
     d = r().blood_moon
     [t1 | _] = d.top_rewards
 
@@ -242,7 +263,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("raid_" <> key) do
+  defp base_guide("raid_" <> key) do
     case Map.get(r().raids, String.to_existing_atom(key)) do
       %{} = d ->
         minion = if d.minion, do: " và #{d.minion.count} #{d.minion.name} đi lang thang", else: ""
@@ -266,7 +287,7 @@ defmodule HacLong.EventGuide do
     ArgumentError -> nil
   end
 
-  def guide("lion") do
+  defp base_guide("lion") do
     %{
       title: "🦁 Múa lân (Làng)",
       lines: [
@@ -276,7 +297,7 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide("giao_thua") do
+  defp base_guide("giao_thua") do
     %{
       title: "🧨 Giao thừa",
       lines: [
@@ -286,5 +307,5 @@ defmodule HacLong.EventGuide do
     }
   end
 
-  def guide(_), do: nil
+  defp base_guide(_), do: nil
 end

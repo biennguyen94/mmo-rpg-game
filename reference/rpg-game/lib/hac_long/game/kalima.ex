@@ -321,6 +321,8 @@ defmodule HacLong.Game.Kalima do
     # phòng tổ đội: thưởng theo số quái mình hạ (`mine`), `killed` là của cả phòng
     killed = Map.get(kal, :mine, kal.killed)
     r = reward(kal.level, killed, success?)
+    # DECISIONS "Cân bằng vàng: thưởng cố định theo chuyển sinh"
+    r = %{r | gold: Engine.cs_gold(r.gold, Map.get(p, :rebirths))}
     p = %{p | gold: p.gold + r.gold}
     p = Enum.reduce(r.items, p, fn {id, n}, p -> Engine.add_item(p, id, n) end)
     {_levels, p} = Engine.gain_xp(p, r.xp)

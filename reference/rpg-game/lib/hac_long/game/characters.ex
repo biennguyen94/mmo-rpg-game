@@ -12,6 +12,14 @@ defmodule HacLong.Game.Characters do
 
   @save_version 1
 
+  @doc "Số lần chuyển sinh của nhân vật `user_id` (0 nếu không có)."
+  def rebirths(user_id) when is_integer(user_id) do
+    import Ecto.Query, only: [from: 2]
+    Repo.one(from(c in Character, where: c.user_id == ^user_id, select: c.rebirths)) || 0
+  end
+
+  def rebirths(_), do: 0
+
   def load(user_id) do
     case Repo.get_by(Character, user_id: user_id) do
       nil -> nil
