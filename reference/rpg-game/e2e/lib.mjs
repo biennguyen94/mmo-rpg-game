@@ -261,3 +261,21 @@ export async function shot(page, file) {
 
 // Trang có tràn ngang không (điện thoại).
 export const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+
+// Menu → Sự kiện: mở ⓘ của sự kiện có tên khớp `re` (luật nhanh nằm đầu khung hướng dẫn, DECISIONS "Sự kiện: luật đồ sát /
+// gục / quái") → `{ rules: [className], text, go }` hoặc null nếu không có dòng đó. Trang phải đang ở Menu → Sự kiện.
+export async function evGuide(page, re) {
+  const ok = await page.evaluate((s) => {
+    const b = [...document.querySelectorAll('.ev-help')].find((x) => new RegExp(s).test(x.textContent));
+    if (!b) return false;
+    if (b.getAttribute('aria-expanded') !== 'true') b.click();
+    return true;
+  }, re.source);
+  if (!ok) return null;
+  await page.waitForFunction((s) => [...document.querySelectorAll('.ev-help[aria-expanded="true"]')].some((x) => new RegExp(s).test(x.textContent)), re.source, { timeout: 5000 }).catch(() => null);
+  return page.evaluate(() => {
+    const g = document.querySelector('.ev-guide');
+    const tr = document.querySelector('.ev-table tr.open');
+    return g && { rules: [...g.querySelectorAll('.ev-rules li')].map((li) => li.className), text: g.textContent, go: !!(tr && tr.querySelector('.ev-go')) };
+  });
+}

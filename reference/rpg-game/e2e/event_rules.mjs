@@ -1,8 +1,8 @@
 // Luật nhanh từng sự kiện + nút đồ sát theo giờ sự kiện (DECISIONS "Sự kiện: luật đồ sát / gục / quái"): Menu → Sự kiện
-// có dòng 🗡/🛡 đồ sát, 💀/↻ gục, 📈 quái dưới tên mỗi sự kiện; Pháp Trường ngoài giờ Huyết Nguyệt không hiện nút 🗡 trên
+// ⓘ mỗi sự kiện có dòng 🗡/🛡 đồ sát, 💀/↻ gục, 📈 quái (lịch không hiện luật khi chưa mở); Pháp Trường ngoài giờ Huyết Nguyệt không hiện nút 🗡 trên
 // bản đồ (server gửi `slayMap`), bản đồ thường thì có. Chụp ev-rules.png.
 // Chạy: node e2e/event_rules.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, newPlayer, adminSession, shot, travel, player } from './lib.mjs';
+import { launch, reporter, newPlayer, adminSession, shot, travel, player, evGuide } from './lib.mjs';
 
 const R = reporter('event_rules');
 const browser = await launch();
@@ -39,25 +39,21 @@ if (field && (await travel(A.page, field).catch(() => false))) {
   R.check(`bản đồ thường (${field}): slayMap rỗng, có nút 🗡`, (await slayMap()) == null && (await tapShown()), String(await slayMap()));
 } else console.log('không tới được bản đồ thường', field);
 
-// Menu → Sự kiện: dòng luật dưới tên
+// Menu → Sự kiện: lịch gọn (không có luật dưới tên), luật nằm đầu khung ⓘ
 await A.page.evaluate(() => window.__hl.menu('events'));
-await A.page.waitForSelector('.ev-rules', { timeout: 10000 }).catch(() => null);
-// luật nằm ở hàng ngay dưới hàng tên
-const rows = await A.page.evaluate(() => [...document.querySelectorAll('.ev-table tr[data-has-rules]')].map((tr) => ({
-  name: (tr.querySelector('td') || {}).textContent || '',
-  rules: [...tr.nextElementSibling.querySelectorAll('.ev-rules li')].map((li) => li.className)
-})));
-R.check('mỗi sự kiện có luật (≥ 6 dòng sự kiện)', rows.length >= 6, JSON.stringify(rows.map((r) => r.name.slice(0, 20))));
-const cs = rows.find((r) => /Công Thành/.test(r.name));
-R.check('Công Thành Chiến: 🗡 đồ sát, ↻ vào lại, 📈 quái', cs && cs.rules.join() === 'ev-r-on,ev-r-back,ev-r-mob', JSON.stringify(cs));
-const ds = rows.find((r) => /Quảng Trường/.test(r.name));
-R.check('Quảng Trường Quỷ: 🛡 không đồ sát, 💀 gục là xong', ds && ds.rules[0] === 'ev-r-off' && ds.rules[1] === 'ev-r-out', JSON.stringify(ds));
-await A.page.evaluate(() => { const e = [...document.querySelectorAll('.ev-table tr')].find((tr) => /Công Thành/.test(tr.textContent)); if (e) e.scrollIntoView({ block: 'start' }); });
-await A.page.waitForTimeout(300);
-await shot(A.page, 'ev-rules.png');
+await A.page.waitForSelector('.ev-table tr[data-has-rules]', { timeout: 10000 }).catch(() => null);
+const nRules = await A.page.evaluate(() => document.querySelectorAll('.ev-table tr[data-has-rules]').length);
+R.check('mỗi sự kiện có luật (≥ 6 dòng sự kiện), lịch không hiện luật khi chưa mở ⓘ', nRules >= 6 && !(await A.page.$('.ev-table .ev-rules')), String(nRules));
 await A.page.evaluate(() => document.querySelector('.ev-table').scrollIntoView({ block: 'start' }));
 await A.page.waitForTimeout(200);
 await shot(A.page, 'ev-rules-top.png');
+const ds = await evGuide(A.page, /Quảng Trường/);
+R.check('Quảng Trường Quỷ: 🛡 không đồ sát, 💀 gục là xong', ds && ds.rules[0] === 'ev-r-off' && ds.rules[1] === 'ev-r-out', JSON.stringify(ds && ds.rules));
+const cs = await evGuide(A.page, /Công Thành/);
+R.check('Công Thành Chiến: 🗡 đồ sát, ↻ vào lại, 📈 quái', cs && cs.rules.join() === 'ev-r-on,ev-r-back,ev-r-mob', JSON.stringify(cs && cs.rules));
+await A.page.evaluate(() => { const e = document.querySelector('.ev-table tr.open'); if (e) e.scrollIntoView({ block: 'start' }); });
+await A.page.waitForTimeout(300);
+await shot(A.page, 'ev-rules.png');
 
 R.check('không lỗi JS', A.errors.length === 0, A.errors.join(' | '));
 await R.done(browser);

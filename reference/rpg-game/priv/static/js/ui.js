@@ -3273,16 +3273,16 @@
   function viewEventsMenu() {
     const l = evMenu.list;
     return `<div class="card"><div class="row"><h3 class="grow">Lịch sự kiện</h3><button class="btn small-btn" data-act="events-reload" aria-label="Tải lại lịch sự kiện">↻</button></div>
-      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Dưới tên: 🗡 được đồ sát / 🛡 không, 💀 gục là xong / ↻ gục vào lại được, 📈 quái mạnh theo gì. Bấm ⓘ để xem cách tham gia, cách chơi, thưởng.</p>
+      <p class="small muted">Sự kiện đang mở trước, rồi sắp mở theo giờ (giờ máy bạn). Bấm ⓘ để xem luật (🗡 được đồ sát / 🛡 không, 💀 gục là xong / ↻ gục vào lại được, 📈 quái mạnh theo gì), cách tham gia, cách chơi, thưởng.</p>
       ${l == null ? '<p class="small muted">Đang tải…</p>' : !l.length ? '<p class="small muted">Không có sự kiện nào.</p>' : `<table class="adm-table ev-table"><tr><th>Sự kiện</th><th>Lúc</th><th>Trạng thái</th></tr>${A.evRows(l, (x) => {
         const g = evMenu.guides[x.id], open = g && evMenu.open === x.id;
         const nm = g ? `<button class="ev-help" data-act="ev-help" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="Hướng dẫn ${esc(x.name)}">${esc(x.name)} <span class="help-i" aria-hidden="true">ⓘ</span></button>` : esc(x.name);
         const go = evNav(x.id) ? ` <button class="btn small-btn ev-go" data-act="ev-go" data-id="${esc(x.id)}" aria-label="Đi tới ${esc(x.name)}">📍 Đi tới</button>` : '';
-        // luật nhanh (DECISIONS "Sự kiện: luật đồ sát / gục / quái"): đồ sát được không, gục là xong hay vào lại, quái mạnh theo gì
-        // hàng riêng trải hết bề ngang (không bóp cột giờ / trạng thái)
-        const rl = g && g.rules && g.rules.length ? `<tr class="ev-rules-row"><td colspan="3"><ul class="ev-rules">${g.rules.map((q) => `<li class="ev-r-${esc(q.c)}"><span aria-hidden="true">${esc(q.i)}</span> ${esc(q.t)}</li>`).join('')}</ul></td></tr>` : '';
-        const row = `<tr${open ? ' class="open"' : ''}${rl ? ' data-has-rules="1"' : ''}><td>${nm}${go}</td>${A.evCells(x)}</tr>${rl}`;
-        return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b><ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
+        // luật nhanh (DECISIONS "Sự kiện: luật đồ sát / gục / quái"): đồ sát được không, gục là xong hay vào lại, quái mạnh theo gì;
+        // nằm trong ⓘ (đầu khung hướng dẫn) cho gọn lịch
+        const rl = g && g.rules && g.rules.length ? `<ul class="ev-rules">${g.rules.map((q) => `<li class="ev-r-${esc(q.c)}"><span aria-hidden="true">${esc(q.i)}</span> ${esc(q.t)}</li>`).join('')}</ul>` : '';
+        const row = `<tr${open ? ' class="open"' : ''}${rl ? ' data-has-rules="1"' : ''}><td>${nm}${go}</td>${A.evCells(x)}</tr>`;
+        return row + (open ? `<tr class="ev-guide-row"><td colspan="3"><div class="stat-help ev-guide"><b>${esc(g.title)}</b>${rl}<ul>${g.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></td></tr>` : '');
       }, 3)}</table>`}</div>${viewEvHistory()}`;
   }
   // C6 (DECISIONS "Tính năng C1–C6"): các lần nhận thưởng sự kiện gần nhất (hạng, vàng, đồ) — mở thì mới tải

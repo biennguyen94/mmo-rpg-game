@@ -2110,7 +2110,8 @@ img.flag { display: inline-block; width: 1.25em; height: 0.94em; vertical-align:
 
 /* Menu → Sự kiện: luật nhanh dưới tên (DECISIONS "Sự kiện: luật đồ sát / gục / quái") */
 .ev-table tr[data-has-rules] > td { border-bottom: 0; padding-bottom: 0; }
-.ev-rules-row > td { padding-top: 2px; }
+.ev-guide .ev-rules { margin: 6px 0 8px; padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+.ev-guide .ev-rules li { list-style: none; }
 .ev-rules { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.35; }
 .ev-rules li { margin: 2px 0; padding-left: 1.4em; text-indent: -1.4em; color: var(--muted); }
 .ev-rules li.ev-r-on { color: #e8857a; }

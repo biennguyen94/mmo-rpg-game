@@ -2,7 +2,7 @@
 // chạy ra thông báo kết quả; thẻ Kiểu đánh chung có hàng "🌐 Mọi sự kiện"; Menu → Sự kiện: luật Cổ Long ghi giáp / bot.
 // Chụp ev-sim.png, ev-all.png, ev-wb-rules.png.
 // Chạy: node e2e/event_hard.mjs [url] [thư_mục_ảnh]
-import { launch, reporter, adminSession, shot } from './lib.mjs';
+import { launch, reporter, adminSession, shot, evGuide } from './lib.mjs';
 
 const R = reporter('event_hard');
 const browser = await launch();
@@ -30,8 +30,9 @@ await page.waitForTimeout(300);
 await shot(page, 'ev-all.png');
 
 await page.evaluate(() => window.__hl.menu('events'));
-await page.waitForSelector('.ev-rules', { timeout: 10000 }).catch(() => null);
-const wb = await page.evaluate(() => { const tr = [...document.querySelectorAll('.ev-table tr[data-has-rules]')].find((t) => /Cổ Long|Trùm thế giới/.test(t.textContent)); if (!tr) return ''; tr.scrollIntoView({ block: 'start' }); return tr.nextElementSibling.textContent; });
+await page.waitForSelector('.ev-help', { timeout: 10000 }).catch(() => null);
+const wb = ((await evGuide(page, /Trùm thế giới/)) || {}).text || '';
+await page.evaluate(() => { const e = document.querySelector('.ev-table tr.open'); if (e) e.scrollIntoView({ block: 'start' }); });
 R.check('luật Cổ Long ghi giáp + giới hạn bot', /ít nhất/.test(wb) && /Bot/.test(wb), wb);
 await page.waitForTimeout(300);
 await shot(page, 'ev-wb-rules.png');

@@ -427,7 +427,6 @@ defmodule HacLong.EventGuide do
         "Thưởng khi trùm gục (theo phần sát thương của mình): vàng #{num(w.gold)} + #{num(w.gold_share)} × phần sát thương, kinh nghiệm #{num(w.xp)} + #{num(w.xp_share)} × phần sát thương; gây từ #{pct(i.join_min_share)} máu trùm thêm #{items(i.join_items)}.",
         "3 người gây nhiều sát thương nhất thêm #{name("dragon_scale")} + 1 viên ngọc; người ra đòn cuối thêm #{num(w.killer_gold)} vàng. Đã thoát game vẫn nhận.",
         "Máu trùm: mỗi người mới vào trong #{i.grow_minutes} phút đầu thêm máu (người nhiều chuyển sinh thêm nhiều hơn). Giáp: trùm không thể gục trước #{i.min_minutes} phút kể từ lúc xuất hiện.",
-        "Bot: chỉ vào sau #{div(Data.rules().bots.events.delay_s, 60)} phút, tối đa #{Data.rules().bots.events.world_boss_max} bot, sát thương ×#{Data.rules().bots.events.world_boss_dmg}, không vào top 3 và không nhận thưởng đòn cuối.",
         "Hết giờ chưa hạ được thì trùm bay đi, không ai được thưởng — rủ cả bang / tổ đội cùng đánh."
       ]
     }
