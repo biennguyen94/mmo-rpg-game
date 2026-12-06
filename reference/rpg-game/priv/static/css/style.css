@@ -277,9 +277,9 @@ input[type="text"], input[type="password"], input[type="number"], select {
 /* Bản đồ */
 .map-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .map-top b { font-family: var(--display); font-size: 1.4rem; color: var(--gold); font-weight: 800; }
-/* 🗡 chỉ biểu tượng: Tắt = mờ xám, Bật = sáng, nền đỏ phát sáng */
-.slay-tap { flex: none; margin-left: auto; font: inherit; font-size: 16px; line-height: 1; width: 32px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.2)); background: transparent; cursor: pointer; filter: grayscale(1); opacity: .45; transition: opacity .15s, filter .15s, box-shadow .15s; }
-.slay-tap.on { filter: none; opacity: 1; background: rgba(200, 40, 40, .28); border-color: #e04848; box-shadow: 0 0 8px rgba(255, 70, 70, .6); }
+/* nút đồ sát chỉ biểu tượng kiếm chéo: Tắt = xám nhạt, Bật = trắng trên nền đỏ phát sáng */
+.slay-tap { flex: none; margin-left: auto; width: 32px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.18)); background: transparent; color: #6f6a79; cursor: pointer; transition: color .15s, background .15s, box-shadow .15s; }
+.slay-tap.on { color: #fff; background: linear-gradient(180deg, #e0453f, #a3201c); border-color: #ff6b61; box-shadow: 0 0 9px rgba(255, 70, 60, .65); }
 .map-wrap { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: #0c0910; }
 #map-canvas { display: block; width: 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; }
 .map-hint { text-align: center; }

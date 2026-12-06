@@ -407,7 +407,7 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
 - **🗡 Đồ sát** (PK): chạm tên người đang online **cùng bản đồ** → **🗡 Đồ sát**. Không cần người kia đồng ý: cả hai vào trận ngay,
   luân phiên lượt (người tấn công đi trước), mỗi lượt 5 giây, quá giờ thì server ra đòn thay bằng kỹ năng mạnh nhất đang dùng được (hết MP / đang hồi chiêu thì đánh thường). Hết máu hoặc **bỏ chạy** là gục ngã:
   mất 10% vàng (tối đa bằng vàng của 50 con quái cùng cấp), về Làng; số vàng đó về tay người thắng.
-  Nút **🗡** ở dòng báo sự kiện ⏰ (dưới thanh máu; mờ = Tắt, sáng nền đỏ = Bật): Bật thì bấm vào người chơi khác là đồ sát ngay (kể cả người đang
+  Nút **kiếm chéo** ở dòng báo sự kiện ⏰ (dưới thanh máu; xám = Tắt, trắng trên nền đỏ = Bật): Bật thì bấm vào người chơi khác là đồ sát ngay (kể cả người đang
   đánh quái — trận của họ bị cắt ngang; ô có từ 2 người thì hiện bảng **🗡 Đồ sát ai?**, bấm tên người muốn đánh); Tắt thì bấm người mở menu Hồ sơ / Đấu trực tiếp / Đồ sát. Không đánh được ở Làng và với người dưới cấp 10. Lịch sử ở **Menu → Thành tựu**.
   - Người đang **đánh quái** vẫn bị đồ sát ngay: trận đánh quái bị cắt ngang (quái giữ nguyên máu, không mất gì). Chỉ không đánh
     được người đang trong một trận đồ sát khác. Bản thân mình phải rảnh tay (không đang trong trận) mới đồ sát được.

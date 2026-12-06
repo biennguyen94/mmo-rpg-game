@@ -1909,10 +1909,12 @@
   }
   // nút 🗡 bật / tắt "bấm người là đồ sát" (DECISIONS "Đồ sát: bấm là đánh"): cùng dòng báo sự kiện ⏰ trên HUD, chỉ hiện ở
   // bản đồ đồ sát được
+  // biểu tượng hai kiếm chéo (tự vẽ: lưỡi, chắn tay, chuôi, núm; tô theo màu chữ của nút)
+  const SLAY_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M12 1.6l1.35 2.2V15h-2.7V3.8z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".9"/><rect x="11.2" y="16.9" width="1.6" height="3.6"/><circle cx="12" cy="21.4" r="1.35"/></g><g transform="rotate(45 12 12)"><path d="M12 1.6l1.35 2.2V15h-2.7V3.8z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".9"/><rect x="11.2" y="16.9" width="1.6" height="3.6"/><circle cx="12" cy="21.4" r="1.35"/></g></svg>';
   function slayTapHtml() {
     if (!P || !Map_.slayTapShown(P)) return '';
     const on = Map_.slayTapOn();
-    return `<button class="slay-tap${on ? ' on' : ''}" data-act="slay-tap" aria-pressed="${on}" title="${on ? 'Đang bật: bấm vào người chơi khác là đồ sát ngay. Bấm để tắt (bấm người sẽ mở menu Hồ sơ / Đấu trực tiếp / Đồ sát).' : 'Đang tắt: bấm người chơi mở menu. Bấm để bật: bấm vào người là đồ sát ngay.'}" aria-label="Đồ sát: ${on ? 'Bật' : 'Tắt'}">🗡</button>`;
+    return `<button class="slay-tap${on ? ' on' : ''}" data-act="slay-tap" aria-pressed="${on}" title="${on ? 'Đang bật: bấm vào người chơi khác là đồ sát ngay. Bấm để tắt (bấm người sẽ mở menu Hồ sơ / Đấu trực tiếp / Đồ sát).' : 'Đang tắt: bấm người chơi mở menu. Bấm để bật: bấm vào người là đồ sát ngay.'}" aria-label="Đồ sát: ${on ? 'Bật' : 'Tắt'}">${SLAY_ICON}</button>`;
   }
 
   // ---------- Hộp thư ----------
