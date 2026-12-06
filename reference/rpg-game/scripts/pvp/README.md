@@ -1,7 +1,7 @@
 # Cân bằng lớp khi đồ sát (`scripts/pvp/`)
 
 Hệ số nhận sát thương theo lớp khi đánh người nằm ở `priv/game_data/rules.json` → `pvp.class_taken_by_rebirth`:
-một dòng cho mỗi mốc chuyển sinh (0–10, 15, 20, 30, 50, 100), mỗi dòng một hệ số cho từng lớp. Khi bị đánh (Đồ sát, Đấu trường), sát
+một dòng cho mỗi mốc chuyển sinh (0–10, 15, 20, 30, 50, 75, 100), mỗi dòng một hệ số cho từng lớp. Khi bị đánh (Đồ sát, Đấu trường), sát
 thương lên người = sát thương đòn × `pvp.dmg_mult` × hệ số của **lớp và số lần chuyển sinh của người bị đánh**
 (giữa hai mốc dùng mốc dưới, vd CS 25 dùng dòng 20; quá mốc cuối dùng dòng cuối). Trên 1: nhận đòn đau hơn (lớp đang mạnh); dưới 1: nhẹ hơn (lớp đang yếu).
 

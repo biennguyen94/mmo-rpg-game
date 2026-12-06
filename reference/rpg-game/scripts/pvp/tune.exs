@@ -5,7 +5,7 @@
 #   TUNE=1 mix run --no-start scripts/pvp/tune.exs          tự chỉnh mốc nào lệch quá TOL, in bảng gợi ý
 #   TUNE=1 WRITE=1 mix run --no-start scripts/pvp/tune.exs  như trên rồi ghi luôn vào priv/game_data/rules.json
 #
-# Biến: KS=0,1,…,10,15,20,30,50,100 (mốc), SET=tier|journey|mix (bộ nhân vật đo, mặc định tier), N (trận mỗi chiều mỗi cặp lớp: kiểm 48, chỉnh 32), N_VERIFY=48, TOL=0.10 (lệch cho phép
+# Biến: KS=0,1,…,10,15,20,30,50,75,100 (mốc), SET=tier|journey|mix (bộ nhân vật đo, mặc định tier), N (trận mỗi chiều mỗi cặp lớp: kiểm 48, chỉnh 32), N_VERIFY=48, TOL=0.10 (lệch cho phép
 # so với 50%), ITERS=8, STEP=0.3 (bước chỉnh). Chỉnh đo trên seed 0, kiểm lại trên seed 1 (bộ số ngẫu nhiên khác) trước
 # khi gợi ý. Kết quả cũng ghi ở tmp/pvp_tune/report-slay.md và tmp/pvp_tune/suggest-slay.json.
 Code.require_file(Path.join(__DIR__, "balance.exs"))
@@ -13,7 +13,7 @@ Code.require_file(Path.join(__DIR__, "balance.exs"))
 env = fn k, d -> System.get_env(k) || d end
 
 ks =
-  env.("KS", "0,1,2,3,4,5,6,7,8,9,10,15,20,30,50,100")
+  env.("KS", "0,1,2,3,4,5,6,7,8,9,10,15,20,30,50,75,100")
   |> String.split(",")
   |> Enum.map(&String.to_integer/1)
 
