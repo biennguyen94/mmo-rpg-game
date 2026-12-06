@@ -1912,7 +1912,7 @@
   function slayTapHtml() {
     if (!P || !Map_.slayTapShown(P)) return '';
     const on = Map_.slayTapOn();
-    return `<button class="slay-tap${on ? ' on' : ''}" data-act="slay-tap" aria-pressed="${on}" title="${on ? 'Đang bật: bấm vào người chơi khác là đồ sát ngay. Bấm để tắt (bấm người sẽ mở menu Hồ sơ / Đấu trực tiếp / Đồ sát).' : 'Đang tắt: bấm người chơi mở menu. Bấm để bật: bấm vào người là đồ sát ngay.'}">🗡 Đồ sát: ${on ? 'Bật' : 'Tắt'}</button>`;
+    return `<button class="slay-tap${on ? ' on' : ''}" data-act="slay-tap" aria-pressed="${on}" title="${on ? 'Đang bật: bấm vào người chơi khác là đồ sát ngay. Bấm để tắt (bấm người sẽ mở menu Hồ sơ / Đấu trực tiếp / Đồ sát).' : 'Đang tắt: bấm người chơi mở menu. Bấm để bật: bấm vào người là đồ sát ngay.'}" aria-label="Đồ sát: ${on ? 'Bật' : 'Tắt'}">🗡</button>`;
   }
 
   // ---------- Hộp thư ----------

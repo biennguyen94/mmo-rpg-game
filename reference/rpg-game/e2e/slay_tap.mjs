@@ -27,9 +27,9 @@ for (const X of [A, B]) {
   await X.page.click('#tabs [data-tab="map"]').catch(() => null);
 }
 await A.page.waitForSelector('.slay-tap', { timeout: 5000 }).catch(() => null);
-const btn = () => A.page.$eval('.slay-tap', (e) => [e.textContent.trim(), e.classList.contains('on')]).catch(() => null);
+const btn = () => A.page.$eval('.slay-tap', (e) => [e.getAttribute('aria-label') + '|' + e.textContent.trim(), e.classList.contains('on'), getComputedStyle(e).opacity]).catch(() => null);
 let b0 = await btn();
-R.check('bản đồ thường: có nút 🗡 Đồ sát: Tắt (mặc định)', b0 && /Đồ sát: Tắt/.test(b0[0]) && !b0[1], JSON.stringify(b0));
+R.check('bản đồ thường: có nút chỉ biểu tượng 🗡, Tắt (mặc định) thì mờ', b0 && /Đồ sát: Tắt\|🗡$/.test(b0[0]) && !b0[1] && +b0[2] < 0.6, JSON.stringify(b0));
 const sameLine = await A.page.evaluate(() => { const a = document.querySelector('.slay-tap'); if (!a) return 'thiếu'; const row = a.closest('.hud-ev-row'), ev = document.querySelector('#hud-ev .hud-ev'); if (!row) return 'không ở dòng báo sự kiện'; if (!ev) return ''; const r = a.getBoundingClientRect(), q = ev.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2) < 8 ? '' : JSON.stringify([r.top, q.top]); });
 R.check('nút cùng dòng báo sự kiện ⏰ trên HUD (không ở dòng tên bản đồ)', sameLine === '' && !(await A.page.$('.map-top .slay-tap')), sameLine);
 
@@ -52,9 +52,9 @@ await A.page.click('.pick-pop [data-act="pick-close"]').catch(() => null);
 
 // bật
 await A.page.click('.slay-tap');
-await A.page.waitForFunction(() => /Bật/.test((document.querySelector('.slay-tap') || {}).textContent || ''), null, { timeout: 3000 }).catch(() => null);
+await A.page.waitForFunction(() => (document.querySelector('.slay-tap.on')), null, { timeout: 3000 }).catch(() => null);
 b0 = await btn();
-R.check('bấm nút: đổi thành 🗡 Đồ sát: Bật (tô đỏ), nhớ trong cài đặt', b0 && /Bật/.test(b0[0]) && b0[1] && (await A.page.evaluate(() => localStorage.getItem('hl-slay-tap'))) === '1', JSON.stringify(b0));
+R.check('bấm nút: 🗡 sáng lên (Bật, nền đỏ), nhớ trong cài đặt', b0 && /Bật/.test(b0[0]) && b0[1] && (await A.page.evaluate(() => localStorage.getItem('hl-slay-tap'))) === '1', JSON.stringify(b0));
 await shot(A.page, 'slay-tap-on.png');
 
 // Bật + ô có 2 người đánh được (B và nhân vật quản trị đứng cùng ô) → bảng "🗡 Đồ sát ai?", bấm tên là đánh
