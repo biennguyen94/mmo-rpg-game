@@ -474,8 +474,9 @@
     } else if (m.event === 'castle_siege') {
       const c = P.view && P.view.cs;
       if (c && c.phase === 'fight') {
-        const mine = c.holder && P.guild && P.guild.id === c.holder.id;
-        L.push({ text: `👑 ${c.holder ? `[${c.holder.tag}] giữ Vương Miện${mine ? ' · bảo vệ nó!' : ''}` : 'Vương Miện chưa có chủ'}${c.crown ? '' : ' · đang hiện lại'} · ${c.overtime ? '⏳ thêm giờ' : mmss(c.ends_at - now)}`,
+        // Vương Miện đang hiện: không đồ sát; vừa bị hạ: đồ sát mở tới khi nó hiện lại (DECISIONS "… Vương Miện hiện thì ngưng đồ sát")
+        const pvp = c.crown ? '🛡 không đồ sát' : `⚔ đồ sát · VM hiện sau ${Math.max(0, Math.ceil((c.crown_back || now) - now))}s`;
+        L.push({ text: `👑 ${c.holder ? `[${c.holder.tag}] giữ` : 'chưa có chủ'} · ${pvp} · ${c.overtime ? '⏳ thêm giờ' : mmss(c.ends_at - now)}`,
           k: Math.min(1, 1 - (c.ends_at - now) / Math.max(60, (c.run_minutes || 30) * 60)), col: c.holder ? guildCol(c.holder.tag) : '#f0cf7a', sub: csScore(P, c) });
       }
     } else if (m.worldBoss) {
@@ -928,7 +929,7 @@
     const row = (g, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`}${g.id === mine ? '★' : ''}${g.tag}${c.holder && c.holder.id === g.id ? '👑' : ''} ${g.pts}`;
     const top = list.slice(0, 3).map(row), me = list.findIndex((g) => g.id === mine);
     if (me >= 3) top.push(row(list[me], me));
-    return top.length ? top.join('  ') : `Giữ Vương Miện +${(c.points_rule || {}).per_second || 1}/giây · hạ người bang khác +${(c.points_rule || {}).kill || 10}`;
+    return top.length ? top.join('  ') : `Mỗi 1% máu Vương Miện +${(c.points_rule || {}).crown_pct || 1} · kết liễu +${(c.points_rule || {}).crown_kill || 30} · hạ người +${(c.points_rule || {}).kill || 10}`;
   }
 
   // dòng phụ của bảng tên bản đồ (B4): cấp quái / phòng trùm / sự kiện

@@ -291,6 +291,14 @@ defmodule HacLong.Game.Session do
     end
   end
 
+  @doc "Gửi lại trạng thái (view) cho người chơi đang chạy (sự kiện đổi luật, vd Vương Miện hiện / bị hạ)."
+  def refresh_view(user_id) do
+    case Registry.lookup(HacLong.Game.Registry, user_id) do
+      [{pid, _}] -> GenServer.cast(pid, :refresh_view)
+      [] -> :ok
+    end
+  end
+
   defp call(user_id, msg, retry \\ true) do
     pid =
       case DynamicSupervisor.start_child(HacLong.Game.SessionSupervisor, {__MODULE__, user_id}) do
@@ -526,6 +534,12 @@ defmodule HacLong.Game.Session do
 
   @impl true
   def handle_cast(:refresh_guild, %{player: nil} = s), do: {:noreply, s, timeout(s)}
+  def handle_cast(:refresh_view, %{player: nil} = s), do: {:noreply, s, timeout(s)}
+
+  def handle_cast(:refresh_view, s) do
+    broadcast(s, s.player, nil)
+    {:noreply, s, timeout(s)}
+  end
 
   def handle_cast({:slay_sync, info}, %{player: %{battle: %{over: false} = b} = p} = s) do
     if b[:encounter][:slay] == info.id do
@@ -2057,7 +2071,13 @@ defmodule HacLong.Game.Session do
         {result, p2} = Commands.run(p, cmd)
         dealt = if p2.battle, do: f.hp - p2.battle.monster.hp, else: 0
 
-        case dealt > 0 && Party.hit(key, s.user_id, dealt) do
+        hit = dealt > 0 && Party.hit(key, s.user_id, dealt)
+
+        # Công Thành Chiến: sát thương lên Vương Miện tính điểm cho bang (DECISIONS "… Vương Miện hiện thì ngưng đồ sát")
+        if hit not in [false, :gone] and crown_fight?(p),
+          do: HacLong.CastleSiege.crown_hit(p[:guild], dealt, f.max)
+
+        case hit do
           false ->
             {result, p2}
 
@@ -2073,6 +2093,13 @@ defmodule HacLong.Game.Session do
         end
     end
   end
+
+  defp crown_fight?(%{pos: %{map: m}, battle: %{monster: mon}}) do
+    m == HacLong.CastleSiege.map_id() and
+      HacLong.CastleSiege.crown_kind() in [mon[:id], mon[:kind]]
+  end
+
+  defp crown_fight?(_), do: false
 
   # Đánh quái phòng sự kiện: máu quái ở HacLong.EventRoom. Phần thưởng trận của người hạ theo phần sát thương mình gây
   # (đặt sẵn trước đòn, đòn không hạ thì trả lại); người khác hạ trước thì đợi tin `{:room_kill, ...}` của phòng.

@@ -95,12 +95,15 @@ for (const X of [A, C]) {
 }
 await A.page.waitForTimeout(900);
 h = await hud(A);
-// bang bot có thể đã giữ Vương Miện ngay khi mở (bot vào Công Thành Chiến): "👑 [TAG] giữ Vương Miện"
-R.check('Công Thành: thanh "👑 … Vương Miện" + giờ', h.some((l) => /👑 .*Vương Miện.*\d+:\d\d/.test(l)), JSON.stringify(h));
+// bang bot có thể đã giữ Vương Miện ngay khi mở (bot vào Công Thành Chiến): "👑 [TAG] giữ · 🛡 không đồ sát · giờ"
+R.check('Công Thành: thanh "👑 … 🛡 không đồ sát" + giờ', h.some((l) => /👑 .*🛡 không đồ sát.*\d+:\d\d/.test(l)), JSON.stringify(h));
 const crown = await A.page.evaluate(() => window.__hl.world().monsters.some((q) => q.kind === window.GAME_DATA.RULES.castleSiege.crownKind));
 R.check('Vương Miện có trên bản đồ', crown);
 await shot(A.page, 'eventviz-cs.png');
-// D3: chạm người bang khác trong Công Thành → đồ sát ngay (không mở menu)
+// D3: chạm người bang khác trong Công Thành → đồ sát ngay (không mở menu); Vương Miện đang hiện thì không đồ sát
+// (DECISIONS "… Vương Miện hiện thì ngưng đồ sát"): bang A hạ nó trước (quản trị cs_take)
+await admin('cs_take', A.name);
+await A.page.waitForFunction(() => (window.__hl.player().view.cs || {}).crown === false && !window.__hl.player().view.slayMap, null, { timeout: 8000 }).catch(() => null);
 const cpos = await C.page.evaluate(() => window.__hl.player().pos);
 await A.page.waitForFunction(([x, y, n]) => window.MapView.playersNear(x, y).some((o) => o.name === n), [cpos.x, cpos.y, C.name], { timeout: 6000 }).catch(() => null);
 // người kia ở ngoài màn hình điện thoại (chỗ xuất hiện ngẫu nhiên): đi lại gần đến khi thấy rồi mới chạm

@@ -1,6 +1,8 @@
-// Công Thành Chiến tính điểm (DECISIONS "Công Thành Chiến tính điểm"): thanh sự kiện có bảng điểm; A đánh Vương Miện
-// rồi bỏ chạy → máu Vương Miện giữ nguyên (không hồi); C (bang khác) vào đánh tiếp từ máu đó; A hạ C → bang A +10 điểm,
-// C về Làng phải chờ mới vào lại; thẻ Người Gác Tháp có bảng điểm. Chụp cs-*.png.
+// Công Thành Chiến tính điểm (DECISIONS "Công Thành Chiến tính điểm", "… Vương Miện hiện thì ngưng đồ sát"): thanh sự
+// kiện có bảng điểm + "🛡 không đồ sát"; A đánh Vương Miện → bang A có điểm sát thương; bỏ chạy → máu Vương Miện giữ
+// nguyên (không hồi); C (bang khác) vào đánh tiếp từ máu đó; Vương Miện đang hiện thì A không đồ sát được C; bang A hạ
+// Vương Miện (lệnh quản trị cs_take) → "⚔ đồ sát", A hạ C → bang A +10 điểm, C về Làng phải chờ mới vào lại; thẻ Người
+// Gác Tháp có bảng điểm. Chụp cs-*.png.
 // Chạy: node e2e/cs_points.mjs [url] [thư_mục_ảnh]
 import { launch, reporter, newPlayer, adminSession, send, shot, meetNpc, leaveNpc, player, walkTo, act } from './lib.mjs';
 
@@ -49,7 +51,7 @@ for (const X of [A, C]) {
 }
 await A.page.waitForTimeout(1200);
 let h = await hud(A);
-R.check('thanh sự kiện: dòng 👑 + dòng điểm', h.some((l) => /👑/.test(l)) && h.some((l) => /\+1\/giây|🥇/.test(l)), JSON.stringify(h));
+R.check('thanh sự kiện: dòng 👑 + 🛡 không đồ sát + dòng điểm', h.some((l) => /👑.*🛡 không đồ sát/.test(l)) && h.some((l) => /Mỗi 1%|🥇/.test(l)), JSON.stringify(h));
 R.check('dòng tên bản đồ: Vương Miện ✦ CS', /Vương Miện ✦ CS \d+/.test(await A.page.textContent('.map-top').catch(() => '')));
 await shot(A.page, 'cs-start.png');
 
@@ -83,6 +85,9 @@ for (let i = 0; i < 30; i++) {
   await send(A.page, { act: p.battle.over ? 'leave' : 'flee' }).catch(() => null);
   await A.page.waitForTimeout(200);
 }
+await A.page.waitForFunction((t) => ((window.__hl.player().view.cs || {}).points || []).some((g) => g.tag === t && g.pts > 0), tagA, { timeout: 8000 }).catch(() => null);
+const p0 = (await A.page.evaluate(() => window.__hl.player().view.cs.points)) || [];
+R.check('đánh Vương Miện: bang A có điểm sát thương', p0.some((g) => g.tag === tagA && g.pts > 0), JSON.stringify(p0));
 const aRes = (await player(A.page)).pos.map;
 console.log('A sau khi bỏ chạy ở', aRes);
 // nhìn từ C (A có thể đã gục, về Làng)
@@ -124,6 +129,15 @@ const cpos = await C.page.evaluate(() => window.__hl.player().pos);
 await A.page.evaluate(([x, y]) => window.__hl.walkTo(x, y), [cpos.x, cpos.y]);
 await A.page.waitForTimeout(2500);
 const cid = await lookup(C.name);
+const blocked = await A.page.evaluate((id) => window.Net.slay(id).then(() => 'ok', (e) => e.msg), cid);
+R.check('Vương Miện đang hiện: không đồ sát được', /Vương Miện đang hiện/.test(blocked || ''), blocked);
+// bang A hạ Vương Miện ngay (quản trị): đồ sát mở tới khi nó hiện lại
+const tk = await admin('cs_take', A.name);
+await A.page.waitForFunction(() => { const c = window.__hl.player().view.cs || {}; return c.crown === false && !window.__hl.player().view.slayMap; }, null, { timeout: 8000 }).catch(() => null);
+await A.page.waitForTimeout(600);
+h = await hud(A);
+R.check('Vương Miện bị hạ: thanh sự kiện "⚔ đồ sát · VM hiện sau"', h.some((l) => /⚔ đồ sát · VM hiện sau \d+s/.test(l)), JSON.stringify({ h, tk }));
+await shot(A.page, 'cs-pvp.png');
 const sl = await A.page.evaluate((id) => window.Net.slay(id).then(() => 'ok', (e) => e.msg), cid);
 if (sl !== 'ok') console.log('slay', sl);
 for (let i = 0; i < 150; i++) {
@@ -135,9 +149,9 @@ for (let i = 0; i < 150; i++) {
 }
 R.check('A hạ C', (await player(C.page)).battle?.result === 'lose', JSON.stringify((await player(C.page)).battle?.result));
 for (const X of [A, C]) await act(X.page, '[data-act="leave"]').catch(() => null);
-await A.page.waitForFunction((t) => ((window.__hl.player().view.cs || {}).points || []).some((g) => g.tag === t && g.pts >= 10), tagA, { timeout: 12000 }).catch(() => null);
+await A.page.waitForFunction((t) => ((window.__hl.player().view.cs || {}).points || []).some((g) => g.tag === t && g.pts >= 40), tagA, { timeout: 12000 }).catch(() => null);
 const pts = await A.page.evaluate(() => window.__hl.player().view.cs.points);
-R.check('bảng điểm: bang A ≥ 10 điểm', pts.some((g) => g.tag === tagA && g.pts >= 10), JSON.stringify(pts));
+R.check('bảng điểm: bang A ≥ 40 (hạ Vương Miện +30, hạ C +10)', pts.some((g) => g.tag === tagA && g.pts >= 40), JSON.stringify(pts));
 await A.page.click('#tabs [data-tab="map"]').catch(() => null);
 await A.page.waitForTimeout(800);
 h = await hud(A);

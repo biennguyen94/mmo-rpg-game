@@ -110,22 +110,34 @@ defmodule HacLongWeb.CastleSiegeTest do
     crown = MapServer.snapshot(@r.map).monsters |> Enum.find(&(&1.kind == @r.crown.kind))
     assert crown.name == @r.crown.name and crown.boss
 
-    # đồ sát: khác bang được, cùng bang không
     a = Session.get(ua.id)
     b = Session.get(ub.id)
     # đứng trong tầm đồ sát (RULES.slay.reach)
     b = %{b | pos: %{b.pos | x: a.pos.x, y: a.pos.y}}
+
+    # Vương Miện đang hiện: không đồ sát mới (DECISIONS "Công Thành Chiến: Vương Miện hiện thì ngưng đồ sát")
+    assert {:error, "Vương Miện đang hiện" <> _} = Slay.check(a, b)
+    assert Slay.map_closed(a) =~ "Vương Miện đang hiện"
+
+    # sát thương lên Vương Miện: điểm theo bang, mỗi 1% máu points.crown_pct
+    CastleSiege.crown_hit(a.guild, 50, 1000)
+    wait(fn -> Enum.any?(CastleSiege.status().points, &(&1.id == ga)) end)
+    assert CastleSiege.crown_points(50, 1000) == 5 * @r.points.crown_pct
+
+    # bang B hạ Vương Miện → giữ, + crown_kill; bang đang giữ vẫn đánh được Vương Miện
+    CastleSiege.defeated(ub.id, crown.id, b.guild)
+    wait(fn -> CastleSiege.status().holder != nil end)
+    st = CastleSiege.status()
+    assert st.holder.id == gb and is_integer(st.crown_back) and not st.crown
+    assert Enum.find(st.points, &(&1.id == gb)).pts >= @r.points.crown_kill
+    assert CastleSiege.crown_blocked(b, crown) == nil
+    assert CastleSiege.crown_blocked(a, crown) == nil
+
+    # Vương Miện chưa hiện lại: đồ sát khác bang được, cùng bang không
     assert Slay.check(a, b) == :ok
 
     assert {:error, "Trong Công Thành Chiến chỉ đánh người bang khác."} =
              Slay.check(a, %{b | guild: a.guild})
-
-    # bang B hạ Vương Miện → giữ; B không đánh được Vương Miện nữa, A thì được
-    CastleSiege.defeated(ub.id, crown.id, b.guild)
-    wait(fn -> CastleSiege.status().holder != nil end)
-    assert CastleSiege.status().holder.id == gb
-    assert CastleSiege.crown_blocked(b, crown) =~ "đang giữ"
-    assert CastleSiege.crown_blocked(a, crown) == nil
 
     # G: hạ người bang khác + điểm; người gục chờ mới vào lại
     CastleSiege.kill(a.guild, ub.id)
@@ -146,9 +158,8 @@ defmodule HacLongWeb.CastleSiegeTest do
       CastleSiege.tick_now(%{ua.id => @r.reward_min_inside_s, ub.id => @r.reward_min_inside_s})
 
     [first, second] = CastleSiege.status().points
-    assert first.id == gb and first.pts >= 2 * @r.points.kill
-    assert second.id == ga and second.pts == @r.points.kill
-    assert first.pts >= 3 * @r.points.kill
+    assert first.id == gb and first.pts >= 3 * @r.points.kill + @r.points.crown_kill
+    assert second.id == ga and second.pts == @r.points.kill + 5 * @r.points.crown_pct
 
     :ok = CastleSiege.finish_now()
     st = CastleSiege.status()

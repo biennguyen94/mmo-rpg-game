@@ -9,10 +9,12 @@ defmodule HacLong.CastleSiege do
   - **Vào** (`enter/2`, từ Session): trong lúc đánh, thành viên từ `min_level` của bang đã đăng ký hoặc bang giữ thành
     (quản trị mở ngay thì mọi bang); đứng ở sân phía nam. Gục thì về Làng (không mất vàng), vào lại được.
   - **Vương Miện** (`crown`) ở giữa thành: bang ra đòn cuối thì **giữ Vương Miện** (`defeated/3`); Vương Miện hiện lại
-    sau `crown.respawn_s` giây; bang đang giữ không đánh được nó (`crown_blocked/2`). Máu chung cho mọi người, mọi bang,
-    không hồi khi bỏ dở; mạnh theo chuyển sinh cao nhất trong thành (`crown_scale/2`). Người các bang khác nhau đồ sát
-    nhau (`HacLong.Slay`) không mất vàng, không tên đỏ; cùng bang không đánh nhau.
-  - **Điểm** (DECISIONS "Công Thành Chiến tính điểm"): bang giữ Vương Miện `points.per_second` điểm mỗi giây, hạ người
+    sau `crown.respawn_s` giây; bang đang giữ vẫn đánh được nó. Máu chung cho mọi người, mọi bang, không hồi khi bỏ dở;
+    mạnh theo chuyển sinh cao nhất trong thành (`crown_scale/2`). Người các bang khác nhau đồ sát nhau (`HacLong.Slay`)
+    không mất vàng, không tên đỏ; cùng bang không đánh nhau; **Vương Miện đang hiện thì không mở trận đồ sát mới**
+    (DECISIONS "Công Thành Chiến: Vương Miện hiện thì ngưng đồ sát"), trận đang dở đánh tới xong.
+  - **Điểm** (DECISIONS "Công Thành Chiến tính điểm"): bang giữ Vương Miện `points.per_second` điểm mỗi giây, sát thương
+    lên Vương Miện `points.crown_pct` điểm mỗi 1% máu (`crown_hit/3`), đòn kết liễu + `points.crown_kill`, hạ người
     bang khác `points.kill` (`kill/2`). Gục trong thành chờ `respawn_wait_s` giây mới vào lại (`died/1`).
   - **Kết thúc:** hết giờ mà Vương Miện đang bị đánh thì đánh thêm (tối đa `overtime.max_s`). Bang nhiều điểm nhất là
     **Chủ Thành** tới trận sau (giữ trong bảng `castle_siege`; bằng điểm thì Chủ Thành cũ). Người ở trong thành từ
@@ -76,6 +78,7 @@ defmodule HacLong.CastleSiege do
           registered: [],
           open_all: false,
           crown: false,
+          crown_back: nil,
           points: [],
           top_k: @r.crown.min_k,
           overtime: false
@@ -94,7 +97,8 @@ defmodule HacLong.CastleSiege do
       min_level: @r.min_level,
       run_minutes: @r.run_minutes,
       register_gold: @r.register_gold,
-      points_rule: Map.take(@r.points, [:per_second, :kill]),
+      points_rule: Map.take(@r.points, [:per_second, :kill, :crown_pct, :crown_kill]),
+      crown_respawn_s: @r.crown.respawn_s,
       respawn_wait_s: @r.respawn_wait_s,
       overtime_max_s: @r.overtime.max_s,
       min_inside_s: @r.reward_min_inside_s,
@@ -111,7 +115,7 @@ defmodule HacLong.CastleSiege do
   defp allowed?(s, gid),
     do: s.open_all or gid in s.registered or (s.owner != nil and s.owner.id == gid)
 
-  @doc "Lý do người `p` không được đánh Vương Miện (bang đang giữ), nil nếu được."
+  @doc "Lý do người `p` không được đánh Vương Miện (chưa đánh, không có bang), nil nếu được."
   def crown_blocked(p, m) do
     s = status()
 
@@ -119,7 +123,6 @@ defmodule HacLong.CastleSiege do
       m.kind != @r.crown.kind -> nil
       s.phase != "fight" -> "Công Thành Chiến chưa bắt đầu."
       p[:guild] == nil -> "Cần ở trong một bang."
-      s.holder && s.holder.id == p.guild.id -> "Bang bạn đang giữ Vương Miện, hãy bảo vệ nó!"
       true -> nil
     end
   end
@@ -173,6 +176,20 @@ defmodule HacLong.CastleSiege do
 
     :ok
   end
+
+  @doc """
+  Người bang `guild` gây `dmg` sát thương lên Vương Miện (máu tối đa `max`): bang + `points.crown_pct` điểm mỗi 1% máu.
+  """
+  def crown_hit(guild, dmg, max)
+      when is_map(guild) and is_number(dmg) and dmg > 0 and is_number(max) and max > 0,
+      do: GenServer.cast(__MODULE__, {:crown_hit, Map.take(guild, [:id, :name, :tag]), dmg, max})
+
+  def crown_hit(_, _, _), do: :ok
+
+  @doc """
+  Điểm sát thương Vương Miện (hàm thuần): `dmg` trên máu tối đa `max` → `points.crown_pct` điểm mỗi 1% (số thực).
+  """
+  def crown_points(dmg, max), do: dmg * 100 / max(max, 1) * @r.points.crown_pct
 
   @doc "Người bang `guild` hạ người `loser` (tên `name`) trong thành: + `points.kill` điểm cho bang, người gục chờ vào lại."
   def kill(guild, loser, name \\ nil) do
@@ -261,7 +278,7 @@ defmodule HacLong.CastleSiege do
         {%{
            ok: true,
            msg:
-             "🏰 Vào Thành Hắc Long! Hạ Vương Miện ở giữa thành: bang giữ Vương Miện được điểm mỗi giây, hết giờ bang nhiều điểm nhất làm Chủ Thành."
+             "🏰 Vào Thành Hắc Long! Đánh Vương Miện ở giữa thành lấy điểm cho bang; Vương Miện đang hiện thì không đồ sát, chỉ lúc nó vừa bị hạ. Hết giờ bang nhiều điểm nhất làm Chủ Thành."
          }, World.warp(p, uid, spawn_pos())}
     end
   end
@@ -288,6 +305,9 @@ defmodule HacLong.CastleSiege do
   @doc "Bắt đầu ngay (quản trị / test). `open_all`: mọi bang vào được."
   def start_now(open_all \\ true), do: GenServer.call(__MODULE__, {:start, open_all})
 
+  @doc "Quản trị / thử: bang `guild` hạ Vương Miện ngay (Vương Miện biến mất, đồ sát mở tới khi nó hiện lại)."
+  def take_now(guild), do: GenServer.call(__MODULE__, {:take, guild})
+
   @doc "Kết thúc ngay (test)."
   def finish_now, do: GenServer.call(__MODULE__, :finish)
 
@@ -311,6 +331,7 @@ defmodule HacLong.CastleSiege do
       holder: nil,
       open_all: false,
       crown: nil,
+      crown_back: nil,
       inside: MapSet.new(),
       timer: nil
     }
@@ -355,6 +376,13 @@ defmodule HacLong.CastleSiege do
 
   def handle_call(:reload, _from, s), do: {:reply, :ok, s |> load() |> publish()}
 
+  def handle_call({:take, guild}, _from, %{phase: :fight, crown: mid} = s) when mid != nil do
+    safe(fn -> MapServer.clear_monsters(@r.map) end)
+    {:reply, :ok, capture(s, guild)}
+  end
+
+  def handle_call({:take, _}, _from, s), do: {:reply, {:error, "Vương Miện chưa hiện."}, s}
+
   def handle_call({:tick, extra}, _from, s) do
     s = if s.phase == :fight, do: tick(s), else: s
     s = %{s | present: Map.merge(s.present, extra, fn _, a, b -> a + b end)}
@@ -374,25 +402,8 @@ defmodule HacLong.CastleSiege do
 
   def handle_cast({:defeated, uid, mid, guild}, %{phase: :fight, crown: mid} = s)
       when guild != nil do
-    g = %{id: guild.id, name: guild.name, tag: guild.tag}
-    # bang giữ trước được tính điểm tới lúc mất Vương Miện
-    s = accrue(s)
-
-    Chat.system(
-      "👑 [#{g.tag}] #{g.name} chiếm Vương Miện! Vương Miện hiện lại sau #{@r.crown.respawn_s} giây."
-    )
-
-    Process.send_after(self(), :crown, @r.crown.respawn_s * 1000)
     _ = uid
-
-    {:noreply,
-     publish(%{
-       s
-       | holder: g,
-         crown: nil,
-         guilds: Map.put(s.guilds, g.id, g),
-         points: Map.put_new(s.points, g.id, 0)
-     })}
+    {:noreply, capture(s, guild)}
   end
 
   def handle_cast({:defeated, _, _, _}, s), do: {:noreply, s}
@@ -407,6 +418,42 @@ defmodule HacLong.CastleSiege do
   end
 
   def handle_cast({:kill, _}, s), do: {:noreply, s}
+
+  def handle_cast({:crown_hit, g, dmg, max}, %{phase: :fight} = s) do
+    add = crown_points(dmg, max)
+
+    {:noreply,
+     publish(%{
+       s
+       | points: Map.update(s.points, g.id, add, &(&1 + add)),
+         guilds: Map.put(s.guilds, g.id, g)
+     })}
+  end
+
+  def handle_cast({:crown_hit, _, _, _}, s), do: {:noreply, s}
+
+  # bang `guild` hạ Vương Miện: giữ nó, + crown_kill, đồ sát mở tới khi nó hiện lại
+  defp capture(s, guild) do
+    g = %{id: guild.id, name: guild.name, tag: guild.tag}
+    # bang giữ trước được tính điểm tới lúc mất Vương Miện
+    s = accrue(s)
+
+    Chat.system(
+      "👑 [#{g.tag}] #{g.name} hạ Vương Miện (+#{@r.points.crown_kill} điểm) và giữ nó! Đồ sát mở trong #{@r.crown.respawn_s} giây tới khi Vương Miện hiện lại."
+    )
+
+    Process.send_after(self(), :crown, @r.crown.respawn_s * 1000)
+    add = @r.points.crown_kill
+
+    nudge(%{
+      s
+      | holder: g,
+        crown: nil,
+        crown_back: System.os_time(:second) + @r.crown.respawn_s,
+        guilds: Map.put(s.guilds, g.id, g),
+        points: Map.update(s.points, g.id, add, &(&1 + add))
+    })
+  end
 
   @impl true
   def handle_info(:load, s), do: {:noreply, s |> load() |> publish() |> schedule()}
@@ -479,7 +526,7 @@ defmodule HacLong.CastleSiege do
       Process.send_after(self(), :tick, @r.points.tick_s * 1000)
 
       Chat.system(
-        "🏰 Công Thành Chiến bắt đầu (#{@r.run_minutes} phút)! Thành viên các bang đã đăng ký gặp Người Gác Tháp ở Làng để vào thành. Bang giữ Vương Miện được điểm mỗi giây, hết giờ bang nhiều điểm nhất làm Chủ Thành."
+        "🏰 Công Thành Chiến bắt đầu (#{@r.run_minutes} phút)! Thành viên các bang đã đăng ký gặp Người Gác Tháp ở Làng để vào thành. Đánh Vương Miện lấy điểm cho bang (Vương Miện đang hiện thì không đồ sát), hết giờ bang nhiều điểm nhất làm Chủ Thành."
       )
 
       s |> publish() |> arm(ends, :finish)
@@ -499,7 +546,7 @@ defmodule HacLong.CastleSiege do
              Map.put(Map.take(crown_spec(), [:name, :level]), :crown, true)
            )
          end) do
-      %{id: id} -> %{s | crown: id}
+      %{id: id} -> nudge(%{s | crown: id, crown_back: nil})
       _ -> s
     end
   end
@@ -512,9 +559,10 @@ defmodule HacLong.CastleSiege do
     text =
       cond do
         first ->
-          "🏆 Công Thành Chiến kết thúc: [#{first.tag}] #{first.name} là Chủ Thành Hắc Long (#{s.points[first.id]} điểm)!" <>
+          "🏆 Công Thành Chiến kết thúc: [#{first.tag}] #{first.name} là Chủ Thành Hắc Long (#{round(s.points[first.id])} điểm)!" <>
             if(second,
-              do: " Hạng nhì: [#{second.tag}] #{second.name} (#{s.points[second.id]} điểm).",
+              do:
+                " Hạng nhì: [#{second.tag}] #{second.name} (#{round(s.points[second.id])} điểm).",
               else: ""
             )
 
@@ -554,6 +602,7 @@ defmodule HacLong.CastleSiege do
         holder: nil,
         open_all: false,
         crown: nil,
+        crown_back: nil,
         inside: MapSet.new()
     }
 
@@ -650,6 +699,15 @@ defmodule HacLong.CastleSiege do
     end
   end
 
+  # Vương Miện hiện / bị hạ: người trong thành nhận lại trạng thái (thanh sự kiện, nút đồ sát `slayMap`)
+  # (ghi trạng thái công khai trước để Session đọc đúng)
+  defp nudge(s) do
+    s = publish(s)
+    ids = MapSet.to_list(s.inside)
+    if ids != [], do: Task.start(fn -> Enum.each(ids, &Session.refresh_view/1) end)
+    s
+  end
+
   defp send_home(uid) do
     safe(fn ->
       if Session.online?(uid) do
@@ -719,6 +777,8 @@ defmodule HacLong.CastleSiege do
          registered: s.registered,
          open_all: s.open_all,
          crown: s.crown != nil,
+         # Vương Miện vừa bị hạ: lúc hiện lại (unix), trước đó được đồ sát
+         crown_back: s[:crown_back],
          # bảng điểm (tối đa 5 bang, nhiều điểm trước), mốc chuyển sinh của Vương Miện, đang đánh thêm giờ
          points:
            s.points
@@ -727,7 +787,7 @@ defmodule HacLong.CastleSiege do
            |> Enum.flat_map(fn {gid, v} ->
              case guild_of(s, gid) do
                nil -> []
-               g -> [%{id: gid, tag: g.tag, name: g.name, pts: v}]
+               g -> [%{id: gid, tag: g.tag, name: g.name, pts: round(v)}]
              end
            end),
          top_k: s.top_k,

@@ -160,7 +160,9 @@ defmodule HacLong.EventGuide do
     c = d.crown
 
     [
-      slay_on("Đồ sát: chỉ người bang khác, khi đang đánh (không mất vàng, không tên đỏ)."),
+      slay_on(
+        "Đồ sát: chỉ người bang khác, chỉ trong #{c.respawn_s} giây sau khi #{c.name} bị hạ (#{c.name} đang hiện thì không đồ sát mới, trận đang dở đánh tiếp); không mất vàng, không tên đỏ."
+      ),
       back("Gục: về Làng, chờ #{d.respawn_wait_s} giây rồi vào lại được."),
       mob(
         "#{c.name}: máu, công theo chuyển sinh CAO NHẤT trong số người đang ở trong thành (từ CS #{c.min_k}, tối đa CS #{c.max_k}); mọi bang đánh chung một máu, không hồi máu, thêm người không thêm máu."
@@ -340,8 +342,8 @@ defmodule HacLong.EventGuide do
         "Khi nào: #{day} #{d.hour}h#{String.pad_leading("#{d.minute}", 2, "0")} mỗi tuần, đánh #{d.run_minutes} phút.",
         "Đăng ký: bang chủ / phó bang đến #{@tower} → thẻ Công Thành Chiến → Đăng ký (#{num(d.register_gold)} vàng), trước giờ đánh. Bang đang là Chủ Thành tự động tham gia.",
         "Vào: trong giờ đánh, thành viên cấp #{d.min_level}+ của bang tham gia gặp #{@tower} → Vào thành. Gục ngã thì về Làng (không mất vàng), chờ #{d.respawn_wait_s} giây mới vào lại.",
-        "Cách chơi: giữa thành có #{d.crown.name}, mọi bang đánh chung một máu (không hồi khi bỏ dở); bang của người ra đòn cuối giữ #{d.crown.name}, #{d.crown.respawn_s} giây sau nó hiện lại (bang đang giữ không đánh được, hãy chặn người bang khác). Người hai bang khác nhau được đồ sát nhau, không mất vàng, không tên đỏ.",
-        "Điểm: bang giữ #{d.crown.name} +#{d.points.per_second} điểm mỗi giây; hạ người bang khác trong thành +#{d.points.kill}. Hết giờ mà #{d.crown.name} đang bị đánh thì đánh thêm (tối đa #{d.overtime.max_s} giây).",
+        "Cách chơi: giữa thành có #{d.crown.name}, mọi bang đánh chung một máu (không hồi khi bỏ dở); bang của người ra đòn cuối giữ #{d.crown.name}, #{d.crown.respawn_s} giây sau nó hiện lại (bang đang giữ vẫn đánh được). #{d.crown.name} đang hiện thì không ai đồ sát được; chỉ trong #{d.crown.respawn_s} giây chờ nó hiện lại người hai bang khác nhau mới đồ sát nhau (không mất vàng, không tên đỏ).",
+        "Điểm theo bang: mỗi 1% máu #{d.crown.name} bang gây ra +#{dec(d.points.crown_pct)}; đòn kết liễu +#{d.points.crown_kill}; giữ #{d.crown.name} +#{dec(d.points.per_second)} mỗi giây; hạ người bang khác trong thành +#{d.points.kill}. Hết giờ mà #{d.crown.name} đang bị đánh thì đánh thêm (tối đa #{d.overtime.max_s} giây).",
         "Kết quả: bang nhiều điểm nhất là Chủ Thành tới trận sau (bằng điểm: Chủ Thành cũ, rồi bang đang giữ). Người ở trong thành từ #{div(d.reward_min_inside_s, 60)} phút nhận qua thư: bang nhất #{num(d.reward.gold)} vàng + #{items(d.reward.items)}; bang nhì #{num(d.reward_second.gold)} vàng + #{items(d.reward_second.items)}."
       ]
     }

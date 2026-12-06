@@ -150,12 +150,25 @@ defmodule HacLong.Bots.ArenaTest do
     assert %{"act" => "engage", "x" => ^cx} =
              Brain.arena_fight(near, %{monsters: [busy], players: [enemy]}, 1, false)
 
-    # bang mình đang giữ: không đánh Vương Miện, đồ sát người bang khác
+    # DECISIONS "Công Thành Chiến: Vương Miện hiện thì ngưng đồ sát": Vương Miện đang hiện → không đồ sát, đi tới nó;
+    # bang mình đang giữ vẫn đánh nó
     :ok = CastleSiege.start_now(true)
+    far = %{s | pos: %{s.pos | x: cx + 6, y: cy + 8}}
+    foe_near = foe(2, cx + 6, cy + 8, %{tag: "ZZ"})
+
+    refute match?(
+             {:slay, _},
+             Brain.arena_fight(far, %{monsters: [crown], players: [foe_near]}, 1, false)
+           )
 
     CastleSiege.defeated(1, :sys.get_state(CastleSiege).crown, s.guild)
     Process.sleep(50)
-    assert {:slay, 2} = Brain.arena_fight(near, %{monsters: [busy], players: [enemy]}, 1, false)
+
+    assert %{"act" => "engage", "x" => ^cx} =
+             Brain.arena_fight(near, %{monsters: [busy], players: []}, 1, false)
+
+    # Vương Miện vừa bị hạ (chưa hiện lại): đồ sát người bang khác
+    assert {:slay, 2} = Brain.arena_fight(near, %{monsters: [], players: [enemy]}, 1, false)
     CastleSiege.finish_now()
   end
 

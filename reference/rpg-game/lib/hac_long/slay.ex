@@ -213,6 +213,11 @@ defmodule HacLong.Slay do
       castle?(p) and not HacLong.CastleSiege.fighting?() ->
         "Công Thành Chiến chưa bắt đầu, chưa được đánh nhau."
 
+      # Vương Miện đang hiện: không mở trận đồ sát mới, trận đang dở đánh tiếp (DECISIONS "Công Thành Chiến: Vương Miện
+      # hiện thì ngưng đồ sát")
+      castle?(p) and HacLong.CastleSiege.status().crown ->
+        "Vương Miện đang hiện: không đồ sát, hãy đánh Vương Miện. Đồ sát mở khi Vương Miện bị hạ."
+
       true ->
         nil
     end

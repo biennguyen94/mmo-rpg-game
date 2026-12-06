@@ -483,9 +483,9 @@ ev_rows = "".join([
            pk=_no_pk, cs="quái mạnh theo người chuyển sinh nhiều nhất trong tổ đội (công thức như phòng sự kiện)", tip="Kundun đánh rất đau ở chuyển sinh cao: đi tổ đội, mang đủ bình máu."),
     ev_row("👑 Công Thành Chiến", f"{WD[cs['weekday']]} {cs['hour']}h{cs['minute']:02d}, {cs['run_minutes']} phút",
            f"thành viên (cấp {cs['min_level']}+) của bang đã đăng ký và bang giữ thành", f"bang chủ / phó đăng ký ở Người Gác Tháp ({n(cs['register_gold'])} vàng)",
-           f"giữ {E(cs['crown']['name'])} giữa thành (hạ được thì giữ, hiện lại sau {cs['crown']['respawn_s']} giây)",
-           f"bang giữ Vương Miện lúc hết giờ là Chủ Thành tới trận sau; mỗi thành viên {n(cs['reward']['gold'])} vàng + {items_txt(cs['reward']['items'])}",
-           pk="có, chỉ người bang khác, trong lúc đánh; không mất vàng, không tên đỏ", cs=f"Vương Miện cố định như chuyển sinh {_es['crown_rebirths']}: người chuyển sinh thấp bị đánh rất đau, cần cả bang"),
+           f"đánh {E(cs['crown']['name'])} giữa thành: mỗi 1% máu +{cs['points']['crown_pct']} điểm cho bang, kết liễu +{cs['points']['crown_kill']} và giữ nó (+{str(cs['points']['per_second']).replace('.', ',')}/giây), hiện lại sau {cs['crown']['respawn_s']} giây",
+           f"bang nhiều điểm nhất lúc hết giờ là Chủ Thành tới trận sau; mỗi thành viên {n(cs['reward']['gold'])} vàng + {items_txt(cs['reward']['items'])}",
+           pk=f"chỉ người bang khác, chỉ trong {cs['crown']['respawn_s']} giây sau khi Vương Miện bị hạ (Vương Miện đang hiện thì không đồ sát mới); hạ người +{cs['points']['kill']} điểm; không mất vàng, không tên đỏ", cs=f"Vương Miện cố định như chuyển sinh {_es['crown_rebirths']}: người chuyển sinh thấp bị đánh rất đau, cần cả bang"),
 ] + [ev_row(f"{v['icon']} {E(v['name'])}", f"{clock(v['every_hours'], v['offset_minutes'])}, {v['minutes']} phút", "mọi người",
             "không cần", f"{v['leader']['count']} {E(v['leader']['name'])} (cấp + {v['leader']['level_bonus']}, sức ×{n(v['leader']['mult'])})" +
             (f" và {v['minion']['count']} {E(v['minion']['name'])}" if v.get("minion") else "") + f" ở {v['pick']} bản đồ ngẫu nhiên trong {len(v['maps'])} vùng chính + {_st['realm_pick']} vùng tự do; hạ hết thì đợt mới tới ({v.get('waves', 1)} đợt), hạ hết đợt cuối thì xong sớm; {_bot_late}",
@@ -739,7 +739,7 @@ EVVIZ_HTML = f"""<h3>Thanh sự kiện (mép trên bản đồ)</h3>
     <tr><td>Kalima</td><td>👹 Quái Kalima k/n → 👹 Hạ Kundun</td></tr>
     <tr><td>Phòng đánh chung</td><td>thêm 👥 số người cùng phòng (người cùng phòng vẽ trên bản đồ)</td></tr>
     <tr><td>Hỗn Chiến Thành</td><td>⏳ Hỗn chiến sau … · số người → ⚔ Còn N người · M quái</td></tr>
-    <tr><td>Công Thành Chiến</td><td>👑 [bang] giữ Vương Miện (bang mình: "bảo vệ nó!") / chưa có chủ / đang hiện lại · giờ còn</td></tr>
+    <tr><td>Công Thành Chiến</td><td>👑 [bang] giữ / chưa có chủ · 🛡 không đồ sát (Vương Miện đang hiện) hoặc ⚔ đồ sát · VM hiện sau …s · giờ còn; dòng dưới: bảng điểm 3 bang đầu</td></tr>
     <tr><td>Tế Đàn (Cổ Long)</td><td>🐉 máu % · số người đánh · giờ còn + top 3 sát thương (★ là mình, hạng 4–5 thêm "★ #4"); chưa xuất hiện: "xuất hiện sau …"</td></tr>
     <tr><td>Chiến Trường (mọi bản đồ, trừ Tháp)</td><td>⚔ [MÌNH] a – b [ĐỊCH] · {BF['target']} điểm · giờ còn (thanh xanh / đỏ), dòng dưới: chủ các trụ hoặc diễn biến mới; chờ hồi sinh có thanh đếm ngược</td></tr>
   </tbody></table></div>
@@ -789,9 +789,9 @@ pk_rows = [
      f"Ai cũng đánh ai (không cần khác bang). <b>Không mất vàng, không tên đỏ</b>; gục là bị loại, về Làng. Mỗi người hạ +{n(CCQ['reward']['per_player_kill'])} vàng thưởng; trụ cuối cùng {n(CCQ['reward']['winner']['gold'])} vàng + ngọc.",
      "<b>Chạm người là đồ sát ngay</b> (không menu); bật ⚡ ở lại bản đồ, server đánh lượt theo combo. Thanh ⚔ Còn N người · M quái, băng rôn hỗn chiến bắt đầu."),
     ("Công Thành Chiến", f"{_WEEK.get(CSR['weekday'], CSR['weekday'])} {CSR['hour']}h{CSR['minute']:02d}, {CSR['run_minutes']} phút, cấp {CSR['min_level']}+, bang đăng ký ({n(CSR['register_gold'])} vàng)",
-     _YES + ", chỉ người <b>khác bang</b>, trong lúc đánh",
-     "<b>Không mất vàng, không tên đỏ</b>; cùng bang không đánh nhau. Bang giữ Vương Miện không đánh được nó (phải chặn bang khác). Gục về Làng, vào lại được.",
-     "<b>Chạm người bang khác là đồ sát ngay</b> (ưu tiên bang giữ Vương Miện); Vương Miện 👑 phát sáng + mũi tên khi khuất; mỗi bang một màu vòng chân; thanh 👑 [bang] giữ · giờ còn."),
+     _YES + f", chỉ người <b>khác bang</b>, chỉ trong {CSR['crown']['respawn_s']} giây sau khi Vương Miện bị hạ (Vương Miện đang hiện: không đồ sát mới, trận đang dở đánh tiếp)",
+     "<b>Không mất vàng, không tên đỏ</b>; cùng bang không đánh nhau. Điểm theo bang: sát thương lên Vương Miện, đòn kết liễu, giữ Vương Miện, hạ người bang khác; bang đang giữ vẫn đánh được Vương Miện. Gục về Làng, vào lại được.",
+     "<b>Chạm người bang khác là đồ sát ngay</b> lúc đồ sát mở (ưu tiên bang giữ Vương Miện); Vương Miện 👑 phát sáng + mũi tên khi khuất; mỗi bang một màu vòng chân; thanh 👑 [bang] giữ · 🛡 / ⚔ · giờ còn."),
     ("Động Bí Ẩn", f"Ban đêm, mở {pct(SEC['open_chance'])} số đêm; trùm {SEC['boss_from_h']}h–{SEC['boss_to_h']}h", _YES, _normal + " Động tối, khó thấy người tới.", "Người chơi vẽ trên bản đồ + chấm hồng ở bản đồ nhỏ: dễ phát hiện hơn."),
     ("Biển Long Vương, Đàn Cá Vàng", "Theo giờ", f"Chỉ từ lúc báo {R['slay']['event_pk']['warn_min']} phút trước khi Long Vương nổi tới lúc Ngài nổi; ngoài khung đó là vùng an toàn", _normal + " Người đang câu cá cũng bị đánh.", "Bản đồ 44×26: làng chài, vịnh, mũi cát có ghềnh đá, 5 cầu tàu, sóng dạt bờ (vẽ liền mạch)."),
     ("Đồi Sáo Diều (Chim Lạc, Đàn Hạc, mưa sao băng)", f"Chim Lạc mỗi {R['sky']['bird']['every'] // 3600} giờ ({R['sky']['bird']['stay'] // 60} phút), Đàn Hạc ~{R['sky']['flock']['every'] // 60} phút, sao băng ban đêm; cấp 30+", _YES, _normal + " Người đang thả diều cũng bị đánh.", "Mới: bản đồ thả diều cạnh Biển Long Vương."),

@@ -35,6 +35,8 @@ defmodule HacLong.EventGuideTest do
     assert Enum.map(cs, & &1.c) == ~w(on back mob)
     assert Enum.at(cs, 1).t =~ "#{Data.rules().castle_siege.respawn_wait_s} giây"
     assert Enum.at(cs, 2).t =~ "CAO NHẤT"
+    assert hd(cs).t =~ "đang hiện thì không đồ sát mới"
+    assert Enum.join(EventGuide.guide("cs").lines, " ") =~ "mỗi 1% máu"
     assert Enum.map(EventGuide.rules("ds"), & &1.c) == ~w(off out mob)
     assert Enum.map(EventGuide.rules("cc"), & &1.c) == ~w(on out mob)
     assert hd(EventGuide.rules("blood_moon")).c == "on"

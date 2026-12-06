@@ -1912,6 +1912,18 @@ defmodule HacLongWeb.GameChannel do
     {:ok, %{msg: "Đã mở 🏰 Công Thành Chiến (mọi bang vào được)."}}
   end
 
+  # Công Thành Chiến: bang của người `uid` hạ Vương Miện ngay (thử luật đồ sát khi Vương Miện vắng)
+  defp admin("cs_take", %{"uid" => uid}, _s) when is_integer(uid) do
+    with %{} = p <- HacLong.Game.Session.get(uid),
+         %{} = g <- p[:guild],
+         :ok <- HacLong.CastleSiege.take_now(g) do
+      {:ok, %{msg: "👑 [#{g.tag}] hạ Vương Miện."}}
+    else
+      {:error, m} -> {:error, m}
+      _ -> {:error, "Không tìm thấy người / bang."}
+    end
+  end
+
   # Chiến Trường (thẻ quản trị ⚔ Chiến Trường): danh sách, bắt đầu / kết thúc ngay theo mã trận
   defp admin("bf_list", _p, _s), do: {:ok, %{bf: HacLong.Battlefield.admin_list()}}
 

@@ -1517,11 +1517,13 @@ defmodule HacLong.Bots.Brain do
       )
       |> Enum.sort_by(at)
 
+    # Công Thành Chiến: Vương Miện đang hiện thì không đồ sát (DECISIONS "… Vương Miện hiện thì ngưng đồ sát")
+    foes = if not cc? and HacLong.CastleSiege.status().crown, do: [], else: foes
     near = Enum.map(Enum.take(foes, 3), &{&1.x, &1.y})
     crown = not cc? && crown_in_reach(p, snap)
 
     case foes do
-      # Công Thành Chiến: Vương Miện trong tầm, bang mình chưa giữ → đánh nó trước (đồ sát nhau mãi thì không ai giữ)
+      # Công Thành Chiến: Vương Miện trong tầm → đánh nó (điểm theo sát thương, kể cả bang đang giữ)
       _ when is_tuple(crown) ->
         engage_cmd(crown)
 
@@ -1533,31 +1535,24 @@ defmodule HacLong.Bots.Brain do
     end
   end
 
-  # Vương Miện (bang mình không giữ; đang có người đánh thì vào đánh chung) trong tầm đánh: `{x, y}`, không thì nil
+  # Vương Miện (đang có người đánh thì vào đánh chung) trong tầm đánh: `{x, y}`, không thì nil
   defp crown_in_reach(p, snap) do
-    s = HacLong.CastleSiege.status()
-    mine? = s.holder != nil and p[:guild] != nil and s.holder.id == p.guild.id
-
-    c =
-      not mine? &&
-        Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind()))
+    c = Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind()))
 
     if c && max(abs(c.x - p.pos.x), abs(c.y - p.pos.y)) <= Gear.reach(p), do: {c.x, c.y}
   end
 
-  # không ai trong tầm: Hỗn Chiến Thành đánh quái, Công Thành Chiến đánh Vương Miện (bang khác giữ / chưa ai giữ)
+  # không ai trong tầm: Hỗn Chiến Thành đánh quái, Công Thành Chiến đi tới Vương Miện (đang hiện)
   defp arena_move(p, snap, map, near, true) do
     hunt(p, snap, fn _m, _map -> true end, false) ||
       (near != [] && walk(p, map, near, snap)) || wander(p)
   end
 
   defp arena_move(p, snap, map, near, false) do
-    s = HacLong.CastleSiege.status()
-    mine? = s.holder != nil and p[:guild] != nil and s.holder.id == p.guild.id
     crown = Enum.find(snap.monsters, &(&1.kind == HacLong.CastleSiege.crown_kind()))
 
     cond do
-      crown && not mine? ->
+      crown ->
         walk(p, map, [{crown.x, crown.y}], snap) || wander(p)
 
       near != [] ->
