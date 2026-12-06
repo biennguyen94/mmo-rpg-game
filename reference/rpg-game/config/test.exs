@@ -43,6 +43,8 @@ config :hac_long, :sky_event, auto: false
 # Huyết Nguyệt không tự mở theo lịch hằng ngày khi test
 config :hac_long, :blood_moon, auto: false
 config :hac_long, :game_history, auto: false
+config :hac_long, :bounty, auto: false
+config :hac_long, :hall_of_fame, auto: false
 
 # thang vùng: không đọc / ghi database, không tự tính lại
 config :hac_long, :adaptive, load: false

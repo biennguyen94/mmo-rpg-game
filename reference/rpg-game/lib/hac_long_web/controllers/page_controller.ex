@@ -208,6 +208,8 @@ defmodule HacLongWeb.PageController do
           |> Map.put(:maps, HacLong.Battlefield.map_ids()),
         # đồ sát: số giây mỗi lượt, cấp tối thiểu, bản đồ an toàn
         flags: Map.take(Data.rules().flags, [:change_days, :pinned]),
+        # Đài Vinh Danh (DECISIONS "Đài Vinh Danh"): giờ dựng tượng hằng tuần
+        hof: Map.take(Data.rules().hall_of_fame, [:day, :hour, :minute]),
         slay: %{
           turnS: Data.rules().slay.turn_s,
           minLevel: Data.rules().slay.min_level,

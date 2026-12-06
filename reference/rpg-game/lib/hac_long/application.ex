@@ -50,6 +50,9 @@ defmodule HacLong.Application do
       HacLong.Raids,
       # Công Thành Chiến (B-22)
       HacLong.CastleSiege,
+      # Bảng Truy Nã, Đài Vinh Danh (DECISIONS "Bảng Truy Nã", "Đài Vinh Danh"; sau Tứ Cực, Công Thành)
+      HacLong.Bounty,
+      HacLong.HallOfFame,
       # Hỗn Chiến Thành (B-19)
       HacLong.ChaosCastle,
       # Quảng Trường Quỷ (Phase 18 M1): bảng xếp hạng ngày + thưởng top 3

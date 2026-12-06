@@ -98,6 +98,9 @@ defmodule HacLongWeb.GameChannel do
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.BloodMoon.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.NamePack.topic())
     Phoenix.PubSub.subscribe(HacLong.PubSub, HacLong.Flags.topic())
+    # Đài Vinh Danh, Bảng Truy Nã (DECISIONS "Đài Vinh Danh", "Bảng Truy Nã")
+    Phoenix.PubSub.subscribe(HacLong.PubSub, "hof")
+    Phoenix.PubSub.subscribe(HacLong.PubSub, "bounty")
     player = Session.attach(uid, self())
     send(self(), :push_map)
     blocked = Moderation.blocked(uid)
@@ -122,6 +125,9 @@ defmodule HacLongWeb.GameChannel do
       flags: HacLong.Flags.all(),
       my_flag: HacLong.Flags.mine(uid),
       flag_codes: HacLong.Flags.codes(),
+      # tượng Đài Vinh Danh; tên → tổng vàng truy nã (dấu 💀 trên bản đồ)
+      hof: HacLong.HallOfFame.statues(),
+      bounties: HacLong.Bounty.totals(),
       player: present(player)
     }
 
@@ -188,6 +194,28 @@ defmodule HacLongWeb.GameChannel do
     case RateLimit.hit({:flags_lookup, socket.assigns.user_id}, 30, :timer.minutes(1)) do
       :ok -> {:reply, {:ok, %{flags: HacLong.Flags.lookup(names)}}, socket}
       _ -> {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
+    end
+  end
+
+  # Bảng Truy Nã (DECISIONS "Bảng Truy Nã"): danh sách đang truy nã, lệnh mình treo, người vừa hạ mình (treo được)
+  def handle_in("bounty_view", _payload, socket) do
+    uid = socket.assigns.user_id
+
+    case RateLimit.hit({:bounty_view, uid}, 30, :timer.minutes(1)) do
+      :ok ->
+        r = HacLong.Bounty.rules()
+
+        {:reply,
+         {:ok,
+          %{
+            board: HacLong.Bounty.board(),
+            mine: HacLong.Bounty.mine(uid),
+            killers: Enum.map(HacLong.Bounty.killers(uid), &Map.take(&1, [:name, :at])),
+            rules: Map.take(r, [:min, :max, :fee_pct, :hours, :killer_hours, :max_open])
+          }}, socket}
+
+      _ ->
+        {:reply, {:error, %{msg: "Thao tác quá nhanh."}}, socket}
     end
   end
 
@@ -1089,6 +1117,10 @@ defmodule HacLongWeb.GameChannel do
     {:ok, %{msg: "Đã đưa #{n}/#{length(ids)} bot về Làng."}}
   end
 
+  # Đài Vinh Danh (DECISIONS "Đài Vinh Danh"): dựng lại tượng tuần này ngay (không chờ Chủ nhật)
+  defp admin("hof_rebuild", _p, _s),
+    do: {:ok, %{hof: HacLong.HallOfFame.rebuild(), msg: "Đã dựng lại tượng Đài Vinh Danh."}}
+
   defp admin("flags", _p, _s),
     do:
       {:ok,
@@ -1986,6 +2018,21 @@ defmodule HacLongWeb.GameChannel do
   # quản trị đổi bộ tên: client tải lại trang để nạp bộ tên mới
   def handle_info({:flags, changed}, socket) do
     push(socket, "flags", %{flags: changed})
+    {:noreply, socket}
+  end
+
+  def handle_info({:hof, statues}, socket) do
+    push(socket, "hof", %{hof: statues})
+    {:noreply, socket}
+  end
+
+  def handle_info({:bounty_offer, name}, socket) do
+    push(socket, "bounty_offer", %{name: name})
+    {:noreply, socket}
+  end
+
+  def handle_info({:bounties, totals}, socket) do
+    push(socket, "bounties", %{bounties: totals})
     {:noreply, socket}
   end
 

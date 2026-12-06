@@ -228,6 +228,14 @@ defmodule HacLong.Poles do
 
   def guild_bonus(_), do: 0
 
+  @doc "Thiên Hạ Đệ Nhất còn hạn: `%{uid, name, bot, until}` hoặc nil (Đài Vinh Danh, DECISIONS \"Đài Vinh Danh\")."
+  def champion do
+    case :persistent_term.get(@champ_key, nil) do
+      %{until: t} = c -> if t > now_s(), do: c
+      _ -> nil
+    end
+  end
+
   @doc "Nhân vật `uid` đang là Thiên Hạ Đệ Nhất (vô địch Tranh Bá tuần này) không."
   def champion?(uid) do
     case :persistent_term.get(@champ_key, nil) do

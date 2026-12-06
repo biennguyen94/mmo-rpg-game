@@ -185,6 +185,10 @@
         ch.on('xd_fx', (m) => cb.xdFx && cb.xdFx(m));
         ch.on('xd_chat', (m) => cb.xdChat && cb.xdChat(m));
         ch.on('flags', (m) => cb.flags && cb.flags(m.flags || {}));
+        // Đài Vinh Danh: tượng mới; Bảng Truy Nã: tổng tiền treo theo tên, vừa bị đồ sát (hỏi treo thưởng)
+        ch.on('hof', (m) => cb.hof && cb.hof(m.hof || []));
+        ch.on('bounties', (m) => cb.bounties && cb.bounties(m.bounties || {}));
+        ch.on('bounty_offer', (m) => cb.bountyOffer && cb.bountyOffer(m));
         ch.onError(() => { if (channel === ch) lost(); });
         ch.join()
           .receive('ok', (r) => {
@@ -436,6 +440,8 @@
     // Quốc kỳ cạnh tên: đổi cờ tài khoản ("" = bỏ cờ) → { my_flag }; hỏi cờ của các tên chưa biết → { flags }
     flagSet(code) { return push('flag_set', { code }); },
     flagsLookup(names) { return push('flags_lookup', { names }); },
+    // Bảng Truy Nã: { board, mine, killers, rules }
+    bountyView() { return push('bounty_view', {}); },
     // C6: lịch sử thưởng sự kiện của nhân vật
     eventHistory() { return push('event_history', {}); },
 
@@ -471,6 +477,9 @@
     onBloodMoon(f) { cb.bloodMoon = f; },
     onBf(f) { cb.bf = f; },
     onFlags(f) { cb.flags = f; },
+    onHof(f) { cb.hof = f; },
+    onBounties(f) { cb.bounties = f; },
+    onBountyOffer(f) { cb.bountyOffer = f; },
     onBfEnd(f) { cb.bfEnd = f; },
     onInvasion(f) { cb.invasion = f; },
     onNotice(f) { cb.notice = f; },

@@ -378,6 +378,9 @@
         if (pl) labels.push([`✦ ${pl.title}`, lx, ly - 12, pl.color || '#f0cf7a', 'p']);
         // vô địch Tứ Cực Tranh Bá (DECISIONS "Tứ Cực: Tranh Bá")
         if (o.champ) labels.push(['👑 Thiên Hạ Đệ Nhất', lx, ly - (pl ? 24 : 12), '#ffd24a', 'p']);
+        // Bảng Truy Nã (DECISIONS "Bảng Truy Nã"): tiền treo trên đầu
+        const bty = window.HLBounty ? window.HLBounty.of(o.name) : 0;
+        if (bty) labels.push([`💀 Truy nã ${bountyShort(bty)}`, lx, ly - 12 * ((pl ? 1 : 0) + (o.champ ? 1 : 0) + 1), '#ff8a76', 'p']);
       }
       else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, py - 4, 2.5, 0, Math.PI * 2); ctx.fill(); }
     }
@@ -1073,9 +1076,11 @@
     return im.complete && im.naturalWidth ? im : null;
   }
   const flagOf = (name) => (window.HLFlags ? window.HLFlags.of(name) : null);
+  const bountyShort = (n) => (n >= 1e6 ? `${String(Math.round(n / 1e5) / 10).replace('.', ',')}tr` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
   function label(text, cx, y, color, kind, flag) {
     if (window.I18N) text = window.I18N.tr(text);
-    ctx.font = '600 10px "Be Vietnam Pro", system-ui, sans-serif';
+    // 't': danh hiệu tượng Đài Vinh Danh, chữ nhỏ hơn (bệ đặt sát nhau)
+    ctx.font = `600 ${kind === 't' ? 9 : 10}px "Be Vietnam Pro", system-ui, sans-serif`;
     const fi = flagImage(flag), fw = fi ? 15 : 0;
     const w = ctx.measureText(text).width + 6 + fw;
     // Tết (mục player_fx): tên người chơi nền đỏ son, viền vàng
@@ -1318,6 +1323,25 @@
 
     for (const n of m.npcs || []) {
       const px = Math.round(n.at[0] * TILE - cx), py = Math.round(n.at[1] * TILE - cy);
+      // Đài Vinh Danh (DECISIONS "Đài Vinh Danh"): bệ đá, tượng là hình nhân vật thật tô màu đá đứng trên bệ
+      if (n.role === 'statue') {
+        const im = image('npcs/plinth');
+        if (im.complete) ctx.drawImage(im, px, py, TILE, TILE);
+        let tall = false;
+        if (n.look && window.Doll && Doll.draw) {
+          ctx.save();
+          ctx.filter = 'grayscale(1) sepia(0.35) brightness(1.05) contrast(1.05)';
+          tall = Doll.draw(ctx, n.look, Math.round(px + TILE / 2 - HERO / 2), Math.round(py + TILE - HERO - 7), HERO, 'walk', 'down', 0);
+          ctx.restore();
+        }
+        const st = n.statue || {};
+        // danh hiệu (tên bệ) trên đầu, dưới là tên người; bệ cách nhau 3 ô nên chữ không đè
+        // cùng một hàng cho mọi bệ (không so le), danh hiệu sát trên tên: không đụng nhãn NPC hàng trên (Trưởng Làng)
+        const ny = py - 22;
+        labels.push([st.name ? n.name : 'Bệ trống', px + TILE / 2, ny, st.name ? '#f1e6cf' : '#a89cae', st.name ? 'p' : null, st.name && flagOf(n.name)]);
+        if (st.title) labels.push([st.title, px + TILE / 2, ny - 13, st.name ? '#ffd35a' : '#b9a77a', 't']);
+        continue;
+      }
       // hình nhân Võ Đường (DECISIONS "Võ Đường: phòng riêng, luật đồ sát"): vẽ như nhân vật mặc đồ (cánh, ra đòn về
       // phía mình); đang đồ sát với mình thì máu trên đầu, hiệu ứng trận bám vào (`mpos`)
       if (n.look && window.Doll && Doll.draw) {
@@ -1416,6 +1440,8 @@
       const tag = (meO && meO.tag) || (P.view && P.view.guild && P.view.guild.tag);
       const lx = px + TILE / 2, ly = py - 15 + flyBob;
       labels.push([(tag ? `[${tag}] ` : '') + P.name, lx, ly, '#ffe9b0', 'p', flagOf(P.name)]);
+      const myBty = window.HLBounty ? window.HLBounty.of(P.name) : 0;
+      if (myBty) labels.push([`💀 Truy nã ${bountyShort(myBty)}`, lx, ly - 12, '#ff8a76', 'p']);
       const pl = meO && meO.pole && (window.GAME_DATA.POLES || {})[meO.pole];
       if (pl) labels.push([`✦ ${pl.title}`, lx, ly - 12, pl.color || '#f0cf7a', 'p']);
       if (meO && meO.champ) labels.push(['👑 Thiên Hạ Đệ Nhất', lx, ly - (pl ? 24 : 12), '#ffd24a', 'p']);

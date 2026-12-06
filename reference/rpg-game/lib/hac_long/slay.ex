@@ -663,6 +663,21 @@ defmodule HacLong.Slay do
             {pw2, jewel} =
               if blood, do: blood_kill(f, winner, loser, pw, pl, pw2), else: {pw2, nil}
 
+            # Bảng Truy Nã (DECISIONS "Bảng Truy Nã"): chỉ đồ sát ngoài bản đồ (không sự kiện); người hạ ăn mọi lệnh
+            # treo lên người gục, ghi cùng transaction bên dưới
+            open? = not blood and not event_map?(pw) and in_fight?(pl, f)
+            wanted = open? and HacLong.Bounty.wanted?(loser, f.names[loser])
+
+            {bounty, bids} =
+              if wanted,
+                do:
+                  HacLong.Bounty.claimable(winner, loser, f.names[loser],
+                    same_party: same_party?(winner, loser)
+                  ),
+                else: {0, []}
+
+            pw2 = if bounty > 0, do: bounty_gold(pw2, bounty, f.names[loser]), else: pw2
+
             day = Date.from_iso8601!(Daily.today())
 
             Repo.transaction(fn ->
@@ -685,6 +700,7 @@ defmodule HacLong.Slay do
                   returning: [:id]
                 )
 
+              if bids != [], do: HacLong.Bounty.mark_claimed!(bids, winner, f.names[winner])
               Characters.save!(winner, pw2, "SLAY", "pk:#{id}")
               Characters.save!(loser, pl2, "SLAY", "pk:#{id}")
             end)
@@ -700,8 +716,22 @@ defmodule HacLong.Slay do
               chaos_castle?(pw) -> HacLong.ChaosCastle.kill(winner, :player)
               castle?(pw) -> :ok
               bf -> :ok
-              true -> marks(f, winner, loser)
+              true -> marks(f, winner, loser, wanted)
             end
+
+            # người gục được hỏi có treo thưởng lên người vừa hạ mình không (giao diện: hộp nhỏ trên bản đồ)
+            if open? do
+              HacLong.Bounty.record_kill(loser, winner, f.names[winner])
+
+              Phoenix.PubSub.broadcast(
+                HacLong.PubSub,
+                Session.topic(loser),
+                {:bounty_offer, f.names[winner]}
+              )
+            end
+
+            if bids != [],
+              do: HacLong.Bounty.claimed(bids, f.names[winner], f.names[loser], bounty)
 
             if !bf, do: HacLong.Chat.system(announce(f, winner, loser, why))
             Session.release(winner, rw, pw2)
@@ -734,7 +764,11 @@ defmodule HacLong.Slay do
                   "💀 Bạn bị #{f.names[winner]} hạ ở Pháp Trường (không mất vàng). Nghỉ #{HacLong.BloodMoon.rules().relock_s} giây rồi vào lại."
                 )
               else
-                notice(winner, "🗡 Bạn hạ #{f.names[loser]}, nhận #{lost} vàng.")
+                notice(
+                  winner,
+                  "🗡 Bạn hạ #{f.names[loser]}, nhận #{lost} vàng." <>
+                    if(bounty > 0, do: " 🎯 Tiền truy nã: #{bounty} vàng!", else: "")
+                )
 
                 notice(
                   loser,
@@ -873,12 +907,34 @@ defmodule HacLong.Slay do
     {pw2, pl2, lost}
   end
 
-  # người thua được bảo vệ; người tấn công hạ người không tên đỏ thì bị tên đỏ (cộng dồn)
-  defp marks(f, winner, loser) do
+  # tiền truy nã cộng vào người hạ (kèm dòng nhật ký trận, phần thưởng trận)
+  defp bounty_gold(pw, gold, name) do
+    pw = %{pw | gold: pw.gold + gold}
+
+    if pw.battle do
+      pw = update_in(pw.battle.reward, &%{&1 | gold: (&1.gold || 0) + gold})
+      log(pw, "🎯 Hạ kẻ bị truy nã #{name}: nhận #{gold} vàng tiền thưởng.", "win")
+    else
+      pw
+    end
+  end
+
+  defp same_party?(a, b) do
+    case HacLong.Party.of(a) do
+      %{members: m} -> b in m
+      _ -> false
+    end
+  catch
+    :exit, _ -> false
+  end
+
+  # người thua được bảo vệ; người tấn công hạ người không tên đỏ thì bị tên đỏ (cộng dồn). Hạ người đang bị truy nã
+  # (Bảng Truy Nã) cũng không bị tên đỏ.
+  defp marks(f, winner, loser, wanted) do
     t = now()
     mark(loser, :safe, t + @r.protect_s * 1000)
 
-    if winner == f.a and not f.red[loser],
+    if winner == f.a and not f.red[loser] and not wanted,
       do: mark(winner, :red, max(until(winner, :red), t) + @r.red_s * 1000)
   end
 

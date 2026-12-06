@@ -165,3 +165,5 @@ Dựng bằng `scripts/pole_beasts.py` từ ảnh gốc ở `assets_src/pole_bea
 (Copyright (c) 2013 Panayiotis Lipiridis). Chép nguyên các tệp tỉ lệ 4:3 có mã 2 chữ, không sửa.
 
 Cảm ơn các tác giả.
+
+Hình `npcs/plinth.png` (bệ tượng Đài Vinh Danh) và `npcs/wanted.png` (Bảng Truy Nã): tự vẽ cho game này bằng `scripts/gen_hof_assets.py` (CC0).

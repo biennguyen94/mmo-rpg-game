@@ -613,6 +613,12 @@
         <div class="btn-row"><button class="btn small-btn" data-act="${o.blocked ? 'unblock' : 'chat-block'}" data-uid="${o.id}">${o.blocked ? 'Bỏ chặn chat' : 'Chặn chat'}</button><button class="btn small-btn" data-act="dialog-close">Đóng</button></div>
       </div>`;
     }
+    if (dialog.type === 'bounty_offer') {
+      return `<div class="map-dialog card bounty-ask">
+        <h3>💀 Bị đồ sát</h3><p class="small"><b>${esc(dialog.name)}</b> vừa đồ sát bạn. Treo thưởng cho ai hạ được ${esc(dialog.name)}?</p>
+        <div class="btn-row"><button class="btn primary" data-act="bounty-open" data-name="${esc(dialog.name)}">💀 Treo thưởng</button><button class="btn" data-act="dialog-close">Để sau</button></div>
+      </div>`;
+    }
     if (dialog.type === 'flag') {
       const c = dialog.code;
       return `<div class="map-dialog card flag-ask">
@@ -1567,7 +1573,7 @@
     return `<div class="item people-row"><button class="grow people-main" data-act="profile" data-uid="${o.id}">
         <img class="sprite sm" ${window.Doll.src(o.look)} alt="">
         <div class="grow"><div class="name" style="color:${window.HLLogic.nameColor(o, rel)}">${o.tag ? `[${esc(o.tag)}] ` : ''}${flagHtml(o.name)}${esc(o.name)}${inParty ? ' <span class="small">· Đội</span>' : ''}</div>
-          <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `Chuyển sinh ${o.rebirths} · ` : ''}Cấp ${o.level} · ${where}${o.red ? ' · 🔴 tên đỏ' : ''}${o.duel ? ' · ⚔ đang đồ sát' : ''}</div></div></button>
+          <div class="small muted">${CLASSES[o.cls] ? CLASSES[o.cls].name : ''} · ${o.rebirths ? `Chuyển sinh ${o.rebirths} · ` : ''}Cấp ${o.level} · ${where}${o.red ? ' · 🔴 tên đỏ' : ''}${BOUNTY[o.name] ? ` · <span class="bounty-gold">💀 ${fmt(BOUNTY[o.name])}</span>` : ''}${o.duel ? ' · ⚔ đang đồ sát' : ''}</div></div></button>
         ${here || o.map === P.pos.map ? `<button class="btn small-btn" data-act="people-pin" data-uid="${o.id}" title="Chỉ trên bản đồ" aria-label="Chỉ ${esc(o.name)} trên bản đồ">📍</button>${slayBtn(o)}` : ''}</div>`;
   }
   // nút 🗡 cạnh 📍 ở tab Quanh đây: như Đồ sát trên bản đồ (trong tầm thì đánh ngay, xa thì chạy lại gần)
@@ -2435,6 +2441,86 @@
     if (r.my_flag) myFlag = r.my_flag;
   }
   window.HLFlags = { of: (name) => (flagsOn() ? FLAGS[name] || null : null) };
+
+  // ---------- Đài Vinh Danh, Bảng Truy Nã (DECISIONS "Đài Vinh Danh", "Bảng Truy Nã") ----------
+  let HOF = [];
+  const BOUNTY = {};
+  let bountyUi = { data: null, at: 0, loading: false, target: '', amount: '' };
+  window.HLBounty = { of: (name) => BOUNTY[name] || 0 };
+  // bệ tượng ở Làng: NPC role statue, id hof_<bệ>; tượng có người thì vẽ hình nhân vật tô màu đá (map.js)
+  function applyHof() {
+    for (const n of ((WORLD.maps.village || {}).npcs || []).filter((q) => q.role === 'statue')) {
+      const st = HOF.find((x) => 'hof_' + x.slot === n.id) || {};
+      n.statue = st;
+      n.look = st.name ? st.look || null : null;
+      n.name = st.name ? st.name : 'Bệ trống';
+    }
+  }
+  function hofIn(r) {
+    if (!r) return;
+    HOF = r.hof || []; applyHof();
+    for (const k of Object.keys(BOUNTY)) delete BOUNTY[k];
+    Object.assign(BOUNTY, r.bounties || {});
+  }
+  const HOF_DETAIL = {
+    top: (d) => `${d.rebirths ? `Chuyển sinh ${d.rebirths} · ` : ''}Cấp ${d.level || '?'}, đứng đầu bảng xếp hạng`,
+    champion: () => 'Vô địch Tứ Cực Tranh Bá',
+    crown: (d) => `Bang chủ ${d.tag ? `[${esc(d.tag)}] ` : ''}${esc(d.guild || '')}, giữ Vương Miện Công Thành`,
+    tower: (d) => `Vượt tầng ${d.floor} Tháp Vô Tận`,
+    hunter: (d) => `Nhận ${fmt(d.gold || 0)} vàng truy nã (${d.count || 0} lần) trong tuần`,
+  };
+  function statueCard(n) {
+    const st = n.statue || {}, R = RULES.hof || {};
+    const when = `Tượng dựng lại mỗi Chủ nhật ${String(R.hour == null ? 21 : R.hour).padStart(2, '0')}:${String(R.minute || 0).padStart(2, '0')}.`;
+    if (!st.name) return `<div class="card statue-card"><h3>${esc(st.title || 'Đài Vinh Danh')}</h3><p class="small muted">Bệ còn trống. Chờ anh hùng.</p><p class="small muted">${when}</p></div>`;
+    const d = st.detail || {}, line = (HOF_DETAIL[st.slot] || (() => ''))(d);
+    return `<div class="card statue-card"><div class="row">${st.look ? `<img class="sprite statue-img" ${window.Doll.src(st.look)} alt="">` : ''}
+      <div class="grow"><div class="eyebrow">🗿 ${esc(st.title || '')}</div><h3>${flagHtml(st.name)}${esc(st.name)}</h3>
+      <p class="small">${line}</p></div></div>
+      ${st.uid ? `<div class="btn-row"><button class="btn" data-act="profile" data-uid="${st.uid}">Xem hồ sơ</button></div>` : ''}
+      <p class="small muted">${when}</p></div>`;
+  }
+  async function loadBounty(force) {
+    if (bountyUi.loading || (!force && bountyUi.data && Date.now() - bountyUi.at < 10000)) return;
+    bountyUi.loading = true;
+    try { bountyUi.data = await Net.bountyView(); bountyUi.at = Date.now(); } catch (e) { toast(e.msg, true); }
+    bountyUi.loading = false;
+    refresh();
+  }
+  const bountyLeft = (t) => { const s = Math.max(0, t - Date.now() / 1000); return s >= 3600 ? `còn ${Math.floor(s / 3600)} giờ` : `còn ${Math.max(1, Math.ceil(s / 60))} phút`; };
+  function bountyCard() {
+    loadBounty();
+    const d = bountyUi.data;
+    if (!d) return '<div class="card"><p class="small muted">Đang xem bảng…</p></div>';
+    const R = d.rules, fee = (a) => Math.ceil(a * R.fee_pct);
+    const ks = d.killers || [];
+    if (!bountyUi.target && ks.length) bountyUi.target = ks[0].name;
+    const amt = parseInt(bountyUi.amount, 10) || 0;
+    const post = ks.length ? `<form id="bounty-post" class="bounty-post">
+        <label class="small muted" for="bounty-target">Treo thưởng lên người đã đồ sát bạn</label>
+        <select id="bounty-target" class="lib-q">${ks.map((k) => `<option value="${esc(k.name)}" ${k.name === bountyUi.target ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select>
+        <input id="bounty-amount" class="lib-q" type="number" inputmode="numeric" min="${R.min}" max="${R.max}" step="1000" placeholder="Tiền thưởng (${fmt(R.min)} – ${fmt(R.max)})" value="${esc(bountyUi.amount)}">
+        <p class="small muted" id="bounty-cost">${amt >= R.min ? `Tốn ${fmt(amt + fee(amt))} vàng: thưởng ${fmt(amt)} + phí ${fmt(fee(amt))} (phí không hoàn lại).` : `Phí treo ${Math.round(R.fee_pct * 100)}%, không hoàn lại. Hết ${R.hours} giờ chưa ai hạ được thì trả lại tiền thưởng qua thư.`}</p>
+        <button class="btn primary block" type="submit">💀 Treo thưởng</button></form>`
+      : `<p class="small muted">Chỉ treo được lên người đã đồ sát bạn trong ${R.killer_hours} giờ qua.</p>`;
+    const rows = (d.board || []).map((b) => `<div class="item bounty-row"><span class="bounty-skull" aria-hidden="true">💀</span>
+        <div class="grow"><div class="name">${flagHtml(b.name)}${esc(b.name)}</div>
+        <div class="small muted">${b.online ? `đang ở <b>${esc(b.where)}</b>` : 'đang offline'} · ${b.count} lệnh · ${bountyLeft(b.expires_at)}</div></div>
+        <b class="bounty-gold">${fmt(b.total)}</b></div>`).join('');
+    const mine = (d.mine || []).map((m) => `<div class="item"><div class="grow">${esc(m.name)}<div class="small muted">${bountyLeft(m.expires_at)}</div></div><span class="small">${fmt(m.amount)} vàng</span></div>`).join('');
+    return `<div class="card"><h3>Treo thưởng</h3>${post}</div>
+      <div class="card"><h3>Đang truy nã</h3><p class="small muted">Hạ được người trong bảng bằng đồ sát thì nhận hết tiền thưởng, không bị tên đỏ.</p>
+        ${rows ? `<div class="list">${rows}</div>` : '<p class="small muted">Chưa ai bị truy nã.</p>'}</div>
+      ${mine ? `<div class="card"><h3>Lệnh bạn đang treo</h3><div class="list">${mine}</div></div>` : ''}`;
+  }
+  function bountyOpen(name) {
+    if (name) { bountyUi.target = name; }
+    dialog = null; tab = 'map';
+    const n = (WORLD.maps.village.npcs || []).find((x) => x.id === 'wanted');
+    npc = { map: 'village', id: 'wanted', line: n ? npcLine(n) : '' };
+    loadBounty(true);
+    render();
+  }
   // gợi ý theo ngôn ngữ trình duyệt (vi → vn, en-US → us, …)
   function flagGuess() {
     for (const l of navigator.languages || [navigator.language || '']) {
@@ -5101,6 +5187,8 @@
       sections.push(hacCombineCard());
     }
     if (n.role === 'wardrobe') sections.push(wardrobeCard());
+    if (n.role === 'statue') sections.push(statueCard(n));
+    if (n.role === 'bounty') sections.push(bountyCard());
     if (n.role === 'talk') {
       sections.push(`<div class="card">${n.lines.map((l) => `<p>“${esc(l)}”</p>`).join('')}</div>`);
     }
@@ -5599,7 +5687,8 @@
         if (cmd.act === 'mail_claim_all' && mail.list) mail.list.forEach((m) => { m.claimed = true; });
         if (cmd.act === 'mail_claim' && mail.list) { const m = mail.list.find((x) => x.id === cmd.id); if (m) m.claimed = true; }
         confirmRebirth = false;
-        dialog = null;
+        // hỏi treo thưởng (DECISIONS "Bảng Truy Nã") đến lúc trận còn trên màn: giữ qua lệnh rời trận
+        if (!(dialog && dialog.type === 'bounty_offer' && cmd.act === 'leave')) dialog = null;
       }
     } catch (e) {
       toast(e.msg, true);
@@ -5875,6 +5964,7 @@
     // dữ liệu theo người (chợ, danh sách online, quản trị): đổi tài khoản / nhân vật trên cùng tab thì bỏ, khỏi hiện của người cũ
     resetPerUser();
     flagsIn(r);
+    hofIn(r);
     P = r ? r.player : null;
     if (r) { Map_.setUser(r.user_id); Net.userId = r.user_id; Net.isAdmin = r.admin; Net.role = r.role || 'player'; blocked = r.blocked || []; mail = { unread: r.mail || 0, list: null, open: false, filter: 'all' }; party = r.party || null; trade = r.trade || null; friendsUi = { open: false, data: null, chat: null, dm: r.dm || 0 }; notes.open = false; loadNotes(); Net.friends('list').then((d) => { friendsUi.data = d; friendsUi.dm = d.unread; refreshHud(); }).catch(() => {}); }
     tab = 'map';
@@ -6074,6 +6164,7 @@
     if (act === 'rebirth-ask' || act === 'rebirth-cancel') { confirmRebirth = act === 'rebirth-ask'; render(); return; }
     if (act === 'dialog-close') { dialog = null; render(); return; }
     if (act === 'flag-set') { flagSet(t.dataset.code || ''); return; }
+    if (act === 'bounty-open') { bountyOpen(t.dataset.name); return; }
     if (act === 'flag-later') { setPref('hl-flag-asked', '1'); dialog = null; render(); return; }
     if (act === 'flag-pick') {
       if (dialog && dialog.type === 'flag') { dialog = null; setPref('hl-flag-asked', '1'); }
@@ -6407,6 +6498,13 @@
       sendCommand({ act: 'pole_deputy', name: (e.target.querySelector('input') || {}).value || '' }).then(() => loadPoles(true));
       return;
     }
+    if (e.target.id === 'bounty-post') {
+      e.preventDefault();
+      const target = ($('#bounty-target') || {}).value || '', amount = parseInt(($('#bounty-amount') || {}).value, 10) || 0;
+      bountyUi.target = target; bountyUi.amount = String(amount || '');
+      sendCommand({ act: 'bounty_post', target, amount }).then(() => { bountyUi.amount = ''; loadBounty(true); });
+      return;
+    }
     if (e.target.id === 'pole-motto') {
       e.preventDefault();
       sendCommand({ act: 'pole_motto', text: (e.target.querySelector('input') || {}).value || '' }).then(() => loadPoles(true));
@@ -6543,6 +6641,9 @@
     Net.onBloodMoon(onBloodMoon);
     Net.onBf(onBf);
     Net.onFlags((m) => flagsPatch(m));
+    Net.onHof((h) => { HOF = h; applyHof(); refresh(); });
+    Net.onBounties((b) => { for (const k of Object.keys(BOUNTY)) delete BOUNTY[k]; Object.assign(BOUNTY, b); bountyUi.at = 0; if (npc && npc.id === 'wanted') loadBounty(true); else refresh(); });
+    Net.onBountyOffer((m) => { if (!P || !m.name) return; dialog = { type: 'bounty_offer', name: m.name }; refresh(); });
     Net.onBfEnd(onBfEnd);
     Net.onInvasion(onInvasion);
     // lệnh quản trị chạy nền xong (Tranh Bá): báo + tải lại Tứ Cực
@@ -6646,6 +6747,12 @@
         const s = $('#adm-search');
         if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
       }
+      if (e.target.id === 'bounty-amount') {
+        bountyUi.amount = e.target.value;
+        const a = parseInt(e.target.value, 10) || 0, R = (bountyUi.data || {}).rules, c = $('#bounty-cost');
+        if (R && c && a >= R.min) c.textContent = `Tốn ${fmt(a + Math.ceil(a * R.fee_pct))} vàng: thưởng ${fmt(a)} + phí ${fmt(Math.ceil(a * R.fee_pct))} (phí không hoàn lại).`;
+      }
+      if (e.target.id === 'bounty-target') bountyUi.target = e.target.value;
       if (e.target.id === 'flag-q') { flagUi.q = e.target.value; const l = $('#flag-list'); if (l) l.innerHTML = flagList(); }
       if (e.target.id === 'lib-q') { libUi.q = e.target.value; libUi.open = null; libRefresh(); }
       if (e.target.dataset.selQ) { selQ[e.target.dataset.selQ] = e.target.value; filterSel(e.target.dataset.selQ); if (e.target.dataset.selQ === 'adm-gear') syncGearForm(); }

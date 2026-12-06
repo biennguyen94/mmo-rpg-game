@@ -2087,3 +2087,15 @@ img.flag { display: inline-block; width: 1.25em; height: 0.94em; vertical-align:
 .friend-found .item { align-items: center; gap: 8px; }
 .friend-found .people-main { display: block; min-width: 0; background: none; border: 0; padding: 2px 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .friend-found .people-main .name { text-decoration: underline dotted rgba(240, 207, 122, 0.5); text-underline-offset: 3px; }
+
+/* Đài Vinh Danh (DECISIONS "Đài Vinh Danh"): ảnh tượng đá xám ngả vàng */
+.statue-card .statue-img { width: 64px; height: 64px; image-rendering: pixelated; filter: grayscale(1) sepia(0.35) contrast(1.05); background: radial-gradient(circle at 50% 70%, #6d655d 0 40%, transparent 70%); border-radius: 8px; flex: none; }
+.statue-card .row { gap: 10px; align-items: center; }
+
+/* Bảng Truy Nã (DECISIONS "Bảng Truy Nã") */
+.bounty-post { display: flex; flex-direction: column; gap: 6px; }
+.bounty-row { align-items: center; gap: 8px; }
+.bounty-skull { font-size: 20px; flex: none; }
+.bounty-gold { color: #ffcf5a; white-space: nowrap; }
+.bounty-gold::after { content: " vàng"; font-weight: 400; font-size: 0.8em; color: var(--muted, #b9ab90); }
+.bounty-ask { border-color: #b33a2e !important; }

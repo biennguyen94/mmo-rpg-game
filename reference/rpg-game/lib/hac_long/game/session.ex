@@ -1108,6 +1108,21 @@ defmodule HacLong.Game.Session do
     end
   end
 
+  # Bảng Truy Nã (DECISIONS "Bảng Truy Nã"): trừ vàng và ghi lệnh treo trong cùng transaction.
+  defp run_command(%{player: p} = s, %{"act" => "bounty_post"} = cmd, origin) when p != nil do
+    save = &Characters.save!(s.user_id, &1)
+
+    case HacLong.Bounty.post(s.user_id, p, cmd["target"], cmd["amount"], save) do
+      {:ok, msg, player} ->
+        s = cancel_flush(%{s | player: player, dirty: false})
+        broadcast(s, player, origin)
+        reply({%{ok: true, msg: msg}, player}, s)
+
+      {:error, msg} ->
+        reply({%{ok: false, msg: msg}, p}, s)
+    end
+  end
+
   # Chợ: rao bán, mua, rút về; đồ và vàng đổi trong cùng transaction với bảng chợ.
   defp run_command(%{player: p} = s, %{"act" => act} = cmd, origin)
        when p != nil and act in ["market_sell", "market_buy", "market_cancel"] do

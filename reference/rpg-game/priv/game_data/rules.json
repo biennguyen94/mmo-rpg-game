@@ -1,5 +1,44 @@
 {
   "RULES": {
+    "hall_of_fame": {
+      "_doc": "DECISIONS \"Đài Vinh Danh\": 5 bệ tượng ở Làng (NPC role statue, id hof_<slot>), dựng lại mỗi tuần vào day (1 = thứ Hai … 7 = Chủ nhật) hour:minute giờ Việt Nam (sau Tranh Bá); chỉ người thật. slots: top = hạng 1 bảng cấp, champion = Thiên Hạ Đệ Nhất (Tranh Bá), crown = bang chủ bang giữ Vương Miện, tower = tầng Tháp cao nhất, hunter = nhận nhiều vàng truy nã nhất trong hunter_days ngày. Bệ trống: 'Chờ anh hùng'.",
+      "day": 7,
+      "hour": 21,
+      "minute": 0,
+      "hunter_days": 7,
+      "slots": [
+        {
+          "id": "tower",
+          "title": "Chinh Phục Tháp"
+        },
+        {
+          "id": "crown",
+          "title": "Bá Chủ Vương Miện"
+        },
+        {
+          "id": "top",
+          "title": "Đệ Nhất Cao Thủ"
+        },
+        {
+          "id": "champion",
+          "title": "Thiên Hạ Đệ Nhất"
+        },
+        {
+          "id": "hunter",
+          "title": "Thợ Săn Tiền Thưởng"
+        }
+      ]
+    },
+    "bounty": {
+      "_doc": "DECISIONS \"Bảng Truy Nã\": treo thưởng lên người đã đồ sát mình (đồ sát ngoài bản đồ, không tính sự kiện / đấu giao hữu) trong killer_hours giờ. Mỗi lần treo amount (min..max) + phí fee_pct (vàng mất luôn); nhiều lần treo cộng dồn. Hạ kẻ bị truy nã trong đồ sát: ăn toàn bộ, không bị tên đỏ; không ăn khi cùng tài khoản / cùng tổ đội, bot không ăn. Quá hours giờ chưa ai ăn: trả amount qua thư (không trả phí). Treo từ announce_min vàng thì báo cả server. max_open: số lệnh một người đang treo cùng lúc.",
+      "min": 5000,
+      "max": 500000,
+      "fee_pct": 0.1,
+      "hours": 48,
+      "killer_hours": 24,
+      "announce_min": 50000,
+      "max_open": 10
+    },
     "reward_cs": {
       "_doc": "DECISIONS \"Cân bằng vàng: thưởng cố định theo chuyển sinh\": vàng thưởng cố định của Tứ Cực (lộc ngày, thắng / thua hình nhân, rương đoạt cực, lộc truyền thừa, Tiên nhân, Tranh Bá), Quảng Trường Quỷ, Lâu Đài Máu, Kalima, Hỗn Chiến Thành, Công Thành Chiến × (1 + per_cs × min(số lần chuyển sinh người nhận, cap)). Chiến trường bang đã có gold_per_rebirth riêng, không nhân thêm.",
       "per_cs": 0.2,

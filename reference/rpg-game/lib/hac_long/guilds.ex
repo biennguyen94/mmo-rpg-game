@@ -90,6 +90,10 @@ defmodule HacLong.Guilds do
         from g in "guilds", where: g.id == ^gid, select: %{id: g.id, name: g.name, tag: g.tag}
       )
 
+  @doc "Bang chủ của bang `gid` (nil nếu không có bang)."
+  def leader_id(gid),
+    do: Repo.one(from g in "guilds", where: g.id == ^gid, select: g.leader_id)
+
   @doc "Cộng quỹ bang (thưởng hệ thống, không trừ vàng ai)."
   def add_fund(gid, n),
     do: Repo.update_all(from(g in "guilds", where: g.id == ^gid), inc: [fund: n])
