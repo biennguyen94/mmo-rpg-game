@@ -2057,3 +2057,6 @@ details.skill-tower > summary h4 { display: inline; }
 .mode-wrap.in-battle > .btn { width: 100%; }
 .mode-wrap.in-battle .mode-ic { font-size: 1.15rem; line-height: 1; }
 .mode-wrap.in-battle .mode-menu { left: auto; right: 0; }
+
+/* 💪 Sức quái sự kiện (quản trị) */
+.adm-ev-tune{overflow-x:auto}.adm-ev-tune table{border-collapse:collapse;width:100%}.adm-ev-tune td,.adm-ev-tune th{padding:3px 4px;text-align:left}.adm-ev-tune input.changed{border-color:var(--gold,#d4a017)}

@@ -66,4 +66,31 @@ defmodule HacLong.FightStylesTest do
     assert FightStyles.tien_scale(mon, false) == %{hp: 1000, maxHp: 1000, atk: 200, def: 50}
     assert {:error, _} = FightStyles.set(%{"params" => %{"tien.boss_hp" => 50}})
   end
+
+  test "sức quái sự kiện: mặc định giữ nguyên; quản trị nhân máu / công / thủ từng sự kiện, Cổ Long không nhân máu trận" do
+    mon = %{hp: 900, maxHp: 1000, base_max: 1000, atk: 200, def: 100}
+    p = %{battle: %{monster: mon}}
+    assert FightStyles.tune_battle(p, "bc") == p
+    assert FightStyles.tune_battle(%{battle: nil}, "bc") == %{battle: nil}
+    ids = Enum.map(FightStyles.view().tune, & &1.id)
+    assert "bc" in ids and "ds" in ids and "world_boss" in ids and "invasion" in ids
+
+    assert {:ok, _} =
+             FightStyles.set(%{
+               "params" => %{"ev.bc.hp" => 2, "ev.bc.atk" => "1,5", "ev.bc.def" => 3}
+             })
+
+    assert FightStyles.tune("bc") == %{hp: 2, atk: 1.5, def: 3}
+    assert FightStyles.tune("ds") == %{hp: 1, atk: 1, def: 1}
+    t = FightStyles.tune_battle(p, "bc").battle.monster
+    assert t == %{hp: 1800, maxHp: 2000, base_max: 2000, atk: 300, def: 300}
+    assert FightStyles.tune_battle(p, "ds") == p
+    assert {:error, _} = FightStyles.set(%{"params" => %{"ev.bc.hp" => 50}})
+
+    assert {:ok, _} =
+             FightStyles.set(%{"params" => %{"ev.world_boss.hp" => 5, "ev.world_boss.atk" => 2}})
+
+    w = FightStyles.tune_battle(p, "world_boss", false).battle.monster
+    assert w.maxHp == 1000 and w.atk == 400
+  end
 end

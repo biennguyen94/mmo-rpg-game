@@ -34,6 +34,60 @@ defmodule HacLong.FightStyles do
     "tien.boss_def" => {:num, 0.1, 20, "Tiên Tôn: thủ ×"}
   }
 
+  # Sức quái sự kiện (DECISIONS "Quản trị chỉnh sức quái sự kiện"): mỗi sự kiện ba hệ số máu / công / thủ `ev.<id>.hp|atk|def`
+  @tune_events [
+    {"ds", "😈 Quảng Trường Quỷ"},
+    {"bc", "🏰 Lâu Đài Máu"},
+    {"kalima", "🗿 Kalima"},
+    {"cc", "⚔ Hỗn Chiến Thành"},
+    {"cs", "👑 Công Thành Chiến (Vương Miện)"},
+    {"bf", "💎 Chiến trường bang (Linh Thạch)"},
+    {"world_boss", "🐉 Cổ Long (trùm thế giới)"},
+    {"invasion", "✨ Golden Invasion (quái vàng)"},
+    {"raid", "🐲 Xâm lăng (Rồng Đỏ, Phù Thủy Trắng)"}
+  ]
+  @ev_limits (for {id, name} <- @tune_events,
+                  {k, w} <- [{"hp", "máu"}, {"atk", "công"}, {"def", "thủ"}],
+                  into: %{} do
+                {"ev.#{id}.#{k}", {:num, 0.1, 20, "#{name}: #{w} ×"}}
+              end)
+  @limits Map.merge(@limits, @ev_limits)
+
+  @doc "Các sự kiện chỉnh được sức quái: `[{id, tên}]`."
+  def tune_events, do: @tune_events
+
+  @doc "Hệ số máu / công / thủ quản trị đặt cho quái sự kiện `id`: `%{hp, atk, def}` (mặc định 1)."
+  def tune(id) do
+    p = params()
+    %{hp: p["ev.#{id}.hp"] || 1, atk: p["ev.#{id}.atk"] || 1, def: p["ev.#{id}.def"] || 1}
+  end
+
+  @doc """
+  Nhân máu / công / thủ quái trận `p.battle.monster` theo hệ số quản trị của sự kiện `id` (`tune/1`). Gọi ngay sau khi vào
+  trận, sau `Engine.scale_event/2` và trước khi dùng máu chung (phòng sự kiện) / tiếp máu dở. `hp?` false: không nhân máu
+  (Cổ Long: máu chung cả server, nhân lúc xuất hiện).
+  """
+  def tune_battle(p, id, hp? \\ true)
+
+  def tune_battle(%{battle: %{monster: m}} = p, id, hp?) when is_map(m) do
+    t = tune(id)
+    t = if hp?, do: t, else: %{t | hp: 1}
+
+    if t.hp == 1 and t.atk == 1 and t.def == 1,
+      do: p,
+      else: put_in(p.battle.monster, scale_mon(m, t.hp, t.atk, t.def))
+  end
+
+  def tune_battle(p, _id, _hp?), do: p
+
+  defp scale_mon(mon, fh, fa, fd) do
+    up = fn m, key, f ->
+      if is_number(m[key]) and f != 1, do: Map.put(m, key, max(1, round(m[key] * f))), else: m
+    end
+
+    mon |> up.(:maxHp, fh) |> up.(:hp, fh) |> up.(:base_max, fh) |> up.(:atk, fa) |> up.(:def, fd)
+  end
+
   @event_names %{
     "world_boss" => "🐉 Cổ Long (trùm thế giới)",
     "event_room" => "😈 Quảng Trường Quỷ / 🏰 Lâu Đài Máu / Kalima",
@@ -126,6 +180,9 @@ defmodule HacLong.FightStyles do
     mon |> up.(:maxHp, fh) |> up.(:hp, fh) |> up.(:atk, fa) |> up.(:def, fd)
   end
 
+  @doc "Bảng sức quái sự kiện cho quản trị: `[%{id, name}]` (ô nhập là thông số `ev.<id>.hp|atk|def` trong `params`)."
+  def tune_view, do: Enum.map(@tune_events, fn {id, name} -> %{id: id, name: name} end)
+
   @doc "Kiểu đánh chung của một con quái trên bản đồ chung (`m`: quái MapServer)."
   def event_of(m) do
     cond do
@@ -160,7 +217,8 @@ defmodule HacLong.FightStyles do
             allowed: Enum.map(allowed[ev] || [], &%{id: &1, name: @style_names[&1]})
           }
         end,
-      styles: @style_names
+      styles: @style_names,
+      tune: tune_view()
     }
   end
 

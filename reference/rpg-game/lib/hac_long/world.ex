@@ -234,6 +234,7 @@ defmodule HacLong.World do
             {r,
              p
              |> Engine.scale_event(event_k(p))
+             |> HacLong.FightStyles.tune_battle("ds")
              |> Tower.resume_hp(m)
              |> put_in([:battle, :encounter], %{tower: m.id})}
 
@@ -271,6 +272,7 @@ defmodule HacLong.World do
             {r,
              p
              |> Engine.scale_event(event_k(p))
+             |> HacLong.FightStyles.tune_battle("bc")
              |> Tower.resume_hp(m)
              |> put_in([:battle, :encounter], %{tower: m.id})}
 
@@ -304,6 +306,7 @@ defmodule HacLong.World do
             {r,
              p
              |> Engine.scale_event(event_k(p))
+             |> HacLong.FightStyles.tune_battle("kalima")
              |> Tower.resume_hp(m)
              |> put_in([:battle, :encounter], %{tower: m.id})}
 
@@ -364,6 +367,11 @@ defmodule HacLong.World do
   defp room_out(p, :bc, _why), do: BloodCastle.leave(p)
   defp room_out(p, :kal, _why), do: Kalima.leave(p)
 
+  # sức quái sự kiện quản trị chỉnh (DECISIONS "Quản trị chỉnh sức quái sự kiện")
+  defp room_tune_id(:ds), do: "ds"
+  defp room_tune_id(:bc), do: "bc"
+  defp room_tune_id(:kal), do: "kalima"
+
   defp room_engage(p, uid, id, kind, m) do
     q =
       case kind do
@@ -375,7 +383,12 @@ defmodule HacLong.World do
     case Engine.start_with_monster(p, Data.zone_count() - 1, q) do
       {%{ok: true} = r, p2} ->
         # trùm phòng: nhân vật quá mạnh gặp bản Thức Tỉnh; máu chung cộng phần của người đó (EventRoom)
-        p2 = p2 |> Engine.scale_event(p.tower.k) |> room_awaken(kind, m)
+        p2 =
+          p2
+          |> Engine.scale_event(p.tower.k)
+          |> HacLong.FightStyles.tune_battle(room_tune_id(kind))
+          |> room_awaken(kind, m)
+
         mon = p2.battle.monster
         base = mon[:base_max] || mon.maxHp
 
@@ -440,7 +453,15 @@ defmodule HacLong.World do
     case WorldBoss.engage(uid) do
       {:ok, m} ->
         {r, p} = Engine.start_with_monster(p, 5, m)
-        if r.ok, do: {r, put_in(p.battle[:encounter], %{world_boss: true})}, else: {r, p}
+
+        # công / thủ theo quản trị; máu chung cả server nhân lúc Cổ Long xuất hiện (`WorldBoss`)
+        if r.ok,
+          do:
+            {r,
+             p
+             |> HacLong.FightStyles.tune_battle("world_boss", false)
+             |> put_in([:battle, :encounter], %{world_boss: true})},
+          else: {r, p}
 
       {:error, msg} ->
         {%{ok: false, msg: msg}, p}
@@ -796,7 +817,20 @@ defmodule HacLong.World do
     |> awaken(m, map)
     |> starter_guard(map, m)
     |> tien_scale(m)
+    |> event_tune(m)
   end
+
+  # quái vàng Golden Invasion, quân xâm lăng: hệ số máu / công / thủ quản trị chỉnh (DECISIONS "Quản trị chỉnh sức quái
+  # sự kiện")
+  defp event_tune({%{ok: true} = r, p}, m) do
+    cond do
+      m[:gold] == true -> {r, HacLong.FightStyles.tune_battle(p, "invasion")}
+      is_binary(m[:raid]) -> {r, HacLong.FightStyles.tune_battle(p, "raid")}
+      true -> {r, p}
+    end
+  end
+
+  defp event_tune(res, _m), do: res
 
   # Tiên nhân / Tiên Tôn (Tứ Cực): hệ số máu / công / thủ quản trị chỉnh (DECISIONS "Tứ Cực: quản trị chỉnh sức Tiên nhân")
   defp tien_scale({%{ok: true} = r, p}, %{tien: t} = m) when t != nil,
@@ -874,10 +908,14 @@ defmodule HacLong.World do
 
         case map[:event] do
           e when e in ["castle_siege", "battlefield"] ->
-            {r, Engine.scale_event(p, @crown_k)}
+            id = if e == "castle_siege", do: "cs", else: "bf"
+            {r, p |> Engine.scale_event(@crown_k) |> HacLong.FightStyles.tune_battle(id)}
 
           "chaos_castle" ->
-            {r, Engine.scale_event(p, HacLong.ChaosCastle.room_k(map.id))}
+            {r,
+             p
+             |> Engine.scale_event(HacLong.ChaosCastle.room_k(map.id))
+             |> HacLong.FightStyles.tune_battle("cc")}
 
           # DECISIONS "Trùm mạnh theo chuyển sinh": trùm vùng, trùm đêm Động Bí Ẩn (Thạch Long Ẩn) mạnh lên theo số lần
           # chuyển sinh của người đánh như quái sự kiện (máu / thủ / công / thưởng); vùng chuyển sinh đã có chúa tể riêng

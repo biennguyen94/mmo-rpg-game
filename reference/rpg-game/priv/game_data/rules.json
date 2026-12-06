@@ -1097,7 +1097,7 @@
         "tien.soldier_def": 1.0,
         "tien.boss_hp": 1.0,
         "tien.boss_atk": 1.0,
-        "tien.boss_def": 1.0,
+        "tien.boss_def": 1.0, "ev.ds.hp": 1.0, "ev.ds.atk": 1.0, "ev.ds.def": 1.0, "ev.bc.hp": 1.0, "ev.bc.atk": 1.0, "ev.bc.def": 1.0, "ev.kalima.hp": 1.0, "ev.kalima.atk": 1.0, "ev.kalima.def": 1.0, "ev.cc.hp": 1.0, "ev.cc.atk": 1.0, "ev.cc.def": 1.0, "ev.cs.hp": 1.0, "ev.cs.atk": 1.0, "ev.cs.def": 1.0, "ev.bf.hp": 1.0, "ev.bf.atk": 1.0, "ev.bf.def": 1.0, "ev.world_boss.hp": 1.0, "ev.world_boss.atk": 1.0, "ev.world_boss.def": 1.0, "ev.invasion.hp": 1.0, "ev.invasion.atk": 1.0, "ev.invasion.def": 1.0, "ev.raid.hp": 1.0, "ev.raid.atk": 1.0, "ev.raid.def": 1.0,
         "world.hp_per_fighter": 15000,
         "world.hp_cap": 400000,
         "world.grow_minutes": 2,

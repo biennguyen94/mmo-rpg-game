@@ -233,6 +233,37 @@ defmodule HacLongWeb.EventRoomTest do
     wait(fn -> Session.get(ua.id).tower.people == 1 end)
   end
 
+  test "quản trị chỉnh sức quái Lâu Đài Máu: trận mở sau khi lưu có công / thủ / máu nhân theo hệ số" do
+    HacLong.FightStyles.reset()
+    on_exit(fn -> HacLong.FightStyles.reset() end)
+    u = create_user()
+    player(u, %{level: 45, inv: %{BloodCastle.ticket() => 1}})
+    s = join(u)
+    a = cmd(s, %{"act" => "bc_enter"})
+    assert a.ok, inspect(a[:msg])
+    m = hd(a.player.tower.monsters)
+    m0 = engage(s, u, m).battle.monster
+
+    assert {:ok, _} =
+             HacLong.FightStyles.set(%{
+               "params" => %{"ev.bc.hp" => 4, "ev.bc.atk" => 3, "ev.bc.def" => 2}
+             })
+
+    {:ok, _} = Session.admin(u.id, fn p -> {:ok, %{p | battle: nil}, "ok"} end)
+    m1 = engage(s, u, m).battle.monster
+    assert m1.atk == round(m0.atk * 3)
+    assert m1.def == round(m0.def * 2)
+
+    # con đã có máu chung trong phòng giữ máu cũ; con cùng loại chưa ai đánh thì máu × 4
+    other =
+      Session.get(u.id).tower.monsters
+      |> Enum.find(&(&1.kind == m.kind and &1.id != m.id))
+
+    assert other
+    {:ok, _} = Session.admin(u.id, fn p -> {:ok, %{p | battle: nil}, "ok"} end)
+    assert engage(s, u, other).battle.monster.maxHp == round(m0.maxHp * 4)
+  end
+
   test "hết giờ: cả phòng kết thúc, nhận thưởng theo điểm của mình, về Làng" do
     [ua, ub] = for _ <- 1..2, do: create_user()
     ticket = %{BloodCastle.ticket() => 1}

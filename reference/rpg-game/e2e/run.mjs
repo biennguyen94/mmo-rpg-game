@@ -9,7 +9,7 @@ const dir = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
 const names = ['smoke', 'social', 'progress', 'admin', 'mobile', 'pk', 'lang', 'people', 'tienlen', 'bc_ipad', 'items', 'ds', 'bc', 'kalima', 'eventroom', 'longtip', 'lpc', 'npctabs', 'secq', 'features', 'lose', 'pets', 'tower', 'dualwield', 'wardrobe_gold', 'chars', 'names', 'secret', 'minimap', 'bare_tip', 'maxbuild', 'mskills', 'quick', 'mapplayers', 'eventviz', 'duel', 'kite', 'hac_long', 'forgeui', 'lootfilter', 'lootgone', 'mobname', 'adminreset', 'killfx', 'groundfx', 'bloodmoon', 'adaptive', 'mapkill', 'arenafx', 'slaylong', 'adminkeep', 'bagexpand', 'mapperf', 'partybar', 'walksmooth', 'sidemaps', 'csscale', 'lordroom',
   // DECISIONS "Dọn dẹp sau rà soát": kịch bản trước đây chỉ chạy tay
-  'adm_online_reload', 'admin_casino_adapt', 'admin_tools', 'admin_d', 'autowing', 'baucua', 'bestiary', 'bots_chat', 'casino_sounds', 'daily_board', 'features_c', 'fight_modes', 'free_slope', 'hand_offline', 'loto', 'map_zoom', 'mg_helm_events_drops', 'pet_skill', 'respec', 'slay_tap', 'tet', 'tet_extra', 'tet_lion', 'tl_shop', 'training', 'training_rr', 'tu_cuc', 'ui_wide', 'world_map_sides', 'xidach'];
+  'adm_online_reload', 'admin_casino_adapt', 'admin_tools', 'admin_d', 'autowing', 'baucua', 'bestiary', 'bots_chat', 'casino_sounds', 'daily_board', 'features_c', 'fight_modes', 'free_slope', 'hand_offline', 'loto', 'map_zoom', 'mg_helm_events_drops', 'pet_skill', 'respec', 'slay_tap', 'ev_tune', 'tet', 'tet_extra', 'tet_lion', 'tl_shop', 'training', 'training_rr', 'tu_cuc', 'ui_wide', 'world_map_sides', 'xidach'];
 const failed = [];
 for (const n of names) {
   console.log(`\n===== ${n} =====`);

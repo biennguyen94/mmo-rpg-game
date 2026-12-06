@@ -621,13 +621,19 @@ window.HLAdmin = function (C) {
     const F = fightSt;
     const evRows = F.events.map((e) => `<div class="kv"><span>${C.esc(e.name)}</span><span>${e.allowed.length > 1 ? `<select data-fight-ev="${e.id}" aria-label="${C.esc(e.name)}">${e.allowed.map((a) => `<option value="${a.id}" ${a.id === e.style ? 'selected' : ''}>${C.esc(a.name)}${a.id === e.default ? ' (mặc định)' : ''}</option>`).join('')}</select>` : `<b>${C.esc(e.allowed[0] ? e.allowed[0].name : e.style)}</b> <span class="small muted">(cố định)</span>`}</span></div>`).join('');
     const pRow = (x) => `<label class="small">${C.esc(x.label)} <input type="number" step="any" min="${x.min}" max="${x.max}" data-fight-param="${x.key}" value="${x.value}" style="width:7em"> <span class="muted">${x.value !== x.default ? `● mặc định ${x.default}` : 'mặc định'}</span></label>`;
-    const pRows = F.params.filter((x) => !x.key.startsWith('tien.')).map(pRow).join('');
+    const pRows = F.params.filter((x) => !x.key.startsWith('tien.') && !x.key.startsWith('ev.')).map(pRow).join('');
+    // 💪 Sức quái sự kiện (DECISIONS "Quản trị chỉnh sức quái sự kiện"): mỗi sự kiện một hàng máu / công / thủ
+    const pBy = Object.fromEntries(F.params.map((x) => [x.key, x]));
+    const evIn = (id, k, w) => { const x = pBy[`ev.${id}.${k}`]; return x ? `<input type="number" step="any" min="${x.min}" max="${x.max}" data-fight-param="${x.key}" value="${x.value}" aria-label="${C.esc(x.label)}" title="${C.esc(w)}${x.value !== x.default ? ` (mặc định ${x.default})` : ''}" class="${x.value !== x.default ? 'changed' : ''}" style="width:4.5em">` : ''; };
+    const evTune = (F.tune || []).map((e) => `<tr><td>${C.esc(e.name)}</td><td>${evIn(e.id, 'hp', 'Máu')}</td><td>${evIn(e.id, 'atk', 'Công')}</td><td>${evIn(e.id, 'def', 'Thủ')}</td></tr>`).join('');
     const tRows = F.params.filter((x) => x.key.startsWith('tien.')).map(pRow).join('');
     return `<div class="card" id="adm-fight"><h3>⚔ Kiểu đánh chung</h3>
       <p class="small muted">Cách nhiều người đánh chung một con quái. ${Object.entries(FIGHT_HELP).map(([k, v]) => `<span><b>${C.esc(F.styles[k])}</b>: <span>${v}</span>.</span>`).join(' ')}</p>
       <h4 class="set-sec">Kiểu theo sự kiện</h4>${evRows}
       <h4 class="set-sec">Thông số từng kiểu</h4><div class="fight-params">${pRows}</div>
       <h4 class="set-sec">👑 Sức Tiên nhân (Tứ Cực)</h4><p class="small muted">Nhân thêm máu / công / thủ của lính Tiên nhân và Tiên Tôn sau khi đã mạnh theo chuyển sinh người đánh (1 = như công thức; 0,1–20).</p><div class="fight-params">${tRows}</div>
+      ${evTune ? `<h4 class="set-sec">💪 Sức quái sự kiện</h4><p class="small muted">Nhân thêm máu / công / thủ quái của từng sự kiện, sau khi đã mạnh theo chuyển sinh (1 = như công thức; 0,1–20). Lâu Đài Máu, Quảng Trường Quỷ, Kalima: cả quái thường lẫn trùm. Cổ Long: máu nhân lúc xuất hiện lần sau.</p>
+      <div class="adm-ev-tune"><table class="small"><thead><tr><th>Sự kiện</th><th>Máu ×</th><th>Công ×</th><th>Thủ ×</th></tr></thead><tbody>${evTune}</tbody></table></div>` : ''}
       <div class="btn-row"><button class="btn primary" data-adm="fight_styles_set">💾 Lưu</button><button class="btn" data-adm="fight_styles_set" data-reset="1">↺ Về mặc định</button></div>
       <p class="small muted">Có hiệu lực ngay với trận mở sau khi lưu; giữ qua khởi động lại (nhật ký quản trị).</p></div>`;
   }

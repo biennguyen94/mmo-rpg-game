@@ -761,6 +761,11 @@ Chi tiết: DECISIONS "Kiểu đánh chung". Mặc định ở `priv/game_data/r
   - **Thông số từng kiểu**: 8 ô số, mỗi ô ghi giá trị mặc định và giới hạn; ngoài giới hạn thì báo lỗi, không lưu.
   - **👑 Sức Tiên nhân (Tứ Cực)**: 6 ô hệ số máu / công / thủ cho lính Tiên nhân và Tiên Tôn (1 = như công thức, 0,1–20;
     vd Tiên Tôn máu 2 = gấp đôi máu). Nhân sau phần mạnh theo chuyển sinh người đánh.
+  - **💪 Sức quái sự kiện**: bảng mỗi sự kiện một hàng, 3 ô Máu × / Công × / Thủ × (1 = như công thức, 0,1–20; ô đã đổi
+    viền vàng, rê chuột xem mặc định): Quảng Trường Quỷ, Lâu Đài Máu, Kalima (quái thường + trùm), Hỗn Chiến Thành, Công
+    Thành Chiến (Vương Miện), Chiến trường bang (Linh Thạch), Cổ Long, Golden Invasion (quái vàng), Xâm lăng (Rồng Đỏ, Phù
+    Thủy Trắng). Nhân sau phần mạnh theo chuyển sinh. Con quái phòng sự kiện đang bị đánh giữ máu chung cũ; Cổ Long nhân máu
+    lúc xuất hiện lần sau. Vd Lâu Đài Máu quá dễ: Máu 2, Công 1,5.
   - **💾 Lưu** (lệnh `fight_styles_set {events, params}`) / **↺ Về mặc định** (`fight_styles_set {reset: true}`, hỏi lại).
     Có hiệu lực với trận mở sau khi lưu; trận đang đánh giữ số cũ. Trạng thái lưu trong nhật ký quản trị (op
     `fight_styles_state`), giữ qua khởi động lại. Xem nhanh: lệnh `fight_styles`.

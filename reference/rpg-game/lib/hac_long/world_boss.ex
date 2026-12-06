@@ -190,7 +190,9 @@ defmodule HacLong.WorldBoss do
 
   defp spawn_boss(s, opts) do
     if s.timer, do: Process.cancel_timer(s.timer)
-    hp = opts[:hp] || conf(:hp) || 20_000
+
+    # máu × hệ số quản trị (DECISIONS "Quản trị chỉnh sức quái sự kiện"); `opts[:hp]` (quản trị gọi kèm máu) giữ nguyên
+    hp = opts[:hp] || round((conf(:hp) || 20_000) * HacLong.FightStyles.tune("world_boss").hp)
     minutes = conf(:duration_minutes) || 30
     id = System.unique_integer([:positive])
     Process.send_after(self(), {:escape, id}, minutes * 60_000)
