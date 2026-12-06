@@ -137,6 +137,11 @@ Bình máu và **bình mana** (Bà Lang bán) hồi số cố định: bình má
   Cực ở góc trên trái), màu theo độ khó so với cấp mình; bấm bản đồ đã mở để dịch chuyển. Giữ và kéo bản đồ thu nhỏ để dời nó sang chỗ khác trong khung (máy nhớ vị trí);
   tắt bản đồ thu nhỏ ở Menu → Cài đặt. Chấm trên bản đồ thu nhỏ: trắng nhấp nháy là bạn, **hồng là người chơi khác**, vàng chanh
   đồng đội, xanh dương người bang mình, cam viền trắng người bang địch; quái đỏ, NPC xanh lá, cổng tím.
+- **Thu / phóng bản đồ**: góc trên phải khung bản đồ có hàng nút ⤢ (vừa màn hình) · **+** · **−** · % (bấm về 100%), 50%–200%;
+  trên máy tính giữ Ctrl + lăn chuột (hoặc chụm touchpad), trên điện thoại chụm hai ngón. Bản đồ thế giới cũng có nút − / + /
+  Vừa khung / 100% và thu phóng như vậy. Mỗi máy nhớ mức riêng.
+- **Hệ quái**: cạnh tên bản đồ (sau ngày/đêm, thời tiết) là biểu tượng nguyên tố của quái ở đó (🔥 Lửa, ❄️ Băng, ⚡ Sét, 🪨 Đất,
+  🌪 Gió, ✨ Ánh Sáng, 🌑 Bóng Tối); bản đồ có quái vắt qua mốc đổi hệ thì hiện hai. Mang kỹ năng khắc hệ đó để đánh mạnh hơn.
 - **🧭 Bốn hướng (Tứ Cực)**: từ Làng đi bốn cổng, cấp tăng theo chiều kim đồng hồ.
   - **Đông** (cổng mép phải): Rừng Mê, Trại Goblin → vùng tự do Rừng Lôi Phong, Cao Nguyên Gió Hú → **Đông Cực** (giông, hệ Lôi).
   - **Nam** (cổng mép dưới, giữa): Nghĩa Địa Cổ → Hoang Mạc Xích Viêm, Núi Lửa Diệt Thế → **Nam Cực** (tàn lửa, hệ Hỏa). Pháp
@@ -222,7 +227,8 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
     **tự dùng kỹ năng số 1** (thiếu MP / đang hồi chiêu thì đòn thường; đồ sát thì chờ tới lượt mình). Sát mép phải bản đồ hiện
     **cột nút tròn**: ⚔ tấn công, 5 kỹ năng đang mang (số lượt hồi chiêu ở góc), ❤ máu, 💧 mana, 🚶 chạy. Bấm như ở màn trận,
     hiệu ứng / số sát thương vẽ trên bản đồ như Đánh nhanh. Xong trận tự rời, kết quả hiện ở thông báo.
-  - **📋 Mở bảng kỹ năng**: như cũ, bấm quái mở màn trận.
+  - **📋 Mở bảng kỹ năng**: như cũ, bấm quái mở màn trận. Ở màn trận có nút **Kiểu đánh** (cạnh Máu / Mana / Chạy) để đổi
+    sang ⚡ / 🎮 ngay giữa trận: trận đang đánh chuyển ra bản đồ.
 - **⚡ Đánh nhanh**: chọn rồi **tự bấm quái nào** thì nhân vật đi tới và tự đánh hết trận theo
   **combo** đã sắp, vẫn ở màn bản đồ (thanh máu dưới chân quái, số sát thương bay lên, hiệu ứng kỹ năng / đòn đánh / quái gục / đồ rơi như màn trận, theo công tắc Hiệu ứng động). Xong trận hiện thông báo
   (EXP, vàng, đồ rơi); bấm **📜** xem lại nhật ký trận vừa xong (cửa sổ nổi, cuộn được). Đang đánh thì bấm **✋ Đánh tay** để cầm lại trận như thường.

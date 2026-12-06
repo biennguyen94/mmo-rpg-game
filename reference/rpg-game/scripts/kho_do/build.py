@@ -566,7 +566,14 @@ def mrow(m):
     # như client (travelCost): Làng miễn phí; nơi khác base + per_level × cấp quái thấp nhất (không quái: 0)
     cost = "miễn phí" if m["id"] in R["travel"]["free"] else n(R["travel"]["base"] + R["travel"]["per_level"] * (m["min"] or 0))
     need = "không cần cấp" if m.get("free") else f"CS {m['cs']}, cấp {m['need']}+" if m.get("cs") else (f"cấp {m['min']}+" if m["min"] else "—")
-    return f"<tr><td><b>{E(m['name'])}</b></td><td class=n>{lv}</td><td>{need}</td><td>{mons or ''}{(' · ' if mons else '') + ('' if m.get('free') else 'trùm ') + boss if boss else ''}{'—' if not mons and not boss else ''}</td><td class=n>{cost}</td></tr>"
+    # nguyên tố quái (DECISIONS "Nguyên tố cạnh tên bản đồ"): như biểu tượng cạnh tên bản đồ trong game
+    els = []
+    for k in m["monsters"]:
+        e = MON.get(k, {}).get("element")
+        if e and not MON[k]["boss"] and e not in els:
+            els.append(e)
+    elc = "".join(f'<span title="{E(R["elements"]["names"][e])}">{R["elements"]["icons"][e]}</span>' for e in els) or "—"
+    return f"<tr><td><b>{E(m['name'])}</b></td><td>{elc}</td><td class=n>{lv}</td><td>{need}</td><td>{mons or ''}{(' · ' if mons else '') + ('' if m.get('free') else 'trùm ') + boss if boss else ''}{'—' if not mons and not boss else ''}</td><td class=n>{cost}</td></tr>"
 # nhóm như Chọn bản đồ (DECISIONS "Bỏ nhãn chính / phụ / tự do"): dải 5 cấp theo cấp quái thấp nhất, vùng tự do cuối
 grp_maps = defaultdict(list)
 for m in LIB["maps"]:
@@ -575,7 +582,7 @@ for m in LIB["maps"]:
     key = "Vùng tự do · quái theo cấp bạn" if m.get("free") else (f"Cấp {(m['min'] - 1) // 5 * 5 + 1}–{(m['min'] - 1) // 5 * 5 + 5}" if m["min"] else "Không có quái")
     grp_maps[key].append(m)
 order = sorted(grp_maps, key=lambda k: (k.startswith("Vùng tự do"), min((x["min"] or 0) for x in grp_maps[k])))
-map_rows = "".join(f"<tr class=grp><td colspan=5>{E(k)} ({len(grp_maps[k])})</td></tr>" + "".join(mrow(m) for m in sorted(grp_maps[k], key=lambda x: (x["min"] or 0, x["name"]))) for k in order)
+map_rows = "".join(f"<tr class=grp><td colspan=6>{E(k)} ({len(grp_maps[k])})</td></tr>" + "".join(mrow(m) for m in sorted(grp_maps[k], key=lambda x: (x["min"] or 0, x["name"]))) for k in order)
 bosses = sorted([m for m in LIB["monsters"] if m["boss"]], key=lambda m: m["level"])
 boss_rows = "".join(f"<tr><td><b>{E(m['name'])}</b></td><td class=n>{m['level']}</td><td>{', '.join(E(w) for w in m['where'])}</td><td class=n>{n(m['hp'])}</td><td class=n>{n(m['atk'])} / {n(m['def'])}</td>"
                     f"<td>{E(m['special']['name']) + ' mỗi ' + str(m['special']['every']) + ' lượt' if m.get('special') else '—'}</td></tr>" for m in bosses)
@@ -1388,7 +1395,7 @@ for k, v in dict(OVERVIEW=overview, TABS=tabs, PANES=panes, TIERS=trows, JEW=jro
                  STRONG=pct(EL['strong']), WEAK=pct(EL['weak']), LOADOUT=str(R['tower_skills']['loadout']), MASTERY=mastery_note(),
                  RMIN=str(rl['min_level']), MAXLV=str(R['character']['max_level']),
                  # loài quái cao nhất (vùng tự do: free_mid + free_spread) và cấp yêu cầu cao nhất của đồ mặc được
-                 MONLV=str(R['cs_scale']['free_mid'] + R['cs_scale']['free_spread']), ITEMLV=str(max((i.get('level') or 0) for i in IT.values() if i.get('slot') in GEAR_SLOTS)), REBIRTH=f"Tối đa {R['character']['rebirth_per_day']} lần chuyển sinh mỗi ngày. Trùm vùng và trùm đêm Động Bí Ẩn mạnh lên theo số lần chuyển sinh của người đánh (như quái sự kiện). Chuyển sinh lần n: +{R['character']['rebirth_points']} × n điểm tiềm năng, máu tối đa × (1 + {pct(R['character']['rebirth_hp_pct'])} × n) (quá {R['character']['max_rebirths']} lần mỗi lần thêm {pct(R['character']['endless_hp_pct'])}), kinh nghiệm lên cấp × (1 + {pct(R['character']['rebirth_xp_pct'])} × n); từ lần {R['character']['rebirth_lord_from'] + 1}, muốn chuyển sinh lần k + 1 phải từng hạ chúa tể vùng k. Không giới hạn: quá {R['character']['max_rebirths']} lần mỗi lần chỉ +{R['character']['endless_points']} điểm, kinh nghiệm như lần {R['character']['max_rebirths']}, phải hạ lại chúa tể vùng {R['character']['max_rebirths']} (tổng n − {R['character']['max_rebirths'] - 1} lần).", RSTAT=str(rl['stat_level']), RMULT=n(rl['mult_per_realm']), RXP=n(rl['xp_mult_per_realm']), RBOSS=n(rl['boss_mult']), RATK=n(rl['atk_mult_per_realm']), RLATK=n(rl['lord_atk_mult']), RMAPS=str(rl['maps_per_realm']), RSTEP=n(rl['depth_step']),
+                 MONLV=str(R['cs_scale']['free_mid'] + R['cs_scale']['free_spread']), ITEMLV=str(max((i.get('level') or 0) for i in IT.values() if i.get('slot') in GEAR_SLOTS)), REBIRTH=f"Tối đa {R['character']['rebirth_per_day']} lần chuyển sinh mỗi ngày. Trùm vùng và trùm đêm Động Bí Ẩn mạnh lên theo số lần chuyển sinh của người đánh (như quái sự kiện). Chuyển sinh lần n: +{R['character']['rebirth_points']} × n điểm tiềm năng, máu tối đa × (1 + {pct(R['character']['rebirth_hp_pct'])} × n) (quá {R['character']['max_rebirths']} lần mỗi lần thêm {pct(R['character']['endless_hp_pct'])}), kinh nghiệm lên cấp × (1 + {pct(R['character']['rebirth_xp_pct'])} × n); từ lần {R['character']['rebirth_lord_from'] + 1}, muốn chuyển sinh lần k + 1 phải từng hạ chúa tể vùng k. Không giới hạn: quá {R['character']['max_rebirths']} lần mỗi lần chỉ +{R['character']['endless_points']} điểm, kinh nghiệm lên cấp mỗi lần thêm {pct(R['character'].get('rebirth_xp_after', 0))}, phải hạ lại chúa tể vùng {R['character']['max_rebirths']} (tổng n − {R['character']['max_rebirths'] - 1} lần).", RSTAT=str(rl['stat_level']), RMULT=n(rl['mult_per_realm']), RXP=n(rl['xp_mult_per_realm']), RBOSS=n(rl['boss_mult']), RATK=n(rl['atk_mult_per_realm']), RLATK=n(rl['lord_atk_mult']), RMAPS=str(rl['maps_per_realm']), RSTEP=n(rl['depth_step']),
                  SELL=pct(R['shop']['sell_ratio']), NAMESALT=names_alt, SETSALT=sets_alt, WORLD=WORLD_HTML, NAMESN=str(len(json.loads(names_alt))), TURNS=str(R["slay"]["turn_s"])).items():
     page = page.replace("{{" + k + "}}", v)
 assert "{{" not in page, page[page.index("{{"):page.index("{{") + 40]
