@@ -1,5 +1,5 @@
 # Quái sự kiện theo mốc chuyển sinh k của phòng (DECISIONS "Sự kiện đánh chung theo phòng"): máu / công / thủ (đúng như game dựng: Engine.make_monster +
-# hệ số của sự kiện + Engine.scale_event/1) và so với nhân vật cùng mốc (Max.tier/2, hồ sơ đồ chơi thật; mốc 10 đồ tối đa):
+# hệ số của sự kiện + Engine.scale_event/1, quá CS 10 thêm event_scale.after tới max_k) và so với nhân vật cùng mốc (Max.tier/2, hồ sơ đồ chơi thật; mốc 10 đồ tối đa):
 # số đòn thường để hạ, % máu mất mỗi đòn quái trúng. Kho Đồ dùng qua export.exs; chạy riêng để xem nhanh:
 #   MIX_ENV=test mix run --no-start scripts/kho_do/event_monsters.exs print
 Code.require_file(Path.join(__DIR__, "../pvp/build.exs"))
@@ -7,7 +7,7 @@ Code.require_file(Path.join(__DIR__, "../pvp/build.exs"))
 defmodule KhoDo.EventMonsters do
   alias HacLong.Game.{Data, Engine}
 
-  @ks [0, 3, 6, 9, 10]
+  @ks [0, 3, 6, 9, 10, 20, 45, 70, 100]
   @classes ~w(dk dw elf mg)
 
   def ks, do: @ks

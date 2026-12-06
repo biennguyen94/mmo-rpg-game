@@ -7,12 +7,12 @@ import json, os, glob
 root = os.path.join(os.path.dirname(__file__), "..")
 rules = json.load(open(os.path.join(root, "priv/game_data/rules.json"), encoding="utf-8"))["RULES"]
 bands = rules["event_rooms"]["bands"]
-max_rb = rules["character"]["max_rebirths"]
+max_k = rules["event_scale"]["max_k"]  # như EventRooms.label: khoảng chạm max_k ghi "CS lo+"
 base = json.load(open(os.path.join(root, "priv/maps/chaos_castle.json"), encoding="utf-8"))
 
 
 def label(lo, hi):
-    if lo >= max_rb:
+    if hi >= max_k:
         return f"CS {lo}+"
     return f"CS {lo}" if lo == hi else f"CS {lo}–{hi}"
 
