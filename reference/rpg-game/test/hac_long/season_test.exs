@@ -8,8 +8,8 @@ defmodule HacLong.SeasonTest do
 
   @se Data.rules().season
 
-  test "lượt đánh người 5 giây, chờ thêm cho hiệu ứng" do
-    assert Data.rules().slay.turn_s == 5
+  test "lượt đánh người 3 giây, chờ thêm cho hiệu ứng" do
+    assert Data.rules().slay.turn_s == 3
     assert Data.rules().slay.fx_grace_ms > 0
   end
 

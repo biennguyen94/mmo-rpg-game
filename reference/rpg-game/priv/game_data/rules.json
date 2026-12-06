@@ -1496,7 +1496,8 @@
     },
     "slay": {
       "_turn_doc": "DECISIONS \"Lượt đánh người 5 giây\": turn_s giây chọn kỹ năng mỗi lượt (mọi trận đánh người theo lượt: đồ sát, đấu trực tiếp, Huyết Nguyệt, Công Thành, Hỗn Chiến, Chiến trường); server chờ thêm fx_grace_ms cho hiệu ứng đòn trước chạy xong (client chỉ hiện tối đa turn_s giây).",
-      "turn_s": 5,
+      "_turn_3s_doc": "Anh yêu cầu 2026-12-06: 5 → 3 giây mọi nơi (DECISIONS \"Lượt đánh người 3 giây\").",
+      "turn_s": 3,
       "fx_grace_ms": 1500,
       "max_timeouts": 3,
       "min_level": 10,
