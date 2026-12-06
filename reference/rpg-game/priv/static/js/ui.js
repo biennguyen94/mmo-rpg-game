@@ -3222,6 +3222,7 @@
     ['skills', 'sword-spin', 'Kỹ năng'],
     ['bestiary', 'skull-crossed-bones', 'Sổ quái'],
     ['library', 'open-book', 'Thư viện'],
+    ['guide', 'guide-book', 'Cẩm nang'],
     ['tienlen', 'card-fan', 'Sòng bài'],
     ['settings', 'gear', 'Cài đặt'],
   ];
@@ -3229,12 +3230,12 @@
     ['Chiến đấu', ['quests', 'events', 'skills']],
     ['Xã hội', ['guild', 'board', 'tienlen']],
     ['Sưu tầm', ['stats', 'pets', 'bestiary', 'library']],
-    ['Hệ thống', ['settings', 'admin']],
+    ['Hệ thống', ['guide', 'settings', 'admin']],
   ];
   const MENU_DESC = {
     quests: 'Việc làng, nhận thưởng', events: 'Lịch, giờ vào, phần thưởng', skills: 'Học, nâng, bộ kỹ năng',
     guild: 'Bang, Chiến Trường', board: 'Bảng xếp hạng', tienlen: 'Bài, Bầu Cua, Lô tô', stats: 'Thành tựu, danh hiệu, lịch sử đồ sát',
-    pets: 'Thú cưng, dắt theo', bestiary: 'Quái đã gặp', library: 'Đồ, quái, bản đồ', settings: 'Hiển thị, âm thanh, tài khoản', admin: 'Công cụ quản trị',
+    pets: 'Thú cưng, dắt theo', bestiary: 'Quái đã gặp', library: 'Đồ, quái, bản đồ', guide: 'Hướng dẫn cách chơi', settings: 'Hiển thị, âm thanh, tài khoản', admin: 'Công cụ quản trị',
   };
   // chấm đỏ cảnh báo quản trị (D4); rỗng khi không có
   // D4: chấm đỏ Menu → Quản trị (số cảnh báo)
@@ -5942,6 +5943,8 @@
     if (t.dataset.tab) { const open = tab === t.dataset.tab && t.dataset.tab !== 'map' && !profileUi.open && !mail.open && !notes.open && !guildUi.open && !friendsUi.open; goTab(open ? 'map' : t.dataset.tab); return; }
     // Tiến Lên (Phase 17) mở lớp phủ riêng (tienlen.js), không phải một mục Menu
     if (t.dataset.menu === 'tienlen') { window.TL.open(); return; }
+    // Cẩm nang: trang tĩnh, mở tab mới để không rời game
+    if (t.dataset.menu === 'guide') { window.open('/camnang/index.html', '_blank', 'noopener'); return; }
     if (t.dataset.menu) { menuSec = t.dataset.menu; render(); $('#view').scrollTop = 0; if (menuSec === 'admin' && adm.reports == null && !adm.loading) A.loadReports(); return; }
     if (t.dataset.auth) { authMode = t.dataset.auth; if (authMode === 'forgot') fg = { user: '', q: null, admin: false }; render(); return; }
     if (t.dataset.boardCls !== undefined) { board.cls = t.dataset.boardCls || null; const el = $('#board'); if (el) el.outerHTML = viewBoard(); return; }

@@ -25,5 +25,8 @@ defmodule HacLongWeb.Router do
 
   scope "/", HacLongWeb do
     get "/", PageController, :index
+
+    # Cẩm nang người chơi (trang tĩnh priv/static/camnang/, DECISIONS "Cẩm nang người chơi")
+    get "/camnang", PageController, :guide
   end
 end

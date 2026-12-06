@@ -111,6 +111,7 @@ Người Tổ Chức Hội (`mon/unique/eustachio`).
 NPC Bà Chủ Sòng (`npcs/dealer.png`) và icon `icons/card-fan.svg`: tự vẽ cho game này (CC0).
 Icon `icons/gear.svg` (Menu → Cài đặt): tự vẽ cho game này (CC0).
 Icon `icons/paw.svg` (Menu → Thú cưng, dấu chân thú): tự vẽ cho game này (CC0).
+Icon `icons/guide-book.svg` (Menu → Cẩm nang, sách có dấu hỏi): tự vẽ cho game này (CC0).
 
 ## Âm thanh
 

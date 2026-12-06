@@ -4,6 +4,9 @@ defmodule HacLongWeb.PageController do
   alias HacLong.Game.{Achievements, Data, Engine}
   alias HacLong.World.Maps
 
+  @doc "Cẩm nang người chơi: chuyển tới trang tĩnh `/camnang/index.html`."
+  def guide(conn, _params), do: redirect(conn, to: "/camnang/index.html")
+
   @doc """
   Trả về `priv/static/index.html` kèm dữ liệu game (`window.GAME_DATA`) để giao diện
   vẽ danh sách vùng đất, cửa hàng, lớp nhân vật... Dữ liệu chỉ có một nguồn là
