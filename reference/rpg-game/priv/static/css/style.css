@@ -1147,6 +1147,11 @@ details.fold > .list { margin-top: 4px; }
 /* Tự đánh + ⚡ Đánh nhanh chung một hàng: không xuống dòng, chữ tóm tắt rút gọn "…" (bản đồ giữ được chiều cao) */
 #auto-bar { flex-wrap: nowrap; }
 #auto-bar > .grow { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* dòng trạng thái dài: chạy chữ từ phải sang trái (runAutoStat) */
+#auto-stat > .ab-run { display: inline-block; white-space: nowrap; }
+#auto-stat.run { text-overflow: clip; }
+#auto-stat.run > .ab-run { animation: ab-run linear infinite; will-change: transform; }
+@keyframes ab-run { from { transform: translateX(var(--ab-from)); } to { transform: translateX(var(--ab-to)); } }
 #auto-bar > .btn { flex: 0 0 auto; }
 /* ⚙ Tự đánh & Đánh nhanh: tiêu đề từng phần, combo, hàng nút Lưu trải hết bề ngang */
 .auto-set .set-sec { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--line); font-size: 0.95rem; }

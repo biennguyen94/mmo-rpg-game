@@ -366,6 +366,7 @@
     const t0 = performance.now();
     try { return render0(); } finally {
       syncTabsH();
+      runAutoStat();
       const d = performance.now() - t0;
       renderStats.n++; renderStats.ms += d; if (d > renderStats.max) renderStats.max = d;
     }
@@ -1420,6 +1421,21 @@
 
   // Thanh dưới bản đồ (một hàng): 🤖 Tự đánh và ⚡ Đánh nhanh là hai nút bật / tắt (sáng khi bật), dòng trạng thái, 🗑 📜 ⚙.
   // ⚙: cài đặt của cả hai, mỗi tính năng một nút 💾 Lưu (bật / tắt bằng nút trên thanh, dùng cài đặt đã lưu).
+  // dòng trạng thái dài hơn chỗ (vd "🗡 Đồ sát <tên> · ❤ …"): chữ chạy từ phải sang trái (anh yêu cầu 2026-12-06). Thanh vẽ lại
+  // liên tục nên vị trí chữ tính theo đồng hồ (animation-delay âm) để chữ chạy liền, không giật về đầu mỗi lần cập nhật.
+  const AB_SPEED = 45; // px / giây
+  function runAutoStat() {
+    const box = $('#auto-stat'), run = box && box.firstElementChild;
+    if (!run) return;
+    box.classList.remove('run');
+    if (run.scrollWidth <= box.clientWidth + 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const path = run.scrollWidth + box.clientWidth, dur = path / AB_SPEED;
+    box.classList.add('run');
+    run.style.setProperty('--ab-from', `${box.clientWidth}px`);
+    run.style.setProperty('--ab-to', `${-run.scrollWidth}px`);
+    run.style.animationDuration = `${dur}s`;
+    run.style.animationDelay = `${-((Date.now() / 1000) % dur)}s`;
+  }
   function viewAuto() {
     syncAutoUi();
     const am = P.view.autoMap || { ok: false, kinds: [] };
@@ -1438,7 +1454,7 @@
     else text = `${esc(autoTargetName(autoUi).replace(/^./, (c) => c.toUpperCase()))} · ${esc(autoRangeLabel(autoUi.range))} · máu dưới ${autoUi.hp}%`;
     return `<div class="auto-bar ${on ? 'on' : ''}" id="auto-bar" data-key="${esc(autoBarKey())}">
         <button class="btn small-btn ${a ? 'primary' : ''}" data-act="auto-toggle" aria-pressed="${!!a}" aria-label="Tự đánh" title="🤖 Tự đánh ${a ? 'đang bật (bấm để tắt)' : 'đang tắt (bấm để bật theo cài đặt đã lưu)'}" ${!a && !am.ok ? 'disabled' : ''}>🤖</button>${quickBtns()}
-        ${on ? '<span class="auto-dot" aria-hidden="true"></span>' : ''}<span class="grow small ${on ? '' : 'muted'}" id="auto-stat">${text}</span>
+        ${on ? '<span class="auto-dot" aria-hidden="true"></span>' : ''}<span class="grow small ${on ? '' : 'muted'}" id="auto-stat"><span class="ab-run">${text}</span></span>
         ${fight && !a ? '<button class="btn small-btn" data-act="quick-manual" aria-label="Đánh tay" title="✋ Đánh tay: cầm lại trận này">✋</button>' : ''}
         ${fight ? '' : quickTail()}<button class="btn small-btn" data-act="auto-set" aria-expanded="${autoUi.open}" title="Cài đặt tự đánh / đánh nhanh">⚙</button>
         ${autoUi.open ? viewAutoSettings(am) : ''}</div>`;
@@ -1871,7 +1887,7 @@
       // tự đánh: bật / tắt thì vẽ lại cả thanh; đang bật chỉ đổi dòng trạng thái (không đóng ô cài đặt đang chọn)
       // tự đánh / đánh nhanh: trạng thái đổi thì vẽ lại cả thanh; đang chạy thì cập nhật số (hạ được, máu quái)
       const ab = $('#auto-bar');
-      if (ab && (ab.dataset.key !== autoBarKey() || P.auto || mapFight())) { const tpl = document.createElement('template'); tpl.innerHTML = viewAuto(); ab.replaceWith(tpl.content.firstElementChild); }
+      if (ab && (ab.dataset.key !== autoBarKey() || P.auto || mapFight())) { const tpl = document.createElement('template'); tpl.innerHTML = viewAuto(); ab.replaceWith(tpl.content.firstElementChild); runAutoStat(); }
       const ql = $('.quick-log');
       if (!!ql !== !!(quickLogOpen && quickLast)) return render();
       Map_.draw();
