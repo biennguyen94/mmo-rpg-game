@@ -3,6 +3,7 @@
   "name": "Làng",
   "zone": null,
   "floor": "tiles/grass",
+  "style": "village",
   "tiles": [
     "TYTTTYATYTTYTTYTTTTTYTTYT",
     "YR,,Y,:J,Q~~E~~~,J:,,,,RT",
