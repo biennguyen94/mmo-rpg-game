@@ -153,13 +153,21 @@ defmodule HacLongWeb.CastleSiegeTest do
     assert CastleSiege.view(a).wait > 0
     assert CastleSiege.view(b).wait == 0
 
+    # chủ động đồ sát mà thua: bang − attack_lose (DECISIONS "… chủ động đồ sát mà thua bị trừ điểm"), không dưới 0
+    CastleSiege.attack_lost(a.guild)
+    CastleSiege.attack_lost(%{id: 987_654, name: "Rong", tag: "RG"})
+
     # A: bảng điểm; D: có mặt đủ lâu (A, B đều ở trong thành 5 phút)
     :ok =
       CastleSiege.tick_now(%{ua.id => @r.reward_min_inside_s, ub.id => @r.reward_min_inside_s})
 
-    [first, second] = CastleSiege.status().points
+    [first, second | _] = CastleSiege.status().points
     assert first.id == gb and first.pts >= 3 * @r.points.kill + @r.points.crown_kill
-    assert second.id == ga and second.pts == @r.points.kill + 5 * @r.points.crown_pct
+
+    assert second.id == ga and
+             second.pts == @r.points.kill + 5 * @r.points.crown_pct - @r.points.attack_lose
+
+    refute Enum.any?(CastleSiege.status().points, &(&1.id == 987_654 and &1.pts != 0))
 
     :ok = CastleSiege.finish_now()
     st = CastleSiege.status()

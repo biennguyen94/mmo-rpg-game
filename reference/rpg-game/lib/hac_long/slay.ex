@@ -738,12 +738,23 @@ defmodule HacLong.Slay do
             bf = if battlefield?(pw), do: battlefield_kill(f, winner, loser, pw, pl)
 
             cond do
-              blood -> :ok
-              chaos_castle?(pw) -> HacLong.ChaosCastle.kill(winner, :player)
+              blood ->
+                :ok
+
+              chaos_castle?(pw) ->
+                HacLong.ChaosCastle.kill(winner, :player)
+
               # Công Thành Chiến: + điểm cho bang người thắng, người gục chờ trước khi vào lại thành
-              castle?(pw) -> HacLong.CastleSiege.kill(pw[:guild], loser, f.names[loser])
-              bf -> :ok
-              true -> marks(f, winner, loser, wanted)
+              # người chủ động đánh (f.a) mà thua: bang người đó − points.attack_lose
+              castle?(pw) ->
+                HacLong.CastleSiege.kill(pw[:guild], loser, f.names[loser])
+                if loser == f.a, do: HacLong.CastleSiege.attack_lost(pl[:guild])
+
+              bf ->
+                :ok
+
+              true ->
+                marks(f, winner, loser, wanted)
             end
 
             # người gục được hỏi có treo thưởng lên người vừa hạ mình không (giao diện: hộp nhỏ trên bản đồ)

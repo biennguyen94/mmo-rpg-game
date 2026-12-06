@@ -15,7 +15,7 @@ defmodule HacLong.CastleSiege do
     (DECISIONS "Công Thành Chiến: Vương Miện hiện thì ngưng đồ sát"), trận đang dở đánh tới xong.
   - **Điểm** (DECISIONS "Công Thành Chiến tính điểm"): bang giữ Vương Miện `points.per_second` điểm mỗi giây, sát thương
     lên Vương Miện `points.crown_pct` điểm mỗi 1% máu (`crown_hit/3`), đòn kết liễu + `points.crown_kill`, hạ người
-    bang khác `points.kill` (`kill/2`). Gục trong thành chờ `respawn_wait_s` giây mới vào lại (`died/1`).
+    bang khác `points.kill` (`kill/2`), chủ động đồ sát mà thua − `points.attack_lose` (`attack_lost/1`). Gục trong thành chờ `respawn_wait_s` giây mới vào lại (`died/1`).
   - **Kết thúc:** hết giờ mà Vương Miện đang bị đánh thì đánh thêm (tối đa `overtime.max_s`). Bang nhiều điểm nhất là
     **Chủ Thành** tới trận sau (giữ trong bảng `castle_siege`; bằng điểm thì Chủ Thành cũ). Người ở trong thành từ
     `reward_min_inside_s` giây nhận `reward` (bang nhất) / `reward_second` (bang nhì) qua thư. Người còn trong thành về
@@ -97,7 +97,8 @@ defmodule HacLong.CastleSiege do
       min_level: @r.min_level,
       run_minutes: @r.run_minutes,
       register_gold: @r.register_gold,
-      points_rule: Map.take(@r.points, [:per_second, :kill, :crown_pct, :crown_kill]),
+      points_rule:
+        Map.take(@r.points, [:per_second, :kill, :attack_lose, :crown_pct, :crown_kill]),
       crown_respawn_s: @r.crown.respawn_s,
       respawn_wait_s: @r.respawn_wait_s,
       overtime_max_s: @r.overtime.max_s,
@@ -190,6 +191,12 @@ defmodule HacLong.CastleSiege do
   Điểm sát thương Vương Miện (hàm thuần): `dmg` trên máu tối đa `max` → `points.crown_pct` điểm mỗi 1% (số thực).
   """
   def crown_points(dmg, max), do: dmg * 100 / max(max, 1) * @r.points.crown_pct
+
+  @doc "Người bang `guild` chủ động đồ sát mà thua: bang − `points.attack_lose` điểm (không dưới 0)."
+  def attack_lost(guild) when is_map(guild),
+    do: GenServer.cast(__MODULE__, {:attack_lost, Map.take(guild, [:id, :name, :tag])})
+
+  def attack_lost(_), do: :ok
 
   @doc "Người bang `guild` hạ người `loser` (tên `name`) trong thành: + `points.kill` điểm cho bang, người gục chờ vào lại."
   def kill(guild, loser, name \\ nil) do
@@ -431,6 +438,19 @@ defmodule HacLong.CastleSiege do
   end
 
   def handle_cast({:crown_hit, _, _, _}, s), do: {:noreply, s}
+
+  def handle_cast({:attack_lost, g}, %{phase: :fight} = s) do
+    sub = @r.points.attack_lose
+
+    {:noreply,
+     publish(%{
+       s
+       | points: Map.update(s.points, g.id, 0, &max(0, &1 - sub)),
+         guilds: Map.put(s.guilds, g.id, g)
+     })}
+  end
+
+  def handle_cast({:attack_lost, _}, s), do: {:noreply, s}
 
   # bang `guild` hạ Vương Miện: giữ nó, + crown_kill, đồ sát mở tới khi nó hiện lại
   defp capture(s, guild) do
