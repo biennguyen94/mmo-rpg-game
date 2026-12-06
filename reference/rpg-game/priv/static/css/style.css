@@ -277,8 +277,7 @@ input[type="text"], input[type="password"], input[type="number"], select {
 /* Bản đồ */
 .map-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .map-top b { font-family: var(--display); font-size: 1.4rem; color: var(--gold); font-weight: 800; }
-.map-info { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
-.slay-tap { flex: none; align-self: center; font: inherit; font-size: .78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.2)); background: transparent; color: var(--muted, #aaa); cursor: pointer; white-space: nowrap; }
+.slay-tap { flex: none; margin-left: auto; font: inherit; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.2)); background: transparent; color: var(--muted, #aaa); cursor: pointer; white-space: nowrap; }
 .slay-tap.on { background: rgba(200, 40, 40, .22); border-color: #c83232; color: #ff8a80; }
 .map-wrap { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: #0c0910; }
 #map-canvas { display: block; width: 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; }
@@ -2004,7 +2003,9 @@ details.skill-tower > summary h4 { display: inline; }
 .ev-alert .btn { flex: none; white-space: nowrap; }
 @keyframes ev-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 #hud-ev:empty { display: none; }
-#hud-ev { margin-top: 6px; }
+#hud-ev { min-width: 0; }
+.hud-ev-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.hud-ev-row:not(:has(.hud-ev, .slay-tap)) { display: none; }
 .hud-ev { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--ink-3); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .hud-ev .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-ev.open { border-color: var(--good); }

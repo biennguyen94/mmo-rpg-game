@@ -1897,7 +1897,14 @@
         ${bar('mp', P.mp || 0, d.maxMp, `💧 ${fmt(P.mp || 0)} / ${fmt(d.maxMp)}`)}
         ${P.level >= RULES.maxLevel ? bar('xp', 1, 1, 'Cấp tối đa') : bar('xp', P.xp, need, `⭐ ${Math.floor((P.xp / need) * 100)}%`)}
       </div>
-      <div id="hud-ev">${evHudHtml()}</div>`;
+      <div class="hud-ev-row"><div id="hud-ev">${evHudHtml()}</div>${slayTapHtml()}</div>`;
+  }
+  // nút 🗡 bật / tắt "bấm người là đồ sát" (DECISIONS "Đồ sát: bấm là đánh"): cùng dòng báo sự kiện ⏰ trên HUD, chỉ hiện ở
+  // bản đồ đồ sát được
+  function slayTapHtml() {
+    if (!P || !Map_.slayTapShown(P)) return '';
+    const on = Map_.slayTapOn();
+    return `<button class="slay-tap${on ? ' on' : ''}" data-act="slay-tap" aria-pressed="${on}" title="${on ? 'Đang bật: bấm vào người chơi khác là đồ sát ngay. Bấm để tắt (bấm người sẽ mở menu Hồ sơ / Đấu trực tiếp / Đồ sát).' : 'Đang tắt: bấm người chơi mở menu. Bấm để bật: bấm vào người là đồ sát ngay.'}">🗡 Đồ sát: ${on ? 'Bật' : 'Tắt'}</button>`;
   }
 
   // ---------- Hộp thư ----------

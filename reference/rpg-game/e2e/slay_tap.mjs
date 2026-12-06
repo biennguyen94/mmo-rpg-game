@@ -1,4 +1,4 @@
-// 🗡 Đồ sát: Bật / Tắt ở dòng thông tin bản đồ (DECISIONS "Đồ sát: bấm là đánh"): Tắt (mặc định) → bấm người mở menu
+// 🗡 Đồ sát: Bật / Tắt ở dòng báo sự kiện ⏰ (HUD) (DECISIONS "Đồ sát: bấm là đánh"): Tắt (mặc định) → bấm người mở menu
 // (Hồ sơ, Đấu trực tiếp, Đồ sát…); Bật → bấm người là đồ sát ngay, kể cả người đang đánh quái (trận đánh quái bị cắt
 // ngang). Làng (vùng an toàn) không có nút. Chụp ảnh tmp/e2e/slay-tap-*.png.
 // Chạy: node e2e/slay_tap.mjs [url] [thư_mục_ảnh]
@@ -29,9 +29,9 @@ for (const X of [A, B]) {
 await A.page.waitForSelector('.slay-tap', { timeout: 5000 }).catch(() => null);
 const btn = () => A.page.$eval('.slay-tap', (e) => [e.textContent.trim(), e.classList.contains('on')]).catch(() => null);
 let b0 = await btn();
-R.check('bản đồ thường: dòng thông tin có nút 🗡 Đồ sát: Tắt (mặc định)', b0 && /Đồ sát: Tắt/.test(b0[0]) && !b0[1], JSON.stringify(b0));
-const sameLine = await A.page.evaluate(() => { const a = document.querySelector('.slay-tap'), s = document.querySelector('.map-top .small.muted'); if (!a || !s) return 'thiếu'; const r = a.getBoundingClientRect(), q = s.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2) < 8 ? '' : JSON.stringify([r.top, q.top]); });
-R.check('nút cùng dòng thông tin bản đồ (cả màn hình điện thoại)', sameLine === '', sameLine);
+R.check('bản đồ thường: có nút 🗡 Đồ sát: Tắt (mặc định)', b0 && /Đồ sát: Tắt/.test(b0[0]) && !b0[1], JSON.stringify(b0));
+const sameLine = await A.page.evaluate(() => { const a = document.querySelector('.slay-tap'); if (!a) return 'thiếu'; const row = a.closest('.hud-ev-row'), ev = document.querySelector('#hud-ev .hud-ev'); if (!row) return 'không ở dòng báo sự kiện'; if (!ev) return ''; const r = a.getBoundingClientRect(), q = ev.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2) < 8 ? '' : JSON.stringify([r.top, q.top]); });
+R.check('nút cùng dòng báo sự kiện ⏰ trên HUD (không ở dòng tên bản đồ)', sameLine === '' && !(await A.page.$('.map-top .slay-tap')), sameLine);
 
 const tapB = async () => {
   const bp = await B.page.evaluate(() => window.__hl.player().pos);
