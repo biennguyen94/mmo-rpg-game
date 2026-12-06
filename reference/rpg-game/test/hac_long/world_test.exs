@@ -422,4 +422,19 @@ defmodule HacLong.WorldTest do
     assert q.pos.map == "side_01" and "side_01" in q.visited
     MapServer.leave("side_01", uid)
   end
+
+  # trận lưu dở trên bản đồ đã gộp / bỏ (vd realm_02_4 → realm_02): chốt trận không làm sập phiên
+  test "chốt trận trên bản đồ không còn chạy: bỏ qua, không lỗi", %{uid: uid, p: p} do
+    gone = "realm_02_4"
+    assert Maps.get(gone) == nil and Data.map_moved(gone) == "realm_02"
+
+    for result <- ~w(win lose) do
+      b = %{over: true, result: result, encounter: %{map: gone, mid: 2}}
+      assert %{} = World.finish_encounter(Map.put(p, :battle, b), uid)
+    end
+
+    assert MapServer.defeat(gone, uid, 2) == :ok
+    assert MapServer.release(gone, uid, 2) == :ok
+    assert MapServer.leave(gone, uid) == :ok
+  end
 end

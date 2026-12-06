@@ -45,7 +45,7 @@ defmodule HacLong.World.MapServer do
   def enter(map_id, uid, info, {x, y}),
     do: GenServer.call(via(map_id), {:enter, uid, info, {x, y}, self()})
 
-  def leave(map_id, uid), do: GenServer.call(via(map_id), {:leave, uid})
+  def leave(map_id, uid), do: tidy(map_id, {:leave, uid})
 
   @doc "Đổi thông tin người khác thấy (tên, cấp, ngoại hình...) của người đang ở bản đồ."
   def update(map_id, uid, info), do: GenServer.call(via(map_id), {:update, uid, info})
@@ -68,13 +68,23 @@ defmodule HacLong.World.MapServer do
     do: GenServer.call(via(map_id), {:engage, uid, {x, y}, confirm_boss?})
 
   @doc "Trận thắng: quái biến mất và hẹn giờ hồi lại."
-  def defeat(map_id, uid, mid), do: GenServer.call(via(map_id), {:defeat, uid, mid})
+  def defeat(map_id, uid, mid), do: tidy(map_id, {:defeat, uid, mid})
 
   @doc "Người giữ quái rời trận chung nhưng đồng đội vẫn đánh: chuyển quái cho `to`."
-  def reassign(map_id, from, mid, to), do: GenServer.call(via(map_id), {:reassign, from, mid, to})
+  def reassign(map_id, from, mid, to), do: tidy(map_id, {:reassign, from, mid, to})
 
   @doc "Trận thua hoặc bỏ chạy: nhả quái ra."
-  def release(map_id, uid, mid), do: GenServer.call(via(map_id), {:release, uid, mid})
+  def release(map_id, uid, mid), do: tidy(map_id, {:release, uid, mid})
+
+  # Dọn dẹp (rời / thắng / nhả quái) trên bản đồ không còn chạy (đã gộp / bỏ, vd `realm_02_4` → `realm_02`; trận lưu dở
+  # từ trước): không có gì để dọn, bỏ qua thay vì làm sập phiên người chơi (sập rồi nạp lại trận dở → lặp mãi)
+  defp tidy(map_id, msg) do
+    if GenServer.whereis(via(map_id)) == nil,
+      do: :ok,
+      else: GenServer.call(via(map_id), msg)
+  catch
+    :exit, {:noproc, _} -> :ok
+  end
 
   def snapshot(map_id), do: GenServer.call(via(map_id), :snapshot)
 
