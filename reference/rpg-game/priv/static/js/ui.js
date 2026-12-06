@@ -5663,6 +5663,17 @@
       pickSlay(foes[0].id);
       return;
     }
+    // 🗡 Đồ sát: Bật (nút ở dòng thông tin bản đồ, DECISIONS "Đồ sát: bấm là đánh"): bấm người đánh được là đồ sát ngay (kể
+    // cả người đang đánh quái — server cắt ngang trận đó); nhiều người thì người gần nhất; không ai đánh được thì mở menu
+    if (Map_.slayTapOn()) {
+      const ok = ppl.filter((o) => !slayWhy(o) && !(party && party.members.some((x) => x.id === o.id)));
+      if (ok.length) {
+        const d = (o) => Math.max(Math.abs(o.x - P.pos.x), Math.abs(o.y - P.pos.y));
+        ok.sort((a, b) => d(a) - d(b));
+        pickSlay(ok[0].id);
+        return;
+      }
+    }
     if (ppl.length) {
       const mob = Map_.monsterAt(x, y);
       pickUi = { x, y, people: ppl.map((o) => o.id), mob: mob ? { name: mob.name || mob.kind, x, y } : null, sel: ppl.length === 1 && !mob ? ppl[0].id : null };
@@ -6045,6 +6056,13 @@
     if (act === 'bf-pick') { const i = $('#war-tag'); if (i) { i.value = t.dataset.tag; i.focus(); } return; }
     if (act === 'trader-buy') { sendCommand({ act: 'trader_buy', id: t.dataset.id }); return; }
     if (act === 'world-map') { travelSeg = 'world'; goTab('travel'); return; }
+    if (act === 'slay-tap') {
+      const on = !Map_.slayTapOn();
+      setPref('hl-slay-tap', on ? '1' : '0');
+      toast(on ? '🗡 Đồ sát: Bật — bấm vào người chơi khác là đồ sát ngay.' : '🗡 Đồ sát: Tắt — bấm vào người chơi mở menu.');
+      refresh();
+      return;
+    }
     if (act === 'mini-map') { setPref('hl-minimap', Map_.miniOn() ? '0' : '1'); render(); return; }
     if (act === 'goto-map') { travelTo(t.dataset.map); return; }
     if (act === 'self-name') { setPref('hl-selfname', Map_.selfNameOn() ? '0' : '1'); render(); return; }

@@ -2441,6 +2441,12 @@ defmodule HacLong.Game.Session do
 
   defp stale_slay(p, _uid), do: p
 
+  # khiêu chiến Tứ Cực / Võ Đường (máu đầy, xong trận trả lại như cũ) bị cắt ngang, vd. bị đồ sát: trả nhân vật trước trận
+  # (DECISIONS "Đồ sát: bấm là đánh"); lượt khiêu chiến đã tính, chuỗi thắng giữ nguyên
+  defp interrupt_battle(%{battle: %{over: false, encounter: %{pre: pre}}}, _uid)
+       when is_map(pre),
+       do: Map.put(pre, :battle, nil)
+
   defp interrupt_battle(%{battle: %{over: false} = b} = p, uid) do
     p
     |> Map.put(:battle, %{b | over: true, result: "fled"})

@@ -217,6 +217,7 @@ defmodule HacLong.World.Maps do
            zone: m.zone,
            side: m.side,
            event: m.event,
+           private: m.private,
            realm: m.realm,
            # vùng tự do: cấp quái theo người xem = cấp mình + (cấp dữ liệu − free_mid) (DECISIONS "Vùng tự do")
            free: m.endgame && HacLong.Game.Data.rules().cs_scale.free_mid,

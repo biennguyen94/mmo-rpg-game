@@ -406,7 +406,9 @@ trùm (mở vùng, thắng game) giữ nguyên. Chúa tể vùng tự do cũng T
   trước**, không ai mất vàng, không tên đỏ; bỏ chạy tính thua. **Giao hữu**: không tính điểm, không giới hạn số trận.
 - **🗡 Đồ sát** (PK): chạm tên người đang online **cùng bản đồ** → **🗡 Đồ sát**. Không cần người kia đồng ý: cả hai vào trận ngay,
   luân phiên lượt (người tấn công đi trước), mỗi lượt 5 giây, quá giờ thì server ra đòn thay bằng kỹ năng mạnh nhất đang dùng được (hết MP / đang hồi chiêu thì đánh thường). Hết máu hoặc **bỏ chạy** là gục ngã:
-  mất 10% vàng (tối đa bằng vàng của 50 con quái cùng cấp), về Làng; số vàng đó về tay người thắng. Không đánh được ở Làng và với người dưới cấp 10. Lịch sử ở **Menu → Thành tựu**.
+  mất 10% vàng (tối đa bằng vàng của 50 con quái cùng cấp), về Làng; số vàng đó về tay người thắng.
+  Nút **🗡 Đồ sát: Tắt / Bật** ở dòng thông tin bản đồ: Bật thì bấm vào người chơi khác là đồ sát ngay (kể cả người đang
+  đánh quái — trận của họ bị cắt ngang); Tắt thì bấm người mở menu Hồ sơ / Đấu trực tiếp / Đồ sát. Không đánh được ở Làng và với người dưới cấp 10. Lịch sử ở **Menu → Thành tựu**.
   - Người đang **đánh quái** vẫn bị đồ sát ngay: trận đánh quái bị cắt ngang (quái giữ nguyên máu, không mất gì). Chỉ không đánh
     được người đang trong một trận đồ sát khác. Bản thân mình phải rảnh tay (không đang trong trận) mới đồ sát được.
   - Người vừa gục được **bảo vệ 30 giây**; không giới hạn số lần đồ sát.

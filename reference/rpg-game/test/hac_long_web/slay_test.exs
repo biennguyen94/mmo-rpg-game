@@ -144,6 +144,36 @@ defmodule HacLongWeb.SlayTest do
     assert Enum.any?(pb.battle.log, &(&1.text =~ "Dơi Hang bị cắt ngang"))
   end
 
+  test "đồ sát người đang khiêu chiến Tứ Cực (máu đầy, xong trả lại): trả nhân vật trước trận rồi vào trận đồ sát" do
+    # DECISIONS "Đồ sát: bấm là đánh"
+    ua = create_user()
+    ub = create_user()
+    player(ua, strong())
+    pb = player(ub, %{level: 12})
+    pre = %{pb | hp: 40}
+
+    {_, fight} =
+      HacLong.Game.Engine.start_with_monster(
+        %{pre | hp: 999, gold: pre.gold + 777},
+        0,
+        HacLong.Game.Engine.make_monster(%{level: 1, id: "bat", name: "Hình Nhân"}, false)
+      )
+
+    fight = put_in(fight.battle[:encounter], %{pole: %{dir: "dong"}, pre: pre})
+    Characters.save!(ub.id, fight, "TEST")
+    sa = join(ua)
+    _sb = join(ub)
+
+    ref = push(sa, "slay", %{"uid" => ub.id})
+    assert_reply ref, :ok, _
+
+    pb2 = Session.get(ub.id)
+    assert pb2.battle.live and pb2.battle.encounter[:slay]
+
+    # máu, vàng như trước khiêu chiến (không giữ máu đầy của trận khiêu chiến)
+    assert pb2.hp == 40 and pb2.gold == pre.gold
+  end
+
   test "đồ sát → luân phiên lượt → người thua chết, vàng mất chuyển cho người thắng, audit sạch" do
     ua = create_user()
     ub = create_user()

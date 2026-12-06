@@ -10,7 +10,7 @@
     },
     "ui_prefs": {
       "_doc": "DECISIONS \"Tính năng C1–C6\" (C3): cài đặt giao diện lưu theo tài khoản. Client gửi các khóa localStorage trong keys (chuỗi, dài tối đa max_len); vào game ở máy khác thì chép về máy đó. Chỉ là giao diện, không ảnh hưởng gameplay.",
-      "keys": ["hl-theme", "hl-fx", "hl-mobname", "hl-doll-gear", "hl-doll-anim", "hl-players", "hl-selfname", "hl-wide", "hl-minimap", "hl-icons", "hl-setgrp", "hl-lang", "hac-long-sound", "hl-tl-theme", "hl-lt-voice", "hl-lt-board", "hl-zoom", "hl-ev-alert", "hl-tet-petals", "hl-minimap-pos", "hl-minimap-scale", "hl-adm-hide"],
+      "keys": ["hl-slay-tap", "hl-theme", "hl-fx", "hl-mobname", "hl-doll-gear", "hl-doll-anim", "hl-players", "hl-selfname", "hl-wide", "hl-minimap", "hl-icons", "hl-setgrp", "hl-lang", "hac-long-sound", "hl-tl-theme", "hl-lt-voice", "hl-lt-board", "hl-zoom", "hl-ev-alert", "hl-tet-petals", "hl-minimap-pos", "hl-minimap-scale", "hl-adm-hide"],
       "max_len": 300
     },
     "event_nav": {
