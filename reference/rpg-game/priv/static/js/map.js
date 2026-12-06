@@ -1132,8 +1132,11 @@
     // Tứ Cực: trời, đất, đường, bệ đài vẽ riêng (ô đất / trời không lót nền)
     if (m.style === 'pole') poleBack(m, cx, cy, fx ? now : 0);
     if (m.style === 'village') ctx.drawImage(villageLayer(m), -cx, -cy);
-    if (m.style === 'wild') ctx.drawImage(wildLayer(m, P.pos.map), -cx, -cy);
-    const skip = m.style === 'village' ? VILLAGE_SKIP : m.style === 'wild' ? WILD_SKIP : null;
+    // vùng tự do + các bản đồ có bảng màu trong WILD_THEME (trừ Làng / Tứ Cực / Biển Long Vương đã vẽ riêng)
+    const wildOn = m.style === 'wild' || (!!WILD_THEME[P.pos.map] && !WILD_OWN[m.style]);
+    if (wildOn) ctx.drawImage(wildLayer(m, P.pos.map), -cx, -cy);
+    const wkeep = wildOn && WILD_THEME[P.pos.map] && WILD_THEME[P.pos.map].keep;
+    const skip = m.style === 'village' ? VILLAGE_SKIP : wildOn ? WILD_SKIP : null;
 
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
@@ -1143,8 +1146,10 @@
         // ô trời (Đồi Sáo Diều): lót nền cỏ (mặt đồi cong lấn vào), trời vẽ sau ở `clouds` theo đường chân trời cong
         if (kind === 'sky') { if (floor.complete) ctx.drawImage(floor, px, py, TILE, TILE); continue; }
         // Làng / vùng tự do: nền, đường, hồ, nhà / tường đã vẽ ở `villageLayer` / `wildLayer`; ô nước vẫn gợn sóng
-        if (skip && skip[kind]) {
-          if (fx && (kind === 'water' || kind === 'lotus') && !(m.style === 'wild' && /lava|void/.test((WILD_THEME[P.pos.map] || {}).pool))) {
+        if (skip && skip[kind] && !(wkeep && wkeep[kind])) {
+          // thuyền thúng nhấp nhô (vẽ như Biển Long Vương)
+          if (kind === 'boat') { const t = fx ? now : 0; basketBoat(px + TILE / 2, py + TILE / 2 + (t ? Math.sin(t / 700 + x) * 1.5 : 0), t ? Math.sin(t / 900 + x) * 0.08 : 0); continue; }
+          if (fx && (kind === 'water' || kind === 'lotus' || kind === 'deep_water') && !(wildOn && /lava|void/.test((WILD_THEME[P.pos.map] || {}).pool))) {
             const ph = (now / 1600 + x * 0.37 + y * 0.61) % 1;
             ctx.fillStyle = `rgba(220, 240, 255, ${0.14 * Math.sin(ph * Math.PI)})`;
             ctx.fillRect(px + 4 + ph * (TILE - 14), py + 18 + ((x + y) % 3) * 2, 8, 1.5);
@@ -2430,7 +2435,8 @@
   // ---------- Vùng tự do vẽ bằng code (style "wild", DECISIONS "Vùng tự do vẽ lại bằng code") ----------
   // Giống Làng: nền, đường, hồ (nước / dung nham / băng / bùn / hư không), đá, tường vẽ một lần vào canvas đệm theo bảng màu
   // từng bản đồ; cây, cột, bia đá, cổng vẫn vẽ bằng hình ô.
-  const WILD_SKIP = { floor: 1, grass: 1, dirt: 1, flowers: 1, water: 1, rock: 1, brick: 1, stone: 1 };
+  const WILD_SKIP = { floor: 1, grass: 1, dirt: 1, flowers: 1, water: 1, rock: 1, brick: 1, stone: 1, deep_water: 1, lotus: 1, pier_h: 1, pier_v: 1, boat: 1, mangrove: 1 };
+  const WILD_OWN = { village: 1, pole: 1, sea: 1 };
   // ground: nền [chính, sáng, tối]; tex: hoa văn nền; path: đường [viền, nền, đốm]; pool: hồ; rock: đá [sáng, giữa, tối, phủ];
   // wall: tường [sáng, giữa, tối]
   const WILD_THEME = {
@@ -2445,6 +2451,46 @@
     realm_09: { ground: ['#4a4f45', '#5c6255', '#33372f'], tex: 'grave', path: ['#4f4b45', '#6b665d', '#3c3934'], pool: 'bog', paved: true, rock: ['#8a8a84', '#63635d', '#3c3c38', 'moss'], wall: ['#76786e', '#55574f', '#33352f'] },
     realm_10: { ground: ['#4a3d6b', '#62558a', '#302650'], tex: 'void', path: ['#8a7bb8', '#b2a6dd', '#6f61a0'], pool: 'void', rock: ['#f0c8ff', '#b07ae0', '#5a3290', 'crystal'], wall: ['#7a6aa8', '#564880', '#332a55'] },
   };
+  // các bản đồ còn lại (DECISIONS "Mọi bản đồ vẽ lại bằng code"): mỗi nhóm một bảng màu; keep: loại ô vẫn vẽ bằng hình ô
+  const WILD_FAM = {
+    green: { ground: ['#4f8a3a', '#6ea24f', '#35662c'], tex: 'grass', path: ['#7d5f3a', '#a98455', '#6e5232'], pool: 'water', rock: ['#b9b4a8', '#8a857a', '#5e5a52', 'moss'], wall: ['#a09a8a', '#7a7466', '#4e4a40'] },
+    meadow: { ground: ['#5d9a40', '#80b95a', '#3f7430'], tex: 'grass', path: ['#86663e', '#b38e5c', '#76583a'], pool: 'water', rock: ['#bdb8ac', '#8e897e', '#625e56', 'moss'], wall: ['#a09a8a', '#7a7466', '#4e4a40'] },
+    deep: WILD_THEME.realm_03,
+    camp: { ground: ['#8a6a45', '#a3835a', '#6a4e30'], tex: 'dirt', path: ['#5e4630', '#bfa070', '#8a6a45'], pool: 'water', rock: ['#c9a77a', '#9a7a52', '#5e4630', null], wall: ['#a0703e', '#7a5028', '#4a2e14'] },
+    ant: { ground: ['#9a5a3a', '#b8754e', '#6e3a22'], tex: 'dirt', path: ['#6a3820', '#c98a5e', '#9a5a3a'], pool: 'water', rock: ['#c9805a', '#9a5434', '#5e2c18', null], wall: ['#a0603e', '#7a4028', '#4a2414'] },
+    swamp: WILD_THEME.realm_04,
+    mist: { ground: ['#3e5a48', '#557a60', '#28402f'], tex: 'bog', path: ['#3a3424', '#5e5238', '#2c2618'], pool: 'bog', rock: ['#8a9480', '#646c5a', '#3c4236', 'moss'], wall: ['#6a705a', '#4c5240', '#2e3226'] },
+    rocky: { ground: ['#7d7a70', '#99958a', '#5a574f'], tex: 'rocky', path: ['#5a5650', '#a8a294', '#7a766c'], pool: 'water', rock: ['#c2bdb1', '#8f8a80', '#55514a', null], wall: ['#9a958a', '#716c62', '#46423c'] },
+    snow: WILD_THEME.realm_02,
+    temple: { ground: ['#6f7d5e', '#8a9874', '#505c42'], tex: 'grass', path: ['#6a6458', '#b0a896', '#8a8474'], pool: 'water', paved: true, rock: ['#b7b2a6', '#858075', '#55514a', 'moss'], wall: ['#a89a80', '#7e705a', '#4e4434'] },
+    grave: WILD_THEME.realm_09,
+    ghost: { ground: ['#4a4658', '#5e5a70', '#302d3c'], tex: 'grave', path: ['#3c3848', '#6a6480', '#4e4a60'], pool: 'void', rock: ['#a49cc0', '#756e90', '#46405a', null], wall: ['#6e6880', '#4e4a60', '#2e2c3a'] },
+    cave: { ground: ['#3e3a3a', '#524c4a', '#262222'], tex: 'cave', path: ['#2a2624', '#5a524c', '#3e3834'], pool: 'water', rock: ['#8a807a', '#5e5652', '#322c2a', null], wall: ['#5e5652', '#443e3a', '#26221f'] },
+    furnace: WILD_THEME.realm_08,
+    abyss: { ground: ['#3a1e22', '#4e2a2e', '#220f12'], tex: 'ash', path: ['#1c0e10', '#3a2226', '#140a0c'], pool: 'lava', rock: ['#6a4a4e', '#46282c', '#1e1012', 'ember'], wall: ['#5a3a3e', '#3e2428', '#1e1012'] },
+    castle: { ground: ['#5a5450', '#6e6862', '#3e3a36'], tex: 'flag', path: ['#4a4440', '#7a746c', '#5a544e'], pool: 'water', rock: ['#a09a90', '#76706a', '#46423e', null], wall: ['#8a847a', '#625c54', '#3a3632'] },
+    dojo: { ground: ['#a8774a', '#c08c5a', '#7e5632'], tex: 'wood', path: ['#7e5632', '#c08c5a', '#a8774a'], pool: 'water', rock: ['#b9b4a8', '#8a857a', '#5e5a52', null], wall: ['#8a5a32', '#6a4224', '#3e2614'] },
+  };
+  const famOf = (f, ids, extra) => ids.split(' ').forEach((id) => { WILD_THEME[id] = extra ? { ...WILD_FAM[f], ...extra } : WILD_FAM[f]; });
+  famOf('green', 'ho_ty_thi doi_sao_dieu chien_truong chien_truong_1 chien_truong_2 chien_truong_3 phap_truong vn_cho_noi vn_dong_bang');
+  famOf('green', 'vn_lang_chai', { houses: true });
+  famOf('green', 'vn_ruong_bac_thang', { keep: { water: 1 } });
+  famOf('meadow', 'side_01 side_05');
+  famOf('deep', 'forest_1 forest_2 side_06 side_10 vn_rung_tre');
+  famOf('camp', 'camp_1 camp_2');
+  famOf('ant', 'side_11 side_15');
+  famOf('swamp', 'swamp_1 swamp_2');
+  famOf('mist', 'side_16 side_20');
+  famOf('rocky', 'mountain_1 mountain_2 side_41 side_45');
+  famOf('snow', 'side_21 side_25');
+  famOf('temple', 'vn_den_co');
+  famOf('grave', 'graveyard_1 graveyard_2 side_31 side_35');
+  famOf('ghost', 'side_26 side_30');
+  famOf('cave', 'lair_1 lair_2 vn_dong_bi_an');
+  famOf('furnace', 'side_36 side_40');
+  famOf('abyss', 'side_46 side_50');
+  famOf('castle', 'castle_siege chaos_castle chaos_castle_1 chaos_castle_2 chaos_castle_3 chaos_castle_4 chaos_castle_5 altar');
+  famOf('dojo', 'vo_duong');
   const wildCache = new Map();
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
   function wildLayer(m, id) {
@@ -2457,9 +2503,15 @@
     const at = (x, y) => (x < 0 || y < 0 || x >= Wt || y >= Ht ? '#' : m.tiles[y][x]);
     const kindAt = (x, y) => WORLD.legend[at(x, y)];
     const isPath = (x, y) => { const k = kindAt(x, y); return k === 'dirt' || k === 'portal'; };
-    const isPool = (x, y) => kindAt(x, y) === 'water';
+    const POOLK = { water: 1, deep_water: 1, lotus: 1, boat: 1, mangrove: 1, pier_h: 1, pier_v: 1 };
+    const isPool = (x, y) => { const k = kindAt(x, y); return !!POOLK[k] && !(th.keep && th.keep[k]); };
+    const isPoolK = isPool;
+    const isDeep = (x, y) => { const k = kindAt(x, y); return k === 'deep_water' || k === 'boat'; };
     const isRock = (x, y) => kindAt(x, y) === 'rock';
-    const isWall = (x, y) => kindAt(x, y) === 'brick';
+    // ô đá S: ở mép bản đồ hoặc liền ô S khác là tường; đứng lẻ là bia / cột đá
+    const isStone = (x, y) => x >= 0 && y >= 0 && x < Wt && y < Ht && kindAt(x, y) === 'stone';
+    const stoneWall = (x, y) => isStone(x, y) && (x === 0 || y === 0 || x === Wt - 1 || y === Ht - 1 || isStone(x - 1, y) || isStone(x + 1, y) || isStone(x, y - 1) || isStone(x, y + 1));
+    const isWall = (x, y) => kindAt(x, y) === 'brick' || stoneWall(x, y);
     const [g0, g1, g2] = th.ground;
 
     // 1. nền: màu chính + mảng loang + hoa văn theo loại đất
@@ -2504,6 +2556,53 @@
         for (let j = 0; j < 4; j++) { x += (r(i + j, 11) - 0.5) * 16; y += 3 + r(i, 12 + j) * 6; g.lineTo(x, y); }
         g.stroke();
       }
+    } else if (th.tex === 'dirt' || th.tex === 'rocky' || th.tex === 'cave') {
+      // đất / sỏi / đá hang: đốm, sỏi nhỏ, vết nứt
+      for (let i = 0; i < n * 4; i++) { const k = r(i, 6); g.fillStyle = k < 0.5 ? rgba(g1, 0.6) : rgba(g2, 0.6); g.beginPath(); g.ellipse(r(i, 7) * W, r(i, 8) * H, 1 + k * 1.8, 0.8 + k, 0, 0, Math.PI * 2); g.fill(); }
+      for (let i = 0; i < n * (th.tex === 'dirt' ? 0.4 : 1); i++) {
+        const x = r(i, 9) * W, y = r(i, 10) * H, rr = 2 + r(i, 11) * 3;
+        g.fillStyle = rgba(th.rock[1], 0.9); g.beginPath(); g.ellipse(x, y, rr, rr * 0.7, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = rgba(th.rock[0], 0.8); g.beginPath(); g.ellipse(x - rr * 0.3, y - rr * 0.3, rr * 0.45, rr * 0.3, 0, 0, Math.PI * 2); g.fill();
+      }
+      for (let i = 0; i < n / (th.tex === 'dirt' ? 6 : 3); i++) {
+        let x = r(i, 12) * W, y = r(i, 13) * H;
+        g.strokeStyle = rgba(g2, 0.8); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y);
+        for (let j = 0; j < 3; j++) { x += (r(i + j, 14) - 0.5) * 14; y += 2 + r(i, 15 + j) * 6; g.lineTo(x, y); }
+        g.stroke();
+      }
+      if (th.tex === 'cave') for (let i = 0; i < n / 10; i++) {
+        // nấm phát sáng lác đác trong hang
+        const x = r(i, 16) * W, y = r(i, 17) * H, gg = g.createRadialGradient(x, y, 0.5, x, y, 7);
+        gg.addColorStop(0, 'rgba(140, 230, 255, 0.55)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; g.fillRect(x - 7, y - 7, 14, 14);
+        g.fillStyle = '#9fe6ff'; g.beginPath(); g.arc(x, y, 1.6, Math.PI, 0); g.fill(); g.fillStyle = '#d8d0c0'; g.fillRect(x - 0.5, y, 1, 2);
+      }
+    } else if (th.tex === 'flag') {
+      // sàn lát đá tảng: mỗi ô 2×2 phiến đá lệch màu, mạch tối, vết nứt / rêu lác đác
+      for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) {
+        const px = x * T, py = y * T;
+        for (let j = 0; j < 4; j++) {
+          const sx = px + (j % 2) * 16 + 0.5, sy = py + Math.floor(j / 2) * 16 + 0.5, k = r(x * 5 + j, y * 7 + j);
+          g.fillStyle = g0; g.fillRect(sx, sy, 15, 15);
+          g.fillStyle = k < 0.5 ? rgba(g1, 0.15 + k * 0.4) : rgba(g2, (k - 0.5) * 0.5); g.fillRect(sx, sy, 15, 15);
+          g.fillStyle = 'rgba(255, 255, 255, 0.08)'; g.fillRect(sx, sy, 15, 1);
+          g.fillStyle = 'rgba(0, 0, 0, 0.18)'; g.fillRect(sx, sy + 14, 15, 1);
+          if (k > 0.93) { g.strokeStyle = 'rgba(0, 0, 0, 0.35)'; g.beginPath(); g.moveTo(sx + 3, sy + 3); g.lineTo(sx + 8, sy + 8); g.lineTo(sx + 7, sy + 13); g.stroke(); }
+          if (k < 0.05) { g.fillStyle = 'rgba(80, 120, 60, 0.45)'; g.beginPath(); g.ellipse(sx + 8, sy + 12, 5, 2, 0, 0, Math.PI * 2); g.fill(); }
+        }
+      }
+    } else if (th.tex === 'wood') {
+      // sàn gỗ: ván ngang dài, mạch nối so le, vân gỗ
+      for (let yy = 0; yy < H; yy += 8) {
+        const row = yy / 8;
+        for (let xx = -((row * 37) % 96); xx < W; xx += 96) {
+          const k = r(row, Math.floor(xx / 96) + 50);
+          g.fillStyle = k < 0.33 ? g1 : k < 0.8 ? g0 : g2; g.fillRect(xx, yy, 95, 7.5);
+          g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.fillRect(xx + 95, yy, 1, 8);
+          g.strokeStyle = 'rgba(90, 55, 25, 0.35)'; g.lineWidth = 0.8;
+          g.beginPath(); g.moveTo(xx + 4, yy + 2 + k * 3); g.quadraticCurveTo(xx + 40, yy + 1 + k * 4, xx + 90, yy + 3 + k * 2); g.stroke();
+        }
+        g.fillStyle = 'rgba(0, 0, 0, 0.3)'; g.fillRect(0, yy + 7.5, W, 0.8);
+      }
     } else if (th.tex === 'void') {
       // sao li ti + mây tinh vân
       for (let i = 0; i < n / 2; i++) { const x = r(i, 6) * W, y = r(i, 7) * H, rr = 14 + r(i, 8) * 30; const ng = g.createRadialGradient(x, y, 1, x, y, rr); ng.addColorStop(0, r(i, 9) < 0.5 ? 'rgba(160, 110, 230, 0.22)' : 'rgba(90, 170, 230, 0.18)'); ng.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ng; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
@@ -2540,7 +2639,7 @@
     }
 
     // 3. hồ: bờ + lòng hồ theo loại, các ô liền nhau nối bằng hình tròn
-    const blob = (rad, col) => {
+    const blob = (rad, col, isPool = isPoolK) => {
       g.fillStyle = col;
       for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (isPool(x, y)) {
         g.beginPath(); g.arc(x * T + T / 2, y * T + T / 2, rad, 0, Math.PI * 2); g.fill();
@@ -2559,6 +2658,7 @@
       void: ['#8a6ad0', '#c9b2f5', '#4a2a88', '#f4d8ff'],
     }[th.pool];
     blob(T * 0.7, POOL[0]); blob(T * 0.64, POOL[1]); blob(T * 0.57, POOL[2]);
+    if (th.pool === 'water') blob(T * 0.5, '#245a68', isDeep);
     g.save(); g.globalCompositeOperation = 'source-atop';
     for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (isPool(x, y)) {
       const px = x * T + T / 2, py = y * T + T / 2;
@@ -2595,6 +2695,55 @@
       } else {
         g.strokeStyle = 'rgba(200, 235, 240, 0.35)'; g.lineWidth = 1;
         g.beginPath(); g.moveTo(px + 6 + r(x, y) * 8, py + 10); g.lineTo(px + 16 + r(x, y) * 8, py + 10); g.stroke();
+      }
+    }
+
+    // sen (ô Q), cầu ván gỗ (ô E / B), khóm hoa (ô *)
+    const petals = ['#f4d35e', '#f28fb0', '#ffffff', '#e86a5a', '#b48ef0'];
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) {
+      const k = kindAt(x, y), px = x * T, py = y * T;
+      if (k === 'lotus') {
+        for (let j = 0; j < 3; j++) {
+          const lx = px + 8 + r(x * 5 + j, y) * 16, ly = py + 8 + r(x + j, y * 3) * 16, lr = 5 + r(j, x + y) * 3;
+          g.fillStyle = '#3e8c4a'; g.beginPath(); g.arc(lx, ly, lr, 0.3, Math.PI * 2); g.lineTo(lx, ly); g.fill();
+        }
+        for (let j = 0; j < 6; j++) { const a = j / 6 * Math.PI * 2; g.fillStyle = j % 2 ? '#f3a6c3' : '#e7739e'; g.beginPath(); g.ellipse(px + 16 + Math.cos(a) * 3, py + 14 + Math.sin(a) * 3, 3.2, 1.8, a, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#f7d65a'; g.beginPath(); g.arc(px + 16, py + 14, 1.6, 0, Math.PI * 2); g.fill();
+      } else if (k === 'pier_h' || k === 'pier_v') {
+        const h = k === 'pier_h';
+        g.fillStyle = 'rgba(0, 0, 0, 0.25)'; g.fillRect(px + (h ? 0 : 7), py + (h ? 9 : 2), h ? T : 20, h ? 18 : T);
+        for (let j = 0; j < 6; j++) { g.fillStyle = j % 2 ? '#8b5e34' : '#9d6b3d'; if (h) g.fillRect(px + j * 5.4, py + 6, 5, 20); else g.fillRect(px + 5, py + j * 5.4, 22, 5); }
+        g.fillStyle = '#5e3c1e';
+        if (h) { g.fillRect(px, py + 4, T, 2.5); g.fillRect(px, py + 25, T, 2.5); } else { g.fillRect(px + 3, py, 2.5, T); g.fillRect(px + 26, py, 2.5, T); }
+      } else if (k === 'flowers') {
+        for (let j = 0; j < 7; j++) {
+          const fx2 = px + 4 + r(x * 7 + j, y) * 24, fy2 = py + 4 + r(x, y * 7 + j) * 24;
+          g.strokeStyle = '#2f6b2c'; g.lineWidth = 1; g.beginPath(); g.moveTo(fx2, fy2 + 4); g.lineTo(fx2, fy2); g.stroke();
+          g.fillStyle = petals[Math.floor(r(j, x + y * 3) * petals.length)]; g.beginPath(); g.arc(fx2, fy2, 2.2, 0, Math.PI * 2); g.fill();
+        }
+      }
+    }
+
+    // cây đước (ô M): rễ chống cong trên nước + tán lá xanh thẫm
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (kindAt(x, y) === 'mangrove') {
+      const px = x * T, py = y * T;
+      g.fillStyle = 'rgba(10, 30, 30, 0.35)'; g.beginPath(); g.ellipse(px + 17, py + 27, 13, 4, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#5a4026'; g.lineWidth = 1.6;
+      for (let j = -2; j <= 2; j++) { g.beginPath(); g.moveTo(px + 16, py + 16); g.quadraticCurveTo(px + 16 + j * 5, py + 18, px + 16 + j * 6, py + 27); g.stroke(); }
+      g.fillStyle = '#6b4a2c'; g.fillRect(px + 15, py + 10, 2.5, 8);
+      [[16, 9, 10, '#2f5a32'], [10, 12, 7, '#3a6e3c'], [22, 12, 7, '#335f35'], [16, 6, 7, '#4a8248']].forEach(([ox, oy, rr, col]) => { g.fillStyle = col; g.beginPath(); g.arc(px + ox, py + oy, rr, 0, Math.PI * 2); g.fill(); });
+      g.fillStyle = 'rgba(160, 210, 120, 0.35)'; g.beginPath(); g.arc(px + 13, py + 5, 3, 0, Math.PI * 2); g.fill();
+    }
+    // nhà dân (theme houses: mỗi khối ô # là một căn nhà kiểu Làng, cửa ở giữa hàng dưới)
+    if (th.houses) {
+      const seen = new Set();
+      let hi = 0;
+      for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) {
+        if (!isWall(x, y) || seen.has(x + ',' + y)) continue;
+        let x1 = x; while (isWall(x1 + 1, y)) x1++;
+        let y1 = y; while (isWall(x, y1 + 1)) y1++;
+        for (let yy = y; yy <= y1; yy++) for (let xx = x; xx <= x1; xx++) seen.add(xx + ',' + yy);
+        villageHouse(g, x * T, y * T, (x1 - x + 1) * T, (y1 - y + 1) * T, [Math.floor((x + x1) / 2) * T, y1 * T], hi++, r);
       }
     }
 
@@ -2640,7 +2789,7 @@
 
     // 6. tường (ô #): mặt trên sáng (khi ô trên không phải tường), mặt trước gạch đá có mạch vữa tối, bóng đổ dưới chân
     const [wh, wm, wl] = th.wall;
-    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (isWall(x, y)) {
+    if (!th.houses) for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (isWall(x, y)) {
       const px = x * T, py = y * T, open = !isWall(x, y + 1), capTop = !isWall(x, y - 1);
       g.fillStyle = wl; g.fillRect(px, py, T, T);
       const y0 = capTop ? 9 : 0;
@@ -2662,7 +2811,7 @@
       if (cap === 'moss' && r(x, y * 3) < 0.4) { g.fillStyle = 'rgba(80, 130, 55, 0.7)'; g.beginPath(); g.ellipse(px + 6 + r(x, y) * 20, py + 2, 6, 2.5, 0, 0, Math.PI * 2); g.fill(); }
     }
     // 7. bia đá (ô S): mộ bia ở mộ địa, cột đá cổ khắc phù văn phát sáng ở nơi khác
-    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (kindAt(x, y) === 'stone') {
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if (kindAt(x, y) === 'stone' && !stoneWall(x, y)) {
       const px = x * T, py = y * T;
       g.fillStyle = 'rgba(0, 0, 0, 0.32)'; g.beginPath(); g.ellipse(px + 18, py + 29, 12, 3.5, 0, 0, Math.PI * 2); g.fill();
       const sg = g.createLinearGradient(px + 8, 0, px + 24, 0); sg.addColorStop(0, rh); sg.addColorStop(0.5, rm); sg.addColorStop(1, rl);
