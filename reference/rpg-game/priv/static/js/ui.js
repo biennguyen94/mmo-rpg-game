@@ -1274,6 +1274,14 @@
         ${why ? `<p class="small muted">${why}</p>` : ''}</div>`;
     }
     const list = pickUi.people.map(pickPerson).filter(Boolean);
+    // 🗡 Đồ sát: Bật, ô có nhiều người đánh được (DECISIONS "Đồ sát: bấm là đánh"): bấm tên là đồ sát ngay; ai hết đánh được
+    // (vào vùng an toàn, đang đồ sát người khác…) thì mờ đi
+    if (pickUi.slay) {
+      const q = quickOn();
+      return `<div class="card pick-pop pick-slay-pop" role="dialog" aria-label="Đồ sát ai?"><div class="row"><b class="grow">🗡 Đồ sát ai?</b><button class="btn small-btn" data-act="pick-close" aria-label="Đóng">✕</button></div>
+      <div class="list">${list.map((x) => { const why = slayWhy(x); return `<button class="item people-row" data-act="pick-slay" data-uid="${x.id}" ${why ? 'disabled' : ''} title="${why ? esc(why) : q ? 'Đồ sát nhanh ⚡' : 'Đồ sát'}">${who(x)}<span class="small ${why ? 'muted' : 'slay-go'}">${why ? esc(why) : q ? '🗡⚡' : '🗡'}</span></button>`; }).join('')}</div>
+      <p class="small muted">Đang bật 🗡 Đồ sát. Muốn xem Hồ sơ / Giao dịch thì tắt nút ở dòng báo sự kiện.</p></div>`;
+    }
     return `<div class="card pick-pop" role="dialog" aria-label="Chọn"><div class="row"><b class="grow">Chọn ở ô này</b><button class="btn small-btn" data-act="pick-close" aria-label="Đóng">✕</button></div>
       <div class="list">${pickUi.mob ? `<button class="item" data-act="pick-mob">⚔ <span class="grow">Đánh ${esc(pickUi.mob.name)}</span><span class="small muted">›</span></button>` : ''}
       ${list.map((x) => `<button class="item people-row" data-act="pick-sel" data-uid="${x.id}">${who(x)}<span class="small muted">›</span></button>`).join('')}</div></div>`;
@@ -5671,15 +5679,12 @@
       return;
     }
     // 🗡 Đồ sát: Bật (nút ở dòng thông tin bản đồ, DECISIONS "Đồ sát: bấm là đánh"): bấm người đánh được là đồ sát ngay (kể
-    // cả người đang đánh quái — server cắt ngang trận đó); nhiều người thì người gần nhất; không ai đánh được thì mở menu
+    // cả người đang đánh quái — server cắt ngang trận đó); một người thì đánh luôn, từ 2 người thì bảng "Đồ sát ai?"; không ai đánh được thì mở menu
     if (Map_.slayTapOn()) {
       const ok = ppl.filter((o) => !slayWhy(o) && !(party && party.members.some((x) => x.id === o.id)));
-      if (ok.length) {
-        const d = (o) => Math.max(Math.abs(o.x - P.pos.x), Math.abs(o.y - P.pos.y));
-        ok.sort((a, b) => d(a) - d(b));
-        pickSlay(ok[0].id);
-        return;
-      }
+      // một người → đánh luôn; từ 2 người → bảng chọn nhanh chỉ gồm người đánh được, bấm tên là đồ sát
+      if (ok.length === 1) { pickSlay(ok[0].id); return; }
+      if (ok.length > 1) { pickUi = { x, y, people: ok.map((o) => o.id), mob: null, sel: null, slay: true }; render(); return; }
     }
     if (ppl.length) {
       const mob = Map_.monsterAt(x, y);

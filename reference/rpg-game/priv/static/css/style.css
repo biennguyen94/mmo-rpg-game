@@ -2060,3 +2060,4 @@ details.skill-tower > summary h4 { display: inline; }
 
 /* 💪 Sức quái sự kiện (quản trị) */
 .adm-ev-tune{overflow-x:auto}.adm-ev-tune table{border-collapse:collapse;width:100%}.adm-ev-tune td,.adm-ev-tune th{padding:3px 4px;text-align:left}.adm-ev-tune input.changed{border-color:var(--gold,#d4a017)}
+.pick-slay-pop .slay-go{color:var(--red,#e05252);font-size:1.1em}.pick-slay-pop .item[disabled]{opacity:.5}

@@ -8,7 +8,7 @@ const R = reporter('slay_tap');
 const browser = await launch();
 const A = await newPlayer(browser, { cls: 'dk', viewport: { width: 390, height: 844 } });
 const B = await newPlayer(browser, { cls: 'elf', viewport: { width: 390, height: 844 } });
-const { admin } = await adminSession(browser);
+const { admin, page: adm } = await adminSession(browser);
 for (const X of [A, B]) {
   await admin('set_level', X.name, { level: 20 });
   await admin('give_item', X.name, { id: 'potion_m', count: 20 });
@@ -56,6 +56,20 @@ await A.page.waitForFunction(() => /Bật/.test((document.querySelector('.slay-t
 b0 = await btn();
 R.check('bấm nút: đổi thành 🗡 Đồ sát: Bật (tô đỏ), nhớ trong cài đặt', b0 && /Bật/.test(b0[0]) && b0[1] && (await A.page.evaluate(() => localStorage.getItem('hl-slay-tap'))) === '1', JSON.stringify(b0));
 await shot(A.page, 'slay-tap-on.png');
+
+// Bật + ô có 2 người đánh được (B và nhân vật quản trị đứng cùng ô) → bảng "🗡 Đồ sát ai?", bấm tên là đánh
+const bUid = await B.page.evaluate(() => window.Net.userId);
+const g = await adm.evaluate((uid) => window.Net.admin('goto_player', { uid }).then(() => 'ok', (e) => e.msg), bUid);
+const admName = await adm.evaluate(() => window.__hl.player().name);
+await A.page.waitForFunction(([n, b]) => { const ps = window.__hl.world().players, a = ps.find((o) => o.name === n), c = ps.find((o) => o.name === b); return a && c && a.x === c.x && a.y === c.y; }, [admName, B.name], { timeout: 8000 }).catch(() => null);
+await tapB();
+await A.page.waitForSelector('.pick-slay-pop', { timeout: 3000 }).catch(() => null);
+const pk = await A.page.evaluate(() => { const p = document.querySelector('.pick-slay-pop'); return p && { rows: [...p.querySelectorAll('[data-act="pick-slay"]')].map((b) => b.innerText.split('\n')[0]), txt: p.innerText }; });
+R.check('Bật, ô có 2 người: hiện bảng "🗡 Đồ sát ai?" chỉ gồm người đánh được, không Hồ sơ / Giao dịch', g === 'ok' && pk && pk.rows.length === 2 && /Đồ sát ai/.test(pk.txt) && !/Hồ sơ|Giao dịch/.test(pk.rows.join(' ')), JSON.stringify([g, pk && pk.rows]));
+await shot(A.page, 'slay-tap-pick.png');
+await A.page.click('.pick-slay-pop [data-act="pick-close"]').catch(() => null);
+await adm.evaluate(() => window.Net.send({ act: 'travel', to: 'village' })).catch(() => null);
+await A.page.waitForFunction((n) => !window.__hl.world().players.some((o) => o.name === n), admName, { timeout: 8000 }).catch(() => null);
 
 // B đánh quái (mở màn trận để trận còn đó)
 await fightMode(B.page, 'panel');
