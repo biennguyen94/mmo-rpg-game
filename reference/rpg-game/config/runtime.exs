@@ -78,6 +78,7 @@ if config_env() == :prod do
   config :hac_long, HacLong.Repo,
     # ssl: true,
     url: database_url,
+    ssl: [cacerts: :public_key.cacerts_get()],  # Bắt buộc cho Neon
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     socket_options: maybe_ipv6
 
@@ -106,8 +107,13 @@ if config_env() == :prod do
     end
   end
 
-  host = env.("PHX_HOST") || "example.com"
-  port = String.to_integer(env.("PORT") || "4000")
+  # Lấy host: Ưu tiên PHX_HOST (nếu bạn tự set), sau đó đến NF_HOSTS (Northflank inject)
+  host =
+    env.("PHX_HOST") ||
+      (System.get_env("NF_HOSTS") |> String.split(",") |> List.first() |> String.trim()) ||
+      "localhost"
+
+  port = String.to_integer(System.get_env("PORT") || "4000")
   scheme = env.("PHX_SCHEME") || "https"
 
   url_port =
